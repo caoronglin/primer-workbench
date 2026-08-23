@@ -1,0 +1,121 @@
+"""Typed application errors and exception handlers."""
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+
+class AppError(Exception):
+    """Base application error with typed structure."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int = 400,
+        error_code: str = "app_error",
+        details: dict[str, Any] | None = None,
+    ):
+        self.message = message
+        self.status_code = status_code
+        self.error_code = error_code
+        self.details = details or {}
+        super().__init__(message)
+
+
+class ValidationError(AppError):
+    def __init__(self, message: str, details: dict[str, Any] | None = None):
+        super().__init__(message, status_code=422, error_code="validation_error", details=details)
+
+
+class NotFoundError(AppError):
+    def __init__(self, resource: str, resource_id: str):
+        super().__init__(
+            f"{resource} not found: {resource_id}",
+            status_code=404,
+            error_code="not_found",
+            details={"resource": resource, "id": resource_id},
+        )
+
+
+class FileTooLargeError(AppError):
+    def __init__(self, size: int, max_size: int):
+        super().__init__(
+            f"File too large: {size} bytes exceeds maximum of {max_size} bytes",
+            status_code=413,
+            error_code="file_too_large",
+            details={"size": size, "max_size": max_size},
+        )
+
+
+class InvalidSequenceError(AppError):
+    def __init__(self, message: str, details: dict[str, Any] | None = None):
+        super().__init__(message, status_code=400, error_code="invalid_sequence", details=details)
+
+
+class JobCancelledError(AppError):
+    def __init__(self, job_id: str):
+        super().__init__(
+            f"Job {job_id} was cancelled",
+            status_code=409,
+            error_code="job_cancelled",
+            details={"job_id": job_id},
+        )
+
+
+class Primer3Error(AppError):
+    def __init__(self, message: str, details: dict[str, Any] | None = None):
+        super().__init__(message, status_code=500, error_code="primer3_error", details=details)
+
+
+def _error_response(
+    request: Request,
+    status_code: int,
+    error_code: str,
+    message: str,
+    details: dict[str, Any] | None = None,
+) -> JSONResponse:
+    """Build a problem+json style error response."""
+    request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "status": "error",
+            "error": {
+                "code": error_code,
+                "message": message,
+                "details": details or {},
+                "request_id": request_id,
+            },
+        },
+    )
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    """Register exception handlers on the FastAPI app."""
+
+    @app.exception_handler(AppError)
+    async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
+        return _error_response(request, exc.status_code, exc.error_code, exc.message, exc.details)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+        return _error_response(
+            request,
+            422,
+            "validation_error",
+            "Request validation failed",
+            {"errors": [{k: v for k, v in item.items() if k != "ctx"} for item in exc.errors()]},
+        )
+
+    @app.exception_handler(Exception)
+    async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
+        # Log the full error server-side, return generic message
+        import logging
+        logger = logging.getLogger("primer3.web")
+        logger.exception("Unhandled error: %s", exc, exc_info=exc)
+        return _error_response(request, 500, "internal_error", "Internal server error")

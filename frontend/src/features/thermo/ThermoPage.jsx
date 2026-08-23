@@ -1,0 +1,301 @@
+import { useState } from "react"
+import { useForm } from "react-hook-form"
+import { Play, RotateCcw, Beaker, AlertTriangle, CheckCircle2, HelpCircle, XCircle } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Textarea } from "@/components/ui/textarea"
+import { Input } from "@/components/ui/input"
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
+import { useT, useI18n } from "@/shared/lib/i18n"
+import FormField from "@/shared/components/forms/FormField"
+import StatusMessage from "@/shared/components/feedback/StatusMessage"
+import { useThermoCheck } from "@/shared/api/hooks"
+import { sanitizeSequence } from "@/shared/lib/sequence-utils"
+import { cn } from "@/lib/utils"
+
+function riskColor(risk) {
+  switch (risk) {
+    case "pass": return "text-emerald-600 bg-emerald-50 border-emerald-200"
+    case "warning": return "text-amber-700 bg-amber-50 border-amber-200"
+    case "high": return "text-red-700 bg-red-50 border-red-200"
+    default: return "text-muted-foreground bg-muted border-border"
+  }
+}
+
+function riskIcon(risk) {
+  switch (risk) {
+    case "pass": return CheckCircle2
+    case "warning": return AlertTriangle
+    case "high": return XCircle
+    default: return HelpCircle
+  }
+}
+
+function riskBadge(risk, t) {
+  const Icon = riskIcon(risk)
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium", riskColor(risk))}>
+      <Icon className="h-3 w-3" />
+      {t(`pair.risk.${risk}`)}
+    </span>
+  )
+}
+
+function formatDg(v) {
+  if (v == null || Number.isNaN(v)) return "—"
+  return `${Number(v).toFixed(2)} kcal/mol`
+}
+
+function formatTm(v) {
+  if (v == null || Number.isNaN(v)) return "—"
+  return `${Number(v).toFixed(1)} °C`
+}
+
+function ThermoMetric({ label, value, risk, t }) {
+  return (
+    <div className="rounded-md border bg-background p-3">
+      <div className="flex items-center justify-between">
+        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+        {risk && riskBadge(risk, t)}
+      </div>
+      <div className="mt-1 font-mono text-sm font-semibold">{value}</div>
+    </div>
+  )
+}
+
+function SinglePrimerResult({ result, t }) {
+  if (!result) return null
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <ThermoMetric label={t("thermo.meltingTemp")} value={formatTm(result.tm)} />
+      <ThermoMetric label={t("pair.hairpin")} value={formatDg(result.hairpin_dg)} risk={result.hairpin_risk} t={t} />
+      <ThermoMetric label={t("pair.homodimer")} value={formatDg(result.homodimer_dg)} risk={result.homodimer_risk} t={t} />
+      <ThermoMetric label={t("pair.hairpin") + " Tm"} value={formatTm(result.hairpin_tm)} />
+    </div>
+  )
+}
+
+function PairResult({ result, t }) {
+  if (!result) return null
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-md border p-3">
+          <div className="mb-2 text-xs font-semibold text-muted-foreground">{t("pair.leftPrimer")}</div>
+          <SinglePrimerResult result={result.left} t={t} />
+        </div>
+        <div className="rounded-md border p-3">
+          <div className="mb-2 text-xs font-semibold text-muted-foreground">{t("pair.rightPrimer")}</div>
+          <SinglePrimerResult result={result.right} t={t} />
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ThermoMetric label={t("pair.heterodimer")} value={formatDg(result.heterodimer_dg)} risk={result.heterodimer_risk} t={t} />
+        <ThermoMetric label={t("pair.tmDiff")} value={result.tm_diff != null ? `${Number(result.tm_diff).toFixed(2)} °C` : "—"} risk={result.tm_diff_risk} t={t} />
+        <ThermoMetric label={t("pair.endStability")} value={formatDg(result.end_stability_left)} />
+        <ThermoMetric label={t("pair.heterodimer") + " Tm"} value={formatTm(result.heterodimer_tm)} />
+      </div>
+    </div>
+  )
+}
+
+function AdvancedFields({ register }) {
+  const t = useT()
+  return (
+    <div className="rounded-md border bg-muted/30 p-3">
+      <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("thermo.advancedParams")}</div>
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <FormField label={t("thermo.mvConc")}>
+          <Input type="number" step="0.1" defaultValue={50} {...register("mv_conc")} />
+        </FormField>
+        <FormField label={t("thermo.dvConc")}>
+          <Input type="number" step="0.1" defaultValue={0} {...register("dv_conc")} />
+        </FormField>
+        <FormField label={t("thermo.dntpConc")}>
+          <Input type="number" step="0.1" defaultValue={0} {...register("dntp_conc")} />
+        </FormField>
+        <FormField label={t("thermo.dnaConc")}>
+          <Input type="number" step="1" defaultValue={50} {...register("dna_conc")} />
+        </FormField>
+        <FormField label={t("thermo.tempC")}>
+          <Input type="number" step="0.5" defaultValue={37} {...register("temp_c")} />
+        </FormField>
+      </div>
+    </div>
+  )
+}
+
+export default function ThermoPage() {
+  const t = useT()
+  const { language } = useI18n()
+  const thermoMutation = useThermoCheck()
+  const [result, setResult] = useState(null)
+  const [mode, setMode] = useState("single")
+  const [status, setStatus] = useState(null)
+
+  const { register, handleSubmit, reset } = useForm({
+    defaultValues: {
+      sequence: "",
+      left_sequence: "",
+      right_sequence: "",
+      mv_conc: 50,
+      dv_conc: 0,
+      dntp_conc: 0,
+      dna_conc: 50,
+      temp_c: 37,
+    },
+  })
+
+  async function onSubmit(data) {
+    setStatus(null)
+    setResult(null)
+
+    const numFields = ["mv_conc", "dv_conc", "dntp_conc", "dna_conc", "temp_c"]
+    const params = {}
+    for (const f of numFields) {
+      const v = Number(data[f])
+      if (!Number.isNaN(v)) params[f] = v
+    }
+
+    let payload
+    if (mode === "single") {
+      const cleaned = sanitizeSequence(data.sequence).cleaned
+      if (!cleaned || cleaned.length < 4) {
+        setStatus({ type: "error", message: language === "zh" ? "请输入至少 4 bp 的引物序列。" : "Please enter at least 4 bp of primer sequence." })
+        return
+      }
+      payload = { sequence: cleaned, ...params }
+    } else {
+      const left = sanitizeSequence(data.left_sequence).cleaned
+      const right = sanitizeSequence(data.right_sequence).cleaned
+      if (!left || !right || left.length < 4 || right.length < 4) {
+        setStatus({ type: "error", message: language === "zh" ? "请输入正向和反向引物序列（至少各 4 bp）。" : "Please enter both forward and reverse primer sequences (at least 4 bp each)." })
+        return
+      }
+      payload = { left_sequence: left, right_sequence: right, ...params }
+    }
+
+    try {
+      const res = await thermoMutation.mutateAsync(payload)
+      setResult(res)
+      const warnings = res.warnings || []
+      if (warnings.length > 0) {
+        setStatus({ type: "warning", message: warnings.join(" ") })
+      }
+    } catch (err) {
+      setStatus({ type: "error", message: err.message || String(err) })
+    }
+  }
+
+  function resetAll() {
+    reset()
+    setResult(null)
+    setStatus(null)
+  }
+
+  return (
+    <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,520px)_1fr]">
+      <div className="space-y-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Beaker className="h-5 w-5 text-primary" />
+              {t("thermo.title")}
+            </CardTitle>
+            <Button variant="ghost" size="sm" onClick={resetAll}>
+              <RotateCcw className="h-4 w-4" /> {t("reset")}
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <Tabs value={mode} onValueChange={(v) => { setMode(v); setResult(null); setStatus(null) }}>
+              <TabsList className="mb-4">
+                <TabsTrigger value="single">{t("thermo.modeSingle")}</TabsTrigger>
+                <TabsTrigger value="pair">{t("thermo.modePair")}</TabsTrigger>
+              </TabsList>
+
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <TabsContent value="single">
+                  <FormField label={t("thermo.sequence")}>
+                    <Textarea
+                      className="mono min-h-[100px] text-sm"
+                      placeholder="e.g. ATGCGTACGATCGATCGTAGC"
+                      spellCheck={false}
+                      {...register("sequence")}
+                    />
+                  </FormField>
+                </TabsContent>
+
+                <TabsContent value="pair">
+                  <div className="space-y-3">
+                    <FormField label={t("thermo.leftSequence")}>
+                      <Textarea
+                        className="mono min-h-[70px] text-sm"
+                        spellCheck={false}
+                        {...register("left_sequence")}
+                      />
+                    </FormField>
+                    <FormField label={t("thermo.rightSequence")}>
+                      <Textarea
+                        className="mono min-h-[70px] text-sm"
+                        spellCheck={false}
+                        {...register("right_sequence")}
+                      />
+                    </FormField>
+                  </div>
+                </TabsContent>
+
+                <AdvancedFields register={register} />
+
+                <Button type="submit" className="w-full" disabled={thermoMutation.isPending}>
+                  <Play className="h-4 w-4" />
+                  {thermoMutation.isPending ? t("thermo.checking") : t("thermo.runCheck")}
+                </Button>
+              </form>
+            </Tabs>
+          </CardContent>
+        </Card>
+
+        {status && (
+          <StatusMessage type={status.type} onDismiss={() => setStatus(null)}>
+            {status.message}
+          </StatusMessage>
+        )}
+      </div>
+
+      {/* Results */}
+      <div className="min-w-0">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("thermo.results")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {thermoMutation.isPending ? (
+              <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent mr-2" />
+                {t("thermo.checking")}
+              </div>
+            ) : result ? (
+              mode === "single" ? <SinglePrimerResult result={result} t={t} /> : <PairResult result={result} t={t} />
+            ) : (
+              <div className="flex flex-col items-center justify-center py-12 text-center text-sm text-muted-foreground">
+                <Beaker className="mb-2 h-10 w-10 text-muted-foreground/40" />
+                {t("thermo.enterSequence")}
+              </div>
+            )}
+
+            {result && (result.warnings?.length > 0) && (
+              <div className="mt-4">
+                <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-warning">
+                  {language === "zh" ? "警告" : "Warnings"}
+                </div>
+                <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+                  {result.warnings.map((w, i) => <li key={i}>{w}</li>)}
+                </ul>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}

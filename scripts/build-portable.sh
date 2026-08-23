@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Build a self-contained portable folder that runs on Linux x86_64 without
+# installation. Produces dist/portable/primer-workbench/ which can be tarred
+# up and copied to a compatible Linux machine. Official CI artifacts are built
+# on Ubuntu 22.04 (glibc 2.35); locally built artifacts inherit the build host's
+# glibc requirement.
+#
+# Usage: bash scripts/build-portable.sh [--with-browser]
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+# Keep npm's cache inside the checkout when the user-level cache is read-only
+# (for example in a sandboxed build); `.npm-cache/` is ignored by Git.
+export npm_config_cache="${npm_config_cache:-${NPM_CONFIG_CACHE:-$ROOT/.npm-cache}}"
+
+OPEN_BROWSER_FLAG="--no-browser"   # the shell launcher script opens the browser itself
+if [[ "${1:-}" == "--with-browser" ]]; then
+  OPEN_BROWSER_FLAG="--open-browser"
+fi
+
+# ---- 1. Build frontend -------------------------------------------------
+echo "==> [1/7] Building frontend"
+(cd frontend && npm ci --no-audit --no-fund && npm run build) 2>&1 | tail -8
+node scripts/sync-web-assets.mjs
+
+# ---- 2. Build Primer3 binaries and C extensions from source ------------
+echo "==> [2/7] Building Primer3 binaries and C extensions"
+make -C primer3/src/libprimer3 clean all
+rm -f primer3/*.so
+python3 setup.py build_ext --inplace
+
+# ---- 3. Install pyinstaller if needed ----------------------------------
+echo "==> [3/7] Ensuring PyInstaller"
+python3 -m pip install "pyinstaller==${PYINSTALLER_VERSION:-6.22.1}" --quiet --disable-pip-version-check 2>&1 | tail -2
+
+# ---- 4. PyInstaller build ----------------------------------------------
+echo "==> [4/7] PyInstaller build"
+rm -rf build/primer-backend dist/primer-backend
+export PATH="$HOME/.local/bin:$PATH"
+pyinstaller packaging/primer-backend.spec --noconfirm 2>&1 | tail -5
+
+# ---- 5. Assemble portable folder ---------------------------------------
+echo "==> [5/7] Assembling portable folder"
+PORT="$ROOT/dist/portable/primer-workbench"
+rm -rf "$PORT"
+mkdir -p "$PORT"
+cp -r dist/primer-backend "$PORT/primer-backend"
+
+# Copy launcher
+cp packaging/portable/run-portable.sh "$PORT/primer-workbench"
+chmod +x "$PORT/primer-workbench"
+cp packaging/portable/run-portable.bat "$PORT/run-portable.bat"
+
+# Copy icons
+cp src-tauri/icons/icon.png "$PORT/icon.png"
+for sz in 16 32 48 64 128 256 512; do
+  d="$PORT/icons/hicolor/${sz}x${sz}/apps"
+  mkdir -p "$d"
+  cp packaging/icons/hicolor/${sz}x${sz}/apps/primer-workbench.png "$d/primer-workbench.png"
+done
+
+# Copy generated screenshot/splash
+cp generated-image.png "$PORT/generated-image.png" 2>/dev/null || true
+
+# README
+cat > "$PORT/README.txt" << 'EOF'
+Primer3 Workbench — Portable Edition
+====================================
+
+This folder is self-contained. You do NOT need to install Python, Node,
+or any other dependencies. Simply run the launcher script:
+
+  Linux:   ./primer-workbench
+           (or double-click primer-workbench from your file manager)
+
+  Windows: double-click run-portable.bat (after building on Windows per
+           packaging/README.md)
+
+A browser tab will open automatically at http://127.0.0.1:8787/.
+Close the terminal/command window to stop the server.
+
+Data is stored in $HOME/.local/share/primer-workbench/ (or %LOCALAPPDATA%\primer-workbench\
+on Windows); set PRIMER_DATA_DIR to override.
+
+Command-line options for the binary:
+  ./primer-backend/primer-backend --help
+  ./primer-backend/primer-backend --port 9000 --open-browser
+EOF
+
+# Quick smoke test (release gate)
+echo "==> [6/7] Smoke test"
+rm -rf /tmp/primer-portable-smoke && mkdir -p /tmp/primer-portable-smoke
+PRIMER_DATA_DIR=/tmp/primer-portable-smoke \
+  "$PORT/primer-backend/primer-backend" --port 18792 --no-browser &
+PID=$!
+SMOKE_OK=0
+for _ in $(seq 1 30); do
+  if curl -sf http://127.0.0.1:18792/api/v1/ready >/dev/null 2>&1; then
+    echo "    readiness OK: $(curl -s http://127.0.0.1:18792/api/v1/ready)"
+    SMOKE_OK=1
+    break
+  fi
+  sleep 1
+done
+kill $PID 2>/dev/null || true
+wait $PID 2>/dev/null || true
+if [[ "$SMOKE_OK" -ne 1 ]]; then
+  echo "ERROR: portable backend failed readiness smoke test" >&2
+  exit 1
+fi
+
+# ---- 7. Tarball --------------------------------------------------------
+echo ""
+echo "==> Creating tarball"
+cd dist/portable
+# Rename with version/arch
+FINAL="primer-workbench-linux-x86_64"
+rm -rf "$FINAL"
+mv primer-workbench "$FINAL"
+tar -czf "$FINAL.tar.gz" "$FINAL"
+ls -lh "$FINAL.tar.gz"
+echo ""
+echo "==> Done. Artifact: dist/portable/$FINAL.tar.gz"
+echo "    Extract and run with: tar -xzf $FINAL.tar.gz && cd $FINAL && ./primer-workbench"

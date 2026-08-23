@@ -1,0 +1,393 @@
+/**
+ * TanStack Query hooks for common API endpoints.
+ */
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query"
+import { apiClient } from "./client"
+
+// All frontend hooks use canonical /api/v1 routes. Legacy /api aliases remain
+// backend compatibility endpoints and are intentionally not called here.
+
+// ---------- Query keys ----------
+export const queryKeys = {
+  engine: () => ["engine"],
+  presets: () => ["presets"],
+  preset: (id) => ["presets", id],
+  sequence: (id) => ["sequence", id],
+  job: (jobId) => ["jobs", jobId],
+  design: (jobId) => ["designs", jobId],
+  thermo: (hash) => ["thermo", hash],
+  genome: () => ["genome"],
+  genomes: () => ["genomes"],
+  genomeDetail: (id) => ["genomes", id],
+  genomeFeatures: (id, params) => ["genomes", id, "features", params],
+  usage: () => ["usage"],
+  batchJob: (jobId) => ["batch", jobId],
+  quality: (key) => ["quality", key],
+}
+
+// ---------- Engine info ----------
+export function useEngineInfo() {
+  return useQuery({
+    queryKey: queryKeys.engine(),
+    queryFn: () => apiClient.get("/api/v1/engine"),
+    staleTime: 5 * 60_000,
+    retry: 1,
+  })
+}
+
+// ---------- Presets ----------
+export function usePresets() {
+  return useQuery({
+    queryKey: queryKeys.presets(),
+    queryFn: () => apiClient.get("/api/v1/presets"),
+    staleTime: 60_000,
+  })
+}
+
+export function useCreatePreset() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (payload) => apiClient.post("/api/v1/presets", payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.presets() }),
+  })
+}
+
+export function useUpdatePreset() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...payload }) => apiClient.patch(`/api/v1/presets/${encodeURIComponent(id)}`, payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.presets() }),
+  })
+}
+
+export function useDeletePreset() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id) => apiClient.delete(`/api/v1/presets/${encodeURIComponent(id)}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.presets() }),
+  })
+}
+
+// ---------- Sequence analysis ----------
+export function useAnalyzeSequence() {
+  return useMutation({
+    mutationFn: ({ sequence, windowSize = 60 }) =>
+      apiClient.post("/api/v1/sequence/analyze", { sequence, window_size: windowSize }),
+  })
+}
+
+export function useFilterSequence() {
+  return useMutation({
+    mutationFn: (sequence) =>
+      apiClient.post("/api/v1/sequence/filter", { sequence }),
+  })
+}
+
+export function useReverseComplement() {
+  return useMutation({
+    mutationFn: (sequence) =>
+      apiClient.post("/api/v1/sequence/reverse-complement", { sequence }),
+  })
+}
+
+export function useUploadSequence() {
+  return useMutation({
+    mutationFn: (file) => {
+      const fd = new FormData()
+      fd.append("file", file)
+      return apiClient.postForm("/api/v1/sequence/upload", fd)
+    },
+  })
+}
+
+// ---------- Primer design ----------
+export function useDesignPrimers() {
+  return useMutation({
+    mutationFn: (payload) => apiClient.post("/api/v1/design", payload),
+  })
+}
+
+// ---------- Thermo ----------
+export function useThermoCheck() {
+  return useMutation({
+    mutationFn: (payload) => apiClient.post("/api/v1/thermo", payload),
+  })
+}
+
+// ---------- Jobs ----------
+const TERMINAL_JOB_STATUSES = new Set([
+  "completed",
+  "succeeded",
+  "failed",
+  "cancelled",
+  "interrupted",
+])
+
+export function useJob(jobId) {
+  return useQuery({
+    queryKey: queryKeys.job(jobId),
+    queryFn: ({ signal }) => apiClient.get(`/api/v1/jobs/${encodeURIComponent(jobId)}`, { signal }),
+    enabled: Boolean(jobId),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status
+      if (TERMINAL_JOB_STATUSES.has(status)) {
+        return false
+      }
+      return 1500
+    },
+  })
+}
+
+// ---------- Genomes ----------
+export const LARGE_GENOME_FILE_THRESHOLD = 16 * 1024 * 1024
+// Keep this at the backend's default 1 MiB limit; it is safely below the 4 MiB client contract.
+export const GENOME_UPLOAD_CHUNK_SIZE = 1 * 1024 * 1024
+
+function throwIfAborted(signal) {
+  if (!signal?.aborted) return
+  if (signal.reason instanceof Error) throw signal.reason
+  const error = new Error("Genome upload aborted")
+  error.name = "AbortError"
+  throw error
+}
+
+async function sha256Blob(blob) {
+  const subtle = globalThis.crypto?.subtle
+  if (!subtle) throw new Error("Web Crypto is required for large genome uploads")
+  const digest = await subtle.digest("SHA-256", await blob.arrayBuffer())
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")
+}
+
+async function uploadGenomeInChunks({ file, uploadProgress, signal }) {
+  const total = Number(file.size)
+  const filename = file.name || "genome.fasta"
+  const initForm = new FormData()
+  initForm.append("filename", filename)
+  initForm.append("file_size", String(total))
+  uploadProgress?.({ loaded: 0, total, percent: 0 })
+
+  const init = await apiClient.postForm("/api/v1/uploads", initForm, { signal })
+  const uploadId = init?.upload_id
+  if (!uploadId) throw new Error("Large genome upload initialization did not return an upload id")
+
+  let loaded = 0
+  let chunkIndex = 0
+  while (loaded < total) {
+    throwIfAborted(signal)
+    const end = Math.min(loaded + GENOME_UPLOAD_CHUNK_SIZE, total)
+    const chunk = file.slice(loaded, end)
+    const chunkHash = await sha256Blob(chunk)
+    throwIfAborted(signal)
+    await apiClient.post(
+      `/api/v1/uploads/${encodeURIComponent(uploadId)}/chunks?chunk_index=${chunkIndex}`,
+      chunk,
+      {
+        signal,
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "X-Chunk-SHA256": chunkHash,
+        },
+      },
+    )
+    loaded = end
+    chunkIndex += 1
+    uploadProgress?.({ loaded, total, percent: total ? Math.round((loaded / total) * 100) : 100 })
+  }
+
+  throwIfAborted(signal)
+  return apiClient.post(`/api/v1/uploads/${encodeURIComponent(uploadId)}/complete`, null, { signal })
+}
+
+export function normalizeCodonList(value, fallback = []) {
+  const tokens = Array.isArray(value) ? value : String(value ?? "").split(/[,;\s]+/)
+  const codons = tokens.map((token) => String(token).trim().toUpperCase()).filter(Boolean)
+  if (codons.length === 0) return [...fallback]
+  const invalid = codons.filter((codon) => !/^[ACGT]{3}$/.test(codon))
+  if (invalid.length > 0) {
+    const error = new Error(`Invalid codon list: ${invalid.join(", ")}`)
+    error.code = "invalid_codon_list"
+    throw error
+  }
+  return [...new Set(codons)]
+}
+
+export function useGenomes() {
+  return useQuery({
+    queryKey: queryKeys.genomes(),
+    queryFn: () => apiClient.get("/api/v1/genomes").then((r) => r.genomes || []),
+    staleTime: 30_000,
+  })
+}
+
+export function useGenome(genomeId) {
+  return useQuery({
+    queryKey: queryKeys.genomeDetail(genomeId),
+    queryFn: () => apiClient.get(`/api/v1/genomes/${encodeURIComponent(genomeId)}`),
+    enabled: Boolean(genomeId),
+    staleTime: 15_000,
+  })
+}
+
+export function useUploadGenome() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ file, uploadProgress, signal }) => {
+      if (file.size > LARGE_GENOME_FILE_THRESHOLD) {
+        return uploadGenomeInChunks({ file, uploadProgress, signal })
+      }
+      const fd = new FormData()
+      fd.append("file", file)
+      return apiClient.postForm("/api/v1/genomes", fd, { uploadProgress, signal })
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.genomes() })
+    },
+  })
+}
+
+export function useUploadGenomeAnnotation() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ genomeId, file, annotationType = "auto", signal, uploadProgress }) => {
+      const fd = new FormData()
+      fd.append("file", file)
+      fd.append("annotation_type", annotationType)
+      return apiClient.postForm(
+        `/api/v1/genomes/${encodeURIComponent(genomeId)}/annotations`,
+        fd,
+        { signal, uploadProgress },
+      )
+    },
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: queryKeys.genomes() })
+      qc.invalidateQueries({ queryKey: queryKeys.genomeDetail(variables.genomeId) })
+      qc.invalidateQueries({ queryKey: ["genomes", variables.genomeId, "features"] })
+    },
+  })
+}
+
+export function useScanCds() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ genomeId, minOrfLength = 300, bothStrands = true, startCodons, stopCodons, seqid }) => {
+      const normalizedStartCodons = normalizeCodonList(startCodons, ["ATG"])
+      const normalizedStopCodons = normalizeCodonList(stopCodons, ["TAA", "TAG", "TGA"])
+      return apiClient.post(`/api/v1/genomes/${encodeURIComponent(genomeId)}/scan-cds`, {
+        min_orf_length: minOrfLength,
+        both_strands: bothStrands,
+        start_codons: normalizedStartCodons,
+        stop_codons: normalizedStopCodons,
+        seqid: seqid || null,
+      })
+    },
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: queryKeys.genomeDetail(variables.genomeId) })
+    },
+  })
+}
+
+export function useGenomeFeatures(genomeId, params) {
+  const { page = 1, pageSize = 50, featureType, minLength, strand } = params || {}
+  return useQuery({
+    queryKey: queryKeys.genomeFeatures(genomeId, { page, pageSize, featureType, minLength, strand }),
+    queryFn: () => {
+      const qs = new URLSearchParams()
+      qs.set("page", String(page))
+      qs.set("page_size", String(pageSize))
+      if (featureType) qs.set("type", featureType)
+      if (minLength) qs.set("min_length", String(minLength))
+      if (strand) qs.set("strand", strand)
+      return apiClient.get(`/api/v1/genomes/${encodeURIComponent(genomeId)}/features?${qs.toString()}`)
+    },
+    enabled: Boolean(genomeId),
+    placeholderData: (prev) => prev,
+  })
+}
+
+export function useDesignPromoter() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (payload) => apiClient.post("/api/v1/promoters/design", payload),
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: queryKeys.genomeDetail(variables.genome_id) })
+    },
+  })
+}
+
+// ---------- Specificity ----------
+export function useLocalSpecificity() {
+  return useMutation({
+    mutationFn: ({ primerSeq, templateSeq, maxMismatches = 0 }) =>
+      apiClient.post("/api/v1/specificity/local", {
+        primer_seq: primerSeq,
+        template_seq: templateSeq,
+        max_mismatches: maxMismatches,
+      }),
+  })
+}
+
+// ---------- Batch design ----------
+export function useSubmitBatch() {
+  return useMutation({
+    mutationFn: ({ file, text, designs, presetId, params }) => {
+      if (file) {
+        const fd = new FormData()
+        fd.append("file", file)
+        if (presetId) fd.append("preset_id", presetId)
+        fd.append("params_json", JSON.stringify(params || {}))
+        return apiClient.postForm("/api/v1/batch/design", fd)
+      }
+      // JSON body
+      const body = {}
+      if (designs) {
+        body.designs = designs
+      } else if (text) {
+        body.text = text
+      }
+      if (presetId) body.preset_id = presetId
+      return apiClient.post("/api/v1/batch/design", body)
+    },
+  })
+}
+
+export function useBatchJob(jobId) {
+  return useQuery({
+    queryKey: queryKeys.batchJob(jobId),
+    queryFn: () => apiClient.get(`/api/v1/batch/${jobId}`),
+    enabled: Boolean(jobId),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status
+      if (status === "completed" || status === "failed" || status === "cancelled") {
+        return false
+      }
+      return 1500
+    },
+  })
+}
+
+// ---------- Quality analysis ----------
+export function useQualityAnalyze() {
+  return useMutation({
+    mutationFn: (payload) => apiClient.post("/api/v1/quality/analyze", payload),
+  })
+}
+
+// ---------- Export download helper ----------
+export function getExportUrl(jobId, format = "csv") {
+  const base = import.meta.env.VITE_API_URL || ""
+  return `${base}/api/v1/exports/${jobId}?format=${format}`
+}
+
+export function downloadExport(jobId, format = "csv") {
+  const url = getExportUrl(jobId, format)
+  const a = document.createElement("a")
+  a.href = url
+  a.download = `primer3-${jobId.slice(0, 8)}.${format}`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+}

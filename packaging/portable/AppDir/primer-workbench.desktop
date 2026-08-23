@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Primer3 Workbench
+Comment=Local PCR/qPCR primer design workbench
+Exec=primer-workbench
+Icon=primer-workbench
+Categories=Science;Education;
+Terminal=false
+StartupWMClass=primer-workbench

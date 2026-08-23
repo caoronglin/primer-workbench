@@ -1,0 +1,23 @@
+[package]
+name = "primer-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "High-performance bioinformatics primitives for Primer3 Workbench"
+
+[lib]
+name = "primer_core"
+crate-type = ["rlib"]
+
+[features]
+default = []
+gpu = ["dep:wgpu", "dep:bytemuck"]
+
+[dependencies]
+thiserror = { workspace = true }
+rayon = { workspace = true, optional = true }
+wgpu = { workspace = true, optional = true }
+bytemuck = { workspace = true, optional = true }
+
+[dev-dependencies]

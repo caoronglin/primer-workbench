@@ -1,0 +1,654 @@
+import { useEffect, useState, useRef } from "react"
+import { useForm, Controller } from "react-hook-form"
+import { Play, RotateCcw, Upload, ChevronDown, ChevronRight, Settings2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Textarea } from "@/components/ui/textarea"
+import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
+import { Label } from "@/components/ui/label"
+import { useT, useI18n } from "@/shared/lib/i18n"
+import FormField from "@/shared/components/forms/FormField"
+import NumberRangeInput from "@/shared/components/forms/NumberRangeInput"
+import StatusMessage from "@/shared/components/feedback/StatusMessage"
+import SequenceMetrics from "@/shared/components/data-display/SequenceMetrics"
+import ResultsPanel from "@/features/results/ResultsPanel"
+import { useDesignPrimers, usePresets } from "@/shared/api/hooks"
+import { sanitizeSequence } from "@/shared/lib/sequence-utils"
+import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/primer3-design-params"
+
+/**
+ * Parse a "min-max" or "min-opt-max" range string into [min, max] or [min, opt, max].
+ */
+function parseRange(str) {
+  const parts = String(str || "").split(/[-,，\s]+/).filter(Boolean).map(Number).filter((n) => !Number.isNaN(n))
+  return parts
+}
+
+const UNSAFE_GLOBAL_ARG_SUFFIXES = ["_PATH", "_FILE", "_LIBRARY"]
+const TRUE_VALUES = new Set(["1", "true", "yes", "on"])
+const FALSE_VALUES = new Set(["0", "false", "no", "off"])
+
+/**
+ * The design API intentionally rejects path/file/library raw arguments. Keep
+ * every other registered global arg available while leaving filesystem-backed
+ * configuration on the trusted backend side.
+ */
+export function isSupportedGlobalArgName(name) {
+  return typeof name === "string" && !UNSAFE_GLOBAL_ARG_SUFFIXES.some((suffix) => name.endsWith(suffix))
+}
+
+export function getSupportedGlobalParamSections(sections = DESIGN_PARAM_SECTIONS) {
+  return sections
+    .filter((section) => section.target === "global_args")
+    .map((section) => ({
+      ...section,
+      params: section.params.filter(([name]) => isSupportedGlobalArgName(name)),
+    }))
+    .filter((section) => section.params.length > 0)
+}
+
+export const SUPPORTED_GLOBAL_PARAM_SECTIONS = getSupportedGlobalParamSections()
+export const SUPPORTED_GLOBAL_PARAM_COUNT = SUPPORTED_GLOBAL_PARAM_SECTIONS.reduce(
+  (count, section) => count + section.params.length,
+  0,
+)
+
+function buildGlobalParamDefinitions(sections) {
+  return new Map(
+    sections.flatMap((section) => (
+      section.params.map(([name, type]) => [name, { name, type, section }])
+    )),
+  )
+}
+
+function numericEntryHasWidth(entry, width) {
+  const parts = entry.split(/[-,，\s]+/).filter(Boolean)
+  return parts.length === width && parts.every((part) => Number.isFinite(Number(part)))
+}
+
+function parsedValueMatchesType(type, rawValue, parsed) {
+  const text = String(rawValue ?? "").trim()
+  const normalizedListText = text
+    .replace(/\s*([,，;])\s*/g, "$1")
+    .replace(/\s*-\s*/g, "-")
+
+  if (type === "boolean") {
+    const normalized = text.toLowerCase()
+    return TRUE_VALUES.has(normalized) || FALSE_VALUES.has(normalized)
+  }
+  if (type === "integer") return Number.isInteger(parsed)
+  if (type === "number") return Number.isFinite(parsed)
+  if (type === "interval") {
+    return numericEntryHasWidth(normalizedListText, 2)
+      && Array.isArray(parsed) && parsed.length === 2 && parsed.every(Number.isFinite)
+  }
+  if (type === "interval-list" || type === "range-list") {
+    const entries = type === "range-list"
+      ? normalizedListText.split(/[;\s]+/).filter(Boolean)
+      : normalizedListText.split(";").filter(Boolean)
+    return entries.length > 0 && entries.every((entry) => numericEntryHasWidth(entry, 2))
+      && Array.isArray(parsed) && parsed.length === entries.length && parsed.every(
+        (pair) => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite),
+      )
+  }
+  if (type === "quad-list") {
+    const entries = normalizedListText.split(";").filter(Boolean)
+    return entries.length > 0 && entries.every((entry) => numericEntryHasWidth(entry, 4))
+      && Array.isArray(parsed) && parsed.length === entries.length && parsed.every(
+        (quad) => Array.isArray(quad) && quad.length === 4 && quad.every(Number.isFinite),
+      )
+  }
+  if (type === "int-list") {
+    const entries = normalizedListText.split(/[-,，\s]+/).filter(Boolean)
+    return entries.length > 0 && entries.every((entry) => Number.isFinite(Number(entry)))
+      && Array.isArray(parsed) && parsed.length === entries.length && parsed.every(Number.isFinite)
+  }
+  if (type === "json-object") {
+    return parsed != null && typeof parsed === "object" && !Array.isArray(parsed)
+  }
+  return parsed !== undefined
+}
+
+/**
+ * Convert registered raw form values into Primer3 global_args without letting
+ * malformed structured/JSON input throw out of the submit handler.
+ */
+export function parseAdvancedGlobalArgs(rawArgs, sections = SUPPORTED_GLOBAL_PARAM_SECTIONS) {
+  const values = {}
+  const errors = []
+  if (rawArgs == null) return { values, errors }
+  if (typeof rawArgs !== "object" || Array.isArray(rawArgs)) {
+    return { values, errors: [{ key: "global_args", reason: "Expected an object" }] }
+  }
+
+  const definitions = buildGlobalParamDefinitions(sections)
+  for (const [key, rawValue] of Object.entries(rawArgs)) {
+    const isBlank = rawValue == null || (typeof rawValue === "string" && rawValue.trim() === "")
+    if (isBlank) continue
+
+    const definition = definitions.get(key)
+    if (!definition) {
+      errors.push({ key, reason: "Unsupported parameter" })
+      continue
+    }
+
+    try {
+      const parsed = definition.type === "json-object" && rawValue && typeof rawValue === "object" && !Array.isArray(rawValue)
+        ? rawValue
+        : definition.type === "integer" || definition.type === "number"
+          ? Number(String(rawValue).trim())
+          : parsePrimer3Value(definition.type, rawValue)
+      if (!parsedValueMatchesType(definition.type, rawValue, parsed)) {
+        errors.push({ key, reason: "Invalid " + definition.type + " value" })
+        continue
+      }
+      values[key] = parsed
+    } catch (error) {
+      errors.push({
+        key,
+        reason: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
+  return { values, errors }
+}
+
+/**
+ * Primer design page — two-panel layout: form (left) + results (right).
+ */
+export default function PrimerDesignPage({ initialSequence = "", onSequenceChange }) {
+  const t = useT()
+  const { language } = useI18n()
+  const fileRef = useRef(null)
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [status, setStatus] = useState(null)
+  const [result, setResult] = useState(null)
+
+  const { data: presetsData } = usePresets()
+  const designMutation = useDesignPrimers()
+
+  const presets = presetsData?.presets || []
+  const defaultPreset = presetsData?.default_preset || "qpcr"
+
+  const { register, handleSubmit, control, setValue, watch, reset } = useForm({
+    defaultValues: {
+      sequence: initialSequence || "",
+      preset_id: (() => {
+        try { return window.localStorage.getItem("primer3-selected-preset") || defaultPreset } catch { return defaultPreset }
+      })(),
+      num_return: 5,
+      primer_size: "18-20-27",
+      primer_tm: "56-60-64",
+      primer_gc: "30-70",
+      product_size: "80-400",
+      included_regions: "",
+      target_regions: "",
+      auto_optimize: false,
+      boundary_protection: false,
+      global_args: {},
+    },
+  })
+
+  const sequence = watch("sequence")
+  const watchedPreset = watch("preset_id")
+
+  // Sync initialSequence from app shell
+  useEffect(() => {
+    if (initialSequence && initialSequence !== sequence) {
+      setValue("sequence", initialSequence)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSequence])
+
+  // When preset changes, apply its basic params and save selection
+  useEffect(() => {
+    if (!presets.length) return
+    const p = presets.find((pr) => pr.id === watchedPreset)
+    if (!p || !p.global_args) return
+    try { window.localStorage.setItem("primer3-selected-preset", watchedPreset) } catch { /* ignore */ }
+    const ga = p.global_args
+    if (ga.PRIMER_MIN_SIZE != null && ga.PRIMER_OPT_SIZE != null && ga.PRIMER_MAX_SIZE != null) {
+      setValue("primer_size", `${ga.PRIMER_MIN_SIZE}-${ga.PRIMER_OPT_SIZE}-${ga.PRIMER_MAX_SIZE}`)
+    }
+    if (ga.PRIMER_MIN_TM != null && ga.PRIMER_OPT_TM != null && ga.PRIMER_MAX_TM != null) {
+      setValue("primer_tm", `${ga.PRIMER_MIN_TM}-${ga.PRIMER_OPT_TM}-${ga.PRIMER_MAX_TM}`)
+    }
+    if (ga.PRIMER_MIN_GC != null && ga.PRIMER_MAX_GC != null) {
+      const optGc = ga.PRIMER_OPT_GC_PERCENT != null ? `-${ga.PRIMER_OPT_GC_PERCENT}` : ""
+      setValue("primer_gc", `${ga.PRIMER_MIN_GC}${optGc}-${ga.PRIMER_MAX_GC}`)
+    }
+    if (ga.PRIMER_PRODUCT_SIZE_RANGE && Array.isArray(ga.PRIMER_PRODUCT_SIZE_RANGE) && ga.PRIMER_PRODUCT_SIZE_RANGE.length) {
+      const first = ga.PRIMER_PRODUCT_SIZE_RANGE[0]
+      if (Array.isArray(first)) setValue("product_size", `${first[0]}-${first[1]}`)
+    }
+    if (ga.PRIMER_NUM_RETURN != null) setValue("num_return", ga.PRIMER_NUM_RETURN)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchedPreset, presets.length])
+
+  function updateSequence(value) {
+    setValue("sequence", value)
+    onSequenceChange?.(value)
+  }
+
+  function parseRegions(str) {
+    if (!str || !str.trim()) return []
+    return str.split(/[;；]/).map((s) => s.trim()).filter(Boolean).map((s) => {
+      const parts = s.split(/[-,，\s]+/).filter(Boolean).map(Number)
+      if (parts.length >= 2 && !parts.some(Number.isNaN)) {
+        return { start: parts[0], length: parts[1] }
+      }
+      return null
+    }).filter(Boolean)
+  }
+
+  async function onSubmit(data) {
+    const cleaned = sanitizeSequence(data.sequence).cleaned
+    if (!cleaned || cleaned.length < 10) {
+      setStatus({ type: "error", message: t("design.noSequence") })
+      return
+    }
+    setStatus(null)
+
+    const sizeParts = parseRange(data.primer_size)
+    const tmParts = parseRange(data.primer_tm)
+    const gcParts = parseRange(data.primer_gc)
+    const prodParts = parseRange(data.product_size)
+
+    const included = parseRegions(data.included_regions)
+    const targets = parseRegions(data.target_regions)
+
+    const { values: advancedGlobalArgs, errors: advancedErrors } = parseAdvancedGlobalArgs(data.global_args)
+    if (advancedErrors.length > 0) {
+      const visibleKeys = advancedErrors.slice(0, 5).map(({ key }) => key).join(", ")
+      const remaining = advancedErrors.length - 5
+      const suffix = remaining > 0 ? " (+" + remaining + ")" : ""
+      setStatus({
+        type: "error",
+        message: language === "zh"
+          ? "高级参数格式无效，请检查：" + visibleKeys + suffix
+          : "Invalid advanced parameter values. Check: " + visibleKeys + suffix,
+      })
+      return
+    }
+
+    setResult(null)
+
+    const payload = {
+      sequence: cleaned,
+      preset_id: data.preset_id || defaultPreset,
+      num_return: Number(data.num_return) || 5,
+      primer_size_min: sizeParts[0] ?? 18,
+      primer_size_opt: sizeParts[1] ?? 20,
+      primer_size_max: sizeParts[2] ?? 27,
+      primer_tm_min: tmParts[0] ?? 56,
+      primer_tm_opt: tmParts[1] ?? 60,
+      primer_tm_max: tmParts[2] ?? 64,
+      primer_gc_min: gcParts[0] ?? 30,
+      primer_gc_max: gcParts[gcParts.length - 1] ?? 70,
+      product_size_ranges: prodParts.length >= 2 ? [[prodParts[0], prodParts[1]]] : [[80, 400]],
+      included_regions: included,
+      target_regions: targets,
+      auto_optimize: !!data.auto_optimize,
+      boundary_protection: data.boundary_protection ? { enabled: true } : null,
+      global_args: advancedGlobalArgs,
+    }
+
+    try {
+      const res = await designMutation.mutateAsync(payload)
+      setResult(res)
+      if (res.status === "no_primers") {
+        setStatus({ type: "warning", message: res.message || t("design.noPrimers") })
+      } else {
+        setStatus({ type: "success", message: t("design.pairsFound", { count: res.pair_count ?? 0 }) })
+      }
+    } catch (err) {
+      setStatus({ type: "error", message: err.message || String(err) })
+    }
+  }
+
+  function handleFileUpload(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      const text = String(ev.target?.result || "")
+      const sanitized = sanitizeSequence(text).cleaned
+      if (sanitized) updateSequence(sanitized)
+    }
+    reader.readAsText(file)
+    if (fileRef.current) fileRef.current.value = ""
+  }
+
+  function resetForm() {
+    reset()
+    setResult(null)
+    setStatus(null)
+    updateSequence("")
+  }
+
+  // Client-side metrics for the preview
+  const cleaned = sanitizeSequence(sequence || "").cleaned
+  const clientMetrics = cleaned ? {
+    length: cleaned.length,
+    gc_content: (cleaned.match(/[GC]/gi) || []).length / cleaned.length,
+    n_count: (cleaned.match(/N/gi) || []).length,
+    invalid_count: 0,
+  } : null
+
+  return (
+    <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,480px)_1fr]">
+      {/* Left: form */}
+      <div className="space-y-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <CardTitle className="text-lg">{t("design.title")}</CardTitle>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
+                <Upload className="h-4 w-4" /> {t("upload")}
+              </Button>
+              <input ref={fileRef} type="file" accept=".fa,.fasta,.fastq,.fq,.txt,.seq" className="hidden" onChange={handleFileUpload} />
+              <Button variant="ghost" size="sm" onClick={resetForm}>
+                <RotateCcw className="h-4 w-4" /> {t("reset")}
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <FormField label={t("design.sequenceLabel")}>
+                <Textarea
+                  className="mono min-h-[140px] resize-y text-sm"
+                  placeholder={t("sequence.placeholder")}
+                  spellCheck={false}
+                  {...register("sequence", {
+                    onChange: (e) => onSequenceChange?.(e.target.value),
+                  })}
+                />
+              </FormField>
+
+              {cleaned && (
+                <SequenceMetrics metrics={clientMetrics} sequence={cleaned} />
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label={t("design.preset")}>
+                  <Controller
+                    control={control}
+                    name="preset_id"
+                    render={({ field }) => (
+                      <Select {...field}>
+                        {presets.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {language === "zh" ? p.name : (p.name_en || p.name)}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  />
+                </FormField>
+                <FormField label={t("design.numReturn")}>
+                  <Input type="number" min={1} max={100} {...register("num_return")} />
+                </FormField>
+              </div>
+
+              <div className="rounded-md border bg-muted/30 p-3 space-y-3">
+                <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("design.basicParams")}</div>
+                <FormField label={t("design.productSize")}>
+                  <Controller
+                    control={control}
+                    name="product_size"
+                    render={({ field }) => (
+                      <NumberRangeInput pair value={field.value} onChange={field.onChange} min={40} max={5000} />
+                    )}
+                  />
+                </FormField>
+                <FormField label={t("design.primerSize")}>
+                  <Controller
+                    control={control}
+                    name="primer_size"
+                    render={({ field }) => (
+                      <NumberRangeInput value={field.value} onChange={field.onChange} min={10} max={50} />
+                    )}
+                  />
+                </FormField>
+                <FormField label={t("design.primerTm")}>
+                  <Controller
+                    control={control}
+                    name="primer_tm"
+                    render={({ field }) => (
+                      <NumberRangeInput value={field.value} onChange={field.onChange} min={30} max={80} step={0.5} />
+                    )}
+                  />
+                </FormField>
+                <FormField label={t("design.primerGc")}>
+                  <Controller
+                    control={control}
+                    name="primer_gc"
+                    render={({ field }) => (
+                      <NumberRangeInput pair value={field.value} onChange={field.onChange} min={0} max={100} step={1} />
+                    )}
+                  />
+                </FormField>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label={t("design.autoOptimize")} hint={t("design.autoOptimizeHint")}>
+                  <div className="flex items-center gap-2">
+                    <Controller
+                      control={control}
+                      name="auto_optimize"
+                      render={({ field }) => (
+                        <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                      )}
+                    />
+                    <span className="text-sm text-muted-foreground">{watch("auto_optimize") ? (language === "zh" ? "已启用" : "Enabled") : (language === "zh" ? "关闭" : "Off")}</span>
+                  </div>
+                </FormField>
+                <FormField label={t("design.boundaryProtection")} hint={t("design.boundaryProtectionHint")}>
+                  <div className="flex items-center gap-2">
+                    <Controller
+                      control={control}
+                      name="boundary_protection"
+                      render={({ field }) => (
+                        <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                      )}
+                    />
+                    <span className="text-sm text-muted-foreground">{watch("boundary_protection") ? (language === "zh" ? "已启用" : "Enabled") : (language === "zh" ? "关闭" : "Off")}</span>
+                  </div>
+                </FormField>
+              </div>
+
+              <FormField label={t("design.targetRegions")}>
+                <Input
+                  placeholder="e.g. 240,30"
+                  {...register("target_regions")}
+                />
+              </FormField>
+
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={designMutation.isPending || !cleaned}
+              >
+                <Play className="h-4 w-4" />
+                {designMutation.isPending ? t("design.designing") : t("design.runDesign")}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* Advanced parameters */}
+        <Card>
+          <button
+            type="button"
+            className="flex w-full items-center justify-between p-4 text-left hover:bg-muted/30"
+            onClick={() => setAdvancedOpen((v) => !v)}
+            aria-expanded={advancedOpen}
+            aria-controls="primer3-advanced-global-args"
+          >
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              <Settings2 className="h-4 w-4" />
+              {t("design.advancedParams")}
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
+                {SUPPORTED_GLOBAL_PARAM_COUNT}
+              </span>
+            </span>
+            {advancedOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          </button>
+          {advancedOpen && (
+            <CardContent id="primer3-advanced-global-args" className="space-y-4 pt-0">
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {language === "zh"
+                  ? "按类别展开全部可通过设计 API 提交的 global_args。填写值会覆盖预设或上方基础表单中的同名参数；模板序列继续使用上方主输入框。出于安全限制，文件路径和外部库参数不在浏览器中开放。"
+                  : "Expand each category to access every global_args value accepted by the design API. Filled values override the same preset or basic-form key; the template sequence remains in the main input above. File-path and external-library arguments stay backend-only for safety."}
+              </p>
+              {SUPPORTED_GLOBAL_PARAM_SECTIONS.map((section) => (
+                <AdvancedSection key={section.id} section={section} control={control} register={register} language={language} />
+              ))}
+            </CardContent>
+          )}
+        </Card>
+
+        {status && (
+          <StatusMessage type={status.type} onDismiss={() => setStatus(null)}>
+            {status.message}
+          </StatusMessage>
+        )}
+      </div>
+
+      {/* Right: results */}
+      <div className="min-w-0">
+        <ResultsPanel
+          result={result}
+          isLoading={designMutation.isPending}
+          error={null}
+        />
+      </div>
+    </div>
+  )
+}
+
+const PARAM_LABEL_TOKENS = {
+  PRIMER: "Primer",
+  PAIR: "Pair",
+  INTERNAL: "Internal",
+  OLIGO: "Oligo",
+  TM: "Tm",
+  GC: "GC",
+  DNA: "DNA",
+  DNTP: "dNTP",
+  DMSO: "DMSO",
+  WT: "Weight",
+  NUM: "Number",
+  P5: "5′",
+  P3: "3′",
+}
+
+function formatParameterLabel(name) {
+  return name.split("_").map((token) => (
+    PARAM_LABEL_TOKENS[token] || token.charAt(0) + token.slice(1).toLowerCase()
+  )).join(" ")
+}
+
+function AdvancedSection({ section, control, register, language }) {
+  const [open, setOpen] = useState(false)
+  const contentId = "advanced-section-" + section.id
+
+  return (
+    <div className="rounded-md border">
+      <button
+        type="button"
+        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm font-medium hover:bg-muted/30"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls={contentId}
+      >
+        <span>{section.title[language] || section.title.en}</span>
+        <span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+          {section.params.length}
+          {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+        </span>
+      </button>
+      {open && (
+        <div id={contentId} className="space-y-3 border-t p-3">
+          {section.params.map(([name, type]) => (
+            <AdvancedParameterField
+              key={name}
+              name={name}
+              type={type}
+              control={control}
+              register={register}
+              language={language}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AdvancedParameterField({ name, type, control, register, language }) {
+  const help = designParamHelp(name, type, language)
+  const fieldName = "global_args." + name
+  const inputId = "advanced-" + name.toLowerCase()
+  const labelId = inputId + "-label"
+  const helpId = inputId + "-help"
+  const isNumber = type === "integer" || type === "number"
+  const isJsonObject = type === "json-object"
+
+  return (
+    <div className="grid gap-1.5 rounded-md bg-muted/20 p-2.5">
+      <div className="flex items-start justify-between gap-3">
+        <Label id={labelId} htmlFor={inputId} className="text-xs">
+          {formatParameterLabel(name)}
+        </Label>
+        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+          {type}
+        </span>
+      </div>
+      <code className="break-all text-[10px] text-muted-foreground">{name}</code>
+      {type === "boolean" ? (
+        <Controller
+          control={control}
+          name={fieldName}
+          render={({ field }) => (
+            <Select
+              id={inputId}
+              value={field.value ?? ""}
+              onChange={field.onChange}
+              aria-describedby={helpId}
+            >
+              <option value="">{language === "zh" ? "使用预设/默认值" : "Use preset/default"}</option>
+              <option value="1">{language === "zh" ? "启用 (1)" : "Enabled (1)"}</option>
+              <option value="0">{language === "zh" ? "关闭 (0)" : "Disabled (0)"}</option>
+            </Select>
+          )}
+        />
+      ) : isJsonObject ? (
+        <Textarea
+          id={inputId}
+          className="mono min-h-20 text-xs"
+          placeholder={help.example || "{}"}
+          spellCheck={false}
+          aria-describedby={helpId}
+          {...register(fieldName)}
+        />
+      ) : (
+        <Input
+          id={inputId}
+          type={isNumber ? "number" : "text"}
+          step={type === "integer" ? "1" : type === "number" ? "any" : undefined}
+          inputMode={isNumber || type.endsWith("-list") || type === "interval" ? "decimal" : undefined}
+          className={type === "sequence" ? "mono" : undefined}
+          placeholder={help.example}
+          spellCheck={type === "sequence" ? false : undefined}
+          aria-describedby={helpId}
+          {...register(fieldName)}
+        />
+      )}
+      {help.text && <p id={helpId} className="text-[11px] leading-relaxed text-muted-foreground">{help.text}</p>}
+    </div>
+  )
+}

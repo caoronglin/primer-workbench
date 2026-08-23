@@ -1,0 +1,44 @@
+"""Primer3 engine info endpoint."""
+from fastapi import APIRouter
+
+router = APIRouter(tags=["engine"])
+
+_engine_cache = None
+
+
+@router.get("/engine")
+async def engine_info():
+    """Get information about the Primer3 engine."""
+    global _engine_cache
+    if _engine_cache is not None:
+        return _engine_cache
+
+    info = {
+        "name": "primer-web",
+        "version": "2.0.0",
+        "bindings_available": False,
+        "subprocess_available": False,
+        "default_engine": "bindings",
+        "primer3_version": "2.6.1",
+    }
+
+    try:
+        import primer3.bindings as _b
+        import primer3.thermoanalysis as _t
+        info["bindings_available"] = True
+    except ImportError:
+        pass
+
+    try:
+        import primer3.core as _c
+        info["subprocess_available"] = hasattr(_c, "primer3_core_available") and _c.primer3_core_available()
+    except Exception:
+        pass
+
+    if not info["bindings_available"] and not info["subprocess_available"]:
+        info["default_engine"] = "unavailable"
+    elif not info["bindings_available"]:
+        info["default_engine"] = "subprocess"
+
+    _engine_cache = info
+    return info

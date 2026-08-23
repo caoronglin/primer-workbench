@@ -1,0 +1,69 @@
+name: Quality baseline
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install -e ".[dev]"
+      - name: Build Primer3 command-line binaries from source
+        run: make -C primer3/src/libprimer3 clean all
+      - name: Verify native extensions
+        run: python -c "import primer3.p3helpers, primer3.thermoanalysis"
+      - run: python -m pytest tests/ -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run lint
+        working-directory: frontend
+      - run: npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - name: Verify canonical asset sync
+        run: node scripts/sync-web-assets.mjs
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked -p primer-core
+
+  wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: node scripts/sync-web-assets.mjs
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install build
+      - run: python -m build
+      - run: python scripts/verify-wheel.py "$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
+      - run: python scripts/verify-sdist.py "$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"

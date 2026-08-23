@@ -1,0 +1,155 @@
+# -*- mode: python ; coding: utf-8 -*-
+"""
+PyInstaller spec for primer-backend (Tauri sidecar binary).
+
+Produces a standalone `primer-backend` executable that Tauri launches on a
+random local port; Tauri reads the port from env PRIMER_PORT and proxies /api.
+
+Usage:
+    pyinstaller packaging/primer-backend.spec --clean --noconfirm
+
+Output:
+    dist/primer-backend/primer-backend   (Linux/macOS)
+    dist/primer-backend/primer-backend.exe (Windows)
+
+Copy the binary to src-tauri/binaries/ (with Tauri target triple suffix, e.g.
+primer-backend-x86_64-unknown-linux-gnu) before running `tauri build`.
+"""
+
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(SPECPATH).parent
+
+# Ensure the root is importable so PyInstaller can see primer3.*
+sys.path.insert(0, str(ROOT))
+
+block_cipher = None
+
+# Hidden imports that PyInstaller misses with dynamic imports
+hiddenimports = [
+    "uvicorn.logging",
+    "uvicorn.loops",
+    "uvicorn.loops.auto",
+    "uvicorn.protocols",
+    "uvicorn.protocols.http",
+    "uvicorn.protocols.http.auto",
+    "uvicorn.protocols.websockets",
+    "uvicorn.protocols.websockets.auto",
+    "uvicorn.lifespan",
+    "uvicorn.lifespan.on",
+    "fastapi",
+    "pydantic",
+    "multipart",
+    "anyio",
+    "starlette",
+    # optional lazy deps used by some routes
+    "openpyxl",
+    "pandas",
+    # Collect all primer3 subpackages explicitly
+    "primer3",
+    "primer3.web",
+    "primer3.web.api",
+    "primer3.web.api.v1",
+    "primer3.web.schemas",
+    "primer3.web.services",
+    "primer3.web.repositories",
+    "primer3.web.workers",
+    "primer3.web.storage",
+    "primer3.web.primer3_adapter",
+    "primer3.web.genome",
+    "primer3._rust",
+    "primer3.analysis",
+]
+
+datas = []
+
+# Bundle the compiled web_assets directory if present
+web_assets = ROOT / "primer3" / "web_assets"
+if web_assets.exists():
+    datas.append((str(web_assets), "primer3/web_assets"))
+
+# Primer3 config, thermodynamic parameters, and companion binaries.
+src_dir = ROOT / "primer3" / "src" / "libprimer3"
+required_binaries = [
+    "primer3_core", "ntthal", "ntdpal", "oligotm", "primer3_masker",
+    "amplicon3_core", "long_seq_tm_test",
+]
+missing_binaries = [name for name in required_binaries if not (src_dir / name).is_file()]
+if missing_binaries:
+    raise SystemExit(
+        "Missing Primer3 binaries: " + ", ".join(missing_binaries)
+        + ". Run `make -C primer3/src/libprimer3 clean all` before PyInstaller."
+    )
+for sub in ["primer3_config"]:
+    p = src_dir / sub
+    if p.exists():
+        datas.append((str(p), f"primer3/src/libprimer3/{sub}"))
+
+# Collect Cython binary modules (.so files)
+import glob
+so_files = glob.glob(str(ROOT / "primer3" / "*.so"))
+binaries = [(so, "primer3") for so in so_files]
+
+# Collect all pure-Python sources under primer3/ (excluding __pycache__, src C sources, web_assets)
+primer3_tree = Tree(
+    str(ROOT / "primer3"),
+    prefix="primer3",
+    excludes=["__pycache__", "*.pyc", "*.c", "*.h", "*.o", "*.a", "web_assets"],
+)
+
+a = Analysis(
+    [str(ROOT / "packaging" / "primer-backend-entry.py")],
+    pathex=[str(ROOT)],
+    binaries=binaries,
+    datas=datas,
+    hiddenimports=hiddenimports,
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=[
+        # Stuff we don't need in the desktop binary
+        "tkinter", "pytest", "pip", "setuptools", "wheel",
+        "IPython", "jupyter", "notebook",
+        "matplotlib", "scipy",
+    ],
+    win_no_prefer_redirects=False,
+    win_private_assemblies=False,
+    cipher=block_cipher,
+    noarchive=False,
+)
+
+# Merge the primer3 Python source tree into the bundle
+a.datas.extend(primer3_tree)
+
+pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    [],
+    exclude_binaries=True,
+    name="primer-backend",
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=True,
+    console=True,  # console for logging; Tauri captures or hides on Windows
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.zipfiles,
+    a.datas,
+    strip=False,
+    upx=True,
+    upx_exclude=[],
+    name="primer-backend",
+)

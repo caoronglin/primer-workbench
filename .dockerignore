@@ -1,0 +1,123 @@
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Pre-compiled Cython extensions (rebuilt in Docker for target Python)
+primer3/*.so
+primer3/*.o
+
+# libprimer3 compiled objects (rebuilt via make in Docker)
+primer3/src/libprimer3/*.o
+primer3/src/libprimer3/*.a
+# Keep libprimer3 source files (.c, .h, .txt, config files)
+# Keep prebuilt binaries only if no compiler available? No, rebuild from source.
+primer3/src/libprimer3/primer3_core
+primer3/src/libprimer3/ntthal
+primer3/src/libprimer3/ntdpal
+primer3/src/libprimer3/oligotm
+primer3/src/libprimer3/amplicon3_core
+primer3/src/libprimer3/long_seq_tm_test
+primer3/src/libprimer3/primer3_masker
+
+# Node dependencies (installed in Docker)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.log
+
+# Pre-built frontend assets (rebuilt fresh in node-builder stage)
+primer3/web_assets/
+
+# npm cache
+.npm/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE / Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+*.sublime-project
+*.sublime-workspace
+
+# Data directories (mounted as volume)
+primer-data/
+uploads/
+jobs/
+tmp/
+*.fai
+*.fasta
+*.fa
+*.fastq
+*.fq
+*.gff
+*.gff3
+*.gtf
+*.bed
+*.bam
+*.sam
+*.vcf
+
+# Compressed backup files (decompressed versions are active source)
+*.gz
+
+# Tests
+tests/
+coverage/
+.coverage
+htmlcov/
+
+# Documentation build
+docs/_build/
+
+# Agent / tooling
+.agents/
+.slim/
+.hermes/
+skills/
+.agent-loop-runner.cjs
+.cursor-openai-bridge.cjs
+.ark-crowdtest-display-prompt.txt
+findings.md
+progress.md
+task_plan.md
+primer-web-hermes-prompt*.md
+*.log
+logs/
+
+# Docker metadata
+.docker-data/
+
+# PyInstaller build artifacts
+packaging/build/
+packaging/dist/
+*.spec.bak
+
+# OS
+.DS_Store
+Thumbs.db

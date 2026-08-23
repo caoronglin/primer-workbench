@@ -1,0 +1,230 @@
+"""Batch design endpoints."""
+
+import json
+import logging
+
+import pandas as pd
+from fastapi import APIRouter, Request
+from fastapi.responses import Response
+
+from ...errors import NotFoundError, ValidationError
+from ...repositories.job_repository import get_job_repository
+from ...services.batch_service import get_batch_service
+from ...services.export_service import get_export_service
+from ...services.quality_service import get_quality_service
+from ...upload_limits import read_upload_limited
+from ...workers import get_executor
+
+logger = logging.getLogger(__name__)
+router = APIRouter(tags=["batch"])
+
+
+def _parse_text_input(text: str) -> pd.DataFrame:
+    """Parse pasted text (one sequence per line or FASTA) into a DataFrame."""
+    rows = []
+    current_name = None
+    current_seq = []
+
+    def flush():
+        seq = "".join(current_seq).replace(" ", "").upper()
+        if seq:
+            rows.append({"name": current_name or f"seq_{len(rows)+1}", "sequence": seq})
+
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if line.startswith(">"):
+            if current_name is not None or current_seq:
+                flush()
+            current_name = line[1:].strip() or None
+            current_seq = []
+        else:
+            if current_name is None and not current_seq and "," in line:
+                parts = [p.strip() for p in line.split(",", 1)]
+                if len(parts) == 2 and len(parts[1]) > 3:
+                    rows.append(
+                        {
+                            "name": parts[0] or f"seq_{len(rows) + 1}",
+                            "sequence": parts[1].upper().replace(" ", ""),
+                        }
+                    )
+                    continue
+            current_seq.append(line)
+
+    if current_name is not None or current_seq:
+        flush()
+
+    if not rows:
+        raise ValidationError("No valid sequences found in input text")
+    return pd.DataFrame(rows)
+
+
+@router.post("/batch/design")
+async def batch_design(request: Request):
+    """Submit a batch design job.
+
+    Accepts either:
+    - multipart/form-data with a CSV/TSV file upload (field: file)
+    - application/json with {"designs": [...]} or {"text": "..."}
+    """
+    executor = get_executor()
+    service = get_batch_service()
+    content_type = request.headers.get("content-type", "")
+
+    table_data = None
+    filename = "input.csv"
+    params: dict = {}
+    preset_id = "qpcr"
+
+    if content_type.startswith("multipart/form-data"):
+        form = await request.form()
+        upfile = form.get("file")
+        if upfile is None or not hasattr(upfile, "filename"):
+            raise ValidationError("No file uploaded. Send a 'file' field in multipart/form-data.")
+        data = await read_upload_limited(upfile)
+        filename = upfile.filename or "input.csv"
+        table_data = data
+        preset_id = str(form.get("preset_id", "qpcr"))
+        sequence_column = str(form.get("sequence_column", "sequence"))
+        name_column = str(form.get("name_column", "name"))
+        params_json = str(form.get("params_json", "{}"))
+        try:
+            params = json.loads(params_json) if params_json else {}
+        except json.JSONDecodeError:
+            params = {}
+        params["sequence_column"] = sequence_column
+        params["name_column"] = name_column
+        params["filename"] = filename
+
+    elif content_type.startswith("application/json"):
+        try:
+            body = await request.json()
+        except Exception:
+            raise ValidationError("Invalid JSON body")
+        if not isinstance(body, dict):
+            raise ValidationError("Request body must be a JSON object")
+
+        preset_id = body.get("preset_id", "qpcr")
+        designs = body.get("designs")
+        if designs and isinstance(designs, list):
+            rows = []
+            for i, d in enumerate(designs):
+                seq = d.get("sequence", "")
+                if not seq:
+                    continue
+                row = {
+                    "sequence": seq,
+                    "name": d.get("name", f"seq_{i+1}"),
+                }
+                if d.get("preset_id"):
+                    row["preset_id"] = d["preset_id"]
+                if d.get("product_min") is not None and d.get("product_max") is not None:
+                    row["product_min"] = d["product_min"]
+                    row["product_max"] = d["product_max"]
+                rows.append(row)
+            if not rows:
+                raise ValidationError("No valid sequences in designs array")
+            table_data = pd.DataFrame(rows)
+            filename = "batch_input.json"
+        elif body.get("text"):
+            table_data = _parse_text_input(body["text"])
+            filename = "paste_input.txt"
+        else:
+            raise ValidationError("Provide either a file upload (multipart) or JSON body with designs/text")
+        params["filename"] = filename
+        params["sequence_column"] = "sequence"
+        params["name_column"] = "name"
+    else:
+        raise ValidationError(
+            f"Unsupported Content-Type: {content_type}. Use multipart/form-data or application/json."
+        )
+
+    params["preset_id"] = preset_id
+
+    job = executor.submit(
+        "batch_design",
+        service.process_batch,
+        metadata={"filename": filename},
+        table_data=table_data,
+        params=params,
+    )
+    return {"job_id": job.job_id, "status": job.status}
+
+
+@router.get("/batch/{job_id}")
+def get_batch_job(job_id: str):
+    """Get batch job status and partial results."""
+    repo = get_job_repository()
+    job_dict = repo.get(job_id)
+    if not job_dict:
+        raise NotFoundError("Job", job_id)
+
+    # Add batch-specific summary if completed
+    result = job_dict.get("result")
+    if result and isinstance(result, dict):
+        summary = {
+            "total_rows": result.get("total_rows", 0),
+            "successful_rows": result.get("successful_rows", 0),
+            "failed_rows": result.get("failed_rows", 0),
+            "total_pairs": sum(
+                r.get("pair_count", 0)
+                for r in result.get("rows", [])
+                if r.get("status") == "ok"
+            ),
+        }
+        rows_summary = []
+        for r in result.get("rows", []):
+            rows_summary.append({
+                "row_id": r.get("row_id"),
+                "name": r.get("name"),
+                "status": r.get("status"),
+                "error": r.get("error"),
+                "pair_count": r.get("pair_count", 0),
+                "pairs_preview": (r.get("pairs") or [])[:2],
+            })
+        job_dict["batch_summary"] = summary
+        job_dict["rows_preview"] = rows_summary
+
+    return job_dict
+
+
+@router.post("/quality/analyze")
+def quality_analyze(body: dict):
+    """Analyze primer pair quality in detail.
+
+    Accepts {"left_sequence": "...", "right_sequence": "...", optional thermo params}
+    Returns detailed quality assessment with score 0-100.
+    """
+    service = get_quality_service()
+    left_seq = body.get("left_sequence", "")
+    right_seq = body.get("right_sequence", "")
+    if not left_seq or not right_seq:
+        raise ValidationError("Both left_sequence and right_sequence are required")
+
+    thermo_params = {k: body[k] for k in ("mv_conc", "dv_conc", "dntp_conc", "dna_conc", "temp_c") if k in body}
+    result = service.analyze_pair_quality(left_seq, right_seq, **thermo_params)
+    return result
+
+
+@router.get("/exports/{job_id}")
+def export_results(job_id: str, format: str = "csv"):
+    """Export job results as CSV/TSV."""
+    repo = get_job_repository()
+    job = repo.get(job_id)
+    if not job:
+        raise NotFoundError("Job", job_id)
+
+    result = job.get("result") or {}
+    data = result.get("data", result) if isinstance(result, dict) else result
+
+    if not data:
+        raise ValidationError(f"Job {job_id} has no results to export")
+
+    export_svc = get_export_service()
+    content, media_type, filename = export_svc.export(data, format, f"primer3-{job_id[:8]}")
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

@@ -1,0 +1,75 @@
+[project]
+name = "primer-web"
+version = "2.0.0"
+description = "Primer3 Web Workbench - local PCR/qPCR/cloning/sequencing/CDS/promoter primer design"
+readme = "README.md"
+license = "GPL-2.0-or-later"
+license-files = ["primer3/src/libprimer3/LICENSE.txt"]
+requires-python = ">=3.10"
+
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.5.0",
+    "python-multipart>=0.0.12",
+    "httpx>=0.27.0",
+    "pandas>=2.2.0",
+    "openpyxl>=3.1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/caoronglin/primer-workbench"
+Repository = "https://github.com/caoronglin/primer-workbench"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "httpx>=0.27.0",
+    "ruff>=0.6.0",
+    "build>=1.2.2",
+    "pyinstaller==6.22.1",
+]
+
+[project.scripts]
+primer = "primer3.web:main"
+primer-web = "primer3.web:main"
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["primer3*"]
+exclude = ["tests*", "frontend*", "packaging*", "docs*", ".agents*", ".slim*"]
+
+[tool.setuptools.package-data]
+"primer3" = [
+    "web_assets/*.html",
+    "web_assets/*.js",
+    "web_assets/*.css",
+    "web_assets/*.map",
+    "web_assets/assets/*",
+    "src/libprimer3/primer3_config/*",
+    "src/libprimer3/primer3_config/interpretations/*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not legacy'"
+markers = [
+    "legacy: archived pre-v1 compatibility contract; not part of the supported release API",
+]
+asyncio_mode = "auto"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+ignore = ["E501"]

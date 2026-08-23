@@ -1,0 +1,32 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from "vitest"
+import { readHashView, resolveInitialView } from "./App"
+import { DEFAULT_VIEW } from "./navigation"
+
+function setLocation(path = "/") {
+  window.history.replaceState(null, "", path)
+}
+
+afterEach(() => setLocation("/"))
+
+describe("app route restoration", () => {
+  it("uses the persisted view when the URL has no hash", () => {
+    setLocation("/")
+
+    expect(readHashView()).toBeNull()
+    expect(resolveInitialView("genome")).toBe("genome")
+  })
+
+  it("prefers a valid URL hash over persisted state", () => {
+    setLocation("/#/thermo")
+
+    expect(readHashView()).toBe("thermo")
+    expect(resolveInitialView("genome")).toBe("thermo")
+  })
+
+  it("falls back to the default for an invalid persisted view", () => {
+    setLocation("/")
+
+    expect(resolveInitialView("not-a-view")).toBe(DEFAULT_VIEW)
+  })
+})

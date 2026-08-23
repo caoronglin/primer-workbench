@@ -1,0 +1,148 @@
+"""Job management service with SSE event stream support."""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from typing import Any, AsyncGenerator
+
+from ..repositories.job_repository import JobRepository, get_job_repository
+
+logger = logging.getLogger(__name__)
+
+
+class JobService:
+    """Manages job lifecycle and provides SSE streaming of job updates."""
+
+    def __init__(self, repo: JobRepository | None = None):
+        self._repo = repo or get_job_repository()
+
+    def get_job(self, job_id: str) -> dict[str, Any] | None:
+        return self._repo.get(job_id)
+
+    def require_job(self, job_id: str) -> dict[str, Any]:
+        job = self._repo.get(job_id)
+        if job is None:
+            from ..errors import NotFoundError
+            raise NotFoundError("Job", job_id)
+        return job
+
+    def list_jobs(
+        self,
+        job_type: str | None = None,
+        status: str | None = None,
+        limit: int = 50,
+    ) -> list[dict[str, Any]]:
+        return self._repo.list(job_type=job_type, status=status, limit=limit)
+
+    def cancel_job(self, job_id: str) -> dict[str, Any]:
+        job = self._repo.get_job(job_id)
+        if job is None:
+            from ..errors import NotFoundError
+            raise NotFoundError("Job", job_id)
+        cancelled = self._repo.cancel(job_id)
+        return {"job_id": job_id, "cancelled": cancelled}
+
+    def submit_job(
+        self,
+        job_type: str,
+        func,
+        *,
+        metadata: dict[str, Any] | None = None,
+        **kwargs,
+    ) -> dict[str, Any]:
+        return self._repo.submit(job_type, func, metadata=metadata, **kwargs)
+
+    async def event_stream(
+        self,
+        job_id: str,
+        poll_interval: float = 0.5,
+        timeout: float = 3600.0,
+    ) -> AsyncGenerator[str, None]:
+        """Async generator yielding Server-Sent Events for a job.
+
+        Yields SSE-formatted strings (data: ...\\n\\n) for progress updates
+        and final completion/failure.
+
+        Args:
+            job_id: Job ID to stream.
+            poll_interval: Seconds between polls.
+            timeout: Maximum time to wait in seconds.
+        """
+        job = self._repo.get_job(job_id)
+        if job is None:
+            yield self._sse_event({"error": "job_not_found", "job_id": job_id})
+            return
+
+        # Send current state immediately
+        yield self._sse_event(self._repo.get(job_id))
+
+        # Subscribe to progress updates via callback on the raw Job object
+        queue: asyncio.Queue = asyncio.Queue()
+        raw_job = self._repo.get_job(job_id)  # Returns Job object or None
+        loop = asyncio.get_event_loop()
+
+        def on_progress(data: dict):
+            try:
+                loop.call_soon_threadsafe(queue.put_nowait, {"type": "progress", "data": data})
+            except Exception:
+                pass
+
+        if raw_job is not None:
+            raw_job.subscribe(on_progress)
+
+        try:
+            start_time = asyncio.get_event_loop().time()
+            last_status = self._repo.get(job_id)
+            last_status_str = json.dumps(last_status, default=str) if last_status else ""
+
+            while True:
+                elapsed = asyncio.get_event_loop().time() - start_time
+                if elapsed > timeout:
+                    yield self._sse_event({"type": "timeout", "job_id": job_id})
+                    break
+
+                try:
+                    # Wait for event or timeout
+                    event = await asyncio.wait_for(queue.get(), timeout=poll_interval)
+                    if event["type"] == "progress":
+                        current = self._repo.get(job_id)
+                        yield self._sse_event(current)
+                        if current and current.get("status") in ("completed", "failed", "cancelled"):
+                            break
+                except asyncio.TimeoutError:
+                    # Poll for status change
+                    current = self._repo.get(job_id)
+                    current_str = json.dumps(current, default=str) if current else ""
+                    if current_str != last_status_str:
+                        last_status_str = current_str
+                        yield self._sse_event(current)
+                    if current and current.get("status") in ("completed", "failed", "cancelled"):
+                        break
+
+                # Check if job is done
+                current = self._repo.get(job_id)
+                if current and current.get("status") in ("completed", "failed", "cancelled"):
+                    yield self._sse_event(current)
+                    break
+        finally:
+            if raw_job is not None:
+                raw_job.unsubscribe(on_progress)
+
+    @staticmethod
+    def _sse_event(data: Any) -> str:
+        """Format data as SSE event string."""
+        if data is None:
+            return ""
+        return f"data: {json.dumps(data, default=str)}\n\n"
+
+
+# Singleton
+_service: JobService | None = None
+
+
+def get_job_service() -> JobService:
+    global _service
+    if _service is None:
+        _service = JobService()
+    return _service

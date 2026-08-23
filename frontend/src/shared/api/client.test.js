@@ -1,0 +1,70 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import apiClient, { ApiError } from "./client"
+
+describe("apiClient", () => {
+  beforeEach(() => {
+    window.__PRIMER_API_BASE__ = "http://127.0.0.1:4321/"
+    vi.stubGlobal("fetch", vi.fn(async (url, options) => new Response(JSON.stringify({ url, method: options.method }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    })))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    delete window.__PRIMER_API_BASE__
+  })
+
+  it("uses the Tauri-injected base at call time", async () => {
+    const result = await apiClient.get("/api/v1/health")
+
+    expect(result).toEqual({ url: "http://127.0.0.1:4321/api/v1/health", method: "GET" })
+    expect(fetch).toHaveBeenCalledWith(
+      "http://127.0.0.1:4321/api/v1/health",
+      expect.objectContaining({ method: "GET" }),
+    )
+  })
+
+  it("sends PATCH requests with a JSON body", async () => {
+    const payload = { name: "Updated preset", parameters: { PRIMER_OPT_SIZE: 21 } }
+
+    await apiClient.patch("/api/v1/presets/preset-1", payload)
+
+    expect(fetch).toHaveBeenCalledWith(
+      "http://127.0.0.1:4321/api/v1/presets/preset-1",
+      expect.objectContaining({ method: "PATCH", body: JSON.stringify(payload) }),
+    )
+    const options = fetch.mock.calls[0][1]
+    expect(options.headers.get("Content-Type")).toBe("application/json")
+  })
+
+  it("parses a JSON error body once and preserves its structured data", async () => {
+    const payload = {
+      error: { code: "invalid_preset", message: "Preset validation failed" },
+      fields: { name: "Name is required" },
+    }
+    const response = new Response(JSON.stringify(payload), {
+      status: 422,
+      statusText: "Unprocessable Entity",
+      headers: {
+        "content-type": "application/problem+json",
+        "X-Request-ID": "request-123",
+      },
+    })
+    const jsonSpy = vi.spyOn(response, "json")
+    fetch.mockResolvedValueOnce(response)
+
+    const request = apiClient.patch("/api/v1/presets/preset-1", { name: "" })
+
+    await expect(request).rejects.toMatchObject({
+      name: "ApiError",
+      message: "Preset validation failed",
+      status: 422,
+      data: payload,
+      requestId: "request-123",
+    })
+    await expect(request).rejects.toBeInstanceOf(ApiError)
+    expect(jsonSpy).toHaveBeenCalledTimes(1)
+  })
+})

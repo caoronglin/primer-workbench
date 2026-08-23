@@ -1,0 +1,448 @@
+/**
+ * Simple bilingual (zh/en) i18n using React context.
+ * No external deps — just an object of strings plus a Provider + hook.
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
+
+const STRINGS = {
+  // App / nav
+  appTitle: {
+    zh: "Primer3 引物设计工作台",
+    en: "Primer3 Workbench",
+  },
+  loading: { zh: "加载中...", en: "Loading..." },
+  save: { zh: "保存", en: "Save" },
+  cancel: { zh: "取消", en: "Cancel" },
+  submit: { zh: "提交", en: "Submit" },
+  reset: { zh: "重置", en: "Reset" },
+  copy: { zh: "复制", en: "Copy" },
+  copied: { zh: "已复制", en: "Copied" },
+  download: { zh: "下载", en: "Download" },
+  upload: { zh: "上传", en: "Upload" },
+  analyze: { zh: "分析", en: "Analyze" },
+  run: { zh: "运行", en: "Run" },
+  design: { zh: "设计", en: "Design" },
+  close: { zh: "关闭", en: "Close" },
+  confirm: { zh: "确认", en: "Confirm" },
+  delete: { zh: "删除", en: "Delete" },
+  edit: { zh: "编辑", en: "Edit" },
+  search: { zh: "搜索", en: "Search" },
+  filter: { zh: "筛选", en: "Filter" },
+  clear: { zh: "清空", en: "Clear" },
+  apply: { zh: "应用", en: "Apply" },
+  back: { zh: "返回", en: "Back" },
+  next: { zh: "下一步", en: "Next" },
+  refresh: { zh: "刷新", en: "Refresh" },
+  export: { zh: "导出", en: "Export" },
+  import: { zh: "导入", en: "Import" },
+
+  // Nav items
+  "nav.sequence-prep": { zh: "序列准备", en: "Sequence Prep" },
+  "nav.primer-design": { zh: "引物设计", en: "Primer Design" },
+  "nav.quality-review": { zh: "质量复核", en: "Quality Review" },
+  "nav.thermo": { zh: "热力学检查", en: "Thermo Check" },
+  "nav.specificity": { zh: "特异性检查", en: "Specificity" },
+  "nav.genome": { zh: "基因组工作区", en: "Genome Workspace" },
+  "nav.batch": { zh: "批量设计", en: "Batch Design" },
+  "nav.presets": { zh: "参数模板", en: "Presets" },
+  "nav.usage": { zh: "使用说明", en: "Guide" },
+  "nav.jobs": { zh: "任务历史", en: "Job History" },
+
+  // Statuses
+  "status.ready": { zh: "就绪", en: "Ready" },
+  "status.running": { zh: "运行中...", en: "Running..." },
+  "status.completed": { zh: "完成", en: "Completed" },
+  "status.pending": { zh: "等待中", en: "Pending" },
+  "status.queued": { zh: "排队中", en: "Queued" },
+  "status.succeeded": { zh: "成功", en: "Succeeded" },
+  "status.failed": { zh: "失败", en: "Failed" },
+  "status.cancelled": { zh: "已取消", en: "Cancelled" },
+  "status.interrupted": { zh: "已中断", en: "Interrupted" },
+  "status.starting": { zh: "启动中", en: "Starting" },
+  "status.processing": { zh: "处理中", en: "Processing" },
+  "status.error": { zh: "错误", en: "Error" },
+  "status.warning": { zh: "警告", en: "Warning" },
+  "status.info": { zh: "信息", en: "Info" },
+  "status.waiting": { zh: "等待输入序列。", en: "Waiting for sequence input." },
+
+  // Job history page
+  "jobs.title": { zh: "任务历史", en: "Job History" },
+  "jobs.description": { zh: "查看最近的设计、分析和批处理任务。", en: "Review recent design, analysis, and batch jobs." },
+  "jobs.refresh": { zh: "刷新", en: "Refresh" },
+  "jobs.refreshing": { zh: "刷新中...", en: "Refreshing..." },
+  "jobs.statusFilter": { zh: "按状态筛选", en: "Filter by status" },
+  "jobs.typeFilter": { zh: "按类型筛选", en: "Filter by type" },
+  "jobs.allStatuses": { zh: "全部状态", en: "All statuses" },
+  "jobs.allTypes": { zh: "全部类型", en: "All types" },
+  "jobs.tableCaption": { zh: "最近任务列表", en: "Recent jobs" },
+  "jobs.id": { zh: "任务 ID", en: "Job ID" },
+  "jobs.type": { zh: "类型", en: "Type" },
+  "jobs.status": { zh: "状态", en: "Status" },
+  "jobs.progress": { zh: "进度", en: "Progress" },
+  "jobs.created": { zh: "创建时间", en: "Created" },
+  "jobs.completed": { zh: "完成时间", en: "Completed" },
+  "jobs.actions": { zh: "操作", en: "Actions" },
+  "jobs.details": { zh: "查看结果与元数据", en: "View result and metadata" },
+  "jobs.result": { zh: "结果", en: "Result" },
+  "jobs.error": { zh: "错误", en: "Error" },
+  "jobs.metadata": { zh: "元数据", en: "Metadata" },
+  "jobs.noMetadata": { zh: "此任务没有可展开的结果、错误或元数据。", en: "This job has no expandable result, error, or metadata." },
+  "jobs.cancel": { zh: "取消任务", en: "Cancel job" },
+  "jobs.cancelling": { zh: "取消中...", en: "Cancelling..." },
+  "jobs.empty": { zh: "没有符合当前筛选条件的任务。", en: "No jobs match the current filters." },
+  "jobs.loadError": { zh: "任务历史加载失败。", en: "Unable to load job history." },
+  "jobs.cancelError": { zh: "任务取消失败。", en: "Unable to cancel the job." },
+  "jobs.cancelSuccess": { zh: "任务取消请求已提交。", en: "Job cancellation requested." },
+  "jobs.unknownType": { zh: "未知类型", en: "Unknown type" },
+
+  // Errors
+  "error.network": { zh: "网络错误，请检查连接。", en: "Network error. Check your connection." },
+  "error.unknown": { zh: "发生未知错误。", en: "An unknown error occurred." },
+  "error.invalidSequence": { zh: "请先输入有效 DNA 序列。", en: "Please enter a valid DNA sequence first." },
+  "error.required": { zh: "此字段为必填项。", en: "This field is required." },
+
+  // Sequence
+  "sequence.placeholder": {
+    zh: "粘贴 DNA 序列（支持 FASTA，自动去除非 ACGTN 字符）...",
+    en: "Paste DNA sequence here (FASTA accepted; non-ACGTN characters are stripped)...",
+  },
+  "sequence.length": { zh: "长度", en: "Length" },
+  "sequence.gcContent": { zh: "GC 含量", en: "GC content" },
+  "sequence.nCount": { zh: "N 数量", en: "N count" },
+  "sequence.reverseComplement": { zh: "反向互补", en: "Reverse complement" },
+  "sequence.filterPreview": { zh: "过滤预览", en: "Filter preview" },
+  "sequence.uploadFile": { zh: "上传序列文件", en: "Upload sequence file" },
+
+  // Theme
+  "theme.light": { zh: "浅色模式", en: "Light mode" },
+  "theme.dark": { zh: "深色模式", en: "Dark mode" },
+  "language.switch": { zh: "Switch to English", en: "切换到中文" },
+
+  // Common form
+  "form.min": { zh: "最小", en: "Min" },
+  "form.opt": { zh: "最优", en: "Opt" },
+  "form.max": { zh: "最大", en: "Max" },
+
+  // Engine / status bar
+  "engine.offline": { zh: "引擎未连接", en: "Engine offline" },
+  "engine.online": { zh: "Primer3 引擎已就绪", en: "Primer3 engine ready" },
+
+  // Primer design page
+  "design.title": { zh: "引物设计", en: "Primer Design" },
+  "design.runDesign": { zh: "设计引物", en: "Design Primers" },
+  "design.designing": { zh: "设计中...", en: "Designing..." },
+  "design.sequenceLabel": { zh: "模板序列", en: "Template Sequence" },
+  "design.preset": { zh: "参数预设", en: "Preset" },
+  "design.basicParams": { zh: "基本参数", en: "Basic Parameters" },
+  "design.advancedParams": { zh: "高级参数", en: "Advanced Parameters" },
+  "design.showAdvanced": { zh: "显示高级参数", en: "Show advanced" },
+  "design.hideAdvanced": { zh: "隐藏高级参数", en: "Hide advanced" },
+  "design.productSize": { zh: "产物长度范围 (bp)", en: "Product size range (bp)" },
+  "design.primerSize": { zh: "引物长度 (nt)", en: "Primer length (nt)" },
+  "design.primerTm": { zh: "引物 Tm (°C)", en: "Primer Tm (°C)" },
+  "design.primerGc": { zh: "GC 含量 (%)", en: "GC content (%)" },
+  "design.numReturn": { zh: "返回引物对数", en: "Number of pairs" },
+  "design.autoOptimize": { zh: "自动优化", en: "Auto-optimize" },
+  "design.autoOptimizeHint": { zh: "若未找到引物，自动放宽参数重试", en: "If no primers found, auto-relax constraints and retry" },
+  "design.boundaryProtection": { zh: "边界保护", en: "Boundary protection" },
+  "design.boundaryProtectionHint": { zh: "限制引物在目标区域两侧窗口内", en: "Restrict primers to windows flanking the target" },
+  "design.includedRegions": { zh: "包含区域 (start,length，多个用;分隔)", en: "Included regions (start,length; semicolons for multiple)" },
+  "design.targetRegions": { zh: "目标区域 (start,length)", en: "Target regions (start,length)" },
+  "design.noSequence": { zh: "请先输入或准备 DNA 序列。", en: "Please enter or prepare a DNA sequence first." },
+  "design.noPrimers": { zh: "未找到符合条件的引物。请尝试放宽参数或启用自动优化。", en: "No primers found satisfying the constraints. Try relaxing parameters or enabling auto-optimize." },
+  "design.resultsTitle": { zh: "设计结果", en: "Design Results" },
+  "design.pairsFound": { zh: "找到 {count} 对引物", en: "{count} primer pair(s) found" },
+  "design.metrics": { zh: "运行指标", en: "Run metrics" },
+  "design.enterSequence": { zh: "在左侧输入序列并点击“设计引物”以查看结果。", en: "Enter a sequence on the left and click Design Primers to see results." },
+
+  // Primer pair display
+  "pair.leftPrimer": { zh: "正向引物 (Left)", en: "Forward (Left)" },
+  "pair.rightPrimer": { zh: "反向引物 (Right)", en: "Reverse (Right)" },
+  "pair.position": { zh: "位置", en: "Position" },
+  "pair.length": { zh: "长度", en: "Length" },
+  "pair.productSize": { zh: "产物", en: "Product" },
+  "pair.tm": { zh: "Tm", en: "Tm" },
+  "pair.gc": { zh: "GC%", en: "GC%" },
+  "pair.penalty": { zh: "Penalty", en: "Penalty" },
+  "pair.quality": { zh: "质量", en: "Quality" },
+  "pair.thermoDetails": { zh: "热力学详情", en: "Thermo details" },
+  "pair.hairpin": { zh: "发卡 ΔG", en: "Hairpin ΔG" },
+  "pair.homodimer": { zh: "同源二聚体 ΔG", en: "Homodimer ΔG" },
+  "pair.heterodimer": { zh: "异源二聚体 ΔG", en: "Heterodimer ΔG" },
+  "pair.tmDiff": { zh: "Tm 差", en: "Tm diff" },
+  "pair.endStability": { zh: "3' 端稳定性 ΔG", en: "3' end stability ΔG" },
+  "pair.copyPair": { zh: "复制引物对", en: "Copy pair" },
+  "pair.quality.excellent": { zh: "优秀", en: "Excellent" },
+  "pair.quality.good": { zh: "良好", en: "Good" },
+  "pair.quality.acceptable": { zh: "可接受", en: "Acceptable" },
+  "pair.quality.poor": { zh: "较差", en: "Poor" },
+  "pair.risk.pass": { zh: "通过", en: "Pass" },
+  "pair.risk.warning": { zh: "警告", en: "Warning" },
+  "pair.risk.high": { zh: "高风险", en: "High risk" },
+  "pair.risk.unknown": { zh: "未知", en: "Unknown" },
+
+  // Export
+  "export.csv": { zh: "导出 CSV", en: "Export CSV" },
+  "export.tsv": { zh: "导出 TSV", en: "Export TSV" },
+  "export.json": { zh: "导出 JSON", en: "Export JSON" },
+  "export.xlsx": { zh: "导出 XLSX", en: "Export XLSX" },
+  "export.xlsxUnavailable": { zh: "导出 XLSX（需要服务器任务）", en: "Export XLSX (server job required)" },
+  "export.fasta": { zh: "导出 FASTA", en: "Export FASTA" },
+  "export.download": { zh: "下载结果", en: "Download results" },
+  "export.server": { zh: "从服务器下载", en: "Download from server" },
+
+  // Batch page
+  "batch.title": { zh: "批量引物设计", en: "Batch Primer Design" },
+  "batch.uploadCsv": { zh: "上传 CSV 文件", en: "Upload CSV file" },
+  "batch.pasteSequences": { zh: "粘贴序列", en: "Paste sequences" },
+  "batch.csvFormat": { zh: "CSV 格式：name,sequence[,preset_id,product_min,product_max]", en: "CSV format: name,sequence[,preset_id,product_min,product_max]" },
+  "batch.textHint": { zh: "每行一条序列，或使用 FASTA 格式（>名称）。支持 name,sequence 格式。", en: "One sequence per line, or FASTA (>name). Also supports name,sequence per line." },
+  "batch.preset": { zh: "默认预设", en: "Default preset" },
+  "batch.run": { zh: "开始批量设计", en: "Start batch design" },
+  "batch.processing": { zh: "正在处理...", en: "Processing..." },
+  "batch.progress": { zh: "进度", en: "Progress" },
+  "batch.results": { zh: "批量结果", en: "Batch results" },
+  "batch.total": { zh: "总计", en: "Total" },
+  "batch.successful": { zh: "成功", en: "Successful" },
+  "batch.failed": { zh: "失败", en: "Failed" },
+  "batch.pairsFound": { zh: "引物对数", en: "Primer pairs" },
+  "batch.sequenceName": { zh: "序列名称", en: "Sequence name" },
+  "batch.status": { zh: "状态", en: "Status" },
+  "batch.pairs": { zh: "引物对数", en: "Pairs" },
+  "batch.error": { zh: "错误", en: "Error" },
+  "batch.noResults": { zh: "提交批量任务后，结果将在此处显示。", en: "Submit a batch job to see results here." },
+  "batch.chooseFile": { zh: "选择文件", en: "Choose file" },
+  "batch.noFileChosen": { zh: "未选择文件", en: "No file chosen" },
+  "batch.inputMode": { zh: "输入方式", en: "Input mode" },
+  "batch.modeFile": { zh: "文件上传", en: "File upload" },
+  "batch.modeText": { zh: "文本输入", en: "Text input" },
+  "batch.sequencesPasted": { zh: "已粘贴 {count} 条序列", en: "{count} sequence(s) pasted" },
+  "batch.exportCsv": { zh: "导出 CSV", en: "Export CSV" },
+  "batch.exportTsv": { zh: "导出 TSV", en: "Export TSV" },
+  "batch.exportXlsx": { zh: "导出 XLSX", en: "Export XLSX" },
+  "batch.exportJson": { zh: "导出 JSON", en: "Export JSON" },
+  "batch.viewDetails": { zh: "查看详情", en: "View details" },
+
+  // Quality review page
+  "quality.title": { zh: "引物质量复核", en: "Primer Quality Review" },
+  "quality.inputTitle": { zh: "输入引物", en: "Input primers" },
+  "quality.leftLabel": { zh: "正向引物 (Left/Forward)", en: "Forward (Left) primer" },
+  "quality.rightLabel": { zh: "反向引物 (Right/Reverse)", en: "Reverse (Right) primer" },
+  "quality.placeholder": { zh: "输入引物序列 (ACGT)...", en: "Enter primer sequence (ACGT)..." },
+  "quality.analyze": { zh: "分析质量", en: "Analyze quality" },
+  "quality.analyzing": { zh: "分析中...", en: "Analyzing..." },
+  "quality.overallScore": { zh: "综合评分", en: "Overall score" },
+  "quality.metrics": { zh: "详细指标", en: "Detailed metrics" },
+  "quality.tmMatch": { zh: "Tm 匹配", en: "Tm match" },
+  "quality.gcContent": { zh: "GC 含量", en: "GC content" },
+  "quality.gcClamp": { zh: "GC 钳", en: "GC clamp" },
+  "quality.polyX": { zh: "多聚体串联", en: "Poly-X runs" },
+  "quality.primerLength": { zh: "引物长度", en: "Primer length" },
+  "quality.hairpin": { zh: "发卡结构", en: "Hairpin" },
+  "quality.homodimer": { zh: "同源二聚体", en: "Homodimer" },
+  "quality.heterodimer": { zh: "异源二聚体", en: "Heterodimer" },
+  "quality.endStability": { zh: "3' 端稳定性", en: "3' end stability" },
+  "quality.recommendations": { zh: "建议", en: "Recommendations" },
+  "quality.left": { zh: "正向", en: "Forward" },
+  "quality.right": { zh: "反向", en: "Reverse" },
+  "quality.good": { zh: "良好", en: "Good" },
+  "quality.moderate": { zh: "中等", en: "Moderate" },
+  "quality.missing": { zh: "缺失", en: "Missing" },
+  "quality.excellent": { zh: "优秀", en: "Excellent" },
+  "quality.ideal": { zh: "理想", en: "Ideal" },
+  "quality.acceptable": { zh: "可接受", en: "Acceptable" },
+  "quality.borderline": { zh: "边缘", en: "Borderline" },
+  "quality.poor": { zh: "较差", en: "Poor" },
+  "quality.pass": { zh: "通过", en: "Pass" },
+  "quality.warning": { zh: "警告", en: "Warning" },
+  "quality.high": { zh: "高风险", en: "High risk" },
+  "quality.unknown": { zh: "未知", en: "Unknown" },
+  "quality.weak": { zh: "弱", en: "Weak" },
+  "quality.strong": { zh: "强", en: "Strong" },
+  "quality.selectHint": { zh: "输入一对引物序列，点击“分析质量”查看详细的热力学与序列质量评估。", en: "Enter a primer pair and click Analyze to see detailed thermodynamic and sequence quality assessment." },
+  "quality.tmDiff": { zh: "Tm 差值", en: "Tm difference" },
+  "quality.dimerRisk": { zh: "二聚体风险", en: "Dimer risk" },
+  "quality.detailedQuality": { zh: "详细质量分析", en: "Detailed quality analysis" },
+  "quality.scoreBand": { zh: "评分等级", en: "Score tier" },
+
+  // Thermo page
+  "thermo.title": { zh: "热力学检查", en: "Thermo Check" },
+  "thermo.modeSingle": { zh: "单条引物", en: "Single primer" },
+  "thermo.modePair": { zh: "引物对", en: "Primer pair" },
+  "thermo.sequence": { zh: "引物序列", en: "Primer sequence" },
+  "thermo.leftSequence": { zh: "正向引物序列", en: "Forward primer sequence" },
+  "thermo.rightSequence": { zh: "反向引物序列", en: "Reverse primer sequence" },
+  "thermo.runCheck": { zh: "运行检查", en: "Run check" },
+  "thermo.checking": { zh: "检查中...", en: "Checking..." },
+  "thermo.results": { zh: "热力学结果", en: "Thermodynamic results" },
+  "thermo.advancedParams": { zh: "反应体系参数", en: "Reaction conditions" },
+  "thermo.mvConc": { zh: "一价离子 (mM)", en: "Monovalent (mM)" },
+  "thermo.dvConc": { zh: "二价离子 Mg²⁺ (mM)", en: "Divalent Mg²⁺ (mM)" },
+  "thermo.dntpConc": { zh: "dNTP (mM)", en: "dNTP (mM)" },
+  "thermo.dnaConc": { zh: "寡核苷酸浓度 (nM)", en: "Oligo conc (nM)" },
+  "thermo.tempC": { zh: "温度 (°C)", en: "Temperature (°C)" },
+  "thermo.enterSequence": { zh: "输入引物序列以运行热力学检查。", en: "Enter a primer sequence to run thermodynamics." },
+  "thermo.meltingTemp": { zh: "熔解温度 Tm", en: "Melting temp Tm" },
+
+  // Presets page
+  "presets.title": { zh: "参数模板", en: "Presets" },
+  "presets.builtin": { zh: "内置模板", en: "Built-in presets" },
+  "presets.custom": { zh: "自定义模板", en: "Custom presets" },
+  "presets.apply": { zh: "应用", en: "Apply" },
+  "presets.applied": { zh: "已应用", en: "Applied" },
+  "presets.createNew": { zh: "新建模板", en: "New preset" },
+  "presets.nameZh": { zh: "中文名", en: "Name (中文)" },
+  "presets.nameEn": { zh: "英文名", en: "Name (English)" },
+  "presets.descZh": { zh: "中文描述", en: "Description (中文)" },
+  "presets.descEn": { zh: "英文描述", en: "Description (English)" },
+  "presets.create": { zh: "创建", en: "Create" },
+  "presets.noCustom": { zh: "暂无自定义模板。点击“新建模板”创建第一个。", en: "No custom presets yet. Click New preset to create one." },
+  "presets.confirmDelete": { zh: "确定删除此模板？", en: "Delete this preset?" },
+  "presets.templateType": { zh: "模板类型", en: "Template type" },
+  "presets.count": { zh: "共 {count} 个模板", en: "{count} preset(s) total" },
+
+  // Common labels
+  "common.kcalPerMol": { zh: "kcal/mol", en: "kcal/mol" },
+  "common.celsius": { zh: "°C", en: "°C" },
+  "common.bp": { zh: "bp", en: "bp" },
+  "common.nt": { zh: "nt", en: "nt" },
+
+  // Genome workspace
+  "genome.title": { zh: "基因组工作区", en: "Genome Workspace" },
+  "genome.uploadFasta": { zh: "上传 FASTA 文件", en: "Upload FASTA File" },
+  "genome.uploadHint": { zh: "选择 .fasta / .fa / .fna 文件以建立参考基因组索引，用于后续 CDS/ORF 扫描和启动子引物设计。", en: "Select a .fasta/.fa/.fna file to build a reference genome index for CDS/ORF scanning and promoter primer design." },
+  "genome.dragDrop": { zh: "拖拽文件到此处，或点击选择", en: "Drag & drop a file here, or click to select" },
+  "genome.uploading": { zh: "上传中...", en: "Uploading..." },
+  "genome.indexing": { zh: "建立索引中...", en: "Indexing genome..." },
+  "genome.uploaded": { zh: "上传完成", en: "Upload complete" },
+  "genome.sequences": { zh: "序列数", en: "Sequences" },
+  "genome.totalBases": { zh: "总碱基数", en: "Total bases" },
+  "genome.gcPercent": { zh: "GC 含量", en: "GC content" },
+  "genome.fileSize": { zh: "文件大小", en: "File size" },
+  "genome.featuresCount": { zh: "已扫描特征", en: "Scanned features" },
+  "genome.scanCds": { zh: "扫描 CDS / ORF", en: "Scan CDS / ORFs" },
+  "genome.scanning": { zh: "扫描中...", en: "Scanning..." },
+  "genome.scanComplete": { zh: "扫描完成，共 {count} 个 ORF", en: "Scan complete: {count} ORF(s) found" },
+  "genome.minOrfLength": { zh: "最小 ORF 长度 (bp)", en: "Min ORF length (bp)" },
+  "genome.bothStrands": { zh: "扫描两条链", en: "Scan both strands" },
+  "genome.featureBrowser": { zh: "特征浏览器", en: "Feature Browser" },
+  "genome.noFeatures": { zh: "尚未扫描任何特征。点击“扫描 CDS/ORF”开始。", en: "No features scanned yet. Click 'Scan CDS/ORFs' to begin." },
+  "genome.strandFilter": { zh: "链", en: "Strand" },
+  "genome.strandAll": { zh: "全部", en: "All" },
+  "genome.strandPlus": { zh: "正链 (+)", en: "Forward (+)" },
+  "genome.strandMinus": { zh: "负链 (-)", en: "Reverse (-)" },
+  "genome.colFeatureId": { zh: "ID", en: "ID" },
+  "genome.colSeqid": { zh: "序列", en: "Seq" },
+  "genome.colStart": { zh: "起始", en: "Start" },
+  "genome.colEnd": { zh: "终止", en: "End" },
+  "genome.colStrand": { zh: "链", en: "Strand" },
+  "genome.colLength": { zh: "长度", en: "Length" },
+  "genome.colFrame": { zh: "读框", en: "Frame" },
+  "genome.colAaLen": { zh: "AA", en: "AA" },
+  "genome.designPromoter": { zh: "设计启动子引物", en: "Design promoter primers" },
+  "genome.promoterConfig": { zh: "启动子区域配置", en: "Promoter region config" },
+  "genome.upstream": { zh: "上游长度 (bp)", en: "Upstream (bp)" },
+  "genome.downstream": { zh: "CDS 内延伸 (bp)", en: "Into CDS (bp)" },
+  "genome.designing": { zh: "设计中...", en: "Designing..." },
+  "genome.promoterRegion": { zh: "启动子区域", en: "Promoter region" },
+  "genome.regionInfo": { zh: "区域 {seqid}:{start}-{end} ({length} bp, {strand}链)", en: "Region {seqid}:{start}-{end} ({length} bp, {strand})" },
+  "genome.primerPairsFound": { zh: "找到 {count} 对引物", en: "{count} primer pair(s) found" },
+  "genome.noGenome": { zh: "请先上传 FASTA 参考基因组。", en: "Please upload a FASTA reference genome first." },
+  "genome.pagination": { zh: "第 {page} / {total} 页", en: "Page {page} of {total}" },
+  "genome.prevPage": { zh: "上一页", en: "Previous" },
+  "genome.nextPage": { zh: "下一页", en: "Next" },
+  "genome.selectedCds": { zh: "选中 CDS", en: "Selected CDS" },
+
+  // Specificity page
+  "spec.title": { zh: "特异性检查", en: "Specificity Check" },
+  "spec.localCheck": { zh: "局部特异性检查", en: "Local Specificity Check" },
+  "spec.localHint": { zh: "在给定模板序列中扫描引物结合位点（支持 0-N 个错配），用于快速评估引物在局部区域的特异性。", en: "Scan primer binding sites within a template sequence (with 0-N mismatches allowed) to quickly assess primer specificity in a local region." },
+  "spec.primerSeq": { zh: "引物序列", en: "Primer sequence" },
+  "spec.templateSeq": { zh: "模板序列", en: "Template sequence" },
+  "spec.maxMismatches": { zh: "最大错配数", en: "Max mismatches" },
+  "spec.runCheck": { zh: "运行检查", en: "Run Check" },
+  "spec.checking": { zh: "检查中...", en: "Checking..." },
+  "spec.enterSeq": { zh: "输入引物和模板序列以开始检查。", en: "Enter primer and template sequences to run the check." },
+  "spec.totalSites": { zh: "结合位点总数", en: "Total binding sites" },
+  "spec.forwardSites": { zh: "正链位点", en: "Forward sites" },
+  "spec.reverseSites": { zh: "负链位点", en: "Reverse sites" },
+  "spec.primerTm": { zh: "引物 Tm (估算)", en: "Primer Tm (est.)" },
+  "spec.bindingSites": { zh: "结合位点列表", en: "Binding sites" },
+  "spec.colPosition": { zh: "位置", en: "Position" },
+  "spec.colStrand": { zh: "链", en: "Strand" },
+  "spec.colMismatches": { zh: "错配", en: "Mismatches" },
+  "spec.colSeq": { zh: "匹配序列", en: "Matched seq" },
+  "spec.noSites": { zh: "未发现结合位点。", en: "No binding sites found." },
+  "spec.uniqueSite": { zh: "唯一结合位点 — 特异性良好。", en: "Unique binding site — good specificity." },
+  "spec.multipleSites": { zh: "发现多个结合位点，存在非特异扩增风险。", en: "Multiple binding sites detected — risk of non-specific amplification." },
+  "spec.templateLen": { zh: "模板长度", en: "Template length" },
+  "spec.primerLen": { zh: "引物长度", en: "Primer length" },
+}
+
+const LanguageContext = createContext({
+  language: "zh",
+  setLanguage: () => {},
+  t: (key) => key,
+})
+
+function readStoredLanguage() {
+  if (typeof window === "undefined") return "zh"
+  try {
+    const stored = window.localStorage.getItem("primer3-language")
+    if (stored === "zh" || stored === "en") return stored
+  } catch { /* ignore */ }
+  // Auto-detect from navigator
+  const nav = typeof navigator !== "undefined" ? navigator.language || "" : ""
+  return nav.toLowerCase().startsWith("zh") ? "zh" : "en"
+}
+
+export function LanguageProvider({ children, initialLang }) {
+  const [language, setLanguageState] = useState(() => initialLang || readStoredLanguage())
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("primer3-language", language)
+    } catch { /* ignore */ }
+    document.documentElement.lang = language === "zh" ? "zh-CN" : "en"
+  }, [language])
+
+  const setLanguage = useCallback((lang) => {
+    if (lang !== "zh" && lang !== "en") return
+    setLanguageState(lang)
+  }, [])
+
+  const t = useCallback(
+    (key, vars) => {
+      const entry = STRINGS[key]
+      let text = entry ? (entry[language] ?? entry.en ?? entry.zh ?? key) : key
+      if (vars && typeof vars === "object") {
+        Object.entries(vars).forEach(([k, v]) => {
+          text = text.replace(new RegExp(`\\{${k}\\}`, "g"), String(v))
+        })
+      }
+      return text
+    },
+    [language],
+  )
+
+  const value = useMemo(() => ({ language, setLanguage, t }), [language, setLanguage, t])
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
+}
+
+export function useI18n() {
+  return useContext(LanguageContext)
+}
+
+/** Shortcut hook for the translate function. */
+export function useT() {
+  return useContext(LanguageContext).t
+}
+
+export const t = (key, lang = "zh") => {
+  const entry = STRINGS[key]
+  return entry ? (entry[lang] ?? entry.en ?? key) : key
+}
+
+export { STRINGS }
+export default LanguageContext

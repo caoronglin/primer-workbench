@@ -1,0 +1,15 @@
+[package]
+name = "primer-py"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Python (PyO3) bindings for primer-core hot paths"
+
+[lib]
+name = "primer_py"
+crate-type = ["cdylib"]
+
+[dependencies]
+primer-core = { workspace = true }
+pyo3 = { workspace = true }

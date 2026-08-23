@@ -1,0 +1,10 @@
+#!/bin/bash
+# AppRun — Portable launcher for Primer3 Workbench (no-install bundle)
+# This makes the directory directly runnable without installation.
+set -e
+HERE="$(cd "$(dirname "$0")" && pwd)"
+export LD_LIBRARY_PATH="$HERE/usr/lib:$HERE/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
+export XDG_DATA_DIRS="$HERE/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export PRIMER_DATA_DIR="${PRIMER_DATA_DIR:-$HOME/.local/share/primer-workbench}"
+mkdir -p "$PRIMER_DATA_DIR"
+exec "$HERE/usr/bin/primer-workbench" --no-browser "$@"

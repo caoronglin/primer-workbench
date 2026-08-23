@@ -1,0 +1,71 @@
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { NAV_ITEMS } from "@/app/navigation"
+import { useI18n } from "@/shared/lib/i18n"
+
+/**
+ * Left sidebar navigation. Renders NAV_ITEMS and highlights the active one.
+ */
+export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
+  const { language } = useI18n()
+
+  return (
+    <aside
+      className={cn(
+        "flex h-full flex-col border-r bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] transition-all",
+        collapsed ? "w-14" : "w-56",
+      )}
+    >
+      <div className={cn("flex items-center gap-2 border-b px-3 py-3", collapsed && "justify-center px-0")}>
+        {collapsed ? (
+          <span className="text-lg font-bold text-primary">P3</span>
+        ) : (
+          <>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold">
+              P3
+            </span>
+            <span className="text-sm font-semibold leading-tight">
+              Primer3
+              <span className="block text-[11px] font-normal text-muted-foreground">
+                {language === "zh" ? "引物工作台" : "Workbench"}
+              </span>
+            </span>
+          </>
+        )}
+      </div>
+
+      <nav className="flex-1 overflow-y-auto py-2">
+        <ul className="space-y-0.5 px-2">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon
+            const label = language === "zh" ? item.labelZh : item.labelEn
+            const active = activeView === item.id
+            return (
+              <li key={item.id}>
+                <Button
+                  variant="ghost"
+                  onClick={() => onNavigate?.(item.id)}
+                  title={collapsed ? label : undefined}
+                  className={cn(
+                    "w-full justify-start gap-3 px-3 font-normal",
+                    collapsed && "justify-center px-0 w-10 mx-auto",
+                    active &&
+                      "bg-[var(--sidebar-active)] text-primary font-semibold hover:bg-[var(--sidebar-active)]",
+                    !active && "hover:bg-[var(--sidebar-hover)]",
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {!collapsed && <span className="truncate">{label}</span>}
+                </Button>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+
+      <div className={cn("border-t p-2 text-[11px] text-muted-foreground", collapsed && "text-center")}>
+        {collapsed ? "v1" : "Primer3 Web · v1"}
+      </div>
+    </aside>
+  )
+}

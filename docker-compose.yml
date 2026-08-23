@@ -1,0 +1,32 @@
+services:
+  primer-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: primer-workbench:2.0.0
+    container_name: primer-web
+    restart: unless-stopped
+    # Keep the service local to the host by default. The container still
+    # listens on all interfaces for Docker networking, but Docker does not
+    # publish it on external host interfaces.
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - primer-data:/data/primer-data
+    environment:
+      - PRIMER_WEB_HOST=0.0.0.0
+      - PRIMER_WEB_PORT=8000
+      - PRIMER_DATA_DIR=/data/primer-data
+      - PRIMER_OPEN_BROWSER=false
+      - PRIMER_MAX_UPLOAD_SIZE=524288000
+      - PRIMER_MAX_WORKERS=4
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v1/ready"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+volumes:
+  primer-data:
+    driver: local

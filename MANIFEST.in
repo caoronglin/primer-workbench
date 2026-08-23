@@ -1,0 +1,5 @@
+include README.md pyproject.toml setup.py
+include primer3/src/libprimer3/LICENSE.txt
+recursive-include primer3 *.py *.c *.h *.pxd *.pxi *.html *.js *.css *.dh *.ds
+global-exclude *.gz *.so *.pyd *.o *.a *.pyc
+prune tests

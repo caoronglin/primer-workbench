@@ -1,0 +1,228 @@
+"""FastAPI application factory."""
+
+import logging
+import os
+from pathlib import Path
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+
+from .settings import get_settings
+from .errors import register_error_handlers
+from .logging import setup_logging, register_middleware
+from .api.v1 import api_router
+from .workers import get_executor
+from .storage import UploadStorage
+
+logger = logging.getLogger(__name__)
+
+
+# ----- Legacy route helpers (module-level so they can be pickled by run_in_executor) -----
+
+def _analyze_helper(svc, sequence, window_size):
+    return svc.analyze(sequence, window_size=window_size)
+
+
+def _thermo_helper(svc, body):
+    # Filter out None values so service defaults apply
+    params = {k: v for k, v in {
+        "mv_conc": body.get("mv_conc"), "dv_conc": body.get("dv_conc"),
+        "dntp_conc": body.get("dntp_conc"), "dna_conc": body.get("dna_conc"),
+        "temp_c": body.get("temp_c"),
+    }.items() if v is not None}
+    if body.get("left_sequence") and body.get("right_sequence"):
+        return svc.analyze_pair(
+            body["left_sequence"], body["right_sequence"], **params
+        )
+    seq = body.get("sequence", "")
+    if seq:
+        return svc.analyze_single(seq, **params)
+    return {"error": "Provide sequence or left_sequence+right_sequence"}
+
+
+def _rc_helper(svc, body):
+    seq = svc.reverse_complement(body.get("sequence", ""))
+    return {"sequence": seq, "length": len(seq)}
+
+
+def _extract_helper(svc, body):
+    seq_in = body.get("sequence", "")
+    start = body.get("start", 0)
+    end = body.get("end", len(seq_in))
+    sub = svc.subsequence(seq_in, start, end)
+    return {"sequence": sub, "start": start, "end": end, "length": len(sub)}
+
+
+def _filter_helper(svc, body):
+    cleaned, removed = svc.clean_strict(body.get("sequence", ""))
+    return {
+        "filtered_sequence": cleaned,
+        "removed_characters": removed,
+        "original_length": len(body.get("sequence", "")),
+        "filtered_length": len(cleaned),
+    }
+
+
+def _get_web_assets_dir() -> Path:
+    pkg_dir = Path(__file__).parent.parent
+    c = pkg_dir / "web_assets"
+    if c.exists() and (c / "index.html").exists():
+        return c
+    return pkg_dir / "web_assets"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = get_settings()
+    setup_logging()
+    logger.info("Primer Web v2 starting...")
+    logger.info("Data directory: %s", settings.data_dir)
+    settings.ensure_dirs()
+    executor = get_executor()
+    logger.info("Job executor initialized with %d workers", settings.max_workers)
+    storage = UploadStorage()
+    storage.cleanup_old(ttl_hours=settings.upload_ttl_hours)
+    core_bin = Path(__file__).parent.parent / "src" / "libprimer3" / "primer3_core"
+    if core_bin.exists():
+        try:
+            os.chmod(core_bin, 0o755)
+        except Exception:
+            pass
+    yield
+    logger.info("Primer Web shutting down...")
+    executor.shutdown(wait=False)
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title="Primer3 Web Workbench",
+        description="Local primer design workbench for PCR/qPCR/cloning/sequencing/CDS/promoter applications",
+        version="2.0.0",
+        lifespan=lifespan,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    register_middleware(app, max_body_size=settings.max_upload_size)
+    register_error_handlers(app)
+    app.include_router(api_router)
+    _register_legacy_routes(app)
+
+    assets_dir = _get_web_assets_dir()
+    assets_subdir = assets_dir / "assets"
+
+    if assets_dir.exists():
+        if assets_subdir.exists():
+            app.mount("/assets", StaticFiles(directory=str(assets_subdir), html=False), name="assets")
+
+        @app.get("/")
+        async def serve_index():
+            p = assets_dir / "index.html"
+            if p.exists():
+                return FileResponse(str(p), headers={"Cache-Control": "no-cache"})
+            return JSONResponse({"message": "Primer Web v2 API", "docs": "/docs"})
+
+        @app.get("/index.html")
+        async def serve_index_html():
+            return await serve_index()
+
+        @app.get("/{full_path:path}")
+        async def spa_fallback(full_path: str):
+            if full_path.startswith("api/"):
+                return JSONResponse({"detail": "Not found"}, status_code=404)
+            p = assets_dir / "index.html"
+            if p.exists():
+                return FileResponse(str(p), headers={"Cache-Control": "no-cache"})
+            return JSONResponse({"detail": "Not found"}, status_code=404)
+    else:
+        @app.get("/")
+        async def serve_index_dev():
+            return JSONResponse({"message": "Primer Web v2 API", "docs": "/docs"})
+
+    @app.get("/favicon.ico")
+    async def favicon():
+        return Response(status_code=204)
+
+    return app
+
+
+def _register_legacy_routes(app: FastAPI):
+    """Legacy /api/* routes — all CPU-bound work is dispatched to a thread pool."""
+
+    async def _run(fn, *args):
+        loop = __import__("asyncio").get_event_loop()
+        return await loop.run_in_executor(None, fn, *args)
+
+    @app.post("/api/analyze")
+    async def legacy_analyze(request: Request):
+        body = await request.json()
+        from .services.sequence_service import get_sequence_service
+        svc = get_sequence_service()
+        return await _run(_analyze_helper, svc, body.get("sequence", ""), body.get("window_size", 60))
+
+    @app.post("/api/design")
+    async def legacy_design(request: Request):
+        body = await request.json()
+        # The legacy route must enforce the same constraints as /api/v1/design.
+        # PrimerDesignRequest rejects dangerous raw Primer3 args (file-path,
+        # library, and raw region overrides) that were previously accepted here
+        # and would make Primer3 open client-controlled paths.
+        from pydantic import ValidationError as PydanticValidationError
+
+        from .errors import ValidationError as AppValidationError
+        from .schemas.design import PrimerDesignRequest
+        try:
+            validated = PrimerDesignRequest.model_validate(body)
+        except PydanticValidationError as exc:
+            errors = [{k: v for k, v in item.items() if k != "ctx"} for item in exc.errors()]
+            raise AppValidationError("Request validation failed", details={"errors": errors})
+        from .services.design_service import get_design_service
+        svc = get_design_service()
+        return await _run(svc.design, validated.model_dump())
+
+    @app.get("/api/presets")
+    async def legacy_presets():
+        from .services.preset_service import get_preset_service
+        svc = get_preset_service()
+        return await _run(svc.list_presets)
+
+    @app.get("/api/engine")
+    async def legacy_engine():
+        from .api.v1.engine import engine_info
+        return await engine_info()
+
+    @app.post("/api/thermo")
+    async def legacy_thermo(request: Request):
+        body = await request.json()
+        from .services.thermo_service import get_thermo_service
+        svc = get_thermo_service()
+        return await _run(_thermo_helper, svc, body)
+
+    @app.post("/api/sequence/reverse-complement")
+    async def legacy_rc(request: Request):
+        body = await request.json()
+        from .services.sequence_service import get_sequence_service
+        svc = get_sequence_service()
+        return await _run(_rc_helper, svc, body)
+
+    @app.post("/api/sequence/extract")
+    async def legacy_extract(request: Request):
+        body = await request.json()
+        from .services.sequence_service import get_sequence_service
+        svc = get_sequence_service()
+        return await _run(_extract_helper, svc, body)
+
+    @app.post("/api/sequence/filter")
+    async def legacy_filter(request: Request):
+        body = await request.json()
+        from .services.sequence_service import get_sequence_service
+        svc = get_sequence_service()
+        return await _run(_filter_helper, svc, body)

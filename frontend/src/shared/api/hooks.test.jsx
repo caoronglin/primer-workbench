@@ -1,0 +1,123 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { act, renderHook, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { apiClient } from "./client"
+import {
+  useAnalyzeSequence,
+  useDesignPrimers,
+  useEngineInfo,
+  useFilterSequence,
+  useJob,
+  usePresets,
+  useReverseComplement,
+  useThermoCheck,
+} from "./hooks"
+
+function createQueryClient() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  })
+}
+
+function createWrapper(queryClient) {
+  return function QueryWrapper({ children }) {
+    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  }
+}
+
+describe("shared API hooks", () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it("uses canonical v1 paths for engine and preset queries", async () => {
+    const get = vi.spyOn(apiClient, "get").mockResolvedValue({})
+    const queryClient = createQueryClient()
+    const wrapper = createWrapper(queryClient)
+    const { unmount } = renderHook(() => {
+      useEngineInfo()
+      usePresets()
+    }, { wrapper })
+
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2))
+    expect(get).toHaveBeenCalledWith("/api/v1/engine")
+    expect(get).toHaveBeenCalledWith("/api/v1/presets")
+
+    unmount()
+    queryClient.clear()
+  })
+
+  it("uses canonical v1 paths for sequence, design, and thermo mutations", async () => {
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({})
+    const queryClient = createQueryClient()
+    const wrapper = createWrapper(queryClient)
+    const { result, unmount } = renderHook(() => ({
+      analyze: useAnalyzeSequence(),
+      filter: useFilterSequence(),
+      reverseComplement: useReverseComplement(),
+      design: useDesignPrimers(),
+      thermo: useThermoCheck(),
+    }), { wrapper })
+    const designPayload = { sequence: "ACGTACGT", num_return: 2 }
+    const thermoPayload = { sequence: "ACGTACGT" }
+
+    await act(async () => {
+      await result.current.analyze.mutateAsync({ sequence: "ACGT", windowSize: 10 })
+      await result.current.filter.mutateAsync("ACGT-X")
+      await result.current.reverseComplement.mutateAsync("ACGT")
+      await result.current.design.mutateAsync(designPayload)
+      await result.current.thermo.mutateAsync(thermoPayload)
+    })
+
+    expect(post).toHaveBeenNthCalledWith(1, "/api/v1/sequence/analyze", { sequence: "ACGT", window_size: 10 })
+    expect(post).toHaveBeenNthCalledWith(2, "/api/v1/sequence/filter", { sequence: "ACGT-X" })
+    expect(post).toHaveBeenNthCalledWith(3, "/api/v1/sequence/reverse-complement", { sequence: "ACGT" })
+    expect(post).toHaveBeenNthCalledWith(4, "/api/v1/design", designPayload)
+    expect(post).toHaveBeenNthCalledWith(5, "/api/v1/thermo", thermoPayload)
+
+    unmount()
+    queryClient.clear()
+  })
+
+  it.each(["completed", "succeeded", "failed", "cancelled", "interrupted"])(
+    "stops polling for terminal job status %s",
+    async (status) => {
+      const get = vi.spyOn(apiClient, "get").mockResolvedValue({ status })
+      const queryClient = createQueryClient()
+      const wrapper = createWrapper(queryClient)
+      const { result, unmount } = renderHook(() => useJob("terminal-job"), { wrapper })
+
+      await waitFor(() => expect(result.current.data?.status).toBe(status))
+      const query = queryClient.getQueryCache().find({ queryKey: ["jobs", "terminal-job"] })
+      expect(query?.options.refetchInterval(query)).toBe(false)
+      expect(get).toHaveBeenCalledTimes(1)
+
+      unmount()
+      queryClient.clear()
+    },
+  )
+
+  it("aborts the previous job request when the job id changes and on unmount", async () => {
+    const signals = []
+    vi.spyOn(apiClient, "get").mockImplementation((_url, options = {}) => {
+      signals.push(options.signal)
+      return new Promise(() => {})
+    })
+    const queryClient = createQueryClient()
+    const wrapper = createWrapper(queryClient)
+    const { rerender, unmount } = renderHook(
+      ({ jobId }) => useJob(jobId),
+      { initialProps: { jobId: "job-1" }, wrapper },
+    )
+
+    await waitFor(() => expect(signals).toHaveLength(1))
+    expect(signals[0]).toBeInstanceOf(AbortSignal)
+
+    rerender({ jobId: "job-2" })
+    await waitFor(() => expect(signals).toHaveLength(2))
+    expect(signals[0].aborted).toBe(true)
+
+    unmount()
+    expect(signals[1].aborted).toBe(true)
+    queryClient.clear()
+  })
+})

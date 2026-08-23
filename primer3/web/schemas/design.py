@@ -1,0 +1,166 @@
+"""Primer design request/response schemas."""
+from __future__ import annotations
+
+from typing import Any
+from pydantic import BaseModel, Field, model_validator
+
+
+class SequenceRegion(BaseModel):
+    """A region within a sequence (start, length)."""
+    start: int = Field(ge=0)
+    length: int = Field(ge=0)
+
+
+# Bounds the design template: primer design is CPU-bound and memory-hungry, so
+# we cap how large a single design request template may be. This is well above
+# realistic amplicon/gene templates while preventing multi-megabyte payloads
+# from exhausting the worker pool.
+MAX_DESIGN_SEQUENCE_LENGTH: int = 1_000_000
+
+
+class PrimerDesignRequest(BaseModel):
+    """Request body for POST /api/v1/design."""
+    sequence: str = Field(
+        ...,
+        min_length=10,
+        max_length=MAX_DESIGN_SEQUENCE_LENGTH,
+        description="Template sequence (ACGTN)",
+    )
+    sequence_id: str | None = Field(default=None, description="Optional sequence identifier")
+    sequence_quality: str | None = None
+
+    # Basic parameters
+    preset_id: str | None = Field(default="qpcr", description="Preset template ID")
+    num_return: int = Field(default=5, ge=1, le=100)
+    primer_size_min: int = Field(default=18, ge=10, le=40)
+    primer_size_opt: int = Field(default=20, ge=10, le=40)
+    primer_size_max: int = Field(default=27, ge=10, le=50)
+    primer_tm_min: float = Field(default=56.0, ge=30, le=80)
+    primer_tm_opt: float = Field(default=60.0, ge=30, le=80)
+    primer_tm_max: float = Field(default=64.0, ge=30, le=80)
+    primer_gc_min: float = Field(default=30.0, ge=0, le=100)
+    primer_gc_max: float = Field(default=70.0, ge=0, le=100)
+    product_size_ranges: list[tuple[int, int]] = Field(default=[(80, 400)])
+
+    # Regions
+    included_regions: list[SequenceRegion] = Field(default_factory=list)
+    target_regions: list[SequenceRegion] = Field(default_factory=list)
+    excluded_regions: list[SequenceRegion] = Field(default_factory=list)
+    boundary_protection: dict[str, Any] | bool | None = None
+
+    # Advanced / raw Primer3 params passthrough
+    seq_args: dict[str, Any] = Field(default_factory=dict)
+    global_args: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_constraints(self):
+        if not (self.primer_size_min <= self.primer_size_opt <= self.primer_size_max):
+            raise ValueError("primer size requires min <= opt <= max")
+        if not (self.primer_tm_min <= self.primer_tm_opt <= self.primer_tm_max):
+            raise ValueError("primer Tm requires min <= opt <= max")
+        if self.primer_gc_min > self.primer_gc_max:
+            raise ValueError("primer GC requires min <= max")
+        for low, high in self.product_size_ranges:
+            if low < 1 or high < low:
+                raise ValueError("product size ranges require 1 <= min <= max")
+        # Primer3 receives a cleaned DNA template; region bounds must be checked
+        # against that same coordinate space, not raw FASTA/header/whitespace.
+        cleaned = "".join(ch for ch in self.sequence.upper() if ch in "ACGTN")
+        n = len(cleaned)
+        for group_name, regions in (("included_regions", self.included_regions), ("target_regions", self.target_regions), ("excluded_regions", self.excluded_regions)):
+            for region in regions:
+                if region.start + region.length > n:
+                    raise ValueError(f"{group_name} region exceeds sequence length")
+        denied_raw_args = {"PRIMER_THERMODYNAMIC_PARAMETERS_PATH", "PRIMER_MISPRIMING_LIBRARY", "PRIMER_MISHYB_LIBRARY"}
+        for field_name, values in (("seq_args", self.seq_args), ("global_args", self.global_args)):
+            for key in values:
+                if not isinstance(key, str) or (not key.isupper()) or (not (key.startswith("PRIMER_") or key.startswith("SEQUENCE_"))):
+                    raise ValueError(f"unsupported raw Primer3 argument: {key}")
+                if key in denied_raw_args or key.endswith(("_PATH", "_FILE", "_LIBRARY")):
+                    raise ValueError(f"unsafe raw Primer3 argument: {key}")
+                if key in {"SEQUENCE_INCLUDED_REGION", "SEQUENCE_TARGET", "SEQUENCE_EXCLUDED_REGION", "SEQUENCE_PRIMER_PAIR_OK_REGION_LIST"}:
+                    raise ValueError(f"raw region argument must use typed region fields: {key}")
+        if "SEQUENCE_TEMPLATE" in self.seq_args:
+            raise ValueError("SEQUENCE_TEMPLATE must be supplied via sequence")
+        return self
+
+    # Options
+    auto_optimize: bool = False
+    strict_bases_only: bool = True
+
+
+class ThermoResult(BaseModel):
+    """Thermodynamic analysis result for a single primer."""
+    sequence: str
+    tm: float | None = None
+    hairpin_dg: float | None = None
+    hairpin_tm: float | None = None
+    homodimer_dg: float | None = None
+    homodimer_tm: float | None = None
+    hairpin_risk: str = "pass"  # high/warning/pass
+    homodimer_risk: str = "pass"
+
+
+class PairThermoResult(BaseModel):
+    """Thermodynamic analysis for a primer pair."""
+    heterodimer_dg: float | None = None
+    heterodimer_tm: float | None = None
+    heterodimer_risk: str = "pass"
+    tm_diff: float | None = None
+    tm_diff_risk: str = "pass"
+    end_stability_left: float | None = None
+    end_stability_right: float | None = None
+
+
+class PrimerPair(BaseModel):
+    """A single primer pair result."""
+    pair_id: int
+    left_seq: str
+    right_seq: str
+    left_start: int
+    left_length: int
+    right_start: int
+    right_length: int
+    product_size: int
+    left_tm: float
+    right_tm: float
+    left_gc: float
+    right_gc: float
+    pair_penalty: float
+    quality: str  # excellent/good/acceptable/poor
+    left_thermo: ThermoResult | None = None
+    right_thermo: ThermoResult | None = None
+    pair_thermo: PairThermoResult | None = None
+    compl_any: float = 0
+    compl_end: float = 0
+    boundary_passes: bool | None = None
+
+
+class DesignMetrics(BaseModel):
+    """Metrics about the design run."""
+    sequence_length: int
+    gc_content: float
+    invalid_characters: int = 0
+    n_count: int = 0
+    engine: str = "bindings"
+
+
+class PrimerDesignResponse(BaseModel):
+    """Response from POST /api/v1/design."""
+    status: str = "ok"
+    pair_count: int
+    pairs: list[PrimerPair]
+    raw: dict[str, Any] | None = None
+    metrics: DesignMetrics
+    preset_id: str | None = None
+    optimization: dict[str, Any] | None = None
+    boundary_protection: dict[str, Any] | None = None
+    engine: dict[str, Any] | None = None
+    message: str | None = None
+
+
+class NoPrimersResponse(BaseModel):
+    """Response when no primers are found."""
+    status: str = "no_primers"
+    message: str
+    suggestions: list[str] = Field(default_factory=list)

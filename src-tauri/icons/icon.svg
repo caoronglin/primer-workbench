@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Placeholder icon — replace with real branding before production release -->
+  <rect width="1024" height="1024" rx="180" fill="#0d9488"/>
+  <text x="512" y="600" font-family="ui-monospace, 'JetBrains Mono', Menlo, monospace" font-size="420" font-weight="700" fill="#ffffff" text-anchor="middle">P3</text>
+  <text x="512" y="780" font-family="ui-sans-serif, system-ui, 'Segoe UI'" font-size="110" fill="#ccfbf1" text-anchor="middle" letter-spacing="8">PRIMER</text>
+</svg>
