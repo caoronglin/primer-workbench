@@ -2,6 +2,14 @@
 
 All notable changes to Primer3 Workbench are documented here.
 
+## [Unreleased]
+
+### CI/CD
+- Added platform-native portable-package automation for Linux x86_64, Windows
+  x86_64, macOS x86_64, and macOS arm64.
+- Added PR quality gates, post-merge candidate artifacts, checksum verification,
+  and a tag-only release aggregation job.
+
 ## [2.0.0] - 2026-08-23
 
 ### Added

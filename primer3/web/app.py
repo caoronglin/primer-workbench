@@ -85,7 +85,8 @@ async def lifespan(app: FastAPI):
     logger.info("Job executor initialized with %d workers", settings.max_workers)
     storage = UploadStorage()
     storage.cleanup_old(ttl_hours=settings.upload_ttl_hours)
-    core_bin = Path(__file__).parent.parent / "src" / "libprimer3" / "primer3_core"
+    core_name = "primer3_core.exe" if os.name == "nt" else "primer3_core"
+    core_bin = Path(__file__).parent.parent / "src" / "libprimer3" / core_name
     if core_bin.exists():
         try:
             os.chmod(core_bin, 0o755)

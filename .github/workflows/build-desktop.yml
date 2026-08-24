@@ -1,16 +1,26 @@
-name: Release Linux portable package
+name: Portable packages
 
 on:
+  # A merged PR produces a candidate artifact for every supported host. These
+  # artifacts are available from the workflow run but are never published as a
+  # GitHub Release.
   push:
+    branches: [main]
     tags: ["v*"]
+  # Maintainers can package any selected ref from the Actions tab.
+  workflow_dispatch:
+
+concurrency:
+  group: portable-packages-${{ github.ref }}
+  # Never cancel a release candidate merely because another run starts.
+  cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  package:
-    # Build on the oldest supported official Linux target so the native
-    # extension's glibc floor matches the documented Ubuntu 22.04 support.
+  verify:
+    name: Portable release gate
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -29,33 +39,150 @@ jobs:
           make -C primer3/src/libprimer3 clean all
           python setup.py build_ext --inplace
           python -c "import primer3.p3helpers, primer3.thermoanalysis"
-      - name: Backend and Rust release gates
+      - name: Backend and Rust gates
         run: |
           python -m pytest tests/ -q
           cargo test --locked -p primer-core
-      - name: Frontend release gates
+      - name: Frontend gates
         working-directory: frontend
         run: |
           npm ci --no-audit --no-fund
           npm run lint
           npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true
           npm run build
-      - name: Build and smoke-test portable artifact
-        run: bash scripts/build-portable.sh
-      - name: Generate artifact checksum
-        run: |
-          cd dist/portable
-          sha256sum primer-workbench-linux-x86_64.tar.gz > primer-workbench-linux-x86_64.tar.gz.sha256
-      - uses: actions/upload-artifact@v4
+
+  package:
+    name: Portable ${{ matrix.label }}
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: linux-x86_64
+            label: Linux x86_64
+            os: ubuntu-22.04
+            script: scripts/build-portable.sh
+            archive: dist/portable/primer-workbench-linux-x86_64.tar.gz
+            checksum: dist/portable/primer-workbench-linux-x86_64.tar.gz.sha256
+            artifact_name: portable-linux-x86_64
+          - id: windows-x86_64
+            label: Windows x86_64
+            os: windows-2022
+            script: scripts/build-portable-win.bat
+            archive: dist/portable/primer-workbench-windows-x86_64.zip
+            checksum: dist/portable/primer-workbench-windows-x86_64.zip.sha256
+            artifact_name: portable-windows-x86_64
+          - id: macos-x86_64
+            label: macOS x86_64
+            os: macos-13
+            script: scripts/build-portable-macos.sh
+            archive: dist/portable/primer-workbench-macos-x86_64.tar.gz
+            checksum: dist/portable/primer-workbench-macos-x86_64.tar.gz.sha256
+            artifact_name: portable-macos-x86_64
+          - id: macos-arm64
+            label: macOS arm64
+            os: macos-14
+            script: scripts/build-portable-macos.sh
+            archive: dist/portable/primer-workbench-macos-arm64.tar.gz
+            checksum: dist/portable/primer-workbench-macos-arm64.tar.gz.sha256
+            artifact_name: portable-macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
         with:
-          name: primer-workbench-linux-x86_64
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Configure MSVC build environment
+        if: matrix.id == 'windows-x86_64'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Configure MSYS2 command-binary toolchain
+        if: matrix.id == 'windows-x86_64'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            make
+      - name: Install Python build and runtime dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Build Windows Primer3 command binaries
+        if: matrix.id == 'windows-x86_64'
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          workspace="$(cygpath -u "$GITHUB_WORKSPACE")"
+          # Fresh Actions checkout has no generated objects; avoid the Makefile's
+          # cmd.exe-only clean recipe while building native .exe companions.
+          make -C "$workspace/primer3/src/libprimer3" TESTOPTS=--windows
+          test -f "$workspace/primer3/src/libprimer3/primer3_core.exe"
+      - name: Package portable carrier (POSIX)
+        if: matrix.id != 'windows-x86_64'
+        shell: bash
+        run: bash "${{ matrix.script }}"
+      - name: Package portable carrier (Windows)
+        if: matrix.id == 'windows-x86_64'
+        shell: cmd
+        run: call scripts\build-portable-win.bat
+      - name: Verify POSIX archive checksum
+        if: matrix.id != 'windows-x86_64'
+        shell: bash
+        run: |
+          test -f "${{ matrix.archive }}"
+          test -f "${{ matrix.checksum }}"
+          cd dist/portable
+          shasum -a 256 -c "$(basename '${{ matrix.checksum }}')"
+      - name: Verify Windows archive checksum
+        if: matrix.id == 'windows-x86_64'
+        shell: pwsh
+        run: |
+          $expected = (Get-Content '${{ matrix.checksum }}' -Raw).Trim().Split()[0].ToLower()
+          $actual = (Get-FileHash -Algorithm SHA256 '${{ matrix.archive }}').Hash.ToLower()
+          if ($expected -ne $actual) { throw "SHA-256 mismatch: expected $expected, got $actual" }
+      - name: Upload portable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          retention-days: 30
+          if-no-files-found: error
           path: |
-            dist/portable/primer-workbench-linux-x86_64.tar.gz
-            dist/portable/primer-workbench-linux-x86_64.tar.gz.sha256
+            ${{ matrix.archive }}
+            ${{ matrix.checksum }}
+
+  release:
+    name: Publish GitHub Release
+    needs: [verify, package]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: portable-*
+          path: release-assets
+          merge-multiple: true
+      - name: Verify release checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          test "$(find . -maxdepth 1 -name '*.sha256' -type f | wc -l)" -eq 4
+          for checksum in *.sha256; do
+            sha256sum -c "$checksum"
+          done
       - name: Publish GitHub Release assets
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
-            dist/portable/primer-workbench-linux-x86_64.tar.gz
-            dist/portable/primer-workbench-linux-x86_64.tar.gz.sha256
+            release-assets/*.tar.gz
+            release-assets/*.zip
+            release-assets/*.sha256

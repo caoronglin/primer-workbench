@@ -33,7 +33,9 @@ echo "==> Target triple: $TRIPLE"
 
 # ---- 1. build frontend --------------------------------------------------
 echo "==> Building frontend (npm run build)"
-(cd frontend && npm ci --no-audit --no-fund 2>/dev/null || npm install --no-audit --no-fund)
+if ! (cd frontend && npm ci --no-audit --no-fund); then
+  (cd frontend && npm install --no-audit --no-fund)
+fi
 (cd frontend && npm run build)
 
 # ---- 2. copy web_assets -------------------------------------------------

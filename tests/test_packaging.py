@@ -1,9 +1,9 @@
-"""Release-carrier regression tests for the supported PyInstaller workflow."""
+"""Regression tests for portable carriers and CI/CD release boundaries."""
 
 from pathlib import Path
 
 
-def test_current_pyinstaller_spec_requires_runtime_data_and_source_binaries():
+def test_current_pyinstaller_spec_requires_runtime_data_and_platform_binaries():
     spec = Path("packaging/primer-backend.spec").read_text(encoding="utf-8")
 
     assert "primer-backend-entry.py" in spec
@@ -11,9 +11,10 @@ def test_current_pyinstaller_spec_requires_runtime_data_and_source_binaries():
     assert '"primer3_config"' in spec
     assert "required_binaries" in spec
     assert "primer3_core" in spec
-    assert "make -C primer3/src/libprimer3 clean all" in spec
+    assert "exe_suffix" in spec
+    assert "*.pyd" in spec
+    assert "extension_files" in spec
     assert "primer3.web" in spec
-    assert "so_files = glob.glob" in spec
 
 
 def test_current_packaged_entry_sets_runtime_data_dir_and_starts_app():
@@ -26,23 +27,57 @@ def test_current_packaged_entry_sets_runtime_data_dir_and_starts_app():
     assert "uvicorn.run" in entry
 
 
-def test_tag_workflow_builds_and_publishes_the_documented_portable_asset():
+def test_portable_workflow_has_candidate_and_tag_release_boundaries():
     workflow = Path(".github/workflows/build-desktop.yml").read_text(encoding="utf-8")
 
+    assert 'branches: [main]' in workflow
     assert 'tags: ["v*"]' in workflow
-    assert "contents: write" in workflow
+    assert "workflow_dispatch:" in workflow
+    assert "windows-2022" in workflow
+    assert "macos-13" in workflow
+    assert "macos-14" in workflow
     assert "ubuntu-22.04" in workflow
-    assert "make -C primer3/src/libprimer3 clean all" in workflow
-    assert "npm run lint" in workflow
-    assert "bash scripts/build-portable.sh" in workflow
-    assert "primer-workbench-linux-x86_64.tar.gz" in workflow
-    assert "sha256sum" in workflow
+    assert "msys2/setup-msys2@v2" in workflow
+    assert "ilammy/msvc-dev-cmd@v1" in workflow
+    assert "Build Windows Primer3 command binaries" in workflow
+    assert "actions/upload-artifact@v4" in workflow
+    assert "actions/download-artifact@v4" in workflow
+    assert "merge-multiple: true" in workflow
+    assert 'test "$(find . -maxdepth 1 -name \'*.sha256\' -type f | wc -l)" -eq 4' in workflow
     assert "softprops/action-gh-release@v2" in workflow
-    assert "generate_release_notes: true" in workflow
+    assert "github.event_name == 'push'" in workflow
 
-def test_quality_workflow_builds_companion_binaries_before_backend_tests():
+
+def test_quality_workflow_is_a_pr_gate_and_builds_companion_binaries():
     workflow = Path(".github/workflows/quality-baseline.yml").read_text(encoding="utf-8")
 
+    assert "pull_request:" in workflow
+    assert 'branches: [main]' in workflow
     assert "Build Primer3 command-line binaries from source" in workflow
     assert "make -C primer3/src/libprimer3 clean all" in workflow
     assert "python -m pytest tests/ -q" in workflow
+    assert "PR quality gate" in workflow
+    assert "needs: [backend, frontend, rust, wheel]" in workflow
+
+
+def test_platform_scripts_keep_platform_specific_native_boundaries():
+    linux = Path("scripts/build-portable.sh").read_text(encoding="utf-8")
+    macos = Path("scripts/build-portable-macos.sh").read_text(encoding="utf-8")
+    windows = Path("scripts/build-portable-win.bat").read_text(encoding="utf-8")
+
+    assert 'sha256sum "$FINAL.tar.gz"' in linux
+    assert "shasum -a 256" in macos
+    assert 'TRIPLE="macos-arm64"' in macos
+    assert 'TRIPLE="macos-x86_64"' in macos
+    assert "for %%F in (primer3_core ntthal ntdpal oligotm amplicon3_core long_seq_tm_test)" in windows
+    assert "%%F.exe" in windows
+    assert "Get-FileHash -Algorithm SHA256" in windows
+    assert "/api/v1/ready" in windows
+
+
+def test_windows_subprocess_fallback_uses_the_bundled_exe_name():
+    app = Path("primer3/web/app.py").read_text(encoding="utf-8")
+    adapter = Path("primer3/web/primer3_adapter/__init__.py").read_text(encoding="utf-8")
+
+    assert '"primer3_core.exe" if os.name == "nt"' in app
+    assert '"primer3_core.exe" if os.name == "nt"' in adapter

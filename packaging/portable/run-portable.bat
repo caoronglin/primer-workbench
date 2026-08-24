@@ -18,8 +18,9 @@ echo   URL:            http://127.0.0.1:%PRIMER_PORT%/
 echo   Data directory: %PRIMER_DATA_DIR%
 echo   Close this window to stop the server.
 echo.
-REM Launch browser
-start "" "http://127.0.0.1:%PRIMER_PORT%/"
+REM Start the browser after the backend has had a moment to bind its loopback
+REM port; an immediate start can otherwise display a connection error on slower PCs.
+start "Primer3 Workbench browser" /b powershell -NoProfile -WindowStyle Hidden -Command "Start-Sleep -Seconds 2; Start-Process 'http://127.0.0.1:%PRIMER_PORT%/'"
 REM Start server
-primer-backend\primer-backend.exe --no-browser --port %PRIMER_PORT% --host 127.0.0.1
+"%~dp0primer-backend\primer-backend.exe" --no-browser --port "%PRIMER_PORT%" --host "%PRIMER_HOST%"
 endlocal

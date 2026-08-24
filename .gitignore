@@ -39,6 +39,7 @@ frontend/node_modules/
 frontend/dist/
 frontend/.vite/
 .npm/
+.npm-cache/
 .npmrc
 
 # Runtime data (never commit biological uploads or job state)

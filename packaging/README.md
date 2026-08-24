@@ -8,8 +8,41 @@ artifact that end users can run without installing Python, Node, or system deps.
 | Artifact | Target users | File | Produced by |
 |---|---|---|---|
 | **Portable folder (Linux)** | Linux x86_64 local users | `primer-workbench-linux-x86_64.tar.gz` | GitHub tag workflow / `scripts/build-portable.sh` |
-| **Portable Windows/macOS / Tauri** | Not shipped in v2.0.0 | — | Source scaffolding only; validate on the target OS before claiming support |
+| **Portable folder (macOS)** | Apple Silicon or Intel local users | `primer-workbench-macos-{arm64,x86_64}.tar.gz` | GitHub Actions / `scripts/build-portable-macos.sh` |
+| **Portable folder (Windows)** | Windows x86_64 local users | `primer-workbench-windows-x86_64.zip` | GitHub Actions / `scripts/build-portable-win.bat` |
+| **Tauri shell** | Not a release carrier | — | Source scaffolding; validate on target OS before publishing |
 | **Docker image** | Local host or protected deployment | `primer-workbench:2.0.0` | `docker build -t primer-workbench:2.0.0 .` |
+
+## Windows portable build
+
+Build the Windows package **on Windows x64**, from an **x64 Native Tools Command
+Prompt for Visual Studio**. The build host needs Python 3.10+, Node.js 20+,
+the Visual Studio C++ workload, and GNU `make` on `PATH` (for example,
+`choco install make`).
+
+```bat
+scripts\build-portable-win.bat
+```
+
+Before running the batch script locally, use an MSYS2 MINGW64 shell to build
+the native Primer3 companions as `.exe` files:
+
+```bash
+make -C primer3/src/libprimer3 TESTOPTS=--windows
+```
+
+The GitHub Actions Windows job performs that MSYS2 step automatically. The
+batch script then rebuilds Python C extensions as `.pyd` files, creates the
+PyInstaller portable carrier, and fails rather than packaging native artifacts
+left over from another platform. Its outputs are:
+
+- `dist\portable\primer-workbench-windows-x86_64.zip`
+- `dist\portable\primer-workbench-windows-x86_64.zip.sha256`
+
+Extract the ZIP and run `primer-workbench.bat`. It starts a loopback-only server
+and opens `http://127.0.0.1:8787/`; it stores data under
+`%LOCALAPPDATA%\primer-workbench` unless `PRIMER_DATA_DIR` is set. The script
+also performs a readiness check against `/api/v1/ready` before creating the ZIP.
 
 ## Quick portable build (Linux)
 
@@ -36,6 +69,28 @@ cd primer-workbench-linux-x86_64
 ./primer-workbench
 # opens http://127.0.0.1:<port> in your default browser
 ```
+
+## macOS portable build
+
+Build on the same macOS CPU family that will run the artifact; the native
+Primer3 binaries and Python extensions are not cross-compiled. The script
+creates an unsigned archive plus a SHA-256 checksum:
+
+```bash
+bash scripts/build-portable-macos.sh
+# dist/portable/primer-workbench-macos-arm64.tar.gz
+# or dist/portable/primer-workbench-macos-x86_64.tar.gz
+```
+
+Extract it and double-click `primer-workbench.command`, or run
+`./primer-workbench` from Terminal. It opens a loopback-only server at
+`http://127.0.0.1:8787/` and stores data in
+`~/Library/Application Support/primer-workbench` by default. Set
+`PRIMER_PORT` or `PRIMER_DATA_DIR` to override those defaults.
+
+The archive is unsigned and not notarized. Gatekeeper may require Finder’s
+right-click **Open** confirmation on first run. Only do that for artifacts
+obtained from a trusted release.
 
 ## Tauri build (not a v2.0.0 release carrier)
 

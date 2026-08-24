@@ -35,10 +35,18 @@ The release artifact is `dist/primer-backend/primer-backend`; run
 The current spec intentionally fails if the companion Primer3 binaries have not
 been built from source first.
 
-Or use the convenience script from the repository root:
+Use the platform-native convenience script from the repository root:
+
 ```bash
-./scripts/build-portable.sh
+bash scripts/build-portable.sh          # Linux x86_64
+bash scripts/build-portable-macos.sh    # macOS host architecture
+scripts\build-portable-win.bat          # Windows x86_64; see packaging/README.md
 ```
+
+Each script rebuilds native artifacts for its host, readiness-smokes the
+portable backend, and writes a SHA-256 checksum beside the archive. The Windows
+flow builds Primer3 command binaries under MSYS2 before invoking the batch
+script with the MSVC Python toolchain.
 
 > Run `npm ci`, `npm run lint`, and `npm run test:run` in a normal Node 20
 > environment before publishing a frontend-containing artifact.
@@ -125,6 +133,15 @@ services:
 volumes:
   primer-data:
 ```
+
+## CI/CD portable packages
+
+`Quality baseline` is the PR and `main` quality gate. After a merge to `main`,
+`Portable packages` builds Linux x86_64, Windows x86_64, macOS x86_64, and
+macOS arm64 candidates as downloadable Actions artifacts. A `v*` tag runs the
+same matrix and publishes all four archives plus their SHA-256 files in a
+single GitHub Release job. Manual dispatch uploads artifacts only; it never
+mutates a Release. See [CI/CD operations](ci-cd.md).
 
 ## Version Information
 

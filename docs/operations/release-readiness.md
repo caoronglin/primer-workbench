@@ -1,11 +1,16 @@
-# Release readiness — v2.0.0
+# Release readiness — current main
 
 ## Scope
 
-This release supports local, single-user use through the Python CLI, a
-loopback-bound Docker Compose service, and the Linux portable artifact built by
-GitHub Actions. It does not claim support for public, multi-tenant, clinical,
-or diagnostic deployment.
+The current release pipeline supports local, single-user use through the
+Python CLI, a loopback-bound Docker Compose service, and platform-native
+portable artifacts built by GitHub Actions for Linux x86_64, Windows x86_64,
+macOS x86_64, and macOS arm64. It does not claim support for public,
+multi-tenant, clinical, or diagnostic deployment.
+
+> `v2.0.0` predates the cross-platform matrix and contains the Linux artifact
+> only. New `v*` tags from this branch publish all platform artifacts after
+> every native matrix job and checksum succeeds.
 
 ## Required release gate
 
@@ -21,15 +26,32 @@ python scripts/verify-wheel.py "$(find dist -maxdepth 1 -name '*.whl' -print -qu
 python scripts/verify-sdist.py "$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
 ```
 
-For a portable Linux release, build on the oldest supported Linux environment:
+For portable releases, run the platform-native script on its target host:
 
 ```bash
-bash scripts/build-portable.sh
+bash scripts/build-portable.sh          # Linux x86_64
+bash scripts/build-portable-macos.sh    # macOS x86_64 or arm64
+scripts\build-portable-win.bat          # Windows x86_64
 ```
 
-The GitHub release workflow targets Ubuntu 22.04. A locally built portable
-binary inherits the glibc requirement of its build host; do not claim broader
+The Linux workflow targets Ubuntu 22.04. A locally built binary inherits the
+OS/architecture and libc requirement of its build host; do not claim broader
 compatibility without testing that target.
+
+## CI/CD flow
+
+- **Pull request to `main`**: `Quality baseline` runs backend, frontend, Rust,
+  and wheel/sdist gates, then reports the stable **PR quality gate** check.
+- **Push to `main` after merge**: the same quality checks run, followed by a
+  four-platform `Portable packages` candidate matrix. Its artifacts and
+  SHA-256 files remain downloadable from the workflow run for 30 days.
+- **Push a `v*` tag**: the verification gate and all four portable jobs must
+  pass; a separate release job verifies every checksum and publishes all
+  portable files to GitHub Releases exactly once.
+- **Manual dispatch**: use **Portable packages** from the Actions tab to build
+  a selected ref. It uploads artifacts but never creates or replaces a Release.
+
+See [CI/CD operations](ci-cd.md) for runner, artifact, and release details.
 
 ## Publish checklist
 
@@ -37,7 +59,8 @@ compatibility without testing that target.
 2. Run the release gate above and retain its logs.
 3. Create an annotated `v2.0.0` tag (or the next semantic version).
 4. Push `main` and the tag. The tag workflow builds, smoke-tests, checksums,
-   and attaches the Linux portable artifact to the GitHub Release.
+   and attaches Linux, Windows, and macOS portable artifacts to the GitHub
+   Release.
 5. Record the artifact SHA-256 from the release assets.
 
 ## Operations

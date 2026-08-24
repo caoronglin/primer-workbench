@@ -15,9 +15,13 @@ cd "$ROOT"
 # (for example in a sandboxed build); `.npm-cache/` is ignored by Git.
 export npm_config_cache="${npm_config_cache:-${NPM_CONFIG_CACHE:-$ROOT/.npm-cache}}"
 
-OPEN_BROWSER_FLAG="--no-browser"   # the shell launcher script opens the browser itself
+# The portable launcher opens a browser itself when a graphical session exists.
+# Keep the old flag harmless for callers while avoiding a second browser launch.
 if [[ "${1:-}" == "--with-browser" ]]; then
-  OPEN_BROWSER_FLAG="--open-browser"
+  echo "Note: the portable launcher opens the browser automatically; --with-browser is unnecessary."
+elif [[ -n "${1:-}" ]]; then
+  echo "Usage: $0 [--with-browser]" >&2
+  exit 2
 fi
 
 # ---- 1. Build frontend -------------------------------------------------
@@ -120,7 +124,9 @@ FINAL="primer-workbench-linux-x86_64"
 rm -rf "$FINAL"
 mv primer-workbench "$FINAL"
 tar -czf "$FINAL.tar.gz" "$FINAL"
-ls -lh "$FINAL.tar.gz"
+sha256sum "$FINAL.tar.gz" > "$FINAL.tar.gz.sha256"
+ls -lh "$FINAL.tar.gz" "$FINAL.tar.gz.sha256"
 echo ""
 echo "==> Done. Artifact: dist/portable/$FINAL.tar.gz"
+echo "    Checksum: dist/portable/$FINAL.tar.gz.sha256"
 echo "    Extract and run with: tar -xzf $FINAL.tar.gz && cd $FINAL && ./primer-workbench"

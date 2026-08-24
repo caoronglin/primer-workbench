@@ -278,9 +278,13 @@ pyinstaller packaging/primer-backend.spec --clean --noconfirm
 
 The resulting binary is placed in `dist/primer-backend/primer-backend`.
 Run its `--help` smoke check before publishing, and run frontend tests after
-installing frontend dependencies with `npm ci`. For the supported Linux
-portable carrier, use `bash scripts/build-portable.sh`; it builds the Primer3
-binaries from source and performs a HTTP smoke check.
+installing frontend dependencies with `npm ci`. Platform-native portable
+carriers are built by `scripts/build-portable.sh` (Linux),
+`scripts/build-portable-macos.sh` (macOS), and
+`scripts\build-portable-win.bat` (Windows). Each builds Primer3 binaries from
+source and performs a readiness smoke check. GitHub Actions builds candidate
+carriers after merges to `main` and publishes all platform carriers only for
+`v*` release tags.
 
 The frozen backend entry point is `packaging/primer-backend-entry.py`. It reads
 `PRIMER_HOST`, `PRIMER_PORT`, and `PRIMER_DATA_DIR`, configures bundled resource

@@ -210,7 +210,8 @@ class RunnerPool:
         if not core_path:
             # Look for bundled binary
             pkg_dir = Path(__file__).parent.parent
-            candidate = pkg_dir / "src" / "libprimer3" / "primer3_core"
+            core_name = "primer3_core.exe" if os.name == "nt" else "primer3_core"
+            candidate = pkg_dir / "src" / "libprimer3" / core_name
             if candidate.exists():
                 core_path = str(candidate)
         return SubprocessRunner(core_path=core_path)

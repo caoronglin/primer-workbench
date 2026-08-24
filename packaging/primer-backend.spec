@@ -73,24 +73,45 @@ if web_assets.exists():
 # Primer3 config, thermodynamic parameters, and companion binaries.
 src_dir = ROOT / "primer3" / "src" / "libprimer3"
 required_binaries = [
-    "primer3_core", "ntthal", "ntdpal", "oligotm", "primer3_masker",
+    "primer3_core", "ntthal", "ntdpal", "oligotm",
     "amplicon3_core", "long_seq_tm_test",
 ]
-missing_binaries = [name for name in required_binaries if not (src_dir / name).is_file()]
+# Primer3's Windows make target does not build primer3_masker. Resolve each
+# required companion executable according to the host suffix, then preserve its
+# executable filename inside the bundle for platform-aware callers. On Windows,
+# these files must already have been produced by the MSYS2 build step.
+exe_suffix = ".exe" if sys.platform.startswith("win") else ""
+resolved_binaries = []
+missing_binaries = []
+for name in required_binaries:
+    binary = src_dir / f"{name}{exe_suffix}"
+    if binary.is_file():
+        resolved_binaries.append(binary)
+    else:
+        missing_binaries.append(binary.name)
 if missing_binaries:
+    make_hint = "make -C primer3/src/libprimer3 clean all"
+    if exe_suffix:
+        make_hint += " TESTOPTS=--windows"
     raise SystemExit(
         "Missing Primer3 binaries: " + ", ".join(missing_binaries)
-        + ". Run `make -C primer3/src/libprimer3 clean all` before PyInstaller."
+        + f". Run `{make_hint}` before PyInstaller."
     )
+for binary in resolved_binaries:
+    datas.append((str(binary), "primer3/src/libprimer3"))
 for sub in ["primer3_config"]:
     p = src_dir / sub
     if p.exists():
         datas.append((str(p), f"primer3/src/libprimer3/{sub}"))
 
-# Collect Cython binary modules (.so files)
+# Collect Cython binary modules (.so on POSIX, .pyd on Windows).
 import glob
-so_files = glob.glob(str(ROOT / "primer3" / "*.so"))
-binaries = [(so, "primer3") for so in so_files]
+extension_patterns = ["*.so", "*.pyd"]
+extension_files = [
+    path for pattern in extension_patterns
+    for path in glob.glob(str(ROOT / "primer3" / pattern))
+]
+binaries = [(path, "primer3") for path in extension_files]
 
 # Collect all pure-Python sources under primer3/ (excluding __pycache__, src C sources, web_assets)
 primer3_tree = Tree(
