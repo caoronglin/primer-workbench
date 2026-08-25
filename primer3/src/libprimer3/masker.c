@@ -18,6 +18,40 @@
 #include <unistd.h>
 #endif
 
+#ifdef _WIN32
+/* MSVC does not provide POSIX getline, but masker.c only needs a bounded
+   line reader for k-mer list files. Keep the same return contract. */
+static int primer3_getline(char **lineptr, size_t *capacity, FILE *stream)
+{
+  int ch;
+  size_t length = 0;
+
+  if (!lineptr || !capacity || !stream) return -1;
+  if (!*lineptr || *capacity == 0) {
+    *capacity = 128;
+    *lineptr = (char *) malloc(*capacity);
+    if (!*lineptr) return -1;
+  }
+
+  while ((ch = fgetc(stream)) != EOF) {
+    if (length + 1 >= *capacity) {
+      size_t next_capacity = *capacity * 2;
+      char *next = (char *) realloc(*lineptr, next_capacity);
+      if (!next) return -1;
+      *lineptr = next;
+      *capacity = next_capacity;
+    }
+    (*lineptr)[length++] = (char) ch;
+    if (ch == '\n') break;
+  }
+
+  if (length == 0 && ch == EOF) return -1;
+  (*lineptr)[length] = '\0';
+  return (int) length;
+}
+#define getline primer3_getline
+#endif
+
 #include "libprimer3.h"
 
 unsigned int glistmaker_code_match = 'G' << 24 | 'T' << 16 | '4' << 8 | 'C';
