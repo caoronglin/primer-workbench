@@ -77,7 +77,7 @@ jobs:
             artifact_name: portable-windows-x86_64
           - id: macos-x86_64
             label: macOS x86_64
-            os: macos-13
+            os: macos-15-intel
             script: scripts/build-portable-macos.sh
             archive: dist/portable/primer-workbench-macos-x86_64.tar.gz
             checksum: dist/portable/primer-workbench-macos-x86_64.tar.gz.sha256
