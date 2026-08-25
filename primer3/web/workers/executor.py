@@ -238,12 +238,14 @@ class JobExecutor:
                 job.completed_at = datetime.now(timezone.utc)
                 self._persist(job)
 
-        job._future = self._pool.submit(run_job)
-
+        # Register and persist the pending record before starting the worker.
+        # Otherwise a very fast job can persist its completed result first, then
+        # this submitter thread can overwrite it with the stale pending snapshot.
         with self._lock:
             self._jobs[job_id] = job
-
         self._persist(job)
+
+        job._future = self._pool.submit(run_job)
         return job
 
     def record_terminal(
