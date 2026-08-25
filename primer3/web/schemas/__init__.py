@@ -13,6 +13,7 @@ from .genome import (
 from .jobs import JobInfo, JobStatus, JobType, JobProgress, JobCreatedResponse, CancelJobResponse
 from .primer3_params import ParamMeta, ParamCategory
 from .local_data import LocalDataCatalogRequest, LocalDataCatalogResponse, LocalDataEntry
+from .methylation import MethylationDesignRequest, MethylationDesignResponse, MethylationRegion
 
 __all__ = [
     "StatusResponse", "DataResponse", "ErrorResponse", "PaginatedParams", "PaginatedResponse",
@@ -25,4 +26,5 @@ __all__ = [
     "JobInfo", "JobStatus", "JobType", "JobProgress", "JobCreatedResponse", "CancelJobResponse",
     "ParamMeta", "ParamCategory",
     "LocalDataCatalogRequest", "LocalDataCatalogResponse", "LocalDataEntry",
+    "MethylationDesignRequest", "MethylationDesignResponse", "MethylationRegion",
 ]

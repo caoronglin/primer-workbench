@@ -119,6 +119,12 @@ export function useDesignPrimers() {
   })
 }
 
+export function useMethylationDesign() {
+  return useMutation({
+    mutationFn: (payload) => apiClient.post("/api/v1/methylation/design", payload),
+  })
+}
+
 // ---------- Thermo ----------
 export function useThermoCheck() {
   return useMutation({
@@ -151,7 +157,9 @@ export function useJob(jobId) {
 }
 
 // ---------- Genomes ----------
-export const LARGE_GENOME_FILE_THRESHOLD = 16 * 1024 * 1024
+// Use chunked transfer well before the backend parser limit so large FASTA files
+// never depend on one multipart request completing in memory.
+export const LARGE_GENOME_FILE_THRESHOLD = 8 * 1024 * 1024
 // Keep this at the backend's default 1 MiB limit; it is safely below the 4 MiB client contract.
 export const GENOME_UPLOAD_CHUNK_SIZE = 1 * 1024 * 1024
 

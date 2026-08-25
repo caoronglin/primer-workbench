@@ -84,6 +84,16 @@ def _dg_risk(dg_kcal: float | None) -> str:
     return "pass"
 
 
+def _terminal_gc_score(pair: dict[str, Any]) -> int:
+    """Score C/G at both 5′ and 3′ termini of both oligos."""
+    score = 0
+    for sequence in (pair.get("left_seq") or "", pair.get("right_seq") or ""):
+        if sequence:
+            score += int(sequence[0].upper() in "CG")
+            score += int(sequence[-1].upper() in "CG")
+    return score
+
+
 def _quality_label(penalty: Any) -> str:
     try:
         score = max(0.0, 100.0 - float(penalty))
@@ -642,6 +652,11 @@ class DesignService:
         result, pairs, optimization, error = self._design_with_optimization(
             runner, seq_args, global_args, auto_optimize
         )
+
+        if pairs and bool(request_data.get("prefer_terminal_gc", False)):
+            for pair in pairs:
+                pair["terminal_gc_score"] = _terminal_gc_score(pair)
+            pairs.sort(key=lambda pair: (-pair.get("terminal_gc_score", 0), float(pair.get("pair_penalty") or 0)))
 
         if error is not None:
             return {

@@ -31,7 +31,7 @@ def main():
         os.environ['PRIMER_DATA_DIR'] = str(base / 'primer-data')
 
     url = f'http://{args.host}:{args.port}'
-    print(f'Primer3 Web Workbench v2.0: {url}')
+    print(f'Primer3 Web Workbench V2.3: {url}')
     print(f'Data directory: {os.environ["PRIMER_DATA_DIR"]}')
     if not args.no_browser:
         try:

@@ -1,9 +1,9 @@
-import { Globe, Moon, Sun, Menu } from "lucide-react"
+import { Globe, Moon, Sun, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/shared/lib/i18n"
 import { useTheme } from "@/app/AppProviders"
 
-export default function Header({ onToggleSidebar, engineInfo }) {
+export default function Header({ onToggleSidebar, sidebarCollapsed = false, engineInfo }) {
   const { t, language, setLanguage } = useI18n()
   const { theme, toggleTheme } = useTheme()
 
@@ -17,6 +17,16 @@ export default function Header({ onToggleSidebar, engineInfo }) {
         aria-label="Toggle sidebar"
       >
         <Menu className="h-5 w-5" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="hidden md:inline-flex"
+        onClick={onToggleSidebar}
+        aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+      >
+        {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
       </Button>
 
       <h1 className="text-base font-semibold leading-tight">

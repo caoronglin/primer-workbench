@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import FormField from "@/shared/components/forms/FormField"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
+import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import { useThermoCheck, useAnalysisExport } from "@/shared/api/hooks"
 import { sanitizeSequence } from "@/shared/lib/sequence-utils"
 import { cn } from "@/lib/utils"
@@ -271,11 +272,12 @@ export default function ThermoPage() {
           </CardContent>
         </Card>
 
-        {status && (
+        {status && status.type !== "error" && (
           <StatusMessage type={status.type} onDismiss={() => setStatus(null)}>
             {status.message}
           </StatusMessage>
         )}
+        <AlertDialog open={status?.type === "error"} title={t("status.error")} description={status?.message || ""} onClose={() => setStatus(null)} />
       </div>
 
       {/* Results */}

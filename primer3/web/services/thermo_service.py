@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import threading
 from functools import lru_cache
 from typing import Any
@@ -18,13 +19,17 @@ THERMO_THRESHOLDS = {
 }
 
 
-def _dg_kcal(dg: Any) -> float | None:
+def _finite_number(value: Any) -> float | None:
     try:
-        if dg is None:
-            return None
-        return round(float(dg) / 1000.0, 3)
+        number = float(value)
     except (TypeError, ValueError):
         return None
+    return number if math.isfinite(number) else None
+
+
+def _dg_kcal(dg: Any) -> float | None:
+    number = _finite_number(dg)
+    return round(number / 1000.0, 3) if number is not None else None
 
 
 def _dg_risk(dg_kcal: float | None) -> str:
@@ -43,11 +48,11 @@ def _thermo_to_dict(result: Any) -> dict[str, Any]:
     dg_kcal = _dg_kcal(dg)
     return {
         "structure_found": bool(getattr(result, "structure_found", False)),
-        "tm": getattr(result, "tm", None),
-        "dg": dg,
+        "tm": _finite_number(getattr(result, "tm", None)),
+        "dg": _finite_number(dg),
         "dg_kcal_per_mol": dg_kcal,
-        "dh": getattr(result, "dh", None),
-        "ds": getattr(result, "ds", None),
+        "dh": _finite_number(getattr(result, "dh", None)),
+        "ds": _finite_number(getattr(result, "ds", None)),
         "risk": _dg_risk(dg_kcal),
     }
 
@@ -116,7 +121,7 @@ class ThermoService:
         warnings: list[str] = []
 
         try:
-            tm = runner.calc_tm(seq, **params)
+            tm = _finite_number(runner.calc_tm(seq, **params))
         except Exception as e:
             logger.warning("calc_tm failed for %s: %s", seq[:20], e)
             tm = None

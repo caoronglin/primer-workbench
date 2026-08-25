@@ -50,6 +50,7 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
                   className={cn(
                     "w-full justify-start gap-3 px-3 font-normal",
                     collapsed && "justify-center px-0 w-10 mx-auto",
+                    item.priority && "bg-primary/5 font-medium text-primary",
                     active &&
                       "bg-[var(--sidebar-active)] text-primary font-semibold hover:bg-[var(--sidebar-active)] border-l-2 border-primary pl-[10px]",
                     !active && "hover:bg-[var(--sidebar-hover)]",
@@ -65,7 +66,7 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
       </nav>
 
       <div className={cn("border-t p-2 text-[11px] text-muted-foreground", collapsed && "text-center")}>
-        {collapsed ? "v1" : "Primer3 Web · v1"}
+        {collapsed ? "V2.3" : "Primer3 Web · V2.3"}
       </div>
     </aside>
   )

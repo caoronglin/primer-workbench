@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from "react"
+import { useEffect, useState, useRef, useMemo } from "react"
 import {
   Upload,
   FileText,
@@ -20,11 +20,14 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import NumberRangeInput from "@/shared/components/forms/NumberRangeInput"
 import { Select } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { useT } from "@/shared/lib/i18n"
 import ProgressBar from "@/shared/components/feedback/ProgressBar"
+import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import { useSubmitBatch, useBatchJob, downloadExport } from "@/shared/api/hooks"
 import { cn } from "@/lib/utils"
+import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
 
 /**
  * Parse text input (FASTA, plain sequences, or name,sequence CSV lines).
@@ -143,16 +146,32 @@ function ResultRow({ row }) {
 export default function BatchPage() {
   const t = useT()
   const fileRef = useRef(null)
-  const [inputMode, setInputMode] = useState("file") // "file" | "text"
+  const [batchDraft, setBatchDraft] = useDebouncedStorage("primer3-batch-draft-v1", { inputMode: "file", textInput: "", taskMode: "pick_pcr_primers", primerType: "pair", numReturn: 5, primerSize: "18-20-27", primerTm: "56-60-64", primerGc: "30-70", productSize: "80-400", includedRegions: "", targetRegion: "", excludedRegions: "", autoOptimize: false, explainResults: false, boundaryProtection: false, screenSpecificity: false, specificityMaxMismatches: 0, preferTerminalGc: false })
+  const [inputMode, setInputMode] = useState(() => batchDraft.inputMode || "file") // "file" | "text"
   const [file, setFile] = useState(null)
-  const [textInput, setTextInput] = useState("")
+  const [textInput, setTextInput] = useState(() => batchDraft.textInput || "")
   const [jobId, setJobId] = useState(null)
-  const [taskMode, setTaskMode] = useState("pick_pcr_primers")
-  const [numReturn, setNumReturn] = useState(5)
-  const [primerSize, setPrimerSize] = useState("18-20-27")
-  const [primerTm, setPrimerTm] = useState("56-60-64")
-  const [primerGc, setPrimerGc] = useState("30-70")
-  const [productSize, setProductSize] = useState("80-400")
+  const [submitError, setSubmitError] = useState(null)
+  const [taskMode, setTaskMode] = useState(() => batchDraft.taskMode || "pick_pcr_primers")
+  const [primerType, setPrimerType] = useState(() => batchDraft.primerType || "pair")
+  const [numReturn, setNumReturn] = useState(() => batchDraft.numReturn ?? 5)
+  const [primerSize, setPrimerSize] = useState(() => batchDraft.primerSize || "18-20-27")
+  const [primerTm, setPrimerTm] = useState(() => batchDraft.primerTm || "56-60-64")
+  const [primerGc, setPrimerGc] = useState(() => batchDraft.primerGc || "30-70")
+  const [productSize, setProductSize] = useState(() => batchDraft.productSize || "80-400")
+  const [includedRegions, setIncludedRegions] = useState(() => batchDraft.includedRegions || "")
+  const [targetRegion, setTargetRegion] = useState(() => batchDraft.targetRegion || "")
+  const [excludedRegions, setExcludedRegions] = useState(() => batchDraft.excludedRegions || "")
+  const [autoOptimize, setAutoOptimize] = useState(() => Boolean(batchDraft.autoOptimize))
+  const [explainResults, setExplainResults] = useState(() => Boolean(batchDraft.explainResults))
+  const [boundaryProtection, setBoundaryProtection] = useState(() => Boolean(batchDraft.boundaryProtection))
+  const [screenSpecificity, setScreenSpecificity] = useState(() => Boolean(batchDraft.screenSpecificity))
+  const [specificityMaxMismatches, setSpecificityMaxMismatches] = useState(() => batchDraft.specificityMaxMismatches ?? 0)
+  const [preferTerminalGc, setPreferTerminalGc] = useState(() => Boolean(batchDraft.preferTerminalGc))
+
+  useEffect(() => {
+    setBatchDraft({ inputMode, textInput, taskMode, primerType, numReturn, primerSize, primerTm, primerGc, productSize, includedRegions, targetRegion, excludedRegions, autoOptimize, explainResults, boundaryProtection, screenSpecificity, specificityMaxMismatches, preferTerminalGc })
+  }, [inputMode, textInput, taskMode, primerType, numReturn, primerSize, primerTm, primerGc, productSize, includedRegions, targetRegion, excludedRegions, autoOptimize, explainResults, boundaryProtection, screenSpecificity, specificityMaxMismatches, preferTerminalGc, setBatchDraft])
 
   const submitBatch = useSubmitBatch()
   const { data: jobData } = useBatchJob(jobId)
@@ -176,14 +195,38 @@ export default function BatchPage() {
     return [parts[0] ?? fallback[0], parts[parts.length - 1] ?? fallback[1]]
   }
 
+  function parseRegions(value) {
+    return String(value || "").split(/[;；]/).map((item) => item.trim()).filter(Boolean).map((item) => {
+      const parts = item.split(/[-,，\s]+/).filter(Boolean).map(Number)
+      return parts.length >= 2 && parts[0] >= 0 && parts[1] >= 1 && parts.every(Number.isFinite) ? [parts[0], parts[1]] : null
+    }).filter(Boolean)
+  }
+
   function buildDesignParams() {
     const [productMin, productMax] = parseRangeValue(productSize, [80, 400])
     const [primerSizeMin, primerSizeOpt, primerSizeMax] = String(primerSize || "18-20-27").split(/[-,，\s]+/).filter(Boolean).map(Number)
     const [tmMin, tmOpt, tmMax] = String(primerTm || "56-60-64").split(/[-,，\s]+/).filter(Boolean).map(Number)
     const [gcMin, gcMax] = parseRangeValue(primerGc, [30, 70])
+    const included = parseRegions(includedRegions)
+    const target = parseRegions(targetRegion)
+    const excluded = parseRegions(excludedRegions)
     return {
+      task_mode: taskMode,
+      primer_type: primerType,
+      included_region: included[0] || null,
+      target_region: target[0] || null,
+      excluded_regions: excluded,
+      auto_optimize: autoOptimize,
+      boundary_protection: boundaryProtection ? { enabled: true } : null,
+      screen_specificity: screenSpecificity,
+      specificity_max_mismatches: Number(specificityMaxMismatches) || 0,
+      prefer_terminal_gc: preferTerminalGc,
       global_args: {
         PRIMER_TASK: taskMode,
+        PRIMER_PICK_LEFT_PRIMER: primerType === "right" ? 0 : 1,
+        PRIMER_PICK_RIGHT_PRIMER: primerType === "left" ? 0 : 1,
+        PRIMER_PICK_INTERNAL_OLIGO: primerType === "probe" ? 1 : 0,
+        PRIMER_EXPLAIN_FLAG: explainResults ? 1 : 0,
         PRIMER_NUM_RETURN: Number(numReturn) || 5,
         PRIMER_MIN_SIZE: primerSizeMin || 18,
         PRIMER_OPT_SIZE: primerSizeOpt || 20,
@@ -199,6 +242,7 @@ export default function BatchPage() {
   }
 
   async function handleSubmit() {
+    setSubmitError(null)
     try {
       const params = buildDesignParams()
       let payload
@@ -212,8 +256,7 @@ export default function BatchPage() {
       const res = await submitBatch.mutateAsync(payload)
       setJobId(res.job_id)
     } catch (err) {
-      // mutation error state will reflect this
-      console.error("Batch submit failed:", err)
+      setSubmitError(err.message || String(err))
     }
   }
 
@@ -230,6 +273,7 @@ export default function BatchPage() {
 
   return (
     <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,420px)_1fr]">
+      <AlertDialog open={Boolean(submitError)} title={t("status.error")} description={submitError || ""} onClose={() => setSubmitError(null)} />
       {/* Left: Input panel */}
       <div className="space-y-4">
         <Card>
@@ -266,7 +310,22 @@ export default function BatchPage() {
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("batch.parameters")}</div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="grid gap-1.5"><Label className="text-xs">{t("design.taskMode")}</Label><Select value={taskMode} onChange={(event) => setTaskMode(event.target.value)}><option value="pick_pcr_primers">{t("design.task.pickPcr")}</option><option value="generic">{t("design.task.generic")}</option><option value="pick_pcr_primers_and_hybridization_probe">{t("design.task.pickProbe")}</option><option value="pick_left_only">{t("design.task.leftOnly")}</option><option value="pick_right_only">{t("design.task.rightOnly")}</option></Select></div>
+                <div className="grid gap-1.5"><Label className="text-xs">{t("design.primerType")}</Label><Select value={primerType} onChange={(event) => setPrimerType(event.target.value)}><option value="pair">{t("design.primerType.pair")}</option><option value="left">{t("design.primerType.left")}</option><option value="right">{t("design.primerType.right")}</option><option value="probe">{t("design.primerType.probe")}</option></Select></div>
                 <div className="grid gap-1.5"><Label className="text-xs">{t("design.numReturn")}</Label><Input type="number" min={1} max={100} value={numReturn} onChange={(event) => setNumReturn(event.target.value)} /></div>
+              </div>
+              <div className="grid gap-2 border-t pt-3">
+                {[
+                  ["autoOptimize", autoOptimize, setAutoOptimize, "design.autoOptimize", "design.autoOptimizeHint"],
+                  ["boundaryProtection", boundaryProtection, setBoundaryProtection, "design.boundaryProtection", "design.boundaryProtectionHint"],
+                  ["explainResults", explainResults, setExplainResults, "design.explainResults", ""],
+                  ["screenSpecificity", screenSpecificity, setScreenSpecificity, "design.screenSpecificity", ""],
+                ].map(([key, checked, setter, labelKey, hintKey]) => (
+                  <label key={key} className="flex items-start gap-2 rounded border bg-background/60 p-2 text-xs">
+                    <Switch checked={checked} onCheckedChange={setter} />
+                    <span><span className="font-medium">{t(labelKey)}</span>{hintKey && <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">{t(hintKey)}</span>}</span>
+                  </label>
+                ))}
+                {screenSpecificity && <div className="grid gap-1.5 sm:max-w-[220px]"><Label className="text-xs">{t("design.maxMismatches")}</Label><Input type="number" min={0} max={5} value={specificityMaxMismatches} onChange={(event) => setSpecificityMaxMismatches(event.target.value)} /></div>}
               </div>
               <div className="grid gap-2">
                 <div className="grid gap-1.5"><Label className="text-xs">{t("design.productSize")}</Label><NumberRangeInput pair value={productSize} onChange={setProductSize} min={40} max={1000000} /></div>
@@ -274,6 +333,15 @@ export default function BatchPage() {
                 <div className="grid gap-1.5"><Label className="text-xs">{t("design.primerTm")}</Label><NumberRangeInput value={primerTm} onChange={setPrimerTm} min={30} max={80} step={0.5} /></div>
                 <div className="grid gap-1.5"><Label className="text-xs">{t("design.primerGc")}</Label><NumberRangeInput pair value={primerGc} onChange={setPrimerGc} min={0} max={100} /></div>
               </div>
+              <div className="grid gap-2 border-t pt-3">
+                <div className="grid gap-1.5"><Label className="text-xs">{t("design.includedRegions")}</Label><Input value={includedRegions} onChange={(event) => setIncludedRegions(event.target.value)} placeholder="0,500;800,120" /><p className="text-[11px] leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p></div>
+                <div className="grid gap-1.5"><Label className="text-xs">{t("design.targetRegions")}</Label><Input value={targetRegion} onChange={(event) => setTargetRegion(event.target.value)} placeholder="100,50" /><p className="text-[11px] leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p></div>
+                <div className="grid gap-1.5"><Label className="text-xs">{t("design.excludedRegions")}</Label><Input value={excludedRegions} onChange={(event) => setExcludedRegions(event.target.value)} placeholder="300,40;700,30" /><p className="text-[11px] leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p></div>
+              </div>
+              <label className="flex items-start gap-2 rounded border bg-background/60 p-2 text-xs">
+                <Switch checked={preferTerminalGc} onCheckedChange={setPreferTerminalGc} />
+                <span><span className="font-medium">{t("design.terminalGc")}</span><span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">{t("design.terminalGcHint")}</span></span>
+              </label>
               <p className="text-[11px] leading-relaxed text-muted-foreground">{t("batch.parametersHint")}</p>
             </div>
 
@@ -307,6 +375,7 @@ export default function BatchPage() {
                 <Label className="text-xs">{t("batch.pasteSequences")}</Label>
                 <Textarea
                   className="mono min-h-[160px] text-xs"
+                  aria-label={t("batch.pasteSequences")}
                   placeholder={">seq1\nACGTACGTACGT...\n>seq2\nGCTAGCTAGCTA...\n\nor one per line:\nseq1,ACGTACGT...\nACGTACGT..." }
                   value={textInput}
                   onChange={(e) => setTextInput(e.target.value)}

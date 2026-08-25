@@ -46,7 +46,7 @@ describe("batch export controls", () => {
   it("offers XLSX and JSON through the existing server export helper", async () => {
     renderBatch()
     fireEvent.click(screen.getByRole("button", { name: "Text input" }))
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: ">seq1\nACGTACGT" } })
+    fireEvent.change(screen.getByRole("textbox", { name: "Paste sequences" }), { target: { value: ">seq1\nACGTACGT" } })
     fireEvent.click(screen.getByRole("button", { name: "Start batch design" }))
 
     await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalled())

@@ -1,5 +1,15 @@
 # Packaging and Deployment
 
+## Reproducible release gate
+
+Run the consolidated gate before committing a version tag. It reuses the local
+frontend install when available, verifies synced assets, builds native Primer3
+extensions, runs backend/frontend checks, and validates wheel/sdist contents.
+
+```bash
+bash scripts/release-gate.sh
+```
+
 ## Production Build
 
 ```bash
@@ -102,7 +112,7 @@ Linux Tauri bundle is intentionally **not claimed as verified here**.
 
 ```bash
 # Build image
-docker build -t primer-workbench:2.0.0 .
+docker build -t primer-workbench:2.3.0 .
 
 # Run with docker compose
 docker compose up -d
@@ -121,7 +131,7 @@ The Dockerfile uses three stages:
 services:
   primer-web:
     build: .
-    image: primer-workbench:2.0.0
+    image: primer-workbench:2.3.0
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

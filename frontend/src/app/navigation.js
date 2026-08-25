@@ -7,6 +7,7 @@ import {
   Map,
   Search,
   SlidersHorizontal,
+  FlaskConical,
 } from "lucide-react"
 
 /**
@@ -23,6 +24,22 @@ export const NAV_ITEMS = [
     labelEn: "Primer Design (Single)",
     icon: SlidersHorizontal,
     path: "#/primer-design",
+    priority: true,
+  },
+  {
+    id: "batch",
+    labelZh: "引物设计（多）",
+    labelEn: "Primer Design (Multiple)",
+    icon: Database,
+    path: "#/batch",
+    priority: true,
+  },
+  {
+    id: "methylation",
+    labelZh: "甲基化引物（试验）",
+    labelEn: "Methylation Primers (Experimental)",
+    icon: FlaskConical,
+    path: "#/methylation-design",
   },
   {
     id: "specificity",
@@ -37,13 +54,6 @@ export const NAV_ITEMS = [
     labelEn: "Genome Workspace",
     icon: Map,
     path: "#/genome",
-  },
-  {
-    id: "batch",
-    labelZh: "引物设计（多）",
-    labelEn: "Primer Design (Multiple)",
-    icon: Database,
-    path: "#/batch",
   },
   {
     id: "quality-review",

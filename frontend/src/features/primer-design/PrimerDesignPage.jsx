@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react"
 import { useForm, Controller } from "react-hook-form"
-import { Play, RotateCcw, Upload, ChevronDown, ChevronRight, Settings2, Database, Trash2, FilePlus2, Loader2, MapPin, FolderSearch } from "lucide-react"
+import { Play, RotateCcw, Upload, ChevronDown, ChevronRight, Settings2, Database, Trash2, FilePlus2, Loader2, MapPin } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
@@ -12,9 +12,12 @@ import { useT, useI18n } from "@/shared/lib/i18n"
 import FormField from "@/shared/components/forms/FormField"
 import NumberRangeInput from "@/shared/components/forms/NumberRangeInput"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
+import ConfirmDialog from "@/shared/components/feedback/ConfirmDialog"
+import AlertDialog from "@/shared/components/feedback/AlertDialog"
+import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
 import SequenceMetrics from "@/shared/components/data-display/SequenceMetrics"
 import ResultsPanel from "@/features/results/ResultsPanel"
-import { useDesignPrimers, useLocalPairSpecificity, useLocalDataCatalog, useGenomes, useGenome, useGenomeRegion, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob } from "@/shared/api/hooks"
+import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGenomeRegion, useGenomeFeatures, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob } from "@/shared/api/hooks"
 import { validateSequenceText } from "@/shared/lib/sequence-utils"
 import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/primer3-design-params"
 
@@ -159,59 +162,53 @@ export function parseAdvancedGlobalArgs(rawArgs, sections = SUPPORTED_GLOBAL_PAR
 /**
  * Primer design page — two-panel layout: form (left) + results (right).
  */
+const DESIGN_DRAFT_DEFAULTS = {
+  genome_id: "", coordinate_mode: false, coordinate_seqid: "", coordinate_position: "",
+  coordinate_upstream: 500, coordinate_downstream: 500, task_mode: "pick_pcr_primers", primer_type: "pair",
+  num_return: 5, primer_size: "18-20-27", primer_tm: "56-60-64", primer_gc: "30-70", product_size: "80-400",
+  included_regions: "", target_regions: "", excluded_regions: "", auto_optimize: false, explain_results: false,
+  screen_specificity: false, specificity_max_mismatches: 0, boundary_protection: false, prefer_terminal_gc: false, global_args: {},
+}
+
 export default function PrimerDesignPage({ initialSequence = "", onSequenceChange }) {
   const t = useT()
+  const [storedDraft, setStoredDraft, { clear: clearStoredDraft }] = useDebouncedStorage("primer3-design-draft-v1", DESIGN_DRAFT_DEFAULTS)
   const { language } = useI18n()
   const fileRef = useRef(null)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [status, setStatus] = useState(null)
   const [result, setResult] = useState(null)
-  const [localDataDirectory, setLocalDataDirectory] = useState("")
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
 
   const { data: genomes = [] } = useGenomes()
   const designMutation = useDesignPrimers()
   const specificityMutation = useLocalPairSpecificity()
-  const localDataMutation = useLocalDataCatalog()
 
 
   const { register, handleSubmit, control, setValue, watch, reset } = useForm({
-    defaultValues: {
-      sequence: initialSequence || "",
-      genome_id: "",
-      coordinate_mode: false,
-      coordinate_seqid: "",
-      coordinate_position: "",
-      coordinate_upstream: 500,
-      coordinate_downstream: 500,
-      task_mode: "pick_pcr_primers",
-      primer_type: "pair",
-      num_return: 5,
-      primer_size: "18-20-27",
-      primer_tm: "56-60-64",
-      primer_gc: "30-70",
-      product_size: "80-400",
-      included_regions: "",
-      target_regions: "",
-      excluded_regions: "",
-      auto_optimize: false,
-      explain_results: false,
-      screen_specificity: false,
-      specificity_max_mismatches: 0,
-      boundary_protection: false,
-      global_args: {},
-    },
+    defaultValues: { ...DESIGN_DRAFT_DEFAULTS, ...storedDraft, sequence: initialSequence || "" },
   })
+
+  useEffect(() => {
+    const subscription = watch((values) => {
+      const parameters = Object.fromEntries(Object.entries(values).filter(([key]) => key !== "sequence"))
+      setStoredDraft(parameters)
+    })
+    return () => subscription.unsubscribe()
+  }, [watch, setStoredDraft])
 
   const sequence = watch("sequence")
   const selectedGenomeId = watch("genome_id")
   const coordinateMode = watch("coordinate_mode")
   const coordinateSeqid = watch("coordinate_seqid")
   const { data: selectedGenome } = useGenome(selectedGenomeId)
+  const { data: featureData } = useGenomeFeatures(selectedGenomeId, { page: 1, pageSize: 500 })
   const coordinateMutation = useGenomeRegion()
   const uploadGenomeMutation = useUploadGenome()
   const supportingFilesMutation = useUploadGenomeSupportingFiles()
   const deleteGenomeMutation = useDeleteGenome()
   const [indexJobId, setIndexJobId] = useState(null)
+  const [coordinateOffset, setCoordinateOffset] = useState(0)
   const { data: indexJob } = useJob(indexJobId)
   const [annotationFile, setAnnotationFile] = useState(null)
   const [faiFile, setFaiFile] = useState(null)
@@ -258,6 +255,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
         downstream: Number(watch("coordinate_downstream")) || 0,
       })
       updateSequence(data.sequence)
+      setCoordinateOffset(Number(data.start) || 0)
       setValue("included_regions", "0," + data.length)
       setValue("target_regions", data.target_start + ",1")
       setStatus({ type: "success", message: t("genome.coordinateExtracted", { start: data.start + 1, end: data.end }) })
@@ -293,18 +291,13 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     }
   }
 
-  async function scanLocalData() {
-    try {
-      await localDataMutation.mutateAsync(localDataDirectory.trim() || null)
-    } catch (err) {
-      setStatus({ type: "error", message: err.message || String(err) })
-    }
+  function removeSelectedGenome() {
+    if (selectedGenomeId) setConfirmDeleteOpen(true)
   }
 
-  async function removeSelectedGenome() {
+  async function confirmRemoveGenome() {
     if (!selectedGenomeId) return
-    const name = genomes.find((genome) => genome.genome_id === selectedGenomeId)?.name || selectedGenomeId
-    if (!window.confirm(t("genome.confirmDelete", { name }))) return
+    setConfirmDeleteOpen(false)
     try {
       await deleteGenomeMutation.mutateAsync(selectedGenomeId)
       setValue("genome_id", "")
@@ -390,6 +383,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       screen_specificity: !!data.screen_specificity,
       specificity_max_mismatches: Number(data.specificity_max_mismatches) || 0,
       boundary_protection: data.boundary_protection ? { enabled: true } : null,
+      prefer_terminal_gc: Boolean(data.prefer_terminal_gc),
     }
 
     try {
@@ -438,7 +432,8 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   }
 
   function resetForm() {
-    reset()
+    reset({ ...DESIGN_DRAFT_DEFAULTS, sequence: "" })
+    clearStoredDraft()
     setResult(null)
     setStatus(null)
     updateSequence("")
@@ -447,6 +442,28 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   // Client-side metrics for the preview
   const sequenceValidation = validateSequenceText(sequence || "")
   const cleaned = sequenceValidation.sequence
+  const annotationFeatures = (featureData?.items || [])
+    .filter((feature) => {
+      const source = String(feature.source || "").toLowerCase()
+      const type = String(feature.type || "").toLowerCase()
+      return source === "orf" || feature.annotation_format === "gff" || type === "cds" || type === "gene" || type === "exon" || ["gff", "gff3", "gtf"].includes(source)
+    })
+    .filter((feature) => !coordinateSeqid || feature.seqid === coordinateSeqid)
+    .map((feature, index) => {
+      const source = String(feature.source || "").toLowerCase()
+      const gff = feature.annotation_format === "gff" || ["gff", "gff3", "gtf"].includes(source)
+      const rawStart = Number(feature.start) || 0
+      const rawEnd = Number(feature.end) || rawStart + 1
+      return {
+        ...feature,
+        start: rawStart - (gff ? 1 : 0) - coordinateOffset,
+        end: rawEnd - coordinateOffset,
+        label: feature.feature_id || feature.attributes?.Name || feature.attributes?.gene || feature.type || "CDS",
+        feature_id: feature.feature_id || "feature-" + index,
+      }
+    })
+    .filter((feature) => feature.end > 0 && feature.start < (cleaned?.length || Number.MAX_SAFE_INTEGER))
+    .map((feature) => ({ ...feature, start: Math.max(0, feature.start), end: Math.min(cleaned?.length || feature.end, feature.end) }))
   const clientMetrics = cleaned ? {
     length: cleaned.length,
     gc_content: (cleaned.match(/[GC]/gi) || []).length / cleaned.length,
@@ -473,21 +490,6 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           </CardHeader>
           <CardContent className="space-y-4">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <div className="ui-motion-enter rounded-lg border bg-muted/20 p-3">
-                <div className="mb-1 flex items-center gap-2 text-sm font-semibold"><FolderSearch className="h-4 w-4" />{t("localData.title")}</div>
-                <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">{t("localData.hint")}</p>
-                <div className="flex gap-2">
-                  <Input value={localDataDirectory} onChange={(event) => setLocalDataDirectory(event.target.value)} placeholder={t("localData.directoryPlaceholder")} aria-label={t("localData.directory")} />
-                  <Button type="button" variant="outline" className="shrink-0 gap-1.5" onClick={scanLocalData} disabled={localDataMutation.isPending}><FolderSearch className="h-3.5 w-3.5" />{localDataMutation.isPending ? t("localData.scanning") : t("localData.scan")}</Button>
-                </div>
-                {localDataMutation.data && <div className="mt-3 space-y-2 text-[11px]">
-                  <div className="truncate text-muted-foreground" title={localDataMutation.data.root}>{t("localData.root")}: {localDataMutation.data.root}</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {Object.entries(localDataMutation.data.counts || {}).map(([kind, count]) => <span key={kind} className="rounded border bg-background px-1.5 py-0.5">{t(`localData.kind.${kind}`)} {count}</span>)}
-                  </div>
-                  {localDataMutation.data.files?.length > 0 ? <div className="max-h-28 space-y-1 overflow-y-auto rounded border bg-background/60 p-2">{localDataMutation.data.files.slice(0, 12).map((file) => <div key={file.relative_path} className="flex items-center justify-between gap-2"><span className="truncate" title={file.relative_path}>{file.relative_path}</span><span className="shrink-0 text-muted-foreground">{t(`localData.kind.${file.kind}`)}</span></div>)}</div> : <div className="rounded border border-dashed p-2 text-muted-foreground">{t("localData.empty")}</div>}
-                </div>}
-              </div>
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
                 <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Database className="h-4 w-4" />{t("genome.referenceFiles")}</div>
                 <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">{t("genome.referenceFilesHint")}</p>
@@ -614,6 +616,9 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                     )}
                   />
                 </FormField>
+                <FormField label={t("design.terminalGc") } hint={t("design.terminalGcHint")}>
+                  <Controller control={control} name="prefer_terminal_gc" render={({ field }) => <Switch checked={!!field.value} onCheckedChange={field.onChange} />} />
+                </FormField>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -721,7 +726,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           )}
         </Card>
 
-        {status && (
+        {status && status.type !== "error" && (
           <StatusMessage type={status.type} onDismiss={() => setStatus(null)}>
             {status.message}
           </StatusMessage>
@@ -740,8 +745,22 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
             target: parseRegions(watch("target_regions")),
             excluded: parseRegions(watch("excluded_regions")),
           }}
+          features={annotationFeatures}
         />
       </div>
+      <AlertDialog
+        open={status?.type === "error"}
+        title={t("status.error")}
+        description={status?.message || ""}
+        onClose={() => setStatus(null)}
+      />
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        title={t("genome.deleteReference")}
+        description={t("genome.confirmDelete", { name: genomes.find((genome) => genome.genome_id === selectedGenomeId)?.name || selectedGenomeId })}
+        onCancel={() => setConfirmDeleteOpen(false)}
+        onConfirm={confirmRemoveGenome}
+      />
     </div>
   )
 }

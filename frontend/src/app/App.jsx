@@ -13,6 +13,7 @@ const ThermoPage = lazy(() => import("@/features/thermo/ThermoPage"))
 const SpecificityPage = lazy(() => import("@/features/specificity/SpecificityPage"))
 const GenomeWorkspace = lazy(() => import("@/features/genome/GenomeWorkspace"))
 const BatchPage = lazy(() => import("@/features/batch/BatchPage"))
+const MethylationDesignPage = lazy(() => import("@/features/methylation/MethylationDesignPage"))
 const UsagePage = lazy(() => import("@/features/results/UsagePage"))
 const JobHistoryPage = lazy(() => import("@/features/jobs/JobHistoryPage"))
 
@@ -23,6 +24,7 @@ const PAGE_MAP = {
   specificity: SpecificityPage,
   genome: GenomeWorkspace,
   batch: BatchPage,
+  methylation: MethylationDesignPage,
   usage: UsagePage,
   jobs: JobHistoryPage,
 }
@@ -42,6 +44,7 @@ export default function App() {
   const [activeView, setActiveView] = useState(() => resolveInitialView(storedState.activeView))
   const [sequence, setSequence] = useState(storedState.sequence || "")
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 768)
+  const [sidebarCollapsed, setSidebarCollapsed] = useDebouncedStorage("primer3-sidebar-collapsed-v1", false)
   const { data: engineInfo } = useEngineInfo()
 
   // Keep hash in sync
@@ -80,7 +83,7 @@ export default function App() {
       <div className="brand-strip" />
       <div className="relative flex flex-1 overflow-hidden">
         <div className={`${sidebarOpen ? "block" : "hidden"} absolute inset-y-0 left-0 z-30 h-full md:relative md:inset-auto md:z-auto md:block`}>
-          <Sidebar activeView={activeView} onNavigate={handleNavigate} />
+          <Sidebar activeView={activeView} onNavigate={handleNavigate} collapsed={sidebarCollapsed} />
         </div>
         {sidebarOpen && (
           <button
@@ -92,7 +95,11 @@ export default function App() {
         )}
         <div className="flex min-w-0 flex-1 flex-col">
           <Header
-            onToggleSidebar={() => setSidebarOpen((v) => !v)}
+            onToggleSidebar={() => {
+              if (typeof window !== "undefined" && window.innerWidth < 768) setSidebarOpen((v) => !v)
+              else setSidebarCollapsed((v) => !v)
+            }}
+            sidebarCollapsed={sidebarCollapsed}
             engineInfo={engineInfo}
           />
           <main className="flex-1 overflow-y-auto">
@@ -131,7 +138,7 @@ function StatusBar({ engineInfo }) {
           Engine disconnected
         </span>
       )}
-      <span className="ml-auto">Primer3 Workbench · HarmonyOS Sans</span>
+      <span className="ml-auto">Primer3 Workbench V2.3 · HarmonyOS Sans</span>
     </footer>
   )
 }

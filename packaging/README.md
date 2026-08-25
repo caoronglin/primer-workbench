@@ -11,7 +11,7 @@ artifact that end users can run without installing Python, Node, or system deps.
 | **Portable folder (macOS)** | Apple Silicon or Intel local users | `primer-workbench-macos-{arm64,x86_64}.tar.gz` | GitHub Actions / `scripts/build-portable-macos.sh` |
 | **Portable folder (Windows)** | Windows x86_64 local users | `primer-workbench-windows-x86_64.zip` | GitHub Actions / `scripts/build-portable-win.bat` |
 | **Tauri shell** | Not a release carrier | — | Source scaffolding; validate on target OS before publishing |
-| **Docker image** | Local host or protected deployment | `primer-workbench:2.0.0` | `docker build -t primer-workbench:2.0.0 .` |
+| **Docker image** | Local host or protected deployment | `primer-workbench:2.3.0` | `docker build -t primer-workbench:2.3.0 .` |
 
 ## Windows portable build
 
@@ -44,11 +44,24 @@ and opens `http://127.0.0.1:8787/`; it stores data under
 `%LOCALAPPDATA%\primer-workbench` unless `PRIMER_DATA_DIR` is set. The script
 also performs a readiness check against `/api/v1/ready` before creating the ZIP.
 
+## Reproducible release gate
+
+Run the same release checks locally or in a pre-push hook with:
+
+```bash
+bash scripts/release-gate.sh
+```
+
+The command validates the canonical frontend assets, native extensions, backend
+tests, wheel/sdist manifests, and release metadata before packaging.
+
 ## Quick portable build (Linux)
 
 The official release workflow builds on Ubuntu 22.04 (glibc 2.35). The
 resulting x86_64 Linux artifact is tested there; a locally built artifact may
-require a newer glibc and must be tested on its intended target:
+require a newer glibc and must be tested on its intended target. The builder
+reuses the tested PyInstaller version when it is already installed and runs
+health, readiness, engine, and design smoke checks before archiving:
 
 ```bash
 bash scripts/build-portable.sh
@@ -92,10 +105,10 @@ The archive is unsigned and not notarized. Gatekeeper may require Finder’s
 right-click **Open** confirmation on first run. Only do that for artifacts
 obtained from a trusted release.
 
-## Tauri build (not a v2.0.0 release carrier)
+## Tauri build (not a v2.3.0 release carrier)
 
 The Tauri shell is included as source scaffolding but has not been validated as
-a v2.0.0 release carrier. Build and test it on the target OS before publishing
+a v2.3.0 release carrier. Build and test it on the target OS before publishing
 an installer. It requires Rust 1.75+ (`rustup`), Node 20+, and Tauri OS deps:
 
 **Ubuntu/Debian:**
@@ -116,11 +129,11 @@ bash scripts/build-tauri.sh
 ## Docker
 
 ```bash
-docker build -t primer-workbench:2.0.0 .
+docker build -t primer-workbench:2.3.0 .
 # Bind only to the local host by default; place an authenticated reverse proxy
 # in front of the service before making it reachable from other machines.
 docker run --rm -p 127.0.0.1:8000:8000 \
-  -v "$PWD/primer-data:/data/primer-data" primer-workbench:2.0.0
+  -v "$PWD/primer-data:/data/primer-data" primer-workbench:2.3.0
 # open http://localhost:8000
 ```
 
@@ -142,7 +155,7 @@ Without the wheel, pure-Python fallbacks are used.
 ## Cross-compiling notes
 
 - **Windows:** Build and validate on a Windows runner; it is not an official
-  v2.0.0 release carrier.
+  v2.3.0 release carrier.
 - **macOS:** Must be built on macOS (Apple's license forbids cross-compiling).
 - The bundled primer3 C binaries (`ntthal`, `oligotm`) must be compiled on the
   target platform. A `make -C primer3/src/libprimer3` step is included in all

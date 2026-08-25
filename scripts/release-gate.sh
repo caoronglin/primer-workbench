@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Run the release gates used before committing and tagging a release.
+# This script builds the canonical frontend, verifies synced assets, compiles
+# native extensions, runs tests, and verifies wheel/sdist contents.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+PYTHON_BIN="${PYTHON_BIN:-python3}"
+export npm_config_cache="${npm_config_cache:-${NPM_CONFIG_CACHE:-$ROOT/.npm-cache}}"
+
+ASSET_SNAPSHOT="$(mktemp -d)"
+cleanup_release_gate() { rm -rf "$ASSET_SNAPSHOT"; }
+trap cleanup_release_gate EXIT
+cp -a primer3/web_assets/. "$ASSET_SNAPSHOT/"
+
+VERSION="$($PYTHON_BIN -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+echo "==> Release gate for primer-web $VERSION"
+
+if [[ ! -x frontend/node_modules/.bin/eslint || ! -x frontend/node_modules/.bin/vite ]]; then
+  echo "==> Installing frontend dependencies"
+  (cd frontend && npm ci --no-audit --no-fund)
+fi
+
+echo "==> Frontend lint, tests, and build"
+(cd frontend && npm run lint && npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true && npm run build)
+node scripts/sync-web-assets.mjs
+diff -rq "$ASSET_SNAPSHOT" primer3/web_assets
+
+echo "==> Native Primer3 build"
+make -C primer3/src/libprimer3 clean all
+"$PYTHON_BIN" setup.py build_ext --inplace
+"$PYTHON_BIN" -c 'import primer3.p3helpers, primer3.thermoanalysis'
+
+echo "==> Backend tests"
+"$PYTHON_BIN" -m pytest tests/ -q
+
+echo "==> Wheel and source distribution"
+rm -rf build dist
+"$PYTHON_BIN" -m build
+WHEEL="$(find dist -maxdepth 1 -name "*.whl" -print -quit)"
+SDIST="$(find dist -maxdepth 1 -name "*.tar.gz" -print -quit)"
+test -n "$WHEEL" && test -n "$SDIST"
+"$PYTHON_BIN" scripts/verify-wheel.py "$WHEEL"
+"$PYTHON_BIN" scripts/verify-sdist.py "$SDIST"
+git diff --check
+
+echo "==> Release gate passed: $VERSION"

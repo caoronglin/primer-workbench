@@ -45,6 +45,7 @@ class PrimerDesignRequest(BaseModel):
     task_mode: str = Field(default="pick_pcr_primers", description="Primer3 task mode")
     primer_type: str = Field(default="pair", description="Requested oligo type")
     auto_optimize: bool = Field(default=False, description="Retry with relaxed constraints when no primers are found")
+    prefer_terminal_gc: bool = Field(default=False, description="Prefer C/G at both 5′ and 3′ ends of each primer")
     explain_results: bool = Field(default=False, description="Keep Primer3 rejection explanations")
     screen_specificity: bool = False
     specificity_max_mismatches: int = Field(default=0, ge=0, le=5)
@@ -153,6 +154,7 @@ class PrimerPair(BaseModel):
     pair_thermo: PairThermoResult | None = None
     compl_any: float = 0
     compl_end: float = 0
+    terminal_gc_score: int = 0
     boundary_passes: bool | None = None
 
 

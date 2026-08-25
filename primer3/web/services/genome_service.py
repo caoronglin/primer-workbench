@@ -444,7 +444,8 @@ class GenomeService:
                 try:
                     with open(p) as f:
                         data = json.load(f)
-                    features.extend(data.get("features", []))
+                    annotation_format = "bed" if fname == "bed_features.json" else "gff"
+                    features.extend({**feature, "annotation_format": annotation_format} for feature in data.get("features", []))
                 except Exception:
                     pass
         # Also load CDS/ORF features
@@ -455,7 +456,10 @@ class GenomeService:
             if ft_lower in ("cds", "orf"):
                 features = [f for f in features if f.get("source") == "orf"]
             elif ft_lower == "gff":
-                features = [f for f in features if f.get("source") in ("gff3", "gtf", "gff")]
+                # GFF source is an arbitrary producer name (e.g. maker,
+                # augustus, or primer3), not the file format. Exclude only
+                # BED and generated ORF records here.
+                features = [f for f in features if f.get("source") not in ("bed", "orf")]
             elif ft_lower == "bed":
                 features = [f for f in features if f.get("source") == "bed"]
         return features

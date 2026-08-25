@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import FormField from "@/shared/components/forms/FormField"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
+import ConfirmDialog from "@/shared/components/feedback/ConfirmDialog"
 import { usePresets, useCreatePreset, useDeletePreset } from "@/shared/api/hooks"
 import { cn } from "@/lib/utils"
 
@@ -100,6 +101,7 @@ export default function PresetsPage() {
   const [selectedId, setSelectedId] = useState(presetsData?.default_preset || "qpcr")
   const [showCreate, setShowCreate] = useState(false)
   const [status, setStatus] = useState(null)
+  const [confirmPreset, setConfirmPreset] = useState(null)
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm({
     defaultValues: {
@@ -137,8 +139,14 @@ export default function PresetsPage() {
     }
   }
 
-  async function handleDelete(preset) {
-    if (!window.confirm(t("presets.confirmDelete"))) return
+  function handleDelete(preset) {
+    if (preset) setConfirmPreset(preset)
+  }
+
+  async function confirmDelete() {
+    const preset = confirmPreset
+    if (!preset) return
+    setConfirmPreset(null)
     try {
       await deleteMutation.mutateAsync(preset.id)
       if (selectedId === preset.id) setSelectedId(presetsData?.default_preset || "qpcr")
@@ -272,6 +280,13 @@ export default function PresetsPage() {
           )}
         </CardContent>
       </Card>
+      <ConfirmDialog
+        open={Boolean(confirmPreset)}
+        title={t("delete")}
+        description={t("presets.confirmDelete")}
+        onCancel={() => setConfirmPreset(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   )
 }

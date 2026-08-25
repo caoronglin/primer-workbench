@@ -10,6 +10,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+PYTHON_BIN="${PYTHON_BIN:-python3}"
+PYINSTALLER_VERSION="${PYINSTALLER_VERSION:-6.22.1}"
 
 # Keep npm's cache inside the checkout when the user-level cache is read-only
 # (for example in a sandboxed build); `.npm-cache/` is ignored by Git.
@@ -33,17 +35,22 @@ node scripts/sync-web-assets.mjs
 echo "==> [2/7] Building Primer3 binaries and C extensions"
 make -C primer3/src/libprimer3 clean all
 rm -f primer3/*.so
-python3 setup.py build_ext --inplace
+"$PYTHON_BIN" setup.py build_ext --inplace
 
 # ---- 3. Install pyinstaller if needed ----------------------------------
 echo "==> [3/7] Ensuring PyInstaller"
-python3 -m pip install "pyinstaller==${PYINSTALLER_VERSION:-6.22.1}" --quiet --disable-pip-version-check 2>&1 | tail -2
+if ! PYINSTALLER_VERSION="$PYINSTALLER_VERSION" "$PYTHON_BIN" -c 'import importlib.metadata as m, os; assert m.version("pyinstaller") == os.environ["PYINSTALLER_VERSION"]' 2>/dev/null; then
+  echo "    Installing PyInstaller $PYINSTALLER_VERSION"
+  "$PYTHON_BIN" -m pip install "pyinstaller==$PYINSTALLER_VERSION" --quiet --disable-pip-version-check 2>&1 | tail -2
+else
+  echo "    Reusing PyInstaller $PYINSTALLER_VERSION"
+fi
 
 # ---- 4. PyInstaller build ----------------------------------------------
 echo "==> [4/7] PyInstaller build"
 rm -rf build/primer-backend dist/primer-backend
 export PATH="$HOME/.local/bin:$PATH"
-pyinstaller packaging/primer-backend.spec --noconfirm 2>&1 | tail -5
+"$PYTHON_BIN" -m PyInstaller packaging/primer-backend.spec --noconfirm 2>&1 | tail -5
 
 # ---- 5. Assemble portable folder ---------------------------------------
 echo "==> [5/7] Assembling portable folder"
@@ -96,6 +103,14 @@ EOF
 # Quick smoke test (release gate)
 echo "==> [6/7] Smoke test"
 rm -rf /tmp/primer-portable-smoke && mkdir -p /tmp/primer-portable-smoke
+cleanup() {
+  if [[ -n "${PID:-}" ]]; then
+    kill "$PID" 2>/dev/null || true
+    wait "$PID" 2>/dev/null || true
+    PID=""
+  fi
+}
+trap cleanup EXIT
 PRIMER_DATA_DIR=/tmp/primer-portable-smoke \
   "$PORT/primer-backend/primer-backend" --port 18792 --no-browser &
 PID=$!
@@ -103,13 +118,19 @@ SMOKE_OK=0
 for _ in $(seq 1 30); do
   if curl -sf http://127.0.0.1:18792/api/v1/ready >/dev/null 2>&1; then
     echo "    readiness OK: $(curl -s http://127.0.0.1:18792/api/v1/ready)"
+    curl -fsS http://127.0.0.1:18792/api/v1/health | grep -q '"status":"ok"'
+    curl -fsS http://127.0.0.1:18792/api/v1/engine | grep -q '"version"'
+    curl -fsS -X POST http://127.0.0.1:18792/api/v1/design \
+      -H 'content-type: application/json' \
+      --data '{"sequence":"ATGCGTACGATCGATCGTAGCGTACGTAGCTAGCGATCGTAGCTAGCTACGATCGATCGTAGCTAGCATCGATCGTAGCTAGC","num_return":1}' \
+      | grep -q '"pairs"'
     SMOKE_OK=1
     break
   fi
   sleep 1
 done
-kill $PID 2>/dev/null || true
-wait $PID 2>/dev/null || true
+cleanup
+trap - EXIT
 if [[ "$SMOKE_OK" -ne 1 ]]; then
   echo "ERROR: portable backend failed readiness smoke test" >&2
   exit 1

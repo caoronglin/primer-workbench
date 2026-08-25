@@ -388,7 +388,7 @@ function Metric({ label, value, risk }) {
 /**
  * Results panel — displays design output.
  */
-export default function ResultsPanel({ result, isLoading, error, className, jobId, regions }) {
+export default function ResultsPanel({ result, isLoading, error, className, jobId, regions, features }) {
   const t = useT()
   const { language } = useI18n()
   const [page, setPage] = useState(0)
@@ -484,7 +484,7 @@ export default function ResultsPanel({ result, isLoading, error, className, jobI
         ) : (
           <>
             {result.metrics && (
-              <PrimerPositionMap pairs={pairs} sequenceLength={result.metrics.sequence_length} regions={regions} />
+              <PrimerPositionMap pairs={pairs} sequenceLength={result.metrics.sequence_length} regions={regions} features={features} />
             )}
 
             {result.metrics && (

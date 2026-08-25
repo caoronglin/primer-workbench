@@ -32,7 +32,9 @@ class Settings(BaseSettings):
     chunk_size: int = 1024 * 1024  # 1 MB chunks for large files
     # Sequence/batch/annotation parsers materialize parsed input; keep their
     # per-request memory budget deliberately below the raw upload cap.
-    max_parse_size: int = 16 * 1024 * 1024  # 16 MiB in-memory parser limit
+    # Annotation/GFF uploads are parsed in bounded chunks but materialized for indexing.
+    # Keep enough headroom for common 20–50 MiB files while retaining the 500 MiB raw cap.
+    max_parse_size: int = 64 * 1024 * 1024  # 64 MiB in-memory parser limit
 
     # Worker pool
     max_workers: int = 4

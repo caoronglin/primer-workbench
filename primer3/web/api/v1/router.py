@@ -1,7 +1,7 @@
 """API v1 router - aggregates all v1 endpoints."""
 from fastapi import APIRouter
 
-from . import health, engine, primer3, design, thermo, sequence, genome, specificity, batch, presets, jobs, local_data
+from . import health, engine, primer3, design, thermo, sequence, genome, specificity, batch, presets, jobs, local_data, methylation
 
 api_router = APIRouter(prefix="/api/v1")
 
@@ -17,3 +17,4 @@ api_router.include_router(batch.router)
 api_router.include_router(presets.router)
 api_router.include_router(jobs.router)
 api_router.include_router(local_data.router)
+api_router.include_router(methylation.router)

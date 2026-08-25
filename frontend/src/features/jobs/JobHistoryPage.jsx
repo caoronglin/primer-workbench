@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select } from "@/components/ui/select"
 import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
+import ConfirmDialog from "@/shared/components/feedback/ConfirmDialog"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import {
   isActiveJobStatus,
@@ -204,11 +205,18 @@ export default function JobHistoryPage() {
   const [expandedId, setExpandedId] = useState(null)
   const [cancellingId, setCancellingId] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [confirmJob, setConfirmJob] = useState(null)
   const { jobs, isPending, isFetching, isError, error, refetch } = useJobHistory({ status, jobType, limit: 50 })
   const cancelMutation = useCancelJob()
 
-  const handleCancel = async (job) => {
-    if (!job?.job_id || !window.confirm(t("jobs.cancelConfirm"))) return
+  const handleCancel = (job) => {
+    if (job?.job_id) setConfirmJob(job)
+  }
+
+  const confirmCancel = async () => {
+    const job = confirmJob
+    if (!job?.job_id) return
+    setConfirmJob(null)
     setNotice(null)
     setCancellingId(job.job_id)
     try {
@@ -313,6 +321,13 @@ export default function JobHistoryPage() {
           )}
         </CardContent>
       </Card>
+      <ConfirmDialog
+        open={Boolean(confirmJob)}
+        title={t("jobs.cancel") }
+        description={t("jobs.cancelConfirm")}
+        onCancel={() => setConfirmJob(null)}
+        onConfirm={confirmCancel}
+      />
     </div>
   )
 }

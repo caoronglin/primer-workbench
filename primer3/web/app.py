@@ -102,7 +102,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Primer3 Web Workbench",
         description="Local primer design workbench for PCR/qPCR/cloning/sequencing/CDS/promoter applications",
-        version="2.0.0",
+        version="2.3.0",
         lifespan=lifespan,
     )
     app.add_middleware(

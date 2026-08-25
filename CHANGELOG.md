@@ -10,6 +10,18 @@ All notable changes to Primer3 Workbench are documented here.
 - Added PR quality gates, post-merge candidate artifacts, checksum verification,
   and a tag-only release aggregation job.
 
+## [2.3.0] - 2026-08-26
+
+### Added
+- Added the experimental MethPrimer-inspired BSP/MSP methylation workflow.
+- Added parity controls for batch design, local specificity screening, styled validation dialogs, and aligned primer-position maps.
+- Added GFF annotation-format metadata so reference-template coordinates render correctly in design results.
+
+### Packaging
+- Raised the tested Python and frontend dependency baselines and pinned standalone runtime requirements.
+- Reused the tested PyInstaller version when available and added health, readiness, engine, and design smoke gates to portable builds.
+- Added source-distribution coverage for reference data and frontend fonts.
+
 ## [2.0.0] - 2026-08-23
 
 ### Added

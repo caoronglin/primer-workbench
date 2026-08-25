@@ -8,9 +8,8 @@ portable artifacts built by GitHub Actions for Linux x86_64, Windows x86_64,
 macOS x86_64, and macOS arm64. It does not claim support for public,
 multi-tenant, clinical, or diagnostic deployment.
 
-> `v2.0.0` predates the cross-platform matrix and contains the Linux artifact
-> only. New `v*` tags from this branch publish all platform artifacts after
-> every native matrix job and checksum succeeds.
+> `v2.3.0` uses the cross-platform matrix and publishes Linux, Windows, and
+> macOS artifacts only after every native matrix job and checksum succeeds.
 
 ## Required release gate
 
@@ -57,7 +56,7 @@ See [CI/CD operations](ci-cd.md) for runner, artifact, and release details.
 
 1. Ensure `main` is clean and all release inputs are committed.
 2. Run the release gate above and retain its logs.
-3. Create an annotated `v2.0.0` tag (or the next semantic version).
+3. Create an annotated `v2.3.0` tag (or the next semantic version).
 4. Push `main` and the tag. The tag workflow builds, smoke-tests, checksums,
    and attaches Linux, Windows, and macOS portable artifacts to the GitHub
    Release.
@@ -68,7 +67,7 @@ See [CI/CD operations](ci-cd.md) for runner, artifact, and release details.
 - Compose defaults to a loopback-only host mapping. Keep it that way unless an
   authenticated TLS reverse proxy is in place.
 - Back up the Docker volume or `PRIMER_DATA_DIR` before upgrades. There is no
-  automatic migration/rollback facility in v2.0.0.
+  automatic migration/rollback facility in v2.3.0.
 - `/api/v1/health` is liveness; `/api/v1/ready` is the container readiness
   probe. Monitor both plus process/container restart counts in the surrounding
   platform.

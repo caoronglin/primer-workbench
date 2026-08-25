@@ -62,7 +62,7 @@ describe("single-design export controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Download results" }))
     fireEvent.click(screen.getByRole("menuitem", { name: "Export XLSX" }))
 
-    expect(downloadExport).toHaveBeenCalledWith("job-123456", "xlsx")
+    expect(downloadExport).toHaveBeenCalledWith("job-123456", "xlsx", "primers")
   })
 
   it("translates the export options in Chinese", () => {

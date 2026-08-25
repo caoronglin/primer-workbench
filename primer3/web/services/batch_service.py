@@ -14,8 +14,11 @@ from ..primer3_adapter import get_runner
 from ..repositories.job_repository import JobRepository, get_job_repository
 from ..repositories.preset_repository import PresetRepository, get_preset_repository
 from ..settings import get_settings
+from .specificity_service import get_specificity_service
 from .design_service import (
     DEFAULT_GLOBAL_ARGS,
+    DesignService,
+    _apply_boundary_protection,
     _primer_results_to_pairs,
     clean_sequence as _clean_seq,
     clean_sequence_strict,
@@ -41,6 +44,8 @@ class BatchService:
     ):
         self._presets = preset_repo or get_preset_repository()
         self._jobs = job_repo or get_job_repository()
+        # Keep batch semantics aligned with the single-design endpoint.
+        self._design_service = DesignService(self._presets)
 
     def process_batch(
         self,
@@ -70,6 +75,9 @@ class BatchService:
         name_column = params.get("name_column") or params.get("id_column") or "name"
         id_column = params.get("id_column") or name_column
         included_region_column = params.get("included_region_column") or None
+        shared_included_region = params.get("included_region")
+        shared_target_region = params.get("target_region")
+        shared_excluded_regions = params.get("excluded_regions") or []
         product_size_range_column = params.get("product_size_range_column")
         preset_id_column = params.get("preset_id_column", "preset_id")
         global_args_in = params.get("global_args") or {}
@@ -98,7 +106,6 @@ class BatchService:
         default_global_args.update(preset_args)
         default_global_args.update(global_args_in)
 
-        runner = get_runner()
         total_rows = len(table)
         rows: list[dict[str, Any]] = []
         successful = 0
@@ -142,6 +149,17 @@ class BatchService:
                         parsed = self._parse_region(str(val))
                         if parsed:
                             seq_args["SEQUENCE_INCLUDED_REGION"] = parsed
+                elif isinstance(shared_included_region, (list, tuple)) and len(shared_included_region) == 2:
+                    seq_args["SEQUENCE_INCLUDED_REGION"] = [int(shared_included_region[0]), int(shared_included_region[1])]
+                if isinstance(shared_target_region, (list, tuple)) and len(shared_target_region) == 2:
+                    seq_args["SEQUENCE_TARGET"] = [int(shared_target_region[0]), int(shared_target_region[1])]
+                if isinstance(shared_excluded_regions, list):
+                    parsed_excluded = [
+                        [int(region[0]), int(region[1])] for region in shared_excluded_regions
+                        if isinstance(region, (list, tuple)) and len(region) == 2
+                    ]
+                    if parsed_excluded:
+                        seq_args["SEQUENCE_EXCLUDED_REGION"] = parsed_excluded
 
                 # Build global args for this row (preset may differ)
                 row_preset_args = self._presets.get_preset_global_args(row_preset_id)
@@ -166,8 +184,39 @@ class BatchService:
                     except (ValueError, TypeError):
                         pass
 
-                result = runner.design_primers(seq_args, row_global_args)
-                pairs = _primer_results_to_pairs(runner, result)
+                task_mode = params.get("task_mode") or row_global_args.get("PRIMER_TASK") or "pick_pcr_primers"
+                primer_type = params.get("primer_type") or "pair"
+                row_global_args["PRIMER_TASK"] = task_mode
+                row_global_args["PRIMER_PICK_LEFT_PRIMER"], row_global_args["PRIMER_PICK_RIGHT_PRIMER"], row_global_args["PRIMER_PICK_INTERNAL_OLIGO"] = {
+                    "pair": (1, 1, 0),
+                    "left": (1, 0, 0),
+                    "right": (0, 1, 0),
+                    "probe": (1, 1, 1),
+                }.get(primer_type, (1, 1, 0))
+                if params.get("boundary_protection"):
+                    _apply_boundary_protection(seq_args, params["boundary_protection"], len(safe_seq))
+                runner = get_runner()
+                if params.get("auto_optimize"):
+                    result, pairs, _optimization, _error = self._design_service._design_with_optimization(
+                        runner, seq_args, row_global_args, True
+                    )
+                else:
+                    result = runner.design_primers(seq_args, row_global_args)
+                    pairs = _primer_results_to_pairs(runner, result)
+                if params.get("prefer_terminal_gc"):
+                    for pair in pairs:
+                        pair["terminal_gc_score"] = sum(
+                            int(bool(seq) and seq[0].upper() in "CG") + int(bool(seq) and seq[-1].upper() in "CG")
+                            for seq in (pair.get("left_seq", ""), pair.get("right_seq", ""))
+                        )
+                    pairs.sort(key=lambda pair: (-pair.get("terminal_gc_score", 0), float(pair.get("pair_penalty") or 0)))
+                specificity = None
+                if params.get("screen_specificity") and pairs:
+                    specificity = get_specificity_service().local_check(
+                        safe_seq, pairs, int(params.get("specificity_max_mismatches", 0) or 0)
+                    )
+                    for pair, report in zip(pairs, specificity.get("reports", [])):
+                        pair["specificity"] = report
                 rows.append({
                     "row_id": row_id,
                     "name": row_name,
@@ -179,6 +228,7 @@ class BatchService:
                     "removed_invalid_characters": removed_invalid,
                     "pair_count": len(pairs),
                     "pairs": pairs,
+                    "specificity": specificity,
                     "raw": result,
                 })
                 successful += 1

@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from "react"
 import {
-  Upload, Dna, FileUp, ChevronLeft, ChevronRight,
+  Upload, Dna, FileUp, FolderSearch, ChevronLeft, ChevronRight,
   Loader2, CheckCircle2, X, Copy, Check, Target, Info, Pencil,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -11,10 +11,11 @@ import { cn } from "@/lib/utils"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
+import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import FormField from "@/shared/components/forms/FormField"
 import {
   useUploadGenome, useGenome, useGenomes, useUploadGenomeSupportingFiles, useRenameGenome,
-  useGenomeFeatures, useDesignPromoter, useJob, useReferenceResources, useInstallReferenceResource,
+  useGenomeFeatures, useDesignPromoter, useJob, useReferenceResources, useInstallReferenceResource, useLocalDataCatalog,
 } from "@/shared/api/hooks"
 
 function formatBytes(n) {
@@ -129,6 +130,7 @@ export default function GenomeWorkspace() {
   const [supportFiles, setSupportFiles] = useState({ annotation: null, fai: null })
   const [renameOpen, setRenameOpen] = useState(false)
   const [renameValue, setRenameValue] = useState("")
+  const [localDataDirectory, setLocalDataDirectory] = useState("")
 
   // Features state
   const [page, setPage] = useState(1)
@@ -154,6 +156,7 @@ export default function GenomeWorkspace() {
   const { data: genomesList } = useGenomes()
   const { data: referenceResources = [] } = useReferenceResources()
   const installResourceMutation = useInstallReferenceResource()
+  const localDataMutation = useLocalDataCatalog()
   const promoterMutation = useDesignPromoter()
 
   const featuresQuery = useGenomeFeatures(genomeId, {
@@ -186,7 +189,7 @@ export default function GenomeWorkspace() {
     const percent = indexJob.progress?.percent
     setUploadProgress((previous) => {
       if (!previous || previous.phase !== "indexing" || previous.jobId !== indexJobId) return previous
-      return percent == null ? previous : { ...previous, percent }
+      return percent == null ? previous : { ...previous, percent, message: indexJob.progress?.message || previous.message, stage: indexJob.progress?.stage || "indexing" }
     })
   }, [indexJobId, indexJob, refetchGenome])
 
@@ -270,7 +273,7 @@ export default function GenomeWorkspace() {
       if (!isCurrentOperation()) return
 
       const idxJobId = result.index_job?.job_id
-      setUploadProgress(idxJobId ? { percent: 100, phase: "indexing", jobId: idxJobId } : null)
+      setUploadProgress(idxJobId ? { percent: 0, phase: "indexing", jobId: idxJobId, message: t("genome.indexingStarted") } : null)
       setGenomeId(result.genome_id)
       try {
         window.localStorage.setItem("primer3-current-genome", result.genome_id)
@@ -283,7 +286,7 @@ export default function GenomeWorkspace() {
       setUploadProgress(null)
       setStatus({ type: "error", message: err.message || String(err) })
     }
-  }, [uploadMutation])
+  }, [uploadMutation, t])
 
   const onDrop = useCallback((e) => {
     e.preventDefault()
@@ -296,6 +299,14 @@ export default function GenomeWorkspace() {
     const file = e.target.files?.[0]
     if (file) handleFile(file)
     e.target.value = ""
+  }
+
+  const scanLocalData = async () => {
+    try {
+      await localDataMutation.mutateAsync(localDataDirectory.trim() || null)
+    } catch (err) {
+      setStatus({ type: "error", message: err.message || String(err) })
+    }
   }
 
   const onSupportingFileChange = (kind, event) => {
@@ -373,6 +384,24 @@ export default function GenomeWorkspace() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,440px)_1fr]">
         {/* Left column */}
         <div className="space-y-4">
+          <Card className="border-primary/20 bg-primary/5">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-sm"><FolderSearch className="h-4 w-4" />{t("localData.title")}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <p className="text-[11px] leading-relaxed text-muted-foreground">{t("localData.hint")}</p>
+              <div className="flex gap-2">
+                <Input value={localDataDirectory} onChange={(event) => setLocalDataDirectory(event.target.value)} placeholder={t("localData.directoryPlaceholder")} aria-label={t("localData.directory")} />
+                <Button type="button" variant="outline" className="shrink-0 gap-1.5 bg-background" onClick={scanLocalData} disabled={localDataMutation.isPending}><FolderSearch className="h-3.5 w-3.5" />{localDataMutation.isPending ? t("localData.scanning") : t("localData.scan")}</Button>
+              </div>
+              {localDataMutation.data && <div className="space-y-2 text-[11px]">
+                <div className="truncate text-muted-foreground" title={localDataMutation.data.root}>{t("localData.root")}: {localDataMutation.data.root}</div>
+                <div className="flex flex-wrap gap-1.5">{Object.entries(localDataMutation.data.counts || {}).map(([kind, count]) => <span key={kind} className="rounded border bg-background px-1.5 py-0.5">{t("localData.kind." + kind)} {count}</span>)}</div>
+                {localDataMutation.data.files?.length > 0 ? <div className="max-h-28 space-y-1 overflow-y-auto rounded border bg-background/60 p-2">{localDataMutation.data.files.slice(0, 12).map((file) => <div key={file.relative_path} className="flex items-center justify-between gap-2"><span className="truncate" title={file.relative_path}>{file.relative_path}</span><span className="shrink-0 text-muted-foreground">{t("localData.kind." + file.kind)}</span></div>)}</div> : <div className="rounded border border-dashed p-2 text-muted-foreground">{t("localData.empty")}</div>}
+              </div>}
+            </CardContent>
+          </Card>
+
           {/* Upload panel */}
           <Card>
             <CardHeader>
@@ -451,7 +480,7 @@ export default function GenomeWorkspace() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Loader2 className="h-3 w-3 animate-spin" />
-                    {uploadProgress?.phase === "indexing" ? t("genome.indexing") : uploadProgress?.phase === "supporting" ? t("genome.supportingFiles") : t("genome.uploading")}
+                    {uploadProgress?.message || (uploadProgress?.phase === "indexing" ? t("genome.indexing") : uploadProgress?.phase === "supporting" ? t("genome.supportingFiles") : t("genome.uploading"))}
                     {uploadProgress?.percent != null && ` (${Math.round(uploadProgress.percent)}%)`}
                   </div>
                   <ProgressBar value={uploadProgress?.percent ?? null} />
@@ -637,11 +666,12 @@ export default function GenomeWorkspace() {
             </Card>
           )}
 
-          {status && (
+          {status && status.type !== "error" && (
             <StatusMessage type={status.type} onDismiss={() => setStatus(null)}>
               {status.message}
             </StatusMessage>
           )}
+          <AlertDialog open={status?.type === "error"} title={t("status.error")} description={status?.message || ""} onClose={() => setStatus(null)} />
         </div>
 
         {/* Right column */}
