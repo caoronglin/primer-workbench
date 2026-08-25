@@ -8,7 +8,7 @@ export default function Header({ onToggleSidebar, engineInfo }) {
   const { theme, toggleTheme } = useTheme()
 
   return (
-    <header className="flex h-14 items-center gap-3 border-b bg-[var(--surface)] px-4">
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-4 backdrop-blur-sm">
       <Button
         variant="ghost"
         size="icon"
@@ -25,7 +25,7 @@ export default function Header({ onToggleSidebar, engineInfo }) {
 
       <div className="ml-auto flex items-center gap-1">
         {engineInfo && (
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success">
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-success/20 bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success">
             <span className="h-1.5 w-1.5 rounded-full bg-success" />
             {engineInfo.version || "Primer3"}
           </span>

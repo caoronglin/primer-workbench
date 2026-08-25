@@ -11,6 +11,7 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
 
   return (
     <aside
+      data-sidebar="true"
       className={cn(
         "flex h-full flex-col border-r bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] transition-all",
         collapsed ? "w-14" : "w-56",
@@ -34,8 +35,8 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto py-2">
-        <ul className="space-y-0.5 px-2">
+      <nav className="flex-1 overflow-y-auto py-3">
+        <ul className="space-y-1 px-2">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon
             const label = language === "zh" ? item.labelZh : item.labelEn
@@ -50,7 +51,7 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
                     "w-full justify-start gap-3 px-3 font-normal",
                     collapsed && "justify-center px-0 w-10 mx-auto",
                     active &&
-                      "bg-[var(--sidebar-active)] text-primary font-semibold hover:bg-[var(--sidebar-active)]",
+                      "bg-[var(--sidebar-active)] text-primary font-semibold hover:bg-[var(--sidebar-active)] border-l-2 border-primary pl-[10px]",
                     !active && "hover:bg-[var(--sidebar-hover)]",
                   )}
                 >

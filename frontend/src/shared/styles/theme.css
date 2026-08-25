@@ -9,6 +9,29 @@
 
 @import "tailwindcss";
 
+/* HarmonyOS Sans SC downloaded from Huawei Developer: https://developer.huawei.com/images/download/general/HarmonyOS-Sans.zip */
+@font-face {
+  font-family: "HarmonyOS Sans";
+  src: url("../../assets/fonts/HarmonyOS-Sans-SC-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "HarmonyOS Sans";
+  src: url("../../assets/fonts/HarmonyOS-Sans-SC-Medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "HarmonyOS Sans";
+  src: url("../../assets/fonts/HarmonyOS-Sans-SC-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
 /* ---------- Tailwind v4 theme token mapping ---------- */
 @theme inline {
   --color-background: var(--bg);
@@ -37,7 +60,7 @@
   --color-surface: var(--surface);
   --color-surface-foreground: var(--text);
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-sans: "HarmonyOS Sans", "HarmonyOS Sans SC", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, "SFMono-Regular", monospace;
 
   --default-border-color: var(--color-border);
@@ -144,7 +167,12 @@ body {
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.55;
-  letter-spacing: -0.005em;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+main {
+  scrollbar-gutter: stable;
 }
 
 button, input, select, textarea {
@@ -498,9 +526,10 @@ aside[data-sidebar] {
 
 /* ---------- Focus visible: default crisp ring for elements without their own style ---------- */
 :focus-visible {
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
-/* Let components (buttons/inputs/etc) own their focus style via ring-* classes. */
+/* Inputs add a matching ring; this fallback keeps icon buttons and links visible. */
 
 /* ---------- Selection color for form controls ---------- */
 input::placeholder,
@@ -513,4 +542,15 @@ textarea::placeholder {
 :disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

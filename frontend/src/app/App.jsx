@@ -41,7 +41,7 @@ export default function App() {
   const [storedState, setStoredState] = useDebouncedStorage("primer3-app-shell-v1", { activeView: DEFAULT_VIEW, sequence: "" })
   const [activeView, setActiveView] = useState(() => resolveInitialView(storedState.activeView))
   const [sequence, setSequence] = useState(storedState.sequence || "")
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 768)
   const { data: engineInfo } = useEngineInfo()
 
   // Keep hash in sync
@@ -70,6 +70,7 @@ export default function App() {
 
   const handleNavigate = useCallback((id) => {
     setActiveView(id)
+    if (typeof window !== "undefined" && window.innerWidth < 768) setSidebarOpen(false)
   }, [])
 
   const PageComponent = PAGE_MAP[activeView] || PrimerDesignPage
@@ -77,10 +78,18 @@ export default function App() {
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">
       <div className="brand-strip" />
-      <div className="flex flex-1 overflow-hidden">
-        <div className={`${sidebarOpen ? "block" : "hidden"} md:block h-full shrink-0`}>
+      <div className="relative flex flex-1 overflow-hidden">
+        <div className={`${sidebarOpen ? "block" : "hidden"} absolute inset-y-0 left-0 z-30 h-full md:relative md:inset-auto md:z-auto md:block`}>
           <Sidebar activeView={activeView} onNavigate={handleNavigate} />
         </div>
+        {sidebarOpen && (
+          <button
+            type="button"
+            className="fixed inset-0 z-20 bg-slate-950/20 backdrop-blur-[1px] md:hidden"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close navigation"
+          />
+        )}
         <div className="flex min-w-0 flex-1 flex-col">
           <Header
             onToggleSidebar={() => setSidebarOpen((v) => !v)}
@@ -122,7 +131,7 @@ function StatusBar({ engineInfo }) {
           Engine disconnected
         </span>
       )}
-      <span className="ml-auto">Primer3 Workbench</span>
+      <span className="ml-auto">Primer3 Workbench · HarmonyOS Sans</span>
     </footer>
   )
 }
