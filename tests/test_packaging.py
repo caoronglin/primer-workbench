@@ -81,3 +81,11 @@ def test_windows_subprocess_fallback_uses_the_bundled_exe_name():
 
     assert '"primer3_core.exe" if os.name == "nt"' in app
     assert '"primer3_core.exe" if os.name == "nt"' in adapter
+
+
+
+def test_amplicon_native_source_avoids_a_msvc_incompatible_variable_length_array():
+    source = Path("primer3/src/libprimer3/amplicontm.c").read_text(encoding="utf-8")
+
+    assert "AMP_ALLOC_BOX_CAPACITY" in source
+    assert "void *alloc_box[max_count]" not in source

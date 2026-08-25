@@ -101,12 +101,15 @@ amplicon_result amplicontm(const  char *inseq,
                            amp_tm_method_type tm_formula,
                            int output) {
     int i, j;
-    int max_count = 15;
+    /* MSVC does not support C99 variable-length arrays. This capacity is a
+       fixed bookkeeping bound, so keep it a compile-time constant on every
+       supported compiler rather than deriving an array extent from a local. */
+    enum { AMP_ALLOC_BOX_CAPACITY = 15 };
     int alloc_count = 0;
     double schildkraut_corr = 0.0;
     double last_min = 0.0;
-    void *alloc_box[max_count];
-    amp_init_all(alloc_box, max_count);
+    void *alloc_box[AMP_ALLOC_BOX_CAPACITY];
+    amp_init_all(alloc_box, AMP_ALLOC_BOX_CAPACITY);
 
     // Initialize return structure
     amplicon_result ret;
