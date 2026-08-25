@@ -14,7 +14,7 @@ import NumberRangeInput from "@/shared/components/forms/NumberRangeInput"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import SequenceMetrics from "@/shared/components/data-display/SequenceMetrics"
 import ResultsPanel from "@/features/results/ResultsPanel"
-import { useDesignPrimers, useLocalPairSpecificity, usePresets } from "@/shared/api/hooks"
+import { useDesignPrimers, useLocalPairSpecificity, usePresets, useGenomes } from "@/shared/api/hooks"
 import { sanitizeSequence } from "@/shared/lib/sequence-utils"
 import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/primer3-design-params"
 
@@ -168,6 +168,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const [result, setResult] = useState(null)
 
   const { data: presetsData } = usePresets()
+  const { data: genomes = [] } = useGenomes()
   const designMutation = useDesignPrimers()
   const specificityMutation = useLocalPairSpecificity()
 
@@ -177,6 +178,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const { register, handleSubmit, control, setValue, watch, reset } = useForm({
     defaultValues: {
       sequence: initialSequence || "",
+      genome_id: "",
       preset_id: (() => {
         try { return window.localStorage.getItem("primer3-selected-preset") || defaultPreset } catch { return defaultPreset }
       })(),
@@ -286,6 +288,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
     const payload = {
       sequence: cleaned,
+      genome_id: data.genome_id || null,
       preset_id: data.preset_id || defaultPreset,
       task_mode: data.task_mode || "pick_pcr_primers",
       primer_type: data.primer_type || "pair",
@@ -305,7 +308,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       auto_optimize: !!data.auto_optimize,
       global_args: {
         ...advancedGlobalArgs,
-        PRIMER_EXPLAIN_FLAG: !!data.explain_results,
+        PRIMER_EXPLAIN_FLAG: data.explain_results ? 1 : 0,
       },
       screen_specificity: !!data.screen_specificity,
       specificity_max_mismatches: Number(data.specificity_max_mismatches) || 0,
@@ -428,6 +431,17 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                   <Input type="number" min={1} max={100} {...register("num_return")} />
                 </FormField>
               </div>
+
+              <FormField label={t("genome.referenceGenome")} hint={t("genome.referenceHint")}>
+                <Select {...register("genome_id")}>
+                  <option value="">{t("genome.noReferenceGenome")}</option>
+                  {genomes.filter((genome) => genome.indexed).map((genome) => (
+                    <option key={genome.genome_id} value={genome.genome_id}>
+                      {genome.name} ({genome.sequence_count ?? 0} seq)
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <FormField label={t("design.taskMode")}>

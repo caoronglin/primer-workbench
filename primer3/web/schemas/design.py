@@ -37,12 +37,17 @@ class PrimerDesignRequest(BaseModel):
         description="Template sequence (ACGTN)",
     )
     sequence_id: str | None = Field(default=None, description="Optional sequence identifier")
+    genome_id: str | None = Field(default=None, description="Optional indexed reference genome/species")
     sequence_quality: str | None = None
 
     # Basic parameters
     preset_id: str | None = Field(default="qpcr", description="Preset template ID")
     task_mode: str = Field(default="pick_pcr_primers", description="Primer3 task mode")
     primer_type: str = Field(default="pair", description="Requested oligo type")
+    auto_optimize: bool = Field(default=False, description="Retry with relaxed constraints when no primers are found")
+    explain_results: bool = Field(default=False, description="Keep Primer3 rejection explanations")
+    screen_specificity: bool = False
+    specificity_max_mismatches: int = Field(default=0, ge=0, le=5)
     num_return: int = Field(default=5, ge=1, le=100)
     primer_size_min: int = Field(default=18, ge=10, le=40)
     primer_size_opt: int = Field(default=20, ge=10, le=40)
@@ -100,8 +105,7 @@ class PrimerDesignRequest(BaseModel):
             raise ValueError("SEQUENCE_TEMPLATE must be supplied via sequence")
         return self
 
-    # Options
-    auto_optimize: bool = False
+    # Validation options
     strict_bases_only: bool = True
 
 
@@ -173,6 +177,8 @@ class PrimerDesignResponse(BaseModel):
     job_id: str | None = None
     task_mode: str | None = None
     primer_type: str | None = None
+    genome_id: str | None = None
+    genome_name: str | None = None
     boundary_protection: dict[str, Any] | None = None
     engine: dict[str, Any] | None = None
     message: str | None = None

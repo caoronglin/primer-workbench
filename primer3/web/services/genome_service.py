@@ -1,6 +1,7 @@
 """Genome / CDS / promoter workflow service."""
 from __future__ import annotations
 
+import gzip
 import json
 import logging
 import threading
@@ -157,16 +158,25 @@ class GenomeService:
 
         gc_percent = round(total_gc / total_acgt * 100, 2) if total_acgt > 0 else 0.0
 
+        existing_info: dict[str, Any] = {}
+        if meta_path.exists():
+            try:
+                with open(meta_path) as f:
+                    existing_info = json.load(f)
+            except (OSError, ValueError):
+                existing_info = {}
         info = {
+            **existing_info,
             "genome_id": file_hash,
-            "name": fasta_path.name,
+            "name": existing_info.get("name") or fasta_path.name,
             "file_size": fasta_path.stat().st_size,
             "sequence_count": index.sequence_count,
             "total_length": index.total_length,
             "gc_percent": gc_percent,
             "indexed": True,
-            "has_gff": False,
-            "has_bed": False,
+            "has_gff": bool(existing_info.get("has_gff", False)),
+            "has_bed": bool(existing_info.get("has_bed", False)),
+            "has_fai": bool(existing_info.get("has_fai", False)),
             "seqids": index.seqids(),
             "features_count": 0,
         }
@@ -382,10 +392,76 @@ class GenomeService:
             data = json.load(f)
         return data.get("features", [])
 
+    def rename_genome(self, genome_id: str, name: str) -> dict[str, Any]:
+        """Update the display name without changing content-addressed storage."""
+        clean_name = name.strip()
+        if not clean_name or len(clean_name) > 200:
+            raise ValidationError("Genome name must contain 1-200 characters.")
+        info = self.get_genome_info(genome_id)
+        genome_dir = self._uploads.get_genome_dir(genome_id)
+        meta_path = genome_dir / "genome_meta.json"
+        info = {**info, "name": clean_name}
+        with open(meta_path, "w") as f:
+            json.dump(info, f, indent=2)
+        with self._meta_lock:
+            self._genome_meta[genome_id] = info
+            self._list_cache = None
+        return info
+
+    def add_fai(self, genome_id: str, data: bytes, filename: str) -> dict[str, Any]:
+        """Validate and store a samtools FASTA index alongside a genome."""
+        from ..storage.uploads import _sanitize_filename
+
+        if not data:
+            raise ValidationError("FAI file is empty.")
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValidationError("FAI file must be valid UTF-8 text.") from exc
+        records = 0
+        for line_number, line in enumerate(text.splitlines(), 1):
+            if not line.strip():
+                continue
+            fields = line.split("\t")
+            if len(fields) < 5 or not fields[0].strip():
+                raise ValidationError(f"Invalid FAI file at line {line_number}: expected 5 tab-separated columns.")
+            try:
+                length, offset, line_bases, line_bytes = (int(value) for value in fields[1:5])
+            except ValueError as exc:
+                raise ValidationError(f"Invalid FAI file at line {line_number}: numeric columns are required.") from exc
+            if min(length, offset, line_bases, line_bytes) < 0 or line_bases <= 0 or line_bytes < line_bases:
+                raise ValidationError(f"Invalid FAI file at line {line_number}: invalid sequence offsets or line widths.")
+            records += 1
+        if records == 0:
+            raise ValidationError("FAI file contains no index records.")
+
+        info = self.get_genome_info(genome_id)
+        genome_dir = self._uploads.get_genome_dir(genome_id)
+        safe_filename = _sanitize_filename(filename or "reference.fai")
+        if not safe_filename.lower().endswith(".fai"):
+            safe_filename += ".fai"
+        fai_path = genome_dir / safe_filename
+        with open(fai_path, "wb") as f:
+            f.write(data)
+        info = {
+            **info,
+            "has_fai": True,
+            "fai_filename": safe_filename,
+            "fai_size": len(data),
+            "fai_records": records,
+        }
+        meta_path = genome_dir / "genome_meta.json"
+        with open(meta_path, "w") as f:
+            json.dump(info, f, indent=2)
+        with self._meta_lock:
+            self._genome_meta[genome_id] = info
+            self._list_cache = None
+        return {"genome_id": genome_id, "filename": safe_filename, "size": len(data), "records": records}
+
     # ------------------------------------------------------------------
     # Annotation support (GFF/BED)
     # ------------------------------------------------------------------
-    def add_annotation(self, genome_id: str, data: bytes, filename: str, fmt: str = "auto") -> dict[str, Any]:
+    def add_annotation(self, genome_id: str, data: bytes, filename: str, fmt: str = "auto"):
         """Add a GFF/GTF/BED annotation file to a genome."""
         from ..storage.uploads import _sanitize_filename
         genome_dir = self._uploads.get_genome_dir(genome_id)
@@ -395,12 +471,25 @@ class GenomeService:
         with open(ann_path, "wb") as f:
             f.write(data)
 
+        parse_path = ann_path
+        if safe_filename.lower().endswith(".gz"):
+            parse_path = genome_dir / safe_filename[:-3]
+            try:
+                with gzip.open(ann_path, "rb") as source, open(parse_path, "wb") as target:
+                    while True:
+                        chunk = source.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        target.write(chunk)
+            except (OSError, EOFError) as exc:
+                raise ValidationError("Failed to decompress annotation gzip stream.") from exc
+
         try:
-            features = parse_annotation_file(ann_path, format_hint=fmt if fmt != "auto" else None)
+            features = parse_annotation_file(parse_path, format_hint=fmt if fmt != "auto" else None)
         except Exception as e:
             raise ValidationError(f"Failed to parse annotation: {e}")
 
-        is_bed = safe_filename.lower().endswith(".bed")
+        is_bed = parse_path.name.lower().endswith(".bed")
         ann_type = "bed" if is_bed else "gff"
         ann_json = genome_dir / f"{ann_type}_features.json"
         with open(ann_json, "w") as f:
@@ -413,6 +502,7 @@ class GenomeService:
                 with open(meta_path) as f:
                     info = json.load(f)
                 info[f"has_{ann_type}"] = True
+                info["annotation_filename"] = safe_filename
                 with open(meta_path, "w") as f:
                     json.dump(info, f, indent=2)
                 with self._meta_lock:

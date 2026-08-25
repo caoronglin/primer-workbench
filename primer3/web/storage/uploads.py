@@ -974,13 +974,33 @@ class UploadStorage:
         return self.save_stream(filename, io.BytesIO(data), content_type, format_hint)
 
     def get_path(self, file_hash: str) -> Path | None:
-        """Get stored file path by hash."""
+        """Get the biological payload, never an index or annotation sidecar."""
         file_hash = _validate_hex_id(file_hash, "file_hash")
         store_dir = self.uploads_dir / file_hash[:2] / file_hash
         if not store_dir.exists():
             return None
+
+        # The upload manifest records the canonical payload filename. Prefer it
+        # because genome directories also contain fasta_index.json, genome_meta,
+        # annotations, and optional .fai files.
+        manifest_path = store_dir / "meta.json"
+        if manifest_path.exists():
+            try:
+                with open(manifest_path) as f:
+                    stored_path = json.load(f).get("stored_path")
+                if stored_path:
+                    candidate = store_dir / Path(stored_path).name
+                    if candidate.is_file():
+                        return candidate
+            except (OSError, ValueError, TypeError):
+                pass
+
+        sidecars = {
+            "meta.json", "genome_meta.json", "fasta_index.json",
+            "cds_features.json", "gff_features.json", "bed_features.json",
+        }
         for f in store_dir.iterdir():
-            if f.name != "meta.json" and f.is_file():
+            if f.is_file() and f.name not in sidecars and not f.name.lower().endswith(".fai"):
                 return f
         return None
 

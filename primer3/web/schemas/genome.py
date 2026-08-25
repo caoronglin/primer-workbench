@@ -44,7 +44,15 @@ class GenomeInfo(BaseModel):
     indexed: bool = False
     has_gff: bool = False
     has_bed: bool = False
+    has_fai: bool = False
+    fai_filename: str | None = None
+    fai_size: int | None = None
+    annotation_filename: str | None = None
     features_count: int = 0
+
+
+class GenomeRenameRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
 
 
 class FastaSequence(BaseModel):

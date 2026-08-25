@@ -10,6 +10,7 @@ from ...repositories.upload_repository import get_upload_repository
 from ...reference_resources import list_builtin_resources
 from ...schemas.genome import (
     PromoterDesignRequest,
+    GenomeRenameRequest,
     ScanCdsRequest,
 )
 from ...services.genome_service import get_genome_service
@@ -175,6 +176,12 @@ def list_genomes():
     return {"genomes": get_genome_service().list_genomes()}
 
 
+@router.patch("/genomes/{genome_id}")
+def rename_genome(genome_id: str, request: GenomeRenameRequest):
+    """Rename a genome display label without changing its content hash."""
+    return get_genome_service().rename_genome(genome_id, request.name)
+
+
 @router.post("/genomes/{genome_id}/scan-cds")
 def scan_cds(genome_id: str, request: ScanCdsRequest):
     """Start a CDS/ORF scanning job."""
@@ -182,9 +189,11 @@ def scan_cds(genome_id: str, request: ScanCdsRequest):
     executor = get_executor()
     # Verify genome exists and is indexed first
     try:
-        service.get_genome_info(genome_id)
+        genome_info = service.get_genome_info(genome_id)
     except NotFoundError:
         raise
+    if not genome_info.get("indexed"):
+        raise ValidationError("Genome must be indexed before CDS/ORF scanning.")
     job = executor.submit(
         "genome_scan_cds",
         service.scan_cds,
@@ -282,3 +291,38 @@ async def upload_annotation(
     return await loop.run_in_executor(
         None, service.add_annotation, genome_id, data, file.filename or "annotation.txt", annotation_type
     )
+
+
+@router.post("/genomes/{genome_id}/supporting-files")
+async def upload_supporting_files(
+    genome_id: str,
+    annotation: Optional[UploadFile] = File(None),
+    fai: Optional[UploadFile] = File(None),
+    annotation_type: str = Form("auto"),
+):
+    """Attach annotation and/or a samtools .fai in one multipart request."""
+    service = get_genome_service()
+    info = service.get_genome_info(genome_id)
+    if not info.get("indexed"):
+        raise ValidationError("Supporting files can be attached after FASTA indexing completes.")
+    if annotation is None and fai is None:
+        raise ValidationError("Provide an annotation file, an FAI file, or both.")
+
+    loop = asyncio.get_running_loop()
+    result: dict[str, object] = {"genome_id": genome_id}
+    if annotation is not None:
+        validator = get_upload_repository().storage
+        await loop.run_in_executor(
+            None, validator.validate_stream, annotation.file, annotation.filename or "annotation.txt", annotation.content_type, annotation_type
+        )
+        data = await read_upload_limited(annotation)
+        result["annotation"] = await loop.run_in_executor(
+            None, service.add_annotation, genome_id, data, annotation.filename or "annotation.txt", annotation_type
+        )
+    if fai is not None:
+        data = await read_upload_limited(fai)
+        result["fai"] = await loop.run_in_executor(
+            None, service.add_fai, genome_id, data, fai.filename or "reference.fai"
+        )
+    result["genome"] = service.get_genome_info(genome_id)
+    return result

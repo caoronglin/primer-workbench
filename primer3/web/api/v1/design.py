@@ -1,8 +1,10 @@
 """Primer design endpoints."""
 from fastapi import APIRouter
 
+from ...errors import ValidationError
 from ...schemas.design import PrimerDesignRequest
 from ...services.design_service import get_design_service
+from ...services.genome_service import get_genome_service
 from ...workers import get_executor
 
 router = APIRouter(tags=["design"])
@@ -18,11 +20,18 @@ def design_primers(request: PrimerDesignRequest):
     service = get_design_service()
     executor = get_executor()
     request_data = request.model_dump()
+    genome_info = None
+    if request.genome_id:
+        genome_info = get_genome_service().get_genome_info(request.genome_id)
+        if not genome_info.get("indexed"):
+            raise ValidationError(f"Reference genome is not indexed: {request.genome_id}")
     metadata = {
         "preset_id": request.preset_id,
         "sequence_id": request.sequence_id,
         "task_mode": request.task_mode,
         "primer_type": request.primer_type,
+        "genome_id": request.genome_id,
+        "genome_name": genome_info.get("name") if genome_info else None,
     }
     try:
         result = service.design(request_data)
@@ -39,4 +48,11 @@ def design_primers(request: PrimerDesignRequest):
         result=history_result,
         metadata={**metadata, "pair_count": result.get("pair_count", 0)},
     )
-    return {**result, "job_id": job.job_id, "task_mode": request.task_mode, "primer_type": request.primer_type}
+    return {
+        **result,
+        "job_id": job.job_id,
+        "task_mode": request.task_mode,
+        "primer_type": request.primer_type,
+        "genome_id": request.genome_id,
+        "genome_name": genome_info.get("name") if genome_info else None,
+    }

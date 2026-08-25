@@ -285,6 +285,39 @@ export function useUploadGenomeAnnotation() {
   })
 }
 
+export function useUploadGenomeSupportingFiles() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ genomeId, annotation, fai, annotationType = "auto", signal, uploadProgress }) => {
+      const fd = new FormData()
+      if (annotation) fd.append("annotation", annotation)
+      if (fai) fd.append("fai", fai)
+      fd.append("annotation_type", annotationType)
+      return apiClient.postForm(
+        `/api/v1/genomes/${encodeURIComponent(genomeId)}/supporting-files`,
+        fd,
+        { signal, uploadProgress },
+      )
+    },
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: queryKeys.genomes() })
+      qc.invalidateQueries({ queryKey: queryKeys.genomeDetail(variables.genomeId) })
+      qc.invalidateQueries({ queryKey: ["genomes", variables.genomeId, "features"] })
+    },
+  })
+}
+
+export function useRenameGenome() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ genomeId, name }) => apiClient.patch(`/api/v1/genomes/${encodeURIComponent(genomeId)}`, { name }),
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: queryKeys.genomes() })
+      qc.invalidateQueries({ queryKey: queryKeys.genomeDetail(variables.genomeId) })
+    },
+  })
+}
+
 export function useScanCds() {
   const qc = useQueryClient()
   return useMutation({

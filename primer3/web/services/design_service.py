@@ -551,6 +551,12 @@ class DesignService:
         raw_global = request_data.get("global_args") or {}
         if isinstance(raw_global, dict):
             global_args.update(raw_global)
+        # Primer3 bindings require integer flags; Python bools stringify to
+        # True/False and are rejected by the native argument parser.
+        global_args = {
+            key: int(value) if isinstance(value, bool) else value
+            for key, value in global_args.items()
+        }
 
         task_mode = request_data.get("task_mode") or "pick_pcr_primers"
         primer_type = request_data.get("primer_type") or "pair"

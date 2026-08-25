@@ -71,7 +71,8 @@ export default function SequencePrepPage({ initialSequence = "", onSequenceChang
 
   function applyFilter() {
     if (!filterPreview) return
-    updateSequence(filterPreview.sequence)
+    const filteredSequence = filterPreview.filtered_sequence ?? filterPreview.sequence ?? ""
+    updateSequence(filteredSequence)
     setFilterPreview(null)
     setStatus({
       type: "success",

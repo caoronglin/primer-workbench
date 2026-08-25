@@ -1,7 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from "react"
 import {
   Upload, Play, ScanLine, Dna, FileUp, ChevronLeft, ChevronRight,
-  Loader2, CheckCircle2, X, Copy, Check, Target, Info,
+  Loader2, CheckCircle2, X, Copy, Check, Target, Info, Pencil,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -13,7 +13,7 @@ import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import FormField from "@/shared/components/forms/FormField"
 import {
-  useUploadGenome, useGenome, useGenomes, useScanCds,
+  useUploadGenome, useGenome, useGenomes, useScanCds, useUploadGenomeSupportingFiles, useRenameGenome,
   useGenomeFeatures, useDesignPromoter, useJob, useReferenceResources, useInstallReferenceResource,
 } from "@/shared/api/hooks"
 
@@ -115,7 +115,10 @@ export default function GenomeWorkspace() {
   const t = useT()
   const { language } = useI18n()
   const fileInputRef = useRef(null)
+  const annotationInputRef = useRef(null)
+  const faiInputRef = useRef(null)
   const uploadAbortControllerRef = useRef(null)
+  const supportUploadStartedRef = useRef(false)
   const [isDragging, setIsDragging] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(null)
   const uploadGenerationRef = useRef(0)
@@ -123,6 +126,9 @@ export default function GenomeWorkspace() {
     try { return window.localStorage.getItem("primer3-current-genome") || null } catch { return null }
   })
   const [status, setStatus] = useState(null)
+  const [supportFiles, setSupportFiles] = useState({ annotation: null, fai: null })
+  const [renameOpen, setRenameOpen] = useState(false)
+  const [renameValue, setRenameValue] = useState("")
 
   // Features state
   const [page, setPage] = useState(1)
@@ -143,6 +149,8 @@ export default function GenomeWorkspace() {
   const [resourceJobId, setResourceJobId] = useState(null)
 
   const uploadMutation = useUploadGenome()
+  const supportingFilesMutation = useUploadGenomeSupportingFiles()
+  const renameMutation = useRenameGenome()
   const { data: genomeInfo, refetch: refetchGenome } = useGenome(genomeId)
   const { data: genomesList } = useGenomes()
   const { data: referenceResources = [] } = useReferenceResources()
@@ -185,6 +193,29 @@ export default function GenomeWorkspace() {
       return percent == null ? previous : { ...previous, percent }
     })
   }, [indexJobId, indexJob, refetchGenome])
+
+  useEffect(() => {
+    if (!genomeId || !genomeInfo?.indexed) return
+    if (!supportFiles.annotation && !supportFiles.fai) return
+    if (supportUploadStartedRef.current) return
+    supportUploadStartedRef.current = true
+    setUploadProgress({ percent: 0, phase: "supporting" })
+    supportingFilesMutation.mutateAsync({
+      genomeId,
+      annotation: supportFiles.annotation,
+      fai: supportFiles.fai,
+      uploadProgress: (event) => setUploadProgress({ percent: event.percent, phase: "supporting" }),
+    }).then(() => {
+      setSupportFiles({ annotation: null, fai: null })
+      setUploadProgress(null)
+      setStatus({ type: "success", message: t("genome.supportingUploaded") })
+      refetchGenome()
+    }).catch((err) => {
+      supportUploadStartedRef.current = false
+      setUploadProgress(null)
+      setStatus({ type: "error", message: err.message || String(err) })
+    })
+  }, [genomeId, genomeInfo?.indexed, supportFiles, supportingFilesMutation, refetchGenome, t])
 
   useEffect(() => {
     if (!resourceJobId || !resourceJob) return
@@ -282,6 +313,30 @@ export default function GenomeWorkspace() {
     if (file) handleFile(file)
     e.target.value = ""
   }
+
+  const onSupportingFileChange = (kind, event) => {
+    const file = event.target.files?.[0] || null
+    if (file) {
+      supportUploadStartedRef.current = false
+      setSupportFiles((previous) => ({ ...previous, [kind]: file }))
+    }
+    event.target.value = ""
+  }
+
+  const saveGenomeName = async () => {
+    if (!genomeId || !renameValue.trim()) return
+    try {
+      await renameMutation.mutateAsync({ genomeId, name: renameValue.trim() })
+      setRenameOpen(false)
+      setStatus({ type: "success", message: t("genome.saveName") })
+    } catch (err) {
+      setStatus({ type: "error", message: err.message || String(err) })
+    }
+  }
+
+  useEffect(() => {
+    setRenameValue(genomeInfo?.name || "")
+  }, [genomeInfo?.genome_id, genomeInfo?.name])
 
   const startScan = async () => {
     if (!genomeId) return
@@ -429,7 +484,7 @@ export default function GenomeWorkspace() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Loader2 className="h-3 w-3 animate-spin" />
-                    {uploadProgress?.phase === "indexing" ? t("genome.indexing") : t("genome.uploading")}
+                    {uploadProgress?.phase === "indexing" ? t("genome.indexing") : uploadProgress?.phase === "supporting" ? t("genome.supportingFiles") : t("genome.uploading")}
                     {uploadProgress?.percent != null && ` (${Math.round(uploadProgress.percent)}%)`}
                   </div>
                   <ProgressBar value={uploadProgress?.percent ?? null} />
@@ -438,32 +493,84 @@ export default function GenomeWorkspace() {
 
               {genomeInfo && (
                 <div className="rounded-md border bg-muted/20 p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-                      <span className="truncate font-mono">{genomeInfo.name}</span>
+                  <div className="mb-2 flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5 text-xs">
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" />
+                      {renameOpen ? (
+                        <Input
+                          value={renameValue}
+                          onChange={(event) => setRenameValue(event.target.value)}
+                          onKeyDown={(event) => { if (event.key === "Enter") saveGenomeName(); if (event.key === "Escape") setRenameOpen(false) }}
+                          className="h-7 min-w-0 font-mono text-xs"
+                          autoFocus
+                        />
+                      ) : (
+                        <span className="truncate font-mono">{genomeInfo.name}</span>
+                      )}
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 w-7 p-0"
-                      onClick={() => {
-                        setGenomeId(null); setPromoterResult(null); setSelectedFeature(null); setIndexJobId(null); setScanJobId(null)
-                        try {
-                          window.localStorage.removeItem("primer3-current-genome")
-                        } catch {
-                          // Storage cleanup is best-effort in restricted browser contexts.
-                        }
-                      }}
-                    >
-                      <X className="h-3 w-3" />
-                    </Button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      {renameOpen ? (
+                        <>
+                          <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]" onClick={saveGenomeName} disabled={renameMutation.isPending}>
+                            {t("genome.saveName")}
+                          </Button>
+                          <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-[11px]" onClick={() => setRenameOpen(false)}>
+                            {t("genome.cancelRename")}
+                          </Button>
+                        </>
+                      ) : (
+                        <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0" title={t("genome.rename")} onClick={() => { setRenameValue(genomeInfo.name); setRenameOpen(true) }}>
+                          <Pencil className="h-3 w-3" />
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0"
+                        onClick={() => {
+                          setGenomeId(null); setPromoterResult(null); setSelectedFeature(null); setIndexJobId(null); setScanJobId(null)
+                          try {
+                            window.localStorage.removeItem("primer3-current-genome")
+                          } catch {
+                            // Storage cleanup is best-effort in restricted browser contexts.
+                          }
+                        }}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <Metric label={t("genome.sequences")} value={formatNumber(genomeInfo.sequence_count)} />
                     <Metric label={t("genome.totalBases")} value={formatNumber(genomeInfo.total_length)} />
                     <Metric label={t("genome.gcPercent")} value={`${(genomeInfo.gc_percent ?? 0).toFixed(1)}%`} />
                     <Metric label={t("genome.fileSize")} value={formatBytes(genomeInfo.file_size)} />
+                  </div>
+
+                  <div className="mt-3 border-t pt-3">
+                    <div className="mb-2 text-[11px] font-semibold">{t("genome.supportingFiles")}</div>
+                    <div className="space-y-2">
+                      <button type="button" className="flex w-full items-center justify-between rounded border px-2 py-1.5 text-left text-[11px] hover:bg-muted/40" onClick={() => annotationInputRef.current?.click()}>
+                        <span>{t("genome.annotationFile")}</span>
+                        <span className="max-w-[170px] truncate font-mono text-muted-foreground">{supportFiles.annotation?.name || (genomeInfo.annotation_filename || t("genome.chooseFile"))}</span>
+                      </button>
+                      <input ref={annotationInputRef} type="file" accept=".gff,.gff3,.gtf,.bed,.gff.gz,.gff3.gz,.gtf.gz,.bed.gz" className="hidden" onChange={(event) => onSupportingFileChange("annotation", event)} />
+                      <button type="button" className="flex w-full items-center justify-between rounded border px-2 py-1.5 text-left text-[11px] hover:bg-muted/40" onClick={() => faiInputRef.current?.click()}>
+                        <span>{t("genome.faiFile")}</span>
+                        <span className="max-w-[170px] truncate font-mono text-muted-foreground">{supportFiles.fai?.name || (genomeInfo.fai_filename || t("genome.chooseFile"))}</span>
+                      </button>
+                      <input ref={faiInputRef} type="file" accept=".fai" className="hidden" onChange={(event) => onSupportingFileChange("fai", event)} />
+                    </div>
+                    {(supportFiles.annotation || supportFiles.fai) && (
+                      <p className="mt-2 text-[10px] text-muted-foreground">{t("genome.attachAfterIndex")}</p>
+                    )}
+                    {genomeInfo.has_gff || genomeInfo.has_bed || genomeInfo.has_fai ? (
+                      <div className="mt-2 flex flex-wrap gap-1 text-[10px]">
+                        {genomeInfo.has_gff && <Badge variant="secondary">GFF/GTF</Badge>}
+                        {genomeInfo.has_bed && <Badge variant="secondary">BED</Badge>}
+                        {genomeInfo.has_fai && <Badge variant="secondary">FAI</Badge>}
+                      </div>
+                    ) : null}
                   </div>
                   {genomeInfo.features_count > 0 && (
                     <div className="mt-2 border-t pt-2 text-[11px] text-muted-foreground">
