@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react"
 import { useForm, Controller } from "react-hook-form"
-import { Play, RotateCcw, Upload, ChevronDown, ChevronRight, Settings2 } from "lucide-react"
+import { Play, RotateCcw, Upload, ChevronDown, ChevronRight, Settings2, Database, Trash2, FilePlus2, Loader2, MapPin } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
@@ -14,8 +14,8 @@ import NumberRangeInput from "@/shared/components/forms/NumberRangeInput"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import SequenceMetrics from "@/shared/components/data-display/SequenceMetrics"
 import ResultsPanel from "@/features/results/ResultsPanel"
-import { useDesignPrimers, useLocalPairSpecificity, usePresets, useGenomes } from "@/shared/api/hooks"
-import { sanitizeSequence } from "@/shared/lib/sequence-utils"
+import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGenomeRegion, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob } from "@/shared/api/hooks"
+import { validateSequenceText } from "@/shared/lib/sequence-utils"
 import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/primer3-design-params"
 
 /**
@@ -167,21 +167,20 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const [status, setStatus] = useState(null)
   const [result, setResult] = useState(null)
 
-  const { data: presetsData } = usePresets()
   const { data: genomes = [] } = useGenomes()
   const designMutation = useDesignPrimers()
   const specificityMutation = useLocalPairSpecificity()
 
-  const presets = presetsData?.presets || []
-  const defaultPreset = presetsData?.default_preset || "qpcr"
 
   const { register, handleSubmit, control, setValue, watch, reset } = useForm({
     defaultValues: {
       sequence: initialSequence || "",
       genome_id: "",
-      preset_id: (() => {
-        try { return window.localStorage.getItem("primer3-selected-preset") || defaultPreset } catch { return defaultPreset }
-      })(),
+      coordinate_mode: false,
+      coordinate_seqid: "",
+      coordinate_position: "",
+      coordinate_upstream: 500,
+      coordinate_downstream: 500,
       task_mode: "pick_pcr_primers",
       primer_type: "pair",
       num_return: 5,
@@ -202,7 +201,33 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   })
 
   const sequence = watch("sequence")
-  const watchedPreset = watch("preset_id")
+  const selectedGenomeId = watch("genome_id")
+  const coordinateMode = watch("coordinate_mode")
+  const coordinateSeqid = watch("coordinate_seqid")
+  const { data: selectedGenome } = useGenome(selectedGenomeId)
+  const coordinateMutation = useGenomeRegion()
+  const uploadGenomeMutation = useUploadGenome()
+  const supportingFilesMutation = useUploadGenomeSupportingFiles()
+  const deleteGenomeMutation = useDeleteGenome()
+  const [indexJobId, setIndexJobId] = useState(null)
+  const { data: indexJob } = useJob(indexJobId)
+  const [annotationFile, setAnnotationFile] = useState(null)
+  const [faiFile, setFaiFile] = useState(null)
+
+  useEffect(() => {
+    const seqids = selectedGenome?.seqids || []
+    if (selectedGenomeId && seqids.length > 0 && !coordinateSeqid) setValue("coordinate_seqid", seqids[0])
+  }, [selectedGenomeId, selectedGenome?.seqids, coordinateSeqid, setValue])
+
+  useEffect(() => {
+    if (indexJob?.status === "completed" || indexJob?.status === "succeeded") {
+      setStatus({ type: "success", message: t("genome.indexedReady") })
+      setIndexJobId(null)
+    } else if (["failed", "interrupted", "cancelled"].includes(indexJob?.status)) {
+      setStatus({ type: "error", message: indexJob.error || t("genome.indexFailed") })
+      setIndexJobId(null)
+    }
+  }, [indexJob?.status, indexJob?.error, t])
 
   // Sync initialSequence from app shell
   useEffect(() => {
@@ -212,34 +237,73 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSequence])
 
-  // When preset changes, apply its basic params and save selection
-  useEffect(() => {
-    if (!presets.length) return
-    const p = presets.find((pr) => pr.id === watchedPreset)
-    if (!p || !p.global_args) return
-    try { window.localStorage.setItem("primer3-selected-preset", watchedPreset) } catch { /* ignore */ }
-    const ga = p.global_args
-    if (ga.PRIMER_MIN_SIZE != null && ga.PRIMER_OPT_SIZE != null && ga.PRIMER_MAX_SIZE != null) {
-      setValue("primer_size", `${ga.PRIMER_MIN_SIZE}-${ga.PRIMER_OPT_SIZE}-${ga.PRIMER_MAX_SIZE}`)
-    }
-    if (ga.PRIMER_MIN_TM != null && ga.PRIMER_OPT_TM != null && ga.PRIMER_MAX_TM != null) {
-      setValue("primer_tm", `${ga.PRIMER_MIN_TM}-${ga.PRIMER_OPT_TM}-${ga.PRIMER_MAX_TM}`)
-    }
-    if (ga.PRIMER_MIN_GC != null && ga.PRIMER_MAX_GC != null) {
-      const optGc = ga.PRIMER_OPT_GC_PERCENT != null ? `-${ga.PRIMER_OPT_GC_PERCENT}` : ""
-      setValue("primer_gc", `${ga.PRIMER_MIN_GC}${optGc}-${ga.PRIMER_MAX_GC}`)
-    }
-    if (ga.PRIMER_PRODUCT_SIZE_RANGE && Array.isArray(ga.PRIMER_PRODUCT_SIZE_RANGE) && ga.PRIMER_PRODUCT_SIZE_RANGE.length) {
-      const first = ga.PRIMER_PRODUCT_SIZE_RANGE[0]
-      if (Array.isArray(first)) setValue("product_size", `${first[0]}-${first[1]}`)
-    }
-    if (ga.PRIMER_NUM_RETURN != null) setValue("num_return", ga.PRIMER_NUM_RETURN)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [watchedPreset, presets.length])
-
   function updateSequence(value) {
     setValue("sequence", value)
     onSequenceChange?.(value)
+  }
+
+  async function extractCoordinateRegion() {
+    if (!selectedGenomeId || !coordinateSeqid) {
+      setStatus({ type: "error", message: t("genome.coordinateMissing") })
+      return
+    }
+    try {
+      const data = await coordinateMutation.mutateAsync({
+        genomeId: selectedGenomeId,
+        seqid: coordinateSeqid,
+        position: Number(watch("coordinate_position")),
+        upstream: Number(watch("coordinate_upstream")) || 0,
+        downstream: Number(watch("coordinate_downstream")) || 0,
+      })
+      updateSequence(data.sequence)
+      setValue("included_regions", "0," + data.length)
+      setValue("target_regions", data.target_start + ",1")
+      setStatus({ type: "success", message: t("genome.coordinateExtracted", { start: data.start + 1, end: data.end }) })
+    } catch (err) {
+      setStatus({ type: "error", message: err.message || String(err) })
+    }
+  }
+
+  async function handleGenomeUpload(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    try {
+      const response = await uploadGenomeMutation.mutateAsync({ file })
+      setValue("genome_id", response.genome_id || response.upload?.genome_id || "")
+      setIndexJobId(response.index_job?.job_id)
+      setStatus({ type: "info", message: t("genome.indexing") })
+    } catch (err) {
+      setStatus({ type: "error", message: err.message || String(err) })
+    } finally {
+      event.target.value = ""
+    }
+  }
+
+  async function attachReferenceFiles() {
+    if (!selectedGenomeId || (!annotationFile && !faiFile)) return
+    try {
+      await supportingFilesMutation.mutateAsync({ genomeId: selectedGenomeId, annotation: annotationFile, fai: faiFile })
+      setAnnotationFile(null)
+      setFaiFile(null)
+      setStatus({ type: "success", message: t("genome.supportingFilesAttached") })
+    } catch (err) {
+      setStatus({ type: "error", message: err.message || String(err) })
+    }
+  }
+
+  async function removeSelectedGenome() {
+    if (!selectedGenomeId) return
+    const name = genomes.find((genome) => genome.genome_id === selectedGenomeId)?.name || selectedGenomeId
+    if (!window.confirm(t("genome.confirmDelete", { name }))) return
+    try {
+      await deleteGenomeMutation.mutateAsync(selectedGenomeId)
+      setValue("genome_id", "")
+      setValue("coordinate_seqid", "")
+      updateSequence("")
+      setStatus({ type: "success", message: t("genome.deleted") })
+    } catch (err) {
+      setStatus({ type: "error", message: err.message || String(err) })
+    }
   }
 
   function parseRegions(str) {
@@ -254,11 +318,15 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   }
 
   async function onSubmit(data) {
-    const cleaned = sanitizeSequence(data.sequence).cleaned
-    if (!cleaned || cleaned.length < 10) {
-      setStatus({ type: "error", message: t("design.noSequence") })
+    const validation = validateSequenceText(data.sequence)
+    if (!validation.ok) {
+      const reason = validation.invalid.length > 0
+        ? `${t("design.invalidSequence")}: ${validation.invalid.join(", ")}`
+        : t("design.noSequence")
+      setStatus({ type: "error", message: reason })
       return
     }
+    const cleaned = validation.sequence
     setStatus(null)
 
     const sizeParts = parseRange(data.primer_size)
@@ -289,7 +357,6 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     const payload = {
       sequence: cleaned,
       genome_id: data.genome_id || null,
-      preset_id: data.preset_id || defaultPreset,
       task_mode: data.task_mode || "pick_pcr_primers",
       primer_type: data.primer_type || "pair",
       num_return: Number(data.num_return) || 5,
@@ -354,8 +421,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     const reader = new FileReader()
     reader.onload = (ev) => {
       const text = String(ev.target?.result || "")
-      const sanitized = sanitizeSequence(text).cleaned
-      if (sanitized) updateSequence(sanitized)
+      updateSequence(text)
     }
     reader.readAsText(file)
     if (fileRef.current) fileRef.current.value = ""
@@ -369,12 +435,13 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   }
 
   // Client-side metrics for the preview
-  const cleaned = sanitizeSequence(sequence || "").cleaned
+  const sequenceValidation = validateSequenceText(sequence || "")
+  const cleaned = sequenceValidation.sequence
   const clientMetrics = cleaned ? {
     length: cleaned.length,
     gc_content: (cleaned.match(/[GC]/gi) || []).length / cleaned.length,
     n_count: (cleaned.match(/N/gi) || []).length,
-    invalid_count: 0,
+    invalid_count: sequenceValidation.invalid.length,
   } : null
 
   return (
@@ -396,6 +463,45 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           </CardHeader>
           <CardContent className="space-y-4">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
+                <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Database className="h-4 w-4" />{t("genome.referenceFiles")}</div>
+                <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">{t("genome.referenceFilesHint")}</p>
+                <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                  <Select {...register("genome_id")}
+                    aria-label={t("genome.referenceGenome")}
+                  >
+                    <option value="">{t("genome.selectReference")}</option>
+                    {genomes.filter((genome) => genome.indexed).map((genome) => <option key={genome.genome_id} value={genome.genome_id}>{genome.name}</option>)}
+                  </Select>
+                  <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-3 py-2 text-xs hover:bg-muted">
+                    <FilePlus2 className="h-3.5 w-3.5" /> {t("genome.uploadReference")}
+                    <input type="file" accept=".fa,.fasta,.fna,.fas,.gz" className="hidden" onChange={handleGenomeUpload} />
+                  </label>
+                </div>
+                {selectedGenomeId && <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
+                  <span>{selectedGenome?.indexed ? t("genome.indexed") : t("genome.indexing")}</span>
+                  {selectedGenome?.annotation_filename && <span className="rounded bg-background px-1.5 py-0.5">GFF/CDS: {selectedGenome.annotation_filename}</span>}
+                  {selectedGenome?.has_fai && <span className="rounded bg-background px-1.5 py-0.5">FAI: {selectedGenome.fai_filename || t("genome.attached")}</span>}
+                  <Button type="button" variant="ghost" size="sm" className="ml-auto h-6 gap-1 px-2 text-[10px] text-destructive" onClick={removeSelectedGenome} disabled={deleteGenomeMutation.isPending}><Trash2 className="h-3 w-3" />{t("genome.deleteReference")}</Button>
+                </div>}
+                {selectedGenomeId && <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-[10px]"><span className="flex-1">{annotationFile?.name || t("genome.chooseAnnotation")}</span><input type="file" accept=".gff,.gff3,.gtf,.bed,.gz" className="hidden" onChange={(event) => setAnnotationFile(event.target.files?.[0] || null)} /></label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-[10px]"><span className="flex-1">{faiFile?.name || t("genome.chooseFai")}</span><input type="file" accept=".fai" className="hidden" onChange={(event) => setFaiFile(event.target.files?.[0] || null)} /></label>
+                </div>}
+                {selectedGenomeId && (annotationFile || faiFile) && <Button type="button" variant="outline" size="sm" className="mt-2 h-7 w-full gap-1 text-xs" onClick={attachReferenceFiles} disabled={supportingFilesMutation.isPending || !selectedGenome?.indexed}><Upload className="h-3 w-3" />{supportingFilesMutation.isPending ? t("genome.attaching") : t("genome.attachSupporting")}</Button>}
+                {indexJob && <div className="mt-2 flex items-center gap-1.5 text-[10px] text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />{t("genome.indexing")}</div>}
+              </div>
+              <div className="rounded-lg border p-3">
+                <div className="mb-2 flex items-center justify-between gap-2"><div className="flex items-center gap-2 text-sm font-semibold"><MapPin className="h-4 w-4" />{t("genome.coordinateDesign")}</div><Controller control={control} name="coordinate_mode" render={({ field }) => <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} />} /></div>
+                <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">{t("genome.coordinateHint")}</p>
+                {coordinateMode && <div className="grid gap-2 sm:grid-cols-2">
+                  <FormField label={t("genome.chromosome")}><Select {...register("coordinate_seqid")} disabled={!selectedGenomeId}><option value="">{t("genome.selectChromosome")}</option>{(selectedGenome?.seqids || []).map((seqid) => <option key={seqid} value={seqid}>{seqid}</option>)}</Select></FormField>
+                  <FormField label={t("genome.coordinatePosition")} hint={t("genome.coordinatePositionHint")}><Input type="number" min="1" {...register("coordinate_position")} /></FormField>
+                  <FormField label={t("genome.upstream")}><Input type="number" min="0" {...register("coordinate_upstream")} /></FormField>
+                  <FormField label={t("genome.downstream")}><Input type="number" min="0" {...register("coordinate_downstream")} /></FormField>
+                  <Button type="button" variant="secondary" className="gap-1 sm:col-span-2" onClick={extractCoordinateRegion} disabled={coordinateMutation.isPending || !selectedGenomeId}><MapPin className="h-3.5 w-3.5" />{coordinateMutation.isPending ? t("genome.extracting") : t("genome.extractRegion")}</Button>
+                </div>}
+              </div>
               <FormField label={t("design.sequenceLabel")}>
                 <Textarea
                   className="mono min-h-[140px] resize-y text-sm"
@@ -407,40 +513,20 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 />
               </FormField>
 
+              {sequence && (
+                <div className={`rounded border px-2.5 py-2 text-xs ${sequenceValidation.ok ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-red-300 bg-red-50 text-red-700"}`}>
+                  {sequenceValidation.ok
+                    ? `${t("design.sequenceValid")} · ${sequenceValidation.length} bp`
+                    : `${t("design.sequenceInvalid")}${sequenceValidation.invalid.length ? `: ${sequenceValidation.invalid.join(", ")}` : ""}`}
+                </div>
+              )}
+
               {cleaned && (
                 <SequenceMetrics metrics={clientMetrics} sequence={cleaned} />
               )}
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <FormField label={t("design.preset")}>
-                  <Controller
-                    control={control}
-                    name="preset_id"
-                    render={({ field }) => (
-                      <Select {...field}>
-                        {presets.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {language === "zh" ? p.name : (p.name_en || p.name)}
-                          </option>
-                        ))}
-                      </Select>
-                    )}
-                  />
-                </FormField>
-                <FormField label={t("design.numReturn")}>
-                  <Input type="number" min={1} max={100} {...register("num_return")} />
-                </FormField>
-              </div>
-
-              <FormField label={t("genome.referenceGenome")} hint={t("genome.referenceHint")}>
-                <Select {...register("genome_id")}>
-                  <option value="">{t("genome.noReferenceGenome")}</option>
-                  {genomes.filter((genome) => genome.indexed).map((genome) => (
-                    <option key={genome.genome_id} value={genome.genome_id}>
-                      {genome.name} ({genome.sequence_count ?? 0} seq)
-                    </option>
-                  ))}
-                </Select>
+              <FormField label={t("design.numReturn")}>
+                <Input type="number" min={1} max={100} {...register("num_return")} />
               </FormField>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -600,8 +686,8 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
             <CardContent id="primer3-advanced-global-args" className="space-y-4 pt-0">
               <p className="text-xs leading-relaxed text-muted-foreground">
                 {language === "zh"
-                  ? "按类别展开全部可通过设计 API 提交的 global_args。填写值会覆盖预设或上方基础表单中的同名参数；模板序列继续使用上方主输入框。出于安全限制，文件路径和外部库参数不在浏览器中开放。"
-                  : "Expand each category to access every global_args value accepted by the design API. Filled values override the same preset or basic-form key; the template sequence remains in the main input above. File-path and external-library arguments stay backend-only for safety."}
+                  ? "按类别展开可通过设计 API 提交的 global_args。填写值会覆盖基础表单；出于安全限制，文件路径和外部库参数不在浏览器中开放。"
+                  : "Expand each category to access every global_args value accepted by the design API. Filled values override the basic form; file-path and external-library arguments stay backend-only for safety."}
               </p>
               {SUPPORTED_GLOBAL_PARAM_SECTIONS.map((section) => (
                 <AdvancedSection key={section.id} section={section} control={control} register={register} language={language} />
@@ -720,7 +806,7 @@ function AdvancedParameterField({ name, type, control, register, language }) {
               onChange={field.onChange}
               aria-describedby={helpId}
             >
-              <option value="">{language === "zh" ? "使用预设/默认值" : "Use preset/default"}</option>
+              <option value="">{language === "zh" ? "使用默认值" : "Use engine default"}</option>
               <option value="1">{language === "zh" ? "启用 (1)" : "Enabled (1)"}</option>
               <option value="0">{language === "zh" ? "关闭 (0)" : "Disabled (0)"}</option>
             </Select>

@@ -171,12 +171,34 @@ async function request(url, opts = {}) {
   return handleResponse(response)
 }
 
+async function requestBlob(url, opts = {}) {
+  const { signal, headers: customHeaders, ...fetchOpts } = opts
+  const headers = new Headers(customHeaders)
+  if (!headers.has("X-Request-ID")) headers.set("X-Request-ID", generateRequestId())
+  let body = fetchOpts.body
+  if (body && typeof body === "object" && !(body instanceof FormData) && !(body instanceof Blob) && !(body instanceof ArrayBuffer)) {
+    if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json")
+    if (headers.get("Content-Type") === "application/json") body = JSON.stringify(body)
+  }
+  const response = await fetch(resolveBaseUrl() + url, { ...fetchOpts, headers, body, signal })
+  if (!response.ok) {
+    const { data, message } = await parseErrorBody(response)
+    throw new ApiError(message, response.status, data, response.headers.get("X-Request-ID"))
+  }
+  const disposition = response.headers.get("Content-Disposition") || ""
+  const match = disposition.match(/filename="?([^";]+)"?/i)
+  return { blob: await response.blob(), filename: match?.[1] || "primer3-export.xlsx" }
+}
+
 export const apiClient = {
   get(url, opts = {}) {
     return request(url, { ...opts, method: "GET" })
   },
   post(url, body, opts = {}) {
     return request(url, { ...opts, method: "POST", body })
+  },
+  postBlob(url, body, opts = {}) {
+    return requestBlob(url, { ...opts, method: "POST", body })
   },
   postForm(url, formData, opts = {}) {
     if (!(formData instanceof FormData)) {

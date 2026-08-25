@@ -11,7 +11,6 @@ from ...reference_resources import list_builtin_resources
 from ...schemas.genome import (
     PromoterDesignRequest,
     GenomeRenameRequest,
-    ScanCdsRequest,
 )
 from ...services.genome_service import get_genome_service
 from ...upload_limits import read_upload_limited
@@ -182,31 +181,6 @@ def rename_genome(genome_id: str, request: GenomeRenameRequest):
     return get_genome_service().rename_genome(genome_id, request.name)
 
 
-@router.post("/genomes/{genome_id}/scan-cds")
-def scan_cds(genome_id: str, request: ScanCdsRequest):
-    """Start a CDS/ORF scanning job."""
-    service = get_genome_service()
-    executor = get_executor()
-    # Verify genome exists and is indexed first
-    try:
-        genome_info = service.get_genome_info(genome_id)
-    except NotFoundError:
-        raise
-    if not genome_info.get("indexed"):
-        raise ValidationError("Genome must be indexed before CDS/ORF scanning.")
-    job = executor.submit(
-        "genome_scan_cds",
-        service.scan_cds,
-        metadata={"genome_id": genome_id},
-        genome_id=genome_id,
-        min_orf_length=request.min_orf_length,
-        start_codons=request.start_codons,
-        stop_codons=request.stop_codons,
-        both_strands=request.both_strands,
-        seqid=request.seqid,
-    )
-    return {"job_id": job.job_id, "status": job.status}
-
 
 @router.get("/genomes/{genome_id}/features")
 def get_features(
@@ -326,3 +300,23 @@ async def upload_supporting_files(
         )
     result["genome"] = service.get_genome_info(genome_id)
     return result
+
+
+@router.get("/genomes/{genome_id}/region")
+def extract_genome_region(
+    genome_id: str,
+    seqid: str = Query(..., min_length=1),
+    position: int = Query(..., ge=1, description="1-based chromosome coordinate"),
+    upstream: int = Query(500, ge=0, le=1_000_000),
+    downstream: int = Query(500, ge=0, le=1_000_000),
+):
+    """Extract sequence around a 1-based chromosome coordinate."""
+    return get_genome_service().extract_coordinate_region(
+        genome_id, seqid, position, upstream, downstream,
+    )
+
+
+@router.delete("/genomes/{genome_id}")
+def delete_genome(genome_id: str):
+    """Delete a genome and all derived indexes/reference sidecars."""
+    return get_genome_service().delete_genome(genome_id)

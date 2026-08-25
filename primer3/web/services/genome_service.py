@@ -12,7 +12,7 @@ from typing import Any, BinaryIO
 from ..errors import AppError, NotFoundError, ValidationError
 from ..genome import (
     FastaIndex, index_fasta, save_index, load_index,
-    find_orfs, read_sequence,
+    read_sequence,
     parse_annotation_file, build_interval_index, query_overlaps,
     compute_promoter_region, build_primer_design_args as build_promoter_args,
 )
@@ -294,95 +294,6 @@ class GenomeService:
         index = load_index(index_path, fasta_path)
         return index, fasta_path
 
-    # ------------------------------------------------------------------
-    # CDS / ORF scanning
-    # ------------------------------------------------------------------
-    def scan_cds(
-        self,
-        genome_id: str,
-        min_orf_length: int = 150,
-        start_codons: list[str] | None = None,
-        stop_codons: list[str] | None = None,
-        both_strands: bool = True,
-        seqid: str | None = None,
-        job=None,
-        **_,  # swallow extra params that may come from older callers
-    ) -> dict[str, Any]:
-        """Scan genome for ORFs/CDS features."""
-        min_length = int(min_orf_length or 150)
-        sc = start_codons or ["ATG"]
-        stc = stop_codons or ["TAA", "TAG", "TGA"]
-        bs = bool(both_strands)
-
-        index, fasta_path = self._load_index(genome_id)
-        genome_dir = self._uploads.get_genome_dir(genome_id)
-        cds_path = genome_dir / "cds_features.json"
-
-        all_orfs: list[dict[str, Any]] = []
-        seqids = [seqid] if seqid else index.seqids()
-        total_seqs = len(seqids)
-
-        _progress(job, percent=0, message=f"Scanning {total_seqs} sequences for ORFs...",
-                  stage="cds_scan", items_total=total_seqs, items_processed=0)
-
-        for i, sid in enumerate(seqids):
-            entry = index.get_entry(sid)
-            if entry is None:
-                continue
-            _progress(job, items_processed=i, percent=(i / total_seqs * 100) if total_seqs else 0,
-                      message=f"Scanning {sid} ({entry.length:,} bp)...",
-                      stage="cds_scan")
-            seq_str = read_sequence(fasta_path, entry)
-            orfs = find_orfs(
-                seq_str,
-                min_length=min_length,
-                start_codons=sc,
-                stop_codons=stc,
-                both_strands=bs,
-                seqid=sid,
-            )
-            all_orfs.extend(orfs)
-
-        params = {
-            "min_orf_length": min_length,
-            "start_codons": sc,
-            "stop_codons": stc,
-            "both_strands": bs,
-            "seqid": seqid,
-        }
-
-        # Persist
-        with open(cds_path, "w") as f:
-            json.dump({"features": all_orfs, "params": params}, f)
-
-        # Update genome meta
-        meta_path = genome_dir / "genome_meta.json"
-        if meta_path.exists():
-            try:
-                with open(meta_path) as f:
-                    info = json.load(f)
-                info["features_count"] = len(all_orfs)
-                with open(meta_path, "w") as f:
-                    json.dump(info, f, indent=2)
-                with self._meta_lock:
-                    self._genome_meta[genome_id] = info
-                    self._list_cache = None
-            except Exception:
-                pass
-        else:
-            with self._meta_lock:
-                self._list_cache = None
-
-        _progress(job, percent=100, message=f"Found {len(all_orfs)} ORFs", stage="cds_scan",
-                  items_processed=total_seqs, items_total=total_seqs)
-
-        return {
-            "genome_id": genome_id,
-            "feature_count": len(all_orfs),
-            "features": all_orfs,
-            "params": params,
-        }
-
     def _load_cds_features(self, genome_id: str) -> list[dict[str, Any]]:
         genome_dir = self._uploads.get_genome_dir(genome_id)
         cds_path = genome_dir / "cds_features.json"
@@ -407,6 +318,17 @@ class GenomeService:
             self._genome_meta[genome_id] = info
             self._list_cache = None
         return info
+
+    def delete_genome(self, genome_id: str) -> dict[str, Any]:
+        """Delete a genome payload plus indexes, annotations, and metadata."""
+        self.get_genome_info(genome_id)
+        deleted = self._uploads.delete_genome(genome_id)
+        if not deleted:
+            raise NotFoundError("Genome", genome_id)
+        with self._meta_lock:
+            self._genome_meta.pop(genome_id, None)
+            self._list_cache = None
+        return {"genome_id": genome_id, "deleted": True}
 
     def add_fai(self, genome_id: str, data: bytes, filename: str) -> dict[str, Any]:
         """Validate and store a samtools FASTA index alongside a genome."""
@@ -720,6 +642,32 @@ class GenomeService:
         if entry is None:
             raise ValidationError(f"Sequence '{seqid}' not found in genome index")
         return read_sequence(fasta_path, entry, start=start, end=end)
+
+    def extract_coordinate_region(
+        self, genome_id: str, seqid: str, position: int, upstream: int = 500, downstream: int = 500,
+    ) -> dict[str, Any]:
+        """Extract a bounded region around a 1-based chromosome coordinate."""
+        index, fasta_path = self._load_index(genome_id)
+        entry = index.get_entry(seqid)
+        if entry is None:
+            raise ValidationError(f"Sequence '{seqid}' not found in genome index")
+        position = int(position)
+        upstream = int(upstream)
+        downstream = int(downstream)
+        if position < 1 or position > entry.length:
+            raise ValidationError(f"Position must be between 1 and {entry.length:,} for {seqid}.")
+        if upstream < 0 or downstream < 0:
+            raise ValidationError("Upstream and downstream lengths must be non-negative.")
+        start = max(0, position - 1 - upstream)
+        end = min(entry.length, position + downstream)
+        sequence = read_sequence(fasta_path, entry, start=start, end=end)
+        return {
+            "genome_id": genome_id, "seqid": seqid, "sequence": sequence,
+            "start": start, "end": end, "length": len(sequence),
+            "position": position, "target_start": position - 1 - start, "target_length": 1,
+            "upstream": position - 1 - start, "downstream": end - position,
+            "chromosome_length": entry.length,
+        }
 
 
 # Singleton

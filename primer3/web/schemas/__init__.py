@@ -7,7 +7,7 @@ from .design import (
 from .thermo import ThermoRequest, ThermoResponse, PairThermoRequest
 from .genome import (
     UploadInitRequest, UploadCompleteRequest, UploadInfo, GenomeInfo,
-    FastaSequence, ScanCdsRequest, CdsFeature, PromoterDesignRequest,
+    FastaSequence, CdsFeature, PromoterDesignRequest,
     GenomeFeatureQuery,
 )
 from .jobs import JobInfo, JobStatus, JobType, JobProgress, JobCreatedResponse, CancelJobResponse
@@ -19,7 +19,7 @@ __all__ = [
     "PairThermoResult", "DesignMetrics", "NoPrimersResponse", "SequenceRegion",
     "ThermoRequest", "ThermoResponse", "PairThermoRequest",
     "UploadInitRequest", "UploadCompleteRequest", "UploadInfo", "GenomeInfo",
-    "FastaSequence", "ScanCdsRequest", "CdsFeature", "PromoterDesignRequest",
+    "FastaSequence", "CdsFeature", "PromoterDesignRequest",
     "GenomeFeatureQuery",
     "JobInfo", "JobStatus", "JobType", "JobProgress", "JobCreatedResponse", "CancelJobResponse",
     "ParamMeta", "ParamCategory",

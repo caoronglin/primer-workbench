@@ -93,6 +93,26 @@ export function gcWindows(seq, windowSize = 60, step) {
  * Sanitize a raw DNA string (strip headers, non-ACGTN, uppercase).
  * Mirrors the client-side sanitation used in the original App.jsx.
  */
+/** Validate pasted/uploaded DNA without changing the displayed input. */
+export function validateSequenceText(raw, minLength = 10) {
+  const text = String(raw || "")
+  const lines = text.split(/\r?\n/)
+  const nonEmpty = lines.map((line) => line.trim()).filter(Boolean)
+  const isFastq = nonEmpty.length >= 4 && nonEmpty[0].startsWith("@") && nonEmpty[2] === "+"
+  const sequenceLines = isFastq
+    ? nonEmpty.filter((_line, index) => index % 4 === 1)
+    : lines.filter((line) => !line.trim().startsWith(">") && !line.trim().startsWith("@") && line.trim() !== "+")
+  const sequence = sequenceLines.join("").replace(/\s+/g, "")
+  const invalid = Array.from(new Set([...sequence.toUpperCase()].filter((base) => !/[ACGTN]/.test(base)))).sort()
+  const normalized = sequence.toUpperCase()
+  return {
+    sequence: normalized,
+    invalid,
+    length: normalized.length,
+    ok: normalized.length >= minLength && invalid.length === 0,
+  }
+}
+
 export function sanitizeSequence(raw) {
   if (!raw) return { normalized: "", cleaned: "", removed: [], removedCount: 0 }
   const normalized = String(raw)

@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useForm } from "react-hook-form"
-import { Play, RotateCcw, Beaker, AlertTriangle, CheckCircle2, HelpCircle, XCircle } from "lucide-react"
+import { Play, RotateCcw, Beaker, AlertTriangle, CheckCircle2, HelpCircle, XCircle, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import FormField from "@/shared/components/forms/FormField"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
-import { useThermoCheck } from "@/shared/api/hooks"
+import { useThermoCheck, useAnalysisExport } from "@/shared/api/hooks"
 import { sanitizeSequence } from "@/shared/lib/sequence-utils"
 import { cn } from "@/lib/utils"
 
@@ -129,6 +129,7 @@ export default function ThermoPage() {
   const t = useT()
   const { language } = useI18n()
   const thermoMutation = useThermoCheck()
+  const exportMutation = useAnalysisExport()
   const [result, setResult] = useState(null)
   const [mode, setMode] = useState("single")
   const [status, setStatus] = useState(null)
@@ -182,6 +183,21 @@ export default function ThermoPage() {
       if (warnings.length > 0) {
         setStatus({ type: "warning", message: warnings.join(" ") })
       }
+    } catch (err) {
+      setStatus({ type: "error", message: err.message || String(err) })
+    }
+  }
+
+  async function handleExport() {
+    if (!result) return
+    try {
+      const exported = await exportMutation.mutateAsync({ result, analysisType: "thermo" })
+      const url = URL.createObjectURL(exported.blob)
+      const link = document.createElement("a")
+      link.href = url
+      link.download = exported.filename || "primer-thermo.xlsx"
+      link.click()
+      URL.revokeObjectURL(url)
     } catch (err) {
       setStatus({ type: "error", message: err.message || String(err) })
     }
@@ -265,8 +281,11 @@ export default function ThermoPage() {
       {/* Results */}
       <div className="min-w-0">
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>{t("thermo.results")}</CardTitle>
+            <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={handleExport} disabled={!result || exportMutation.isPending}>
+              <Download className="h-3.5 w-3.5" />{exportMutation.isPending ? t("exporting") : t("export.xlsx")}
+            </Button>
           </CardHeader>
           <CardContent>
             {thermoMutation.isPending ? (

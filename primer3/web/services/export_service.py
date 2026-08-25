@@ -68,6 +68,28 @@ class ExportService:
             rows.append(row)
         return pd.DataFrame(rows)
 
+    def primers_to_dataframe(self, result: dict[str, Any]) -> pd.DataFrame:
+        """Flatten each left/right oligo into its own spreadsheet row."""
+        rows: list[dict[str, Any]] = []
+        for pair in result.get("pairs", []):
+            for role, prefix in (("left", "left"), ("right", "right")):
+                sequence = pair.get(f"{prefix}_seq")
+                if not sequence:
+                    continue
+                rows.append({
+                    "pair_id": pair.get("pair_id"),
+                    "primer": role,
+                    "sequence": sequence,
+                    "start": pair.get(f"{prefix}_start"),
+                    "length": pair.get(f"{prefix}_length"),
+                    "tm": pair.get(f"{prefix}_tm"),
+                    "gc": pair.get(f"{prefix}_gc"),
+                    "product_size": pair.get("product_size"),
+                    "pair_penalty": pair.get("pair_penalty"),
+                    "quality": pair.get("quality"),
+                })
+        return pd.DataFrame(rows)
+
     def design_result_to_dataframe(self, result: dict[str, Any]) -> pd.DataFrame:
         """Flatten a PrimerDesignResponse dict into a DataFrame."""
         return self.pairs_to_dataframe(result.get("pairs", []))

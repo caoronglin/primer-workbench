@@ -61,6 +61,10 @@ class UploadRepository:
         """Get (create if needed) the directory for genome data."""
         return self._storage.get_genome_dir(genome_id)
 
+    def delete_genome(self, genome_id: str) -> bool:
+        """Delete a genome payload and its derived sidecars."""
+        return self._storage.delete_genome(genome_id)
+
     def cleanup_old(self, ttl_hours: int | None = None) -> int:
         """Remove uploads older than TTL. Returns count cleaned."""
         if ttl_hours is None:

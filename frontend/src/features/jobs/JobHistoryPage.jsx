@@ -32,7 +32,6 @@ const STATUS_OPTIONS = [
 
 const JOB_TYPE_OPTIONS = [
   "genome_upload",
-  "genome_scan_cds",
   "specificity_check",
   "batch_design",
   "promoter_design",
@@ -41,7 +40,6 @@ const JOB_TYPE_OPTIONS = [
 
 const JOB_TYPE_KEYS = {
   genome_upload: "jobs.type.genomeUpload",
-  genome_scan_cds: "jobs.type.genomeScanCds",
   specificity_check: "jobs.type.specificityCheck",
   batch_design: "jobs.type.batchDesign",
   promoter_design: "jobs.type.promoterDesign",

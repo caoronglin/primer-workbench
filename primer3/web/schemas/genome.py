@@ -62,15 +62,6 @@ class FastaSequence(BaseModel):
     offset: int  # byte offset in file
 
 
-class ScanCdsRequest(BaseModel):
-    # genome_id comes from URL path; body can override specific seqid
-    min_orf_length: int = Field(default=300, ge=30, description="Minimum ORF length in bp (including stop codon)")
-    start_codons: list[str] = Field(default_factory=lambda: ["ATG"])
-    stop_codons: list[str] = Field(default_factory=lambda: ["TAA", "TAG", "TGA"])
-    both_strands: bool = True
-    seqid: str | None = None  # scan specific sequence only
-
-
 class CdsFeature(BaseModel):
     feature_id: str
     seqid: str

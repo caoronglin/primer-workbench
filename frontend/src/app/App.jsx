@@ -7,26 +7,22 @@ import { useEngineInfo } from "@/shared/api/hooks"
 import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
 
 // Lazy-load feature pages so each ships in its own chunk
-const SequencePrepPage = lazy(() => import("@/features/primer-design/SequencePrepPage"))
 const PrimerDesignPage = lazy(() => import("@/features/primer-design/PrimerDesignPage"))
 const QualityReviewPage = lazy(() => import("@/features/results/QualityReviewPage"))
 const ThermoPage = lazy(() => import("@/features/thermo/ThermoPage"))
 const SpecificityPage = lazy(() => import("@/features/specificity/SpecificityPage"))
 const GenomeWorkspace = lazy(() => import("@/features/genome/GenomeWorkspace"))
 const BatchPage = lazy(() => import("@/features/batch/BatchPage"))
-const PresetsPage = lazy(() => import("@/features/presets/PresetsPage"))
 const UsagePage = lazy(() => import("@/features/results/UsagePage"))
 const JobHistoryPage = lazy(() => import("@/features/jobs/JobHistoryPage"))
 
 const PAGE_MAP = {
-  "sequence-prep": SequencePrepPage,
   "primer-design": PrimerDesignPage,
   "quality-review": QualityReviewPage,
   thermo: ThermoPage,
   specificity: SpecificityPage,
   genome: GenomeWorkspace,
   batch: BatchPage,
-  presets: PresetsPage,
   usage: UsagePage,
   jobs: JobHistoryPage,
 }
@@ -76,7 +72,7 @@ export default function App() {
     setActiveView(id)
   }, [])
 
-  const PageComponent = PAGE_MAP[activeView] || SequencePrepPage
+  const PageComponent = PAGE_MAP[activeView] || PrimerDesignPage
 
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">

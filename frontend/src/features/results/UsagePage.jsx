@@ -7,7 +7,7 @@ const COPY = {
     title: "使用说明与设计指南",
     intro: "Primer3 Web Workbench 是本机优先的引物设计工作台。下面按实际实验流程说明输入、约束、候选筛选、特异性与历史任务的关系。",
     steps: [
-      ["1. 准备序列", "在序列准备页粘贴 FASTA/纯 DNA 或上传文件。基因组工作区支持 .fasta/.fa/.fna 以及 .gz 压缩 FASTA；FASTA 标题行会被识别，设计前会显示长度、GC%、N 碱基和非法字符提示。"],
+      ["1. 准备序列", "在引物设计页直接粘贴 FASTA/纯 DNA 或上传文件。基因组参考支持 .fasta/.fa/.fna 以及 .gz 压缩 FASTA；FASTA 标题行会被识别，设计前会显示长度、GC%、N 碱基和非法字符提示。"],
       ["2. 选择参考来源", "基因组工作区可以上传自己的 FASTA；也可以选择“预制参考资源”。预制资源会由 Host 复制到本地内容寻址存储、建立索引，并同时挂载随附的 GFF3 注释。演示资源是合成小序列，不代表完整物种基因组。"],
       ["3. 选择设计任务", "任务模式决定 Primer3 工作流（PCR 引物对、引物+探针、单侧引物、仅探针或检查已有引物）；引物类型决定需要返回 left/right/internal oligo 的组合。"],
       ["4. 设置区间与物理指标", "输入目标、包含、排除区间，格式为 start,length；同时设置引物长度、Tm、GC%和产物长度范围。界面区间使用 0-based 半开区间，例如 100,50 表示 [100,150)。"],
@@ -27,13 +27,13 @@ const COPY = {
         "Primer3 输出的是候选设计，不是合成、扩增或测序成功的保证；请结合样本、聚合酶和退火温度验证。",
       ]},
       { title: "预制基因组与注释", items: [
-        "预制清单返回 FASTA/GFF3 的版本、大小和 SHA-256；安装后资源成为本地 genome_id，可继续做 CDS/ORF、特征浏览、启动子设计和基因组特异性筛查。",
+        "预制清单返回 FASTA/GFF3 的版本、大小和 SHA-256；安装后资源成为本地 genome_id，可用于注释特征浏览、启动子设计和基因组特异性筛查。",
         "大型用户文件始终通过流式上传和 FASTA 索引处理；不要把整条染色体粘贴到浏览器表单。",
         "GFF/GTF/BED 的注释坐标保持原格式解析；进入引物设计时请明确转换到 0-based 半开区间。",
       ]},
       { title: "特异性筛查的边界", items: [
         "局部筛查只针对当前模板，适合发现模板内重复结合位点；它不能替代全基因组脱靶分析。",
-        "基因组扫描依赖已索引的 FASTA；任务会显示进度、站点上限、唯一性判定与错配阈值。",
+        "基因组特异性筛查依赖已索引的 FASTA；任务会显示进度、站点上限、唯一性判定与错配阈值。",
         "重复序列、同源基因、结构变异和物种版本差异需要使用与你的实验样本匹配的参考资源复核。",
       ]},
       { title: "任务历史与数据位置", items: [
@@ -42,13 +42,13 @@ const COPY = {
         "运行记录可能包含序列和参数。若数据敏感，请保护本机数据目录并保持服务只绑定 127.0.0.1。",
       ]},
     ],
-    note: "提示：Primer3 参数很多，建议先用 qPCR/PCR 预设完成一次基线设计，再逐项调整高级参数。",
+    note: "提示：Primer3 参数很多，建议先用基础表单完成一次基线设计，再逐项调整高级参数。",
   },
   en: {
     title: "User guide and design notes",
     intro: "Primer3 Web Workbench is a local-first primer design workbench. The guide below connects input preparation, constraints, candidate review, specificity, and job history.",
     steps: [
-      ["1. Prepare a sequence", "Paste FASTA/plain DNA or upload a file on Sequence Prep. Genome Workspace accepts .fasta/.fa/.fna and gzip-compressed FASTA (.gz). FASTA headers are recognized; the design page shows length, GC%, N bases, and invalid-character feedback."],
+      ["1. Prepare a sequence", "Paste FASTA/plain DNA or upload a file directly on Primer Design. Genome references accept .fasta/.fa/.fna and gzip-compressed FASTA (.gz). FASTA headers are recognized; the design page shows length, GC%, N bases, and invalid-character feedback without changing the original text."],
       ["2. Choose a reference", "Genome Workspace accepts your own FASTA or a Bundled reference resource. Bundled resources are copied by the Host into content-addressed local storage, indexed, and installed with their accompanying GFF3 annotation. The demo resource is synthetic and is not a complete species genome."],
       ["3. Choose a task", "Task mode selects the Primer3 workflow (PCR pair, primers+probe, one-sided primer, probe-only, or checking existing primers); primer type selects the left/right/internal-oligo combination to return."],
       ["4. Set intervals and physical metrics", "Enter target, included, and excluded intervals as start,length; then set primer length, Tm, GC%, and product-size ranges. Form coordinates are 0-based half-open: 100,50 means [100,150)."],
@@ -68,13 +68,13 @@ const COPY = {
         "Primer3 returns candidates, not a guarantee of synthesis, amplification, or sequencing success; validate with your sample and polymerase conditions.",
       ]},
       { title: "Bundled genomes and annotations", items: [
-        "The resource manifest reports FASTA/GFF3 version, size, and SHA-256. After installation, the resource becomes a local genome_id for CDS/ORF scans, feature browsing, promoter design, and genome specificity.",
+        "The resource manifest reports FASTA/GFF3 version, size, and SHA-256. After installation, the resource becomes a local genome_id for annotation browsing, promoter design, and genome specificity.",
         "Large user files use streaming upload and FASTA indexing; do not paste a whole chromosome into a browser form.",
         "GFF/GTF/BED coordinates are parsed in their native convention; make the conversion to 0-based half-open explicit before primer design.",
       ]},
       { title: "Specificity boundaries", items: [
         "Local screening only checks the current template and is useful for repeated binding sites; it does not replace genome-wide off-target analysis.",
-        "Genome scans require an indexed FASTA and report progress, site limits, uniqueness, and mismatch thresholds.",
+        "Genome specificity screening requires an indexed FASTA and reports progress, site limits, uniqueness, and mismatch thresholds.",
         "Repeats, paralogs, structural variation, and reference-version differences require a reference matching the experimental sample.",
       ]},
       { title: "History and data location", items: [
@@ -83,7 +83,7 @@ const COPY = {
         "Records may contain sequences and parameters. Protect the local data directory and keep the service bound to 127.0.0.1 for sensitive data.",
       ]},
     ],
-    note: "Tip: start with a PCR/qPCR preset for a baseline design, then adjust advanced Primer3 parameters one family at a time.",
+    note: "Tip: start with the basic form for a baseline design, then adjust advanced Primer3 parameters one family at a time.",
   },
 }
 

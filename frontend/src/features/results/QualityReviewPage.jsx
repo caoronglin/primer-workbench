@@ -8,6 +8,7 @@ import {
   Activity,
   Dna,
   Gauge,
+  Download,
   Target,
   Zap,
   Shield,
@@ -21,7 +22,7 @@ import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { useT, useI18n } from "@/shared/lib/i18n"
-import { useQualityAnalyze } from "@/shared/api/hooks"
+import { useQualityAnalyze, useAnalysisExport } from "@/shared/api/hooks"
 import { cn } from "@/lib/utils"
 
 /**
@@ -201,6 +202,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
   const [result, setResult] = useState(null)
 
   const qualityMutation = useQualityAnalyze()
+  const exportMutation = useAnalysisExport()
 
   // Read from sessionStorage if navigated from ResultsPanel
   useEffect(() => {
@@ -241,6 +243,21 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
       setResult(res)
     } catch (err) {
       console.error("Quality analysis failed:", err)
+    }
+  }
+
+  async function handleExport() {
+    if (!result) return
+    try {
+      const exported = await exportMutation.mutateAsync({ result, analysisType: "quality-review" })
+      const url = URL.createObjectURL(exported.blob)
+      const link = document.createElement("a")
+      link.href = url
+      link.download = exported.filename || "primer-quality-review.xlsx"
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      console.error("Quality export failed:", err)
     }
   }
 
@@ -339,15 +356,30 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
           </Card>
         )}
 
+        <Card>
+          <CardContent className="py-3">
+            <div className="mb-2 text-xs font-semibold">{t("quality.colorLegend")}</div>
+            <div className="grid gap-2 text-[11px] sm:grid-cols-4">
+              <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />{t("quality.legendExcellent")}</div>
+              <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" />{t("quality.legendAcceptable")}</div>
+              <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-orange-500" />{t("quality.legendWarning")}</div>
+              <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-red-500" />{t("quality.legendPoor")}</div>
+            </div>
+          </CardContent>
+        </Card>
+
         {result && (
           <>
             {/* Overall score */}
             <Card>
-              <CardHeader className="pb-3">
+              <CardHeader className="flex flex-row items-center justify-between pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Gauge className="h-4 w-4" />
                   {t("quality.overallScore")}
                 </CardTitle>
+                <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={handleExport} disabled={exportMutation.isPending}>
+                  <Download className="h-3.5 w-3.5" />{exportMutation.isPending ? t("exporting") : t("export.xlsx")}
+                </Button>
               </CardHeader>
               <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
                 <ScoreGauge score={result.overall_score} />

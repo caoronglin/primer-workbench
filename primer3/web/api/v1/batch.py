@@ -207,8 +207,23 @@ def quality_analyze(body: dict):
     return result
 
 
+@router.post("/analysis/export")
+def export_analysis(body: dict, format: str = "xlsx", analysis_type: str = "analysis"):
+    """Export a completed quality or thermodynamic analysis as a workbook."""
+    result = body.get("result")
+    if not result:
+        raise ValidationError("Analysis result is required for export")
+    if isinstance(result, dict):
+        result = {
+            key: (json.dumps(value, ensure_ascii=False, default=str) if isinstance(value, (dict, list)) else value)
+            for key, value in result.items()
+        }
+    content, media_type, filename = get_export_service().export(result, format, f"primer3-{analysis_type.lower()}")
+    return Response(content=content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
 @router.get("/exports/{job_id}")
-def export_results(job_id: str, format: str = "csv"):
+def export_results(job_id: str, format: str = "csv", layout: str = "pairs"):
     """Export job results as CSV/TSV."""
     repo = get_job_repository()
     job = repo.get(job_id)
@@ -222,7 +237,12 @@ def export_results(job_id: str, format: str = "csv"):
         raise ValidationError(f"Job {job_id} has no results to export")
 
     export_svc = get_export_service()
-    content, media_type, filename = export_svc.export(data, format, f"primer3-{job_id[:8]}")
+    if format.lower() in ("xlsx", "excel") and layout.lower() in ("primers", "oligos") and isinstance(data, dict) and "pairs" in data:
+        content = export_svc.to_xlsx(export_svc.primers_to_dataframe(data))
+        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        filename = f"primer3-{job_id[:8]}-primers.xlsx"
+    else:
+        content, media_type, filename = export_svc.export(data, format, f"primer3-{job_id[:8]}")
     return Response(
         content=content,
         media_type=media_type,

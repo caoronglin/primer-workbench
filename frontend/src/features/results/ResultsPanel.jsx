@@ -206,7 +206,7 @@ function ExportDropdown({ result, pairs, jobId }) {
               onClick={() => {
                 if (!hasServerXlsx) return
                 setOpen(false)
-                downloadExport(jobId, "xlsx")
+                downloadExport(jobId, "xlsx", "primers")
               }}
             >
               <Download className="h-3 w-3" />

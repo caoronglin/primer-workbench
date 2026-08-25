@@ -1011,6 +1011,22 @@ class UploadStorage:
         d.mkdir(parents=True, exist_ok=True)
         return d
 
+    def delete_genome(self, genome_id: str) -> bool:
+        """Delete one content-addressed genome directory and all sidecars."""
+        genome_id = _validate_hex_id(genome_id, "genome_id")
+        genome_dir = self.uploads_dir / genome_id[:2] / genome_id
+        if not genome_dir.exists():
+            return False
+        if not genome_dir.is_dir():
+            raise ValidationError("Genome storage path is not a directory")
+        shutil.rmtree(genome_dir)
+        parent = genome_dir.parent
+        try:
+            parent.rmdir()
+        except OSError:
+            pass
+        return True
+
     def cleanup_old(self, ttl_hours: int = 72) -> int:
         """Remove uploads older than TTL. Returns number cleaned up."""
         import time

@@ -247,6 +247,32 @@ export function useGenome(genomeId) {
   })
 }
 
+export function useGenomeRegion() {
+  return useMutation({
+    mutationFn: ({ genomeId, seqid, position, upstream, downstream, signal }) => {
+      const params = new URLSearchParams({ seqid, position: String(position), upstream: String(upstream), downstream: String(downstream) })
+      return apiClient.get(`/api/v1/genomes/${encodeURIComponent(genomeId)}/region?${params.toString()}`, { signal })
+    },
+  })
+}
+
+export function useDeleteGenome() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (genomeId) => apiClient.delete(`/api/v1/genomes/${encodeURIComponent(genomeId)}`),
+    onSuccess: (_data, genomeId) => {
+      qc.removeQueries({ queryKey: queryKeys.genomeDetail(genomeId) })
+      qc.invalidateQueries({ queryKey: queryKeys.genomes() })
+    },
+  })
+}
+
+export function useAnalysisExport() {
+  return useMutation({
+    mutationFn: ({ result, analysisType = "analysis" }) => apiClient.postBlob(`/api/v1/analysis/export?format=xlsx&analysis_type=${encodeURIComponent(analysisType)}`, { result }),
+  })
+}
+
 export function useUploadGenome() {
   const qc = useQueryClient()
   return useMutation({
@@ -313,26 +339,6 @@ export function useRenameGenome() {
     mutationFn: ({ genomeId, name }) => apiClient.patch(`/api/v1/genomes/${encodeURIComponent(genomeId)}`, { name }),
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: queryKeys.genomes() })
-      qc.invalidateQueries({ queryKey: queryKeys.genomeDetail(variables.genomeId) })
-    },
-  })
-}
-
-export function useScanCds() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ genomeId, minOrfLength = 300, bothStrands = true, startCodons, stopCodons, seqid }) => {
-      const normalizedStartCodons = normalizeCodonList(startCodons, ["ATG"])
-      const normalizedStopCodons = normalizeCodonList(stopCodons, ["TAA", "TAG", "TGA"])
-      return apiClient.post(`/api/v1/genomes/${encodeURIComponent(genomeId)}/scan-cds`, {
-        min_orf_length: minOrfLength,
-        both_strands: bothStrands,
-        start_codons: normalizedStartCodons,
-        stop_codons: normalizedStopCodons,
-        seqid: seqid || null,
-      })
-    },
-    onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: queryKeys.genomeDetail(variables.genomeId) })
     },
   })
@@ -436,13 +442,14 @@ export function useQualityAnalyze() {
 }
 
 // ---------- Export download helper ----------
-export function getExportUrl(jobId, format = "csv") {
+export function getExportUrl(jobId, format = "csv", layout) {
   const base = import.meta.env.VITE_API_URL || ""
-  return `${base}/api/v1/exports/${jobId}?format=${format}`
+  const suffix = layout ? `&layout=${encodeURIComponent(layout)}` : ""
+  return `${base}/api/v1/exports/${jobId}?format=${format}${suffix}`
 }
 
-export function downloadExport(jobId, format = "csv") {
-  const url = getExportUrl(jobId, format)
+export function downloadExport(jobId, format = "csv", layout) {
+  const url = getExportUrl(jobId, format, layout)
   const a = document.createElement("a")
   a.href = url
   a.download = `primer3-${jobId.slice(0, 8)}.${format}`

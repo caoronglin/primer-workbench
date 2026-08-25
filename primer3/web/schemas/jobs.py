@@ -17,7 +17,6 @@ class JobStatus(str, Enum):
 
 class JobType(str, Enum):
     GENOME_UPLOAD = "genome_upload"
-    GENOME_SCAN_CDS = "genome_scan_cds"
     SPECIFICITY_CHECK = "specificity_check"
     BATCH_DESIGN = "batch_design"
     PROMOTER_DESIGN = "promoter_design"

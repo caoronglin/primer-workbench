@@ -4,10 +4,8 @@ import {
   BadgeCheck,
   BookOpen,
   Database,
-  Dna,
   Map,
   Search,
-  Settings2,
   SlidersHorizontal,
 } from "lucide-react"
 
@@ -20,32 +18,11 @@ import {
  */
 export const NAV_ITEMS = [
   {
-    id: "sequence-prep",
-    labelZh: "序列准备",
-    labelEn: "Sequence Prep",
-    icon: Dna,
-    path: "#/sequence-prep",
-  },
-  {
     id: "primer-design",
     labelZh: "引物设计",
     labelEn: "Primer Design",
     icon: SlidersHorizontal,
     path: "#/primer-design",
-  },
-  {
-    id: "quality-review",
-    labelZh: "质量复核",
-    labelEn: "Quality Review",
-    icon: BadgeCheck,
-    path: "#/quality-review",
-  },
-  {
-    id: "thermo",
-    labelZh: "热力学检查",
-    labelEn: "Thermo Check",
-    icon: Activity,
-    path: "#/thermo",
   },
   {
     id: "specificity",
@@ -69,11 +46,18 @@ export const NAV_ITEMS = [
     path: "#/batch",
   },
   {
-    id: "presets",
-    labelZh: "参数模板",
-    labelEn: "Presets",
-    icon: Settings2,
-    path: "#/presets",
+    id: "quality-review",
+    labelZh: "质量复核",
+    labelEn: "Quality Review",
+    icon: BadgeCheck,
+    path: "#/quality-review",
+  },
+  {
+    id: "thermo",
+    labelZh: "热力学检查",
+    labelEn: "Thermo Check",
+    icon: Activity,
+    path: "#/thermo",
   },
   {
     id: "jobs",
@@ -95,4 +79,4 @@ export const NAV_ITEMS = [
 export const NAV_BY_ID = Object.fromEntries(NAV_ITEMS.map((item) => [item.id, item]))
 
 /** Default view on load. */
-export const DEFAULT_VIEW = "sequence-prep"
+export const DEFAULT_VIEW = "primer-design"

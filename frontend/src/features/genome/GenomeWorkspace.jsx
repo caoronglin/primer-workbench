@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from "react"
 import {
-  Upload, Play, ScanLine, Dna, FileUp, ChevronLeft, ChevronRight,
+  Upload, Dna, FileUp, ChevronLeft, ChevronRight,
   Loader2, CheckCircle2, X, Copy, Check, Target, Info, Pencil,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -13,7 +13,7 @@ import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import FormField from "@/shared/components/forms/FormField"
 import {
-  useUploadGenome, useGenome, useGenomes, useScanCds, useUploadGenomeSupportingFiles, useRenameGenome,
+  useUploadGenome, useGenome, useGenomes, useUploadGenomeSupportingFiles, useRenameGenome,
   useGenomeFeatures, useDesignPromoter, useJob, useReferenceResources, useInstallReferenceResource,
 } from "@/shared/api/hooks"
 
@@ -133,7 +133,7 @@ export default function GenomeWorkspace() {
   // Features state
   const [page, setPage] = useState(1)
   const [pageSize] = useState(20)
-  const [minLength, setMinLength] = useState(300)
+  const [minLength, setMinLength] = useState(0)
   const [strandFilter, setStrandFilter] = useState("")
   const [selectedFeature, setSelectedFeature] = useState(null)
 
@@ -143,9 +143,8 @@ export default function GenomeWorkspace() {
   const [promoterJobId, setPromoterJobId] = useState(null)
   const [promoterResult, setPromoterResult] = useState(null)
 
-  // Scan and indexing state
+  // Indexing state
   const [indexJobId, setIndexJobId] = useState(null)
-  const [scanJobId, setScanJobId] = useState(null)
   const [resourceJobId, setResourceJobId] = useState(null)
 
   const uploadMutation = useUploadGenome()
@@ -155,18 +154,15 @@ export default function GenomeWorkspace() {
   const { data: genomesList } = useGenomes()
   const { data: referenceResources = [] } = useReferenceResources()
   const installResourceMutation = useInstallReferenceResource()
-  const scanMutation = useScanCds()
   const promoterMutation = useDesignPromoter()
 
   const featuresQuery = useGenomeFeatures(genomeId, {
-    page, pageSize, featureType: "orf", minLength, strand: strandFilter || undefined,
+    page, pageSize, featureType: "gff", minLength, strand: strandFilter || undefined,
   })
-  const refetchFeatures = featuresQuery.refetch
 
   // Job queries are refetched by TanStack Query and receive an AbortSignal so
   // changing the job id or unmounting this page cancels stale requests.
   const { data: indexJob } = useJob(indexJobId)
-  const { data: scanJob } = useJob(scanJobId)
   const { data: resourceJob } = useJob(resourceJobId)
   const { data: promoterJob } = useJob(promoterJobId)
 
@@ -244,17 +240,6 @@ export default function GenomeWorkspace() {
   }, [])
 
   useEffect(() => {
-    if (scanJob?.status === "completed" || scanJob?.status === "succeeded") {
-      refetchGenome()
-      refetchFeatures()
-      setScanJobId(null)
-    } else if (["failed", "cancelled", "interrupted"].includes(scanJob?.status)) {
-      setStatus({ type: "error", message: scanJob.error || t("genome.scanFailed") })
-      setScanJobId(null)
-    }
-  }, [scanJob?.status, scanJob?.error, refetchGenome, refetchFeatures, t])
-
-  useEffect(() => {
     if (promoterJob?.status === "completed") {
       setPromoterResult(promoterJob.result)
       setPromoterJobId(null)
@@ -274,7 +259,6 @@ export default function GenomeWorkspace() {
     setPromoterResult(null)
     setSelectedFeature(null)
     setIndexJobId(null)
-    setScanJobId(null)
     setUploadProgress({ percent: 0, phase: "uploading" })
     try {
       const result = await uploadMutation.mutateAsync({
@@ -338,21 +322,6 @@ export default function GenomeWorkspace() {
     setRenameValue(genomeInfo?.name || "")
   }, [genomeInfo?.genome_id, genomeInfo?.name])
 
-  const startScan = async () => {
-    if (!genomeId) return
-    setStatus(null)
-    try {
-      const res = await scanMutation.mutateAsync({
-        genomeId,
-        minOrfLength: minLength,
-        bothStrands: true,
-      })
-      setScanJobId(res.job_id)
-    } catch (err) {
-      setStatus({ type: "error", message: err.message || String(err) })
-    }
-  }
-
   const designPromoter = async (feature) => {
     if (!genomeId) return
     setPromoterResult(null)
@@ -389,8 +358,6 @@ export default function GenomeWorkspace() {
   const features = featuresQuery.data?.items || []
   const totalFeatures = featuresQuery.data?.total || 0
   const totalPages = featuresQuery.data?.total_pages || 0
-  const isScanning = scanMutation.isPending || (scanJob && !["completed", "succeeded", "failed", "cancelled", "interrupted"].includes(scanJob.status))
-  const scanProgress = scanJob?.progress?.percent
   const isDesigning = promoterJobId != null
   const designerProgress = promoterJob?.progress?.percent
 
@@ -528,7 +495,7 @@ export default function GenomeWorkspace() {
                         size="sm"
                         className="h-7 w-7 p-0"
                         onClick={() => {
-                          setGenomeId(null); setPromoterResult(null); setSelectedFeature(null); setIndexJobId(null); setScanJobId(null)
+                          setGenomeId(null); setPromoterResult(null); setSelectedFeature(null); setIndexJobId(null)
                           try {
                             window.localStorage.removeItem("primer3-current-genome")
                           } catch {
@@ -592,7 +559,6 @@ export default function GenomeWorkspace() {
                         setPromoterResult(null)
                         setSelectedFeature(null)
                         setIndexJobId(null)
-                        setScanJobId(null)
                         try {
                           window.localStorage.setItem("primer3-current-genome", g.genome_id)
                         } catch {
@@ -611,54 +577,6 @@ export default function GenomeWorkspace() {
               )}
             </CardContent>
           </Card>
-
-          {/* Scan panel */}
-          {genomeInfo?.indexed && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <ScanLine className="h-4 w-4" />
-                  {t("genome.scanCds")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <FormField label={t("genome.minOrfLength")}>
-                  <Input
-                    type="number" min={30} step={30}
-                    value={minLength}
-                    onChange={(e) => setMinLength(Number(e.target.value) || 300)}
-                  />
-                </FormField>
-
-                <Button
-                  type="button"
-                  className="w-full"
-                  onClick={startScan}
-                  disabled={isScanning}
-                >
-                  {isScanning ? (
-                    <><Loader2 className="h-4 w-4 animate-spin" /> {t("genome.scanning")}</>
-                  ) : (
-                    <><Play className="h-4 w-4" /> {t("genome.scanCds")}</>
-                  )}
-                </Button>
-
-                {isScanning && (
-                  <div className="space-y-1">
-                    <ProgressBar value={scanProgress} />
-                    <div className="text-[11px] text-muted-foreground">{scanJob?.progress?.message || t("genome.scanning")}</div>
-                  </div>
-                )}
-
-                {scanJob?.status === "completed" && !isScanning && (
-                  <div className="flex items-center gap-1.5 rounded border border-success/30 bg-success/10 px-2 py-1.5 text-xs text-success">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    {t("genome.scanComplete", { count: formatNumber(scanJob.result?.feature_count ?? genomeInfo.features_count ?? 0) })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
 
           {/* Promoter config panel */}
           {selectedFeature && (
@@ -680,14 +598,14 @@ export default function GenomeWorkspace() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
-                  <FormField label={t("genome.upstream")}>
+                  <FormField label={t("genome.promoterUpstream")}>
                     <Input
                       type="number" min={0} max={50000} step={100}
                       value={promoterUpstream}
                       onChange={(e) => setPromoterUpstream(Number(e.target.value) || 2000)}
                     />
                   </FormField>
-                  <FormField label={t("genome.downstream")}>
+                  <FormField label={t("genome.promoterDownstream")}>
                     <Input
                       type="number" min={0} max={5000} step={50}
                       value={promoterDownstream}
@@ -790,7 +708,7 @@ export default function GenomeWorkspace() {
               <Card>
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <ScanLine className="h-4 w-4" />
+                    <Dna className="h-4 w-4" />
                     {t("genome.featureBrowser")}
                     {totalFeatures > 0 && (
                       <Badge variant="secondary">{formatNumber(totalFeatures)}</Badge>
