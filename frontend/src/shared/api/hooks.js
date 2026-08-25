@@ -158,7 +158,9 @@ function throwIfAborted(signal) {
 
 async function sha256Blob(blob) {
   const subtle = globalThis.crypto?.subtle
-  if (!subtle) throw new Error("Web Crypto is required for large genome uploads")
+  // The server treats the per-chunk digest as optional. Some LAN/HTTP contexts
+  // expose no Web Crypto, so continue with backend-side size/content validation.
+  if (!subtle) return null
   const digest = await subtle.digest("SHA-256", await blob.arrayBuffer())
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")
 }
@@ -183,16 +185,12 @@ async function uploadGenomeInChunks({ file, uploadProgress, signal }) {
     const chunk = file.slice(loaded, end)
     const chunkHash = await sha256Blob(chunk)
     throwIfAborted(signal)
+    const headers = { "Content-Type": "application/octet-stream" }
+    if (chunkHash) headers["X-Chunk-SHA256"] = chunkHash
     await apiClient.post(
       `/api/v1/uploads/${encodeURIComponent(uploadId)}/chunks?chunk_index=${chunkIndex}`,
       chunk,
-      {
-        signal,
-        headers: {
-          "Content-Type": "application/octet-stream",
-          "X-Chunk-SHA256": chunkHash,
-        },
-      },
+      { signal, headers },
     )
     loaded = end
     chunkIndex += 1
