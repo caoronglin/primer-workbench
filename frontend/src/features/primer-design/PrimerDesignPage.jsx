@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react"
 import { useForm, Controller } from "react-hook-form"
-import { Play, RotateCcw, Upload, ChevronDown, ChevronRight, Settings2, Database, Trash2, FilePlus2, Loader2, MapPin } from "lucide-react"
+import { Play, RotateCcw, Upload, ChevronDown, ChevronRight, Settings2, Database, Trash2, FilePlus2, Loader2, MapPin, FolderSearch } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
@@ -14,7 +14,7 @@ import NumberRangeInput from "@/shared/components/forms/NumberRangeInput"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import SequenceMetrics from "@/shared/components/data-display/SequenceMetrics"
 import ResultsPanel from "@/features/results/ResultsPanel"
-import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGenomeRegion, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob } from "@/shared/api/hooks"
+import { useDesignPrimers, useLocalPairSpecificity, useLocalDataCatalog, useGenomes, useGenome, useGenomeRegion, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob } from "@/shared/api/hooks"
 import { validateSequenceText } from "@/shared/lib/sequence-utils"
 import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/primer3-design-params"
 
@@ -166,10 +166,12 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [status, setStatus] = useState(null)
   const [result, setResult] = useState(null)
+  const [localDataDirectory, setLocalDataDirectory] = useState("")
 
   const { data: genomes = [] } = useGenomes()
   const designMutation = useDesignPrimers()
   const specificityMutation = useLocalPairSpecificity()
+  const localDataMutation = useLocalDataCatalog()
 
 
   const { register, handleSubmit, control, setValue, watch, reset } = useForm({
@@ -286,6 +288,14 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       setAnnotationFile(null)
       setFaiFile(null)
       setStatus({ type: "success", message: t("genome.supportingFilesAttached") })
+    } catch (err) {
+      setStatus({ type: "error", message: err.message || String(err) })
+    }
+  }
+
+  async function scanLocalData() {
+    try {
+      await localDataMutation.mutateAsync(localDataDirectory.trim() || null)
     } catch (err) {
       setStatus({ type: "error", message: err.message || String(err) })
     }
@@ -463,6 +473,21 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           </CardHeader>
           <CardContent className="space-y-4">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <div className="ui-motion-enter rounded-lg border bg-muted/20 p-3">
+                <div className="mb-1 flex items-center gap-2 text-sm font-semibold"><FolderSearch className="h-4 w-4" />{t("localData.title")}</div>
+                <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">{t("localData.hint")}</p>
+                <div className="flex gap-2">
+                  <Input value={localDataDirectory} onChange={(event) => setLocalDataDirectory(event.target.value)} placeholder={t("localData.directoryPlaceholder")} aria-label={t("localData.directory")} />
+                  <Button type="button" variant="outline" className="shrink-0 gap-1.5" onClick={scanLocalData} disabled={localDataMutation.isPending}><FolderSearch className="h-3.5 w-3.5" />{localDataMutation.isPending ? t("localData.scanning") : t("localData.scan")}</Button>
+                </div>
+                {localDataMutation.data && <div className="mt-3 space-y-2 text-[11px]">
+                  <div className="truncate text-muted-foreground" title={localDataMutation.data.root}>{t("localData.root")}: {localDataMutation.data.root}</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {Object.entries(localDataMutation.data.counts || {}).map(([kind, count]) => <span key={kind} className="rounded border bg-background px-1.5 py-0.5">{t(`localData.kind.${kind}`)} {count}</span>)}
+                  </div>
+                  {localDataMutation.data.files?.length > 0 ? <div className="max-h-28 space-y-1 overflow-y-auto rounded border bg-background/60 p-2">{localDataMutation.data.files.slice(0, 12).map((file) => <div key={file.relative_path} className="flex items-center justify-between gap-2"><span className="truncate" title={file.relative_path}>{file.relative_path}</span><span className="shrink-0 text-muted-foreground">{t(`localData.kind.${file.kind}`)}</span></div>)}</div> : <div className="rounded border border-dashed p-2 text-muted-foreground">{t("localData.empty")}</div>}
+                </div>}
+              </div>
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
                 <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Database className="h-4 w-4" />{t("genome.referenceFiles")}</div>
                 <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">{t("genome.referenceFilesHint")}</p>
@@ -553,12 +578,12 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
               <div className="rounded-md border bg-muted/30 p-3 space-y-3">
                 <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("design.basicParams")}</div>
-                <FormField label={t("design.productSize")}>
+                <FormField label={t("design.productSize")} hint={t("design.productSizeHint")}>
                   <Controller
                     control={control}
                     name="product_size"
                     render={({ field }) => (
-                      <NumberRangeInput pair value={field.value} onChange={field.onChange} min={40} max={5000} />
+                      <NumberRangeInput pair value={field.value} onChange={field.onChange} min={40} max={1000000} />
                     )}
                   />
                 </FormField>
@@ -622,10 +647,10 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 <FormField label={t("design.includedRegions")} hint={t("design.coordinateHint")}>
                   <Input placeholder="e.g. 0,500; 800,120" {...register("included_regions")} />
                 </FormField>
-                <FormField label={t("design.targetRegions")}>
+                <FormField label={t("design.targetRegions")} hint={t("design.coordinateHint")}>
                   <Input placeholder="e.g. 240,30" {...register("target_regions")} />
                 </FormField>
-                <FormField label={t("design.excludedRegions")}>
+                <FormField label={t("design.excludedRegions")} hint={t("design.coordinateHint")}>
                   <Input placeholder="e.g. 300,20; 900,40" {...register("excluded_regions")} />
                 </FormField>
               </div>
@@ -710,6 +735,11 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           isLoading={designMutation.isPending}
           error={null}
           jobId={result?.job_id}
+          regions={{
+            included: parseRegions(watch("included_regions")),
+            target: parseRegions(watch("target_regions")),
+            excluded: parseRegions(watch("excluded_regions")),
+          }}
         />
       </div>
     </div>

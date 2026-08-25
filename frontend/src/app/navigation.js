@@ -19,8 +19,8 @@ import {
 export const NAV_ITEMS = [
   {
     id: "primer-design",
-    labelZh: "引物设计",
-    labelEn: "Primer Design",
+    labelZh: "引物设计（单）",
+    labelEn: "Primer Design (Single)",
     icon: SlidersHorizontal,
     path: "#/primer-design",
   },
@@ -40,8 +40,8 @@ export const NAV_ITEMS = [
   },
   {
     id: "batch",
-    labelZh: "批量设计",
-    labelEn: "Batch Design",
+    labelZh: "引物设计（多）",
+    labelEn: "Primer Design (Multiple)",
     icon: Database,
     path: "#/batch",
   },

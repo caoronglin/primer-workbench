@@ -105,6 +105,13 @@ export function useUploadSequence() {
   })
 }
 
+// ---------- Local host data ----------
+export function useLocalDataCatalog() {
+  return useMutation({
+    mutationFn: (directory) => apiClient.post("/api/v1/local-data/catalog", { directory: directory || null }),
+  })
+}
+
 // ---------- Primer design ----------
 export function useDesignPrimers() {
   return useMutation({
@@ -414,6 +421,7 @@ export function useSubmitBatch() {
         body.text = text
       }
       if (presetId) body.preset_id = presetId
+      if (params) body.params = params
       return apiClient.post("/api/v1/batch/design", body)
     },
   })

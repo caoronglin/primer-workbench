@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     # Data directory
     data_dir: Path = Path("./primer-data")
 
+    # Local reference/template directory
+    # Set PRIMER_LOCAL_DATA_ROOT to permit a separate host-local data folder.
+    local_data_root: Path | None = None
+
     # Upload limits
     max_upload_size: int = 500 * 1024 * 1024  # 500 MB
     chunk_size: int = 1024 * 1024  # 1 MB chunks for large files
@@ -61,6 +65,10 @@ class Settings(BaseSettings):
     job_ttl_hours: int = 168
 
     @property
+    def local_data_dir(self) -> Path:
+        return self.local_data_root or (self.data_dir / "local-data")
+
+    @property
     def uploads_dir(self) -> Path:
         return self.data_dir / "uploads"
 
@@ -82,7 +90,7 @@ class Settings(BaseSettings):
 
     def ensure_dirs(self) -> None:
         """Create data directories if they don't exist."""
-        for d in [self.data_dir, self.uploads_dir, self.jobs_dir, self.tmp_dir]:
+        for d in [self.data_dir, self.local_data_dir, self.uploads_dir, self.jobs_dir, self.tmp_dir]:
             d.mkdir(parents=True, exist_ok=True)
 
 

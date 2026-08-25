@@ -132,6 +132,7 @@ async def batch_design(request: Request):
             filename = "paste_input.txt"
         else:
             raise ValidationError("Provide either a file upload (multipart) or JSON body with designs/text")
+        params = body.get("params") if isinstance(body.get("params"), dict) else {}
         params["filename"] = filename
         params["sequence_column"] = "sequence"
         params["name_column"] = "name"

@@ -23,7 +23,7 @@ export default function NumberRangeInput({
   const parts = (value || "").split(/[-,，\s]+/).filter(Boolean)
   const minVal = parts[0] ?? ""
   const optVal = parts[1] ?? ""
-  const maxVal = parts[2] ?? (pair ? "" : parts[1] ?? "")
+  const maxVal = parts[2] ?? parts[1] ?? ""
   // For pairs the layout is [min] — [max]
   // For triples it is [min] — [opt] — [max]
 

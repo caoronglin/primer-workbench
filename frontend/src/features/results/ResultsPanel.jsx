@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { downloadExport } from "@/shared/api/hooks"
+import PrimerPositionMap from "./PrimerPositionMap"
 
 const QUALITY_MAP = {
   excellent: {
@@ -387,7 +388,7 @@ function Metric({ label, value, risk }) {
 /**
  * Results panel — displays design output.
  */
-export default function ResultsPanel({ result, isLoading, error, className, jobId }) {
+export default function ResultsPanel({ result, isLoading, error, className, jobId, regions }) {
   const t = useT()
   const { language } = useI18n()
   const [page, setPage] = useState(0)
@@ -482,6 +483,10 @@ export default function ResultsPanel({ result, isLoading, error, className, jobI
           </div>
         ) : (
           <>
+            {result.metrics && (
+              <PrimerPositionMap pairs={pairs} sequenceLength={result.metrics.sequence_length} regions={regions} />
+            )}
+
             {result.metrics && (
               <div className="mb-3 grid grid-cols-3 gap-2 rounded-md border bg-muted/30 p-2 text-xs">
                 <div>

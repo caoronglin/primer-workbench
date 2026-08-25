@@ -16,12 +16,14 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import NumberRangeInput from "@/shared/components/forms/NumberRangeInput"
 import { Select } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import { useT } from "@/shared/lib/i18n"
 import ProgressBar from "@/shared/components/feedback/ProgressBar"
-import { useSubmitBatch, useBatchJob, usePresets, downloadExport } from "@/shared/api/hooks"
+import { useSubmitBatch, useBatchJob, downloadExport } from "@/shared/api/hooks"
 import { cn } from "@/lib/utils"
 
 /**
@@ -144,11 +146,13 @@ export default function BatchPage() {
   const [inputMode, setInputMode] = useState("file") // "file" | "text"
   const [file, setFile] = useState(null)
   const [textInput, setTextInput] = useState("")
-  const [presetId, setPresetId] = useState("qpcr")
   const [jobId, setJobId] = useState(null)
-
-  const { data: presetsData } = usePresets()
-  const presets = presetsData?.presets || []
+  const [taskMode, setTaskMode] = useState("pick_pcr_primers")
+  const [numReturn, setNumReturn] = useState(5)
+  const [primerSize, setPrimerSize] = useState("18-20-27")
+  const [primerTm, setPrimerTm] = useState("56-60-64")
+  const [primerGc, setPrimerGc] = useState("30-70")
+  const [productSize, setProductSize] = useState("80-400")
 
   const submitBatch = useSubmitBatch()
   const { data: jobData } = useBatchJob(jobId)
@@ -167,13 +171,41 @@ export default function BatchPage() {
   const summary = jobData?.batch_summary
   const rows = jobData?.result?.rows || []
 
+  function parseRangeValue(value, fallback) {
+    const parts = String(value || "").split(/[-,，\s]+/).filter(Boolean).map(Number).filter(Number.isFinite)
+    return [parts[0] ?? fallback[0], parts[parts.length - 1] ?? fallback[1]]
+  }
+
+  function buildDesignParams() {
+    const [productMin, productMax] = parseRangeValue(productSize, [80, 400])
+    const [primerSizeMin, primerSizeOpt, primerSizeMax] = String(primerSize || "18-20-27").split(/[-,，\s]+/).filter(Boolean).map(Number)
+    const [tmMin, tmOpt, tmMax] = String(primerTm || "56-60-64").split(/[-,，\s]+/).filter(Boolean).map(Number)
+    const [gcMin, gcMax] = parseRangeValue(primerGc, [30, 70])
+    return {
+      global_args: {
+        PRIMER_TASK: taskMode,
+        PRIMER_NUM_RETURN: Number(numReturn) || 5,
+        PRIMER_MIN_SIZE: primerSizeMin || 18,
+        PRIMER_OPT_SIZE: primerSizeOpt || 20,
+        PRIMER_MAX_SIZE: primerSizeMax || 27,
+        PRIMER_MIN_TM: tmMin || 56,
+        PRIMER_OPT_TM: tmOpt || 60,
+        PRIMER_MAX_TM: tmMax || 64,
+        PRIMER_MIN_GC: gcMin,
+        PRIMER_MAX_GC: gcMax,
+        PRIMER_PRODUCT_SIZE_RANGE: [[productMin, productMax]],
+      },
+    }
+  }
+
   async function handleSubmit() {
     try {
+      const params = buildDesignParams()
       let payload
       if (inputMode === "file" && file) {
-        payload = { file, presetId }
+        payload = { file, params }
       } else if (inputMode === "text" && parsedDesigns.length > 0) {
-        payload = { designs: parsedDesigns, presetId }
+        payload = { designs: parsedDesigns, params }
       } else {
         return
       }
@@ -230,16 +262,19 @@ export default function BatchPage() {
               </Button>
             </div>
 
-            {/* Preset selector */}
-            <div className="grid gap-1.5">
-              <Label className="text-xs">{t("batch.preset")}</Label>
-              <Select value={presetId} onChange={(e) => setPresetId(e.target.value)}>
-                {presets.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </Select>
+            <div className="rounded-lg border bg-muted/20 p-3 space-y-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("batch.parameters")}</div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-1.5"><Label className="text-xs">{t("design.taskMode")}</Label><Select value={taskMode} onChange={(event) => setTaskMode(event.target.value)}><option value="pick_pcr_primers">{t("design.task.pickPcr")}</option><option value="generic">{t("design.task.generic")}</option><option value="pick_pcr_primers_and_hybridization_probe">{t("design.task.pickProbe")}</option><option value="pick_left_only">{t("design.task.leftOnly")}</option><option value="pick_right_only">{t("design.task.rightOnly")}</option></Select></div>
+                <div className="grid gap-1.5"><Label className="text-xs">{t("design.numReturn")}</Label><Input type="number" min={1} max={100} value={numReturn} onChange={(event) => setNumReturn(event.target.value)} /></div>
+              </div>
+              <div className="grid gap-2">
+                <div className="grid gap-1.5"><Label className="text-xs">{t("design.productSize")}</Label><NumberRangeInput pair value={productSize} onChange={setProductSize} min={40} max={1000000} /></div>
+                <div className="grid gap-1.5"><Label className="text-xs">{t("design.primerSize")}</Label><NumberRangeInput value={primerSize} onChange={setPrimerSize} min={10} max={50} /></div>
+                <div className="grid gap-1.5"><Label className="text-xs">{t("design.primerTm")}</Label><NumberRangeInput value={primerTm} onChange={setPrimerTm} min={30} max={80} step={0.5} /></div>
+                <div className="grid gap-1.5"><Label className="text-xs">{t("design.primerGc")}</Label><NumberRangeInput pair value={primerGc} onChange={setPrimerGc} min={0} max={100} /></div>
+              </div>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">{t("batch.parametersHint")}</p>
             </div>
 
             {/* File input */}
