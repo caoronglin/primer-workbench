@@ -89,3 +89,11 @@ def test_amplicon_native_source_avoids_a_msvc_incompatible_variable_length_array
 
     assert "AMP_ALLOC_BOX_CAPACITY" in source
     assert "void *alloc_box[max_count]" not in source
+
+def test_masker_source_has_a_windows_file_mapping_path():
+    source = Path("primer3/src/libprimer3/masker.c").read_text(encoding="utf-8")
+
+    assert "#ifdef _WIN32" in source
+    assert "CreateFileMappingA" in source
+    assert "MapViewOfFile" in source
+    assert "UnmapViewOfFile" in source

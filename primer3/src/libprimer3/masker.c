@@ -1,16 +1,28 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include <math.h>
+#include <errno.h>
+
+/* The masking library memory-maps k-mer list files. Keep the POSIX fast path
+   while using the equivalent file-mapping API when this source is compiled by
+   MSVC for the Windows Python extension. */
+#ifdef _WIN32
+#include <windows.h>
+#include <io.h>
+#define access _access
+#else
 #include <sys/stat.h>
 #include <sys/mman.h>
 #include <fcntl.h>
-#include <math.h>
 #include <unistd.h>
-#include <errno.h>
+#endif
 
 #include "libprimer3.h"
 
 unsigned int glistmaker_code_match = 'G' << 24 | 'T' << 16 | '4' << 8 | 'C';
+
+static void unmap_file_data(void *data, size_t size);
 
 /*==================================================================================
  *
@@ -320,8 +332,10 @@ delete_formula_parameters (formula_parameters **fp, unsigned int nlists)
   unsigned int i;
   if (!fp) return;
   for (i = 0; i < nlists; i++) {
-    if (fp[i]->pointer) munmap ((void *) fp[i]->pointer, fp[i]->size);
-    if (fp[i]) free ((void *) fp[i]);
+    if (fp[i]) {
+      if (fp[i]->pointer) unmap_file_data ((void *) fp[i]->pointer, fp[i]->size);
+      free ((void *) fp[i]);
+    }
   }
   if (fp) free ((void *) fp);
   return;
@@ -845,6 +859,34 @@ read_and_mask_sequence (input_sequence *input_seq, output_sequence *output_seq, 
 const char *
 mmap_by_filename (const char *filename, size_t *size)
 {
+#ifdef _WIN32
+  HANDLE file_handle;
+  HANDLE mapping_handle;
+  LARGE_INTEGER file_size;
+  const char *data;
+
+  file_handle = CreateFileA(filename, GENERIC_READ, FILE_SHARE_READ, NULL,
+                            OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+  if (file_handle == INVALID_HANDLE_VALUE) {
+    return NULL;
+  }
+  if (!GetFileSizeEx(file_handle, &file_size) || file_size.QuadPart <= 0) {
+    CloseHandle(file_handle);
+    return NULL;
+  }
+  mapping_handle = CreateFileMappingA(file_handle, NULL, PAGE_READONLY, 0, 0, NULL);
+  CloseHandle(file_handle);
+  if (mapping_handle == NULL) {
+    return NULL;
+  }
+  data = (const char *) MapViewOfFile(mapping_handle, FILE_MAP_READ, 0, 0, 0);
+  CloseHandle(mapping_handle);
+  if (data == NULL) {
+    return NULL;
+  }
+  *size = (size_t) file_size.QuadPart;
+  return data;
+#else
   struct stat st;
   int status, handle;
   const char *data;
@@ -861,13 +903,24 @@ mmap_by_filename (const char *filename, size_t *size)
 
   data = (const char *) mmap (NULL, st.st_size, PROT_READ, MAP_PRIVATE, handle, 0);
   if (data == (const char *) -1) {
+    close (handle);
     return NULL;
-  } else {
-    *size = (size_t)st.st_size;
   }
-
+  *size = (size_t)st.st_size;
   close (handle);
   return data;
+#endif
+}
+
+static void
+unmap_file_data(void *data, size_t size)
+{
+#ifdef _WIN32
+  (void) size;
+  UnmapViewOfFile(data);
+#else
+  munmap(data, size);
+#endif
 }
 
 unsigned long long
