@@ -45,9 +45,10 @@ def local_specificity(body: dict):
     # Pair-based mode
     sequence = body.get("sequence", "")
     pairs = body.get("pairs", [])
+    max_mismatches = int(body.get("max_mismatches", 0))
     if not sequence or not pairs:
         raise ValidationError("Provide either {primer_seq, template_seq} or {sequence, pairs}")
-    return service.local_check(sequence, pairs)
+    return service.local_check(sequence, pairs, max_mismatches)
 
 
 @router.post("/specificity/genome")

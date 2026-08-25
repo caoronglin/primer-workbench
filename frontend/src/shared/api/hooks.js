@@ -22,6 +22,7 @@ export const queryKeys = {
   thermo: (hash) => ["thermo", hash],
   genome: () => ["genome"],
   genomes: () => ["genomes"],
+  referenceResources: () => ["genome-reference-resources"],
   genomeDetail: (id) => ["genomes", id],
   genomeFeatures: (id, params) => ["genomes", id, "features", params],
   usage: () => ["usage"],
@@ -223,6 +224,22 @@ export function useGenomes() {
   })
 }
 
+export function useReferenceResources() {
+  return useQuery({
+    queryKey: queryKeys.referenceResources(),
+    queryFn: () => apiClient.get("/api/v1/genome/resources").then((r) => r.resources || []),
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useInstallReferenceResource() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (resourceId) => apiClient.post(`/api/v1/genome/resources/${encodeURIComponent(resourceId)}/install`, {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.genomes() }),
+  })
+}
+
 export function useGenome(genomeId) {
   return useQuery({
     queryKey: queryKeys.genomeDetail(genomeId),
@@ -325,6 +342,17 @@ export function useLocalSpecificity() {
       apiClient.post("/api/v1/specificity/local", {
         primer_seq: primerSeq,
         template_seq: templateSeq,
+        max_mismatches: maxMismatches,
+      }),
+  })
+}
+
+export function useLocalPairSpecificity() {
+  return useMutation({
+    mutationFn: ({ sequence, pairs, maxMismatches = 0 }) =>
+      apiClient.post("/api/v1/specificity/local", {
+        sequence,
+        pairs,
         max_mismatches: maxMismatches,
       }),
   })

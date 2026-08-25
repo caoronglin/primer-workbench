@@ -16,6 +16,7 @@ from ..genome import (
     compute_promoter_region, build_primer_design_args as build_promoter_args,
 )
 from ..primer3_adapter import get_runner
+from ..reference_resources import get_builtin_resource
 from ..repositories.upload_repository import UploadRepository, get_upload_repository
 from ..settings import get_settings
 from ..storage.uploads import UploadStorage
@@ -59,9 +60,15 @@ class GenomeService:
         """Save a file uploaded via multipart form and return metadata."""
         return self._uploads.save_file(filename, data, content_type)
 
-    def save_direct_stream(self, stream: BinaryIO, filename: str, content_type: str | None = None) -> dict[str, Any]:
-        """Save a multipart stream without buffering it in memory."""
-        return self._uploads.save_stream(filename, stream, content_type)
+    def save_direct_stream(
+        self,
+        stream: BinaryIO,
+        filename: str,
+        content_type: str | None = None,
+        format_hint: str | None = "fasta",
+    ) -> dict[str, Any]:
+        """Save a multipart FASTA stream without buffering it in memory."""
+        return self._uploads.save_stream(filename, stream, content_type, format_hint)
 
     def write_upload_chunk(self, upload_id: str, chunk_index: int, data: bytes, expected_sha256: str | None = None) -> dict[str, Any]:
         return self._uploads.write_chunk(upload_id, chunk_index, data, expected_sha256)
@@ -73,6 +80,45 @@ class GenomeService:
     def complete_upload(self, upload_id: str) -> dict[str, Any]:
         """Finalize a chunked upload and return file metadata."""
         return self._uploads.complete_upload(upload_id)
+
+    def install_builtin_resource(self, resource_id: str, job=None) -> dict[str, Any]:
+        """Copy, index, and attach the annotation for a bundled reference.
+
+        FASTA bytes are streamed through content-addressed upload storage.
+        Bundled annotations are deliberately small demo files; user-supplied
+        large annotations continue to use the chunked upload endpoint.
+        """
+        resource = get_builtin_resource(resource_id)
+        _progress(job, percent=0, message="Installing bundled reference...", stage="resource")
+        with resource["fasta_path"].open("rb") as fasta_handle:
+            upload = self.save_direct_stream(fasta_handle, resource["fasta"], "text/plain")
+        info = self.index_uploaded_genome(
+            upload["file_hash"],
+            filename=upload["filename"],
+            stored_path=upload["stored_path"],
+            job=job,
+        )
+        info.update({
+            "resource_id": resource_id,
+            "resource_version": resource.get("version"),
+            "resource_source": resource.get("source"),
+            "is_demo_resource": bool(resource.get("is_demo")),
+        })
+        meta_path = self._uploads.get_genome_dir(upload["file_hash"]) / "genome_meta.json"
+        with meta_path.open("w") as meta_handle:
+            json.dump(info, meta_handle, indent=2)
+        annotation = None
+        annotation_path = resource.get("annotation_path")
+        if annotation_path is not None:
+            annotation = self.add_annotation(
+                upload["file_hash"],
+                annotation_path.read_bytes(),
+                resource["annotation"],
+                resource.get("annotation_format", "auto"),
+            )
+            info = self.get_genome_info(upload["file_hash"])
+        _progress(job, percent=100, message="Bundled reference ready", stage="resource")
+        return {"genome_id": upload["file_hash"], "genome": info, "annotation": annotation}
 
     # ------------------------------------------------------------------
     # Genome indexing

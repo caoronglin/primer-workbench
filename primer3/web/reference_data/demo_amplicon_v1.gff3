@@ -1,0 +1,4 @@
+##gff-version 3
+##sequence-region demo_chr1 1 1124
+demo_chr1	Primer3-demo	gene	41	560	.	+	.	ID=demo_gene;Name=demo_gene
+demo_chr1	Primer3-demo	CDS	81	500	.	+	0	ID=demo_cds;Parent=demo_gene;Name=demo_cds

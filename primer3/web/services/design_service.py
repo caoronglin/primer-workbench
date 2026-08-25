@@ -264,6 +264,49 @@ def _primer_results_to_pairs(runner, result: dict[str, Any]) -> list[dict[str, A
     """Convert Primer3 raw result dict into list of PrimerPair dicts matching schema."""
     pair_count = int(result.get("PRIMER_PAIR_NUM_RETURNED", 0) or 0)
     pairs = []
+    if pair_count == 0:
+        left_count = int(result.get("PRIMER_LEFT_NUM_RETURNED", 0) or 0)
+        right_count = int(result.get("PRIMER_RIGHT_NUM_RETURNED", 0) or 0)
+        internal_count = int(result.get("PRIMER_INTERNAL_NUM_RETURNED", 0) or 0)
+        single_count = max(left_count, right_count, internal_count)
+        for idx in range(single_count):
+            left_loc = result.get(f"PRIMER_LEFT_{idx}")
+            right_loc = result.get(f"PRIMER_RIGHT_{idx}")
+            internal_loc = result.get(f"PRIMER_INTERNAL_{idx}")
+            left_seq = result.get(f"PRIMER_LEFT_{idx}_SEQUENCE", "")
+            right_seq = result.get(f"PRIMER_RIGHT_{idx}_SEQUENCE", "")
+            internal_seq = result.get(f"PRIMER_INTERNAL_{idx}_SEQUENCE", "")
+            left_start, left_len = (left_loc[0], left_loc[1]) if isinstance(left_loc, (list, tuple)) and len(left_loc) >= 2 else (0, 0)
+            right_start, right_len = (right_loc[0], right_loc[1]) if isinstance(right_loc, (list, tuple)) and len(right_loc) >= 2 else (0, 0)
+            left_thermo = _primer_thermo_report(runner, left_seq) if left_seq else None
+            right_thermo = _primer_thermo_report(runner, right_seq) if right_seq else None
+            penalty = result.get(f"PRIMER_LEFT_{idx}_PENALTY") or result.get(f"PRIMER_RIGHT_{idx}_PENALTY") or result.get(f"PRIMER_INTERNAL_{idx}_PENALTY")
+            pairs.append({
+                "pair_id": idx,
+                "left_seq": left_seq,
+                "right_seq": right_seq,
+                "internal_seq": internal_seq,
+                "left_start": left_start,
+                "left_length": left_len,
+                "right_start": right_start,
+                "right_length": right_len,
+                "product_size": result.get(f"PRIMER_PAIR_{idx}_PRODUCT_SIZE") or 0,
+                "left_tm": result.get(f"PRIMER_LEFT_{idx}_TM"),
+                "right_tm": result.get(f"PRIMER_RIGHT_{idx}_TM"),
+                "left_gc": result.get(f"PRIMER_LEFT_{idx}_GC_PERCENT"),
+                "right_gc": result.get(f"PRIMER_RIGHT_{idx}_GC_PERCENT"),
+                "internal_tm": result.get(f"PRIMER_INTERNAL_{idx}_TM"),
+                "internal_gc": result.get(f"PRIMER_INTERNAL_{idx}_GC_PERCENT"),
+                "pair_penalty": penalty or 0,
+                "quality": _quality_label(penalty),
+                "left_thermo": left_thermo,
+                "right_thermo": right_thermo,
+                "pair_thermo": None,
+                "compl_any": 0,
+                "compl_end": 0,
+            })
+        if pairs:
+            return pairs
     for idx in range(pair_count):
         left_loc = result.get(f"PRIMER_LEFT_{idx}")
         right_loc = result.get(f"PRIMER_RIGHT_{idx}")
@@ -504,10 +547,24 @@ class DesignService:
         product_ranges = request_data.get("product_size_ranges") or [[80, 400]]
         global_args["PRIMER_PRODUCT_SIZE_RANGE"] = [list(r) for r in product_ranges]
 
-        # Overlay raw global_args
+        # Overlay raw global_args first; structured workflow controls below remain canonical.
         raw_global = request_data.get("global_args") or {}
         if isinstance(raw_global, dict):
             global_args.update(raw_global)
+
+        task_mode = request_data.get("task_mode") or "pick_pcr_primers"
+        primer_type = request_data.get("primer_type") or "pair"
+        global_args["PRIMER_TASK"] = task_mode
+        # Primer3 bindings accept 0/1 for pick flags, not Python booleans.
+        pick_flags = {
+            "pair": (1, 1, 0),
+            "left": (1, 0, 0),
+            "right": (0, 1, 0),
+            "probe": (1, 1, 1),
+        }.get(primer_type, (1, 1, 0))
+        global_args["PRIMER_PICK_LEFT_PRIMER"] = pick_flags[0]
+        global_args["PRIMER_PICK_RIGHT_PRIMER"] = pick_flags[1]
+        global_args["PRIMER_PICK_INTERNAL_OLIGO"] = pick_flags[2]
 
         # Build seq_args
         seq_args: dict[str, Any] = {}

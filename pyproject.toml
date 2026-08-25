@@ -51,6 +51,8 @@ exclude = ["tests*", "frontend*", "packaging*", "docs*", ".agents*", ".slim*"]
     "web_assets/*.css",
     "web_assets/*.map",
     "web_assets/assets/*",
+    "web/reference_data/*.fasta",
+    "web/reference_data/*.gff3",
     "src/libprimer3/primer3_config/*",
     "src/libprimer3/primer3_config/interpretations/*",
 ]

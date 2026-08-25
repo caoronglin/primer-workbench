@@ -35,8 +35,14 @@ class UploadRepository:
         """Finalize an upload, returning file_hash and stored_path."""
         return self._storage.complete_upload(upload_id, expected_sha256)
 
-    def save_stream(self, filename: str, stream: BinaryIO, content_type: str | None = None) -> dict[str, Any]:
-        return self._storage.save_stream(filename, stream, content_type)
+    def save_stream(
+        self,
+        filename: str,
+        stream: BinaryIO,
+        content_type: str | None = None,
+        format_hint: str | None = None,
+    ) -> dict[str, Any]:
+        return self._storage.save_stream(filename, stream, content_type, format_hint)
 
     def save_file(
         self,

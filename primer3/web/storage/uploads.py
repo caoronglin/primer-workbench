@@ -1,6 +1,7 @@
 """File storage for uploads and generated indexes."""
 from __future__ import annotations
 
+import gzip
 import hashlib
 import io
 import json
@@ -81,6 +82,9 @@ _FORMAT_SUFFIXES = {
     ".gtf": "gtf",
 }
 _FORMAT_MIME_TYPES = {
+    "application/gzip": "gzip",
+    "application/x-gzip": "gzip",
+    "application/gz": "gzip",
     "text/fasta": "fasta",
     "text/x-fasta": "fasta",
     "application/fasta": "fasta",
@@ -101,6 +105,18 @@ _FORMAT_MIME_TYPES = {
 _FASTA_BASES = frozenset(b"ACGTUNRYSWKMBDHV-.")
 _VALID_STRANDS = {"+", "-", ".", "?"}
 _MAX_ANNOTATION_LINE_BYTES = 1024 * 1024
+_GZIP_MIME_TYPES = {"application/gzip", "application/x-gzip", "application/gz"}
+
+
+def _is_gzip_upload(filename: str | None, content_type: str | None = None) -> bool:
+    name = (filename or "").lower()
+    mime = (content_type or "").split(";", 1)[0].strip().lower()
+    return name.endswith(".gz") or mime in _GZIP_MIME_TYPES
+
+
+def _without_gzip_suffix(filename: str | None) -> str:
+    name = filename or "upload.bin"
+    return name[:-3] if name.lower().endswith(".gz") else name
 
 
 def _normalise_format_hint(format_hint: str | None) -> str | None:
@@ -124,7 +140,7 @@ def _claimed_format(
 ) -> str | None:
     """Resolve a format claim without treating client MIME as proof of content."""
     hinted = _normalise_format_hint(format_hint)
-    lower_name = (filename or "").lower()
+    lower_name = _without_gzip_suffix(filename).lower()
     suffix_format = None
     for suffix, value in _FORMAT_SUFFIXES.items():
         if lower_name.endswith(suffix):
@@ -132,6 +148,8 @@ def _claimed_format(
             break
     mime = (content_type or "").split(";", 1)[0].strip().lower()
     mime_format = _FORMAT_MIME_TYPES.get(mime)
+    if mime_format == "gzip":
+        mime_format = None
     claimed = hinted or suffix_format or mime_format
 
     def conflicts(left: str, right: str) -> bool:
@@ -567,7 +585,7 @@ def _validate_gff_like_stream(stream: BinaryIO, format_name: str) -> dict[str, A
     return {"format": "gff" if is_gff else "gtf", "records": records}
 
 
-def _validate_claimed_stream(
+def _validate_plain_claimed_stream(
     stream: BinaryIO,
     filename: str | None,
     content_type: str | None = None,
@@ -581,6 +599,23 @@ def _validate_claimed_stream(
     if format_name == "bed":
         return _validate_bed_stream(stream)
     return _validate_gff_like_stream(stream, format_name)
+
+
+def _validate_claimed_stream(
+    stream: BinaryIO,
+    filename: str | None,
+    content_type: str | None = None,
+    format_hint: str | None = None,
+) -> dict[str, Any]:
+    if not _is_gzip_upload(filename, content_type):
+        return _validate_plain_claimed_stream(stream, filename, content_type, format_hint)
+    try:
+        with gzip.GzipFile(fileobj=stream, mode="rb") as payload:
+            return _validate_plain_claimed_stream(
+                payload, _without_gzip_suffix(filename), content_type, format_hint
+            )
+    except (gzip.BadGzipFile, EOFError, OSError) as exc:
+        raise ValidationError("Invalid gzip biological upload: the compressed stream is unreadable.") from exc
 
 
 def _validate_path(
@@ -603,6 +638,42 @@ def _sha256_file(file: BinaryIO, chunk_size: int = 1024 * 1024) -> str:
         h.update(chunk)
     file.seek(0)
     return h.hexdigest()
+
+
+def _materialize_payload(
+    raw_path: Path,
+    filename: str,
+    content_type: str | None,
+    max_size: int,
+) -> tuple[Path, str, bool, int]:
+    """Return a seekable plain payload, expanding gzip files in bounded chunks.
+
+    FASTA indexing needs byte-addressable random access, which general gzip streams
+    cannot provide. Store the decompressed payload and content-address that
+    canonical FASTA instead of trying to seek inside a compressed stream.
+    """
+    if not _is_gzip_upload(filename, content_type):
+        return raw_path, _sanitize_filename(filename), False, raw_path.stat().st_size
+    stored_filename = _sanitize_filename(_without_gzip_suffix(filename))
+    payload_path = raw_path.with_name(raw_path.name + ".decompressed")
+    expanded_size = 0
+    try:
+        with gzip.open(raw_path, "rb") as source, payload_path.open("wb") as target:
+            while True:
+                chunk = source.read(1024 * 1024)
+                if not chunk:
+                    break
+                expanded_size += len(chunk)
+                if expanded_size > max_size:
+                    raise FileTooLargeError(expanded_size, max_size)
+                target.write(chunk)
+    except FileTooLargeError:
+        payload_path.unlink(missing_ok=True)
+        raise
+    except (gzip.BadGzipFile, EOFError, OSError) as exc:
+        payload_path.unlink(missing_ok=True)
+        raise ValidationError("Invalid gzip biological upload: the compressed stream is unreadable.") from exc
+    return payload_path, stored_filename, True, expanded_size
 
 
 class UploadStorage:
@@ -775,49 +846,54 @@ class UploadStorage:
                 error_code="upload_size_mismatch",
             )
 
-        # Compute hash
+        # Verify the hash supplied by a chunked client against the compressed bytes.
         with open(final_path, "rb") as f:
-            file_hash = _sha256_file(f)
-
-        if expected_sha256 and expected_sha256 != file_hash:
+            raw_file_hash = _sha256_file(f)
+        if expected_sha256 and expected_sha256 != raw_file_hash:
             raise AppError("Upload hash mismatch", error_code="upload_hash_mismatch")
 
-        # Validate biological structure before committing content-addressed storage.
-        # The validators stream from disk and never materialize a genome sequence.
         try:
+            payload_path, safe_filename, compressed, payload_size = _materialize_payload(
+                final_path, meta["filename"], meta.get("content_type"), self.max_size
+            )
             validation = _validate_path(
-                final_path,
-                meta.get("filename"),
-                meta.get("content_type"),
+                payload_path,
+                safe_filename,
+                None if compressed else meta.get("content_type"),
                 meta.get("format_hint"),
             )
-        except ValidationError:
+            with open(payload_path, "rb") as f:
+                file_hash = _sha256_file(f)
+        except (ValidationError, FileTooLargeError):
             shutil.rmtree(upload_dir, ignore_errors=True)
             raise
 
-        # Move to content-addressed storage
-        safe_filename = _sanitize_filename(meta["filename"])
+        # Store the uncompressed, seekable payload so FASTA indexing can use
+        # byte offsets and random access. The hash identifies canonical content.
         store_dir = self.uploads_dir / file_hash[:2] / file_hash
         store_dir.mkdir(parents=True, exist_ok=True)
         stored_path = store_dir / safe_filename
-        if not stored_path.exists():
-            shutil.move(str(final_path), str(stored_path))
-        else:
-            stored_path.unlink(missing_ok=True)
-            shutil.move(str(final_path), str(stored_path))
-
-        # Clean up chunks
+        if stored_path.exists():
+            stored_path.unlink()
+        shutil.move(str(payload_path), str(stored_path))
+        final_path.unlink(missing_ok=True)
         shutil.rmtree(upload_dir, ignore_errors=True)
 
         result = {
             "upload_id": upload_id,
             "file_hash": file_hash,
             "stored_path": str(stored_path),
-            "file_size": actual_size,
-            "filename": meta["filename"],
+            "file_size": payload_size,
+            "filename": safe_filename,
             "content_type": meta.get("content_type"),
             "detected_format": validation.get("format"),
         }
+        if compressed:
+            result.update({
+                "compressed": True,
+                "compressed_file_size": actual_size,
+                "original_filename": meta["filename"],
+            })
 
         # Write genome/index metadata
         meta_path = store_dir / "meta.json"
@@ -826,14 +902,21 @@ class UploadStorage:
 
         return result
 
-    def save_stream(self, filename: str, stream: BinaryIO, content_type: str | None = None) -> dict[str, Any]:
-        """Persist a multipart stream without buffering the whole upload in memory."""
+    def save_stream(
+        self,
+        filename: str,
+        stream: BinaryIO,
+        content_type: str | None = None,
+        format_hint: str | None = None,
+    ) -> dict[str, Any]:
+        """Persist a multipart stream, expanding gzip into a seekable payload."""
         safe_filename = _sanitize_filename(filename)
         temp = self.tmp_dir / ("direct-" + uuid.uuid4().hex)
         total = 0
-        digest = hashlib.sha256()
+        raw_digest = hashlib.sha256()
+        payload_path: Path | None = None
         try:
-            with open(temp, "wb") as out:
+            with temp.open("wb") as out:
                 while True:
                     chunk = stream.read(get_settings().chunk_size)
                     if not chunk:
@@ -841,40 +924,54 @@ class UploadStorage:
                     total += len(chunk)
                     if total > self.max_size:
                         raise FileTooLargeError(total, self.max_size)
-                    digest.update(chunk)
+                    raw_digest.update(chunk)
                     out.write(chunk)
-            file_hash = digest.hexdigest()
-            validation = _validate_path(temp, safe_filename, content_type)
+            payload_path, stored_filename, compressed, payload_size = _materialize_payload(
+                temp, safe_filename, content_type, self.max_size
+            )
+            validation = _validate_path(
+                payload_path,
+                stored_filename,
+                None if compressed else content_type,
+                format_hint,
+            )
+            with payload_path.open("rb") as payload:
+                file_hash = _sha256_file(payload)
             store_dir = self.uploads_dir / file_hash[:2] / file_hash
             store_dir.mkdir(parents=True, exist_ok=True)
-            stored_path = store_dir / safe_filename
-            os.replace(temp, stored_path)
-            return {"file_hash": file_hash, "stored_path": str(stored_path),
-                    "file_size": total, "filename": safe_filename, "content_type": content_type,
-                    "detected_format": validation.get("format")}
+            stored_path = store_dir / stored_filename
+            if stored_path.exists():
+                stored_path.unlink()
+            os.replace(payload_path, stored_path)
+            result = {
+                "file_hash": file_hash, "stored_path": str(stored_path),
+                "file_size": payload_size, "filename": stored_filename,
+                "content_type": content_type, "detected_format": validation.get("format"),
+            }
+            if compressed:
+                result.update({
+                    "compressed": True,
+                    "compressed_file_size": total,
+                    "original_filename": safe_filename,
+                    "raw_file_hash": raw_digest.hexdigest(),
+                })
+            return result
         finally:
             temp.unlink(missing_ok=True)
+            if payload_path is not None:
+                payload_path.unlink(missing_ok=True)
 
-    def save_multipart(self, filename: str, data: bytes, content_type: str | None = None) -> dict[str, Any]:
-        """Save a small file uploaded via multipart form."""
+    def save_multipart(
+        self,
+        filename: str,
+        data: bytes,
+        content_type: str | None = None,
+        format_hint: str | None = None,
+    ) -> dict[str, Any]:
+        """Save a small multipart file, expanding gzip when present."""
         if len(data) > self.max_size:
             raise FileTooLargeError(len(data), self.max_size)
-        safe_filename = _sanitize_filename(filename)
-        validation = _validate_claimed_stream(io.BytesIO(data), safe_filename, content_type)
-        file_hash = hashlib.sha256(data).hexdigest()
-        store_dir = self.uploads_dir / file_hash[:2] / file_hash
-        store_dir.mkdir(parents=True, exist_ok=True)
-        stored_path = store_dir / safe_filename
-        with open(stored_path, "wb") as f:
-            f.write(data)
-        return {
-            "file_hash": file_hash,
-            "stored_path": str(stored_path),
-            "file_size": len(data),
-            "filename": safe_filename,
-            "content_type": content_type,
-            "detected_format": validation.get("format"),
-        }
+        return self.save_stream(filename, io.BytesIO(data), content_type, format_hint)
 
     def get_path(self, file_hash: str) -> Path | None:
         """Get stored file path by hash."""

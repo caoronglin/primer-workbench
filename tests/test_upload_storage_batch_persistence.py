@@ -1,7 +1,9 @@
 """Focused regression tests for biological uploads and persisted batch results."""
 from __future__ import annotations
 
+import gzip
 from io import BytesIO
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -34,6 +36,35 @@ def test_chunk_completion_rejects_malformed_fasta_without_committing(tmp_path, m
 
     assert not (storage.tmp_dir / upload["upload_id"]).exists()
     assert not list(storage.uploads_dir.rglob("bad-genome.bin"))
+
+
+def test_direct_gzip_fasta_is_decompressed_before_index_storage(tmp_path, monkeypatch):
+    storage = _storage(tmp_path, monkeypatch)
+    plain = b">chr1 demo\nACGTACGTACGT\n"
+    result = storage.save_stream(
+        "genome.fasta.gz", BytesIO(gzip.compress(plain)), "application/gzip", "fasta"
+    )
+
+    assert result["detected_format"] == "fasta"
+    assert result["compressed"] is True
+    assert result["filename"] == "genome.fasta"
+    assert result["file_size"] == len(plain)
+    assert Path(result["stored_path"]).read_bytes() == plain
+
+
+def test_chunked_gzip_fasta_is_decompressed_before_index_storage(tmp_path, monkeypatch):
+    storage = _storage(tmp_path, monkeypatch)
+    plain = b">chr1 demo\nACGTACGTACGT\n"
+    packed = gzip.compress(plain)
+    upload = storage.init_upload("genome.fa.gz", len(packed), "application/gzip", "fasta")
+    storage.write_chunk(upload["upload_id"], 0, packed)
+
+    result = storage.complete_upload(upload["upload_id"])
+
+    assert result["detected_format"] == "fasta"
+    assert result["compressed"] is True
+    assert result["filename"] == "genome.fa"
+    assert Path(result["stored_path"]).read_bytes() == plain
 
 
 @pytest.mark.parametrize(

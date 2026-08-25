@@ -16,6 +16,7 @@ const GenomeWorkspace = lazy(() => import("@/features/genome/GenomeWorkspace"))
 const BatchPage = lazy(() => import("@/features/batch/BatchPage"))
 const PresetsPage = lazy(() => import("@/features/presets/PresetsPage"))
 const UsagePage = lazy(() => import("@/features/results/UsagePage"))
+const JobHistoryPage = lazy(() => import("@/features/jobs/JobHistoryPage"))
 
 const PAGE_MAP = {
   "sequence-prep": SequencePrepPage,
@@ -27,6 +28,7 @@ const PAGE_MAP = {
   batch: BatchPage,
   presets: PresetsPage,
   usage: UsagePage,
+  jobs: JobHistoryPage,
 }
 
 export function readHashView() {

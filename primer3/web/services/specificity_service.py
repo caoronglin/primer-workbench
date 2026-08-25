@@ -177,8 +177,13 @@ class SpecificityService:
             "max_mismatches": max_mismatches,
         }
 
-    def local_check(self, template_sequence: str, pairs: list[dict[str, Any]]) -> dict[str, Any]:
-        """Check primer binding sites within a single template sequence (exact match pair mode)."""
+    def local_check(
+        self,
+        template_sequence: str,
+        pairs: list[dict[str, Any]],
+        max_mismatches: int = 0,
+    ) -> dict[str, Any]:
+        """Check primer-pair binding sites with an explicit mismatch tolerance."""
         template = clean_sequence(template_sequence)
         if not template:
             raise ValidationError("Template sequence is empty")
@@ -194,9 +199,14 @@ class SpecificityService:
             left = "".join(b for b in left_seq if b in valid_bases)
             right = "".join(b for b in right_seq if b in valid_bases)
 
-            left_positions = _find_all_occurrences(safe_template, left) if left else []
+            mismatch_limit = max(0, min(5, int(max_mismatches)))
+            left_sites = _find_binding_sites(safe_template, left, mismatch_limit, "+") if left else []
             right_binding = _rc(right) if right else ""
-            right_positions = _find_all_occurrences(safe_template, right_binding) if right_binding else []
+            right_sites = _find_binding_sites(safe_template, right_binding, mismatch_limit, "-") if right_binding else []
+            left_sites = left_sites[:200]
+            right_sites = right_sites[:200]
+            left_positions = [site["start"] for site in left_sites]
+            right_positions = [site["start"] for site in right_sites]
 
             products = []
             for lp in left_positions:
@@ -238,6 +248,9 @@ class SpecificityService:
                 "right_match_count": len(right_positions),
                 "left_positions": left_positions[:50],
                 "right_positions": right_positions[:50],
+                "left_sites": left_sites[:50],
+                "right_sites": right_sites[:50],
+                "max_mismatches": mismatch_limit,
                 "product_count": len(products),
                 "products": products[:50],
                 "status": status,
@@ -255,8 +268,13 @@ class SpecificityService:
         }
 
     # For backwards compat
-    def check_local(self, template_sequence: str, pairs: list[dict[str, Any]]) -> dict[str, Any]:
-        return self.local_check(template_sequence, pairs)
+    def check_local(
+        self,
+        template_sequence: str,
+        pairs: list[dict[str, Any]],
+        max_mismatches: int = 0,
+    ) -> dict[str, Any]:
+        return self.local_check(template_sequence, pairs, max_mismatches)
 
     def genome_check(
         self,
@@ -270,8 +288,9 @@ class SpecificityService:
 
         params = params or {}
         require_unique = bool(params.get("require_unique", True))
-        site_limit = int(params.get("site_limit", 500))
-        window_size = int(params.get("window_size", 1048576))
+        site_limit = max(1, int(params.get("site_limit", 500)))
+        window_size = max(1, int(params.get("window_size", 1048576)))
+        max_mismatches = max(0, min(5, int(params.get("max_mismatches", 0))))
 
         fasta_path = uploads.get_path(genome_id)
         if fasta_path is None:
@@ -329,51 +348,42 @@ class SpecificityService:
                 right = state["right"]
                 right_rc = state["right_rc"]
 
-                left_fwd_sites = []
-                if left:
-                    for pos in _find_all_occurrences(seq_str, left, limit=site_limit):
-                        site = {"seqid": sid, "start": pos, "end": pos + len(left), "strand": "+"}
-                        left_fwd_sites.append(site)
-                        state["left_site_count"] += 1
-                        if len(state["left_sites"]) < site_limit:
-                            state["left_sites"].append(site)
+                def scan_sites(primer: str, strand: str) -> list[dict[str, Any]]:
+                    if not primer:
+                        return []
+                    if max_mismatches:
+                        sites = _find_binding_sites(seq_str, primer, max_mismatches, strand)[:site_limit]
+                        return [{**site, "seqid": sid} for site in sites]
+                    return [
+                        {"seqid": sid, "start": pos, "end": pos + len(primer), "strand": strand}
+                        for pos in _find_all_occurrences(seq_str, primer, limit=site_limit)
+                    ]
 
-                left_rc = state["left_rc"]
-                if left_rc:
-                    for pos in _find_all_occurrences(seq_str, left_rc, limit=site_limit):
-                        site = {"seqid": sid, "start": pos, "end": pos + len(left_rc), "strand": "-"}
-                        state["left_site_count"] += 1
-                        if len(state["left_sites"]) < site_limit:
-                            state["left_sites"].append(site)
+                left_fwd_sites = scan_sites(left, "+")
+                left_rev_sites = scan_sites(state["left_rc"], "-")
+                right_fwd_sites = scan_sites(right, "+")
+                right_rev_sites = scan_sites(right_rc, "-")
+                for site in [*left_fwd_sites, *left_rev_sites]:
+                    state["left_site_count"] += 1
+                    if len(state["left_sites"]) < site_limit:
+                        state["left_sites"].append(site)
+                for site in [*right_fwd_sites, *right_rev_sites]:
+                    state["right_site_count"] += 1
+                    if len(state["right_sites"]) < site_limit:
+                        state["right_sites"].append(site)
 
-                if right:
-                    for pos in _find_all_occurrences(seq_str, right, limit=site_limit):
-                        site = {"seqid": sid, "start": pos, "end": pos + len(right), "strand": "+"}
-                        state["right_site_count"] += 1
-                        if len(state["right_sites"]) < site_limit:
-                            state["right_sites"].append(site)
-
-                if right_rc:
-                    right_rev_sites = []
-                    for pos in _find_all_occurrences(seq_str, right_rc, limit=site_limit):
-                        site = {"seqid": sid, "start": pos, "end": pos + len(right_rc), "strand": "-"}
-                        right_rev_sites.append(site)
-                        state["right_site_count"] += 1
-                        if len(state["right_sites"]) < site_limit:
-                            state["right_sites"].append(site)
-
-                    for ls in left_fwd_sites:
-                        for rs in right_rev_sites:
-                            if rs["start"] > ls["start"]:
-                                product = {
-                                    "seqid": sid,
-                                    "left_start": ls["start"],
-                                    "right_start": rs["start"],
-                                    "product_size": rs["end"] - ls["start"],
-                                }
-                                state["product_count"] += 1
-                                if len(state["products"]) < site_limit:
-                                    state["products"].append(product)
+                for ls in left_fwd_sites:
+                    for rs in right_rev_sites:
+                        if rs["start"] > ls["start"]:
+                            product = {
+                                "seqid": sid,
+                                "left_start": ls["start"],
+                                "right_start": rs["start"],
+                                "product_size": rs["end"] - ls["start"],
+                            }
+                            state["product_count"] += 1
+                            if len(state["products"]) < site_limit:
+                                state["products"].append(product)
 
             pct = min(99.0, (seq_i + 1) / total_seq * 100) if total_seq > 0 else 0
             _progress(job, percent=pct,
@@ -404,6 +414,7 @@ class SpecificityService:
                 "pair_index": state["pair_index"],
                 "left_sequence": state["left"],
                 "right_sequence": state["right"],
+                "max_mismatches": max_mismatches,
                 "left_site_count": state["left_site_count"],
                 "right_site_count": state["right_site_count"],
                 "oriented_product_count": state["product_count"],
@@ -434,6 +445,8 @@ class SpecificityService:
             "settings": {
                 "require_unique": require_unique,
                 "site_limit": site_limit,
+                "max_mismatches": max_mismatches,
+                "window_size": window_size,
             },
             "reports": reports,
         }

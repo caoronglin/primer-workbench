@@ -1,1 +1,0 @@
-import{r,j as t}from"./react-vendor-PTwdX549.js";import{c as s}from"./index-D147j-Pd.js";const m=r.forwardRef(({className:e,...a},o)=>t.jsx("label",{ref:o,className:s("text-[13px] font-medium leading-none text-foreground",e),...a}));m.displayName="Label";export{m as L};

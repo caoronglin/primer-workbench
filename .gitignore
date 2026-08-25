@@ -46,6 +46,9 @@ frontend/.vite/
 primer-data*/
 uploads/
 jobs/
+# The frontend job-history feature is source code, not runtime job state.
+!frontend/src/features/jobs/
+!frontend/src/features/jobs/**
 tmp/
 *.fai
 *.fasta
@@ -57,6 +60,10 @@ tmp/
 *.gtf
 *.bed
 *.bam
+# Packaged demo references are source data, unlike runtime uploads.
+!primer3/web/reference_data/
+!primer3/web/reference_data/*.fasta
+!primer3/web/reference_data/*.gff3
 *.sam
 *.vcf
 

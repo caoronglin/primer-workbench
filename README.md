@@ -24,7 +24,7 @@ browser — everything runs locally on your machine, no data leaves your compute
 - **CDS Primer Design** — Design primers within coding sequences, spanning
   intron/exon boundaries when using genome coordinates
 - **Promoter Primer Design** — Target promoter regions upstream of genes
-- **Genome Workspace** — Upload FASTA genomes, GFF/GTF annotations, BED files;
+- **Genome Workspace** — Upload FASTA genomes (including streaming `.fasta.gz`/`.fa.gz`), GFF/GTF annotations, BED files;
   browse chromosomes, extract subsequences, and design primers by gene name or
   coordinates
 - **Batch Design** — Design primers for hundreds of sequences at once with
@@ -39,6 +39,77 @@ browser — everything runs locally on your machine, no data leaves your compute
   your own parameter sets
 - **Job History** — Persistent history of design jobs with results saved locally
 - **Export Results** — Download results as Excel (.xlsx), CSV, or JSON
+
+## Design workflow
+
+The recommended workflow is: prepare a sequence → choose a preset → choose a Primer3 task mode and oligo type → set interval and physical constraints → review candidates → run specificity checks → export and record the result. The form exposes common controls without removing the complete registered `global_args` editor.
+
+### Structured design controls
+
+`POST /api/v1/design` accepts the following high-level controls in addition to the advanced Primer3 arguments:
+
+| Control | Meaning |
+|---|---|
+| `task_mode` | `generic`, `pick_pcr_primers`, `pick_pcr_primers_and_hybridization_probe`, `pick_left_only`, `pick_right_only`, `pick_hyb_probe_only`, or `check_primers` |
+| `primer_type` | `pair`, `left`, `right`, or `probe`; mapped to the Primer3 pick flags |
+| `included_regions` | Search windows as `{start,length}` objects |
+| `target_regions` | Target intervals as `{start,length}` objects |
+| `excluded_regions` | Forbidden intervals as `{start,length}` objects |
+| `primer_size_*`, `primer_tm_*`, `primer_gc_*` | Length/Tm/GC minimum, optimum, and maximum values |
+| `product_size_ranges` | One or more `[min,max]` product ranges |
+| `num_return` | Number of candidate pairs to return |
+
+Primer3 regions use **0-based, half-open** coordinates. For example, `{ "start": 100, "length": 50 }` means `[100,150)`. GFF/GTF coordinates are normally 1-based closed and BED coordinates are 0-based half-open; convert explicitly before sending design coordinates. The server validates intervals against the template length.
+
+Example:
+
+```json
+{
+  "sequence": ">amplicon\nACGT...",
+  "preset_id": "qpcr",
+  "task_mode": "pick_pcr_primers",
+  "primer_type": "pair",
+  "target_regions": [{"start": 240, "length": 30}],
+  "excluded_regions": [{"start": 300, "length": 20}],
+  "primer_size_min": 18,
+  "primer_size_opt": 20,
+  "primer_size_max": 27,
+  "primer_tm_min": 58,
+  "primer_tm_opt": 60,
+  "primer_tm_max": 63,
+  "primer_gc_min": 35,
+  "primer_gc_max": 65,
+  "product_size_ranges": [[80, 180]],
+  "num_return": 5
+}
+```
+
+The response remains synchronous for interactive use and now includes a `job_id`. The same run is also persisted in Job History as `primer_design`, without duplicating the full raw Primer3 dump in the history record.
+
+### Prebuilt genome and annotation resources
+
+`GET /api/v1/genome/resources` lists packaged reference manifests. Each manifest includes the resource version, FASTA/GFF3 filenames, sizes, SHA-256 digests, and an explicit demo flag. The bundled `demo_amplicon_v1` is a small synthetic tutorial reference; it must not be interpreted as a complete biological genome.
+
+Install and index a resource with:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/genome/resources/demo_amplicon_v1/install
+# response: {"resource_id":"...", "job_id":"...", "status":"running"}
+```
+
+Installation is a Host job: FASTA is copied through content-addressed storage, indexed with streaming FASTA offsets, and the bundled annotation is parsed into local feature indexes. User-provided large FASTA/GFF/BED files should continue to use the upload/chunked-upload endpoints; `.fasta.gz`, `.fa.gz`, and related gzip FASTA names are expanded in bounded streaming chunks before indexing, then stored as a seekable canonical FASTA. The server does not read whole chromosomes into browser state.
+
+### Specificity screening
+
+Local screening is available at `POST /api/v1/specificity/local`. It supports a single primer or a pair report. Pair screening scans both orientations and accepts `max_mismatches` from 0–5; its `pass_count`, per-pair binding sites, and mismatch counts are intended as a transparent pre-screen, not a replacement for full aligners. Genome-wide screening is submitted to `POST /api/v1/specificity/genome` and runs as a persistent background job against an indexed genome.
+
+Use a reference matching the biological sample. Repeats, paralogs, structural variants, and reference-version differences can change specificity conclusions.
+
+### History, restart recovery, and data safety
+
+Jobs are stored as JSON under `PRIMER_DATA_DIR/jobs`. Interactive designs, batch design, genome indexing, CDS scans, and specificity scans share this history. Closing the browser does not cancel Host work. On process restart, jobs that were `pending`, `queued`, or running are marked `interrupted` with a recovery note rather than being resumed unsafely or reported as successful.
+
+The application is local-first and single-user. Keep the server bound to `127.0.0.1`; records can contain sequences and design parameters, so protect the data directory.
 
 ---
 
@@ -208,7 +279,9 @@ primer-web/
 │   │   ├── genome/               # Genome parsers (FASTA, GFF, BED, ORF, promoter)
 │   │   ├── storage/              # File storage for uploads
 │   │   ├── workers/              # Thread pool executor
-│   │   └── primer3_adapter/      # Abstraction over Cython bindings / subprocess
+│   │   ├── primer3_adapter/      # Abstraction over Cython bindings / subprocess
+│   │   ├── reference_resources.py # Packaged reference manifest and digests
+│   │   └── reference_data/        # Explicitly labelled demo FASTA/GFF3 files
 │   ├── web_assets/               # Built frontend (index.html + assets/)
 │   └── src/libprimer3/           # Primer3 C library source + binaries
 │       ├── primer3_core          # Compiled primer3 binary
@@ -329,6 +402,8 @@ Key API endpoints (prefixed with `/api/v1`):
 | POST | `/batch/design` | Submit batch design job |
 | GET | `/batch/{id}` | Get batch job status/results |
 | GET | `/presets` | List presets |
+| GET | `/genome/resources` | List packaged FASTA/GFF3 reference manifests |
+| POST | `/genome/resources/{id}/install` | Install and index a bundled reference as a Host job |
 | POST | `/genomes` | Direct genome FASTA upload and indexing job |
 | POST | `/uploads` | Direct or chunked-upload initialization |
 | POST | `/uploads/{id}/chunks` | Upload one bounded chunk |
@@ -339,6 +414,8 @@ Key API endpoints (prefixed with `/api/v1`):
 | GET | `/jobs/{id}/events` | Named SSE job updates |
 | POST | `/jobs/{id}/cancel` | Cancel an active job |
 | POST | `/genomes/{id}/annotations` | Validate and attach GFF/GTF/BED annotation |
+| POST | `/specificity/local` | Local single-primer or pair specificity screening |
+| POST | `/specificity/genome` | Background specificity scan against an indexed genome |
 
 Legacy endpoints at `/api/*` are transitional compatibility shims only. New
 clients should use `/api/v1/*`; legacy response shapes are not guaranteed to

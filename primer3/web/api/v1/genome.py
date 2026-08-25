@@ -7,6 +7,7 @@ from fastapi import APIRouter, Body, File, Form, Header, Query, UploadFile
 
 from ...errors import NotFoundError, ValidationError
 from ...repositories.upload_repository import get_upload_repository
+from ...reference_resources import list_builtin_resources
 from ...schemas.genome import (
     PromoterDesignRequest,
     ScanCdsRequest,
@@ -47,7 +48,7 @@ async def upload_genome(
     await _validate_fasta_upload(file)
     loop = asyncio.get_running_loop()
     result = await loop.run_in_executor(
-        None, service.save_direct_stream, file.file, file.filename or "upload.bin", file.content_type
+        None, service.save_direct_stream, file.file, file.filename or "upload.bin", file.content_type, "fasta"
     )
     if result["file_size"] == 0:
         raise ValidationError("Uploaded file is empty")
@@ -81,7 +82,7 @@ async def init_or_direct_upload(
         await _validate_fasta_upload(file)
         loop = asyncio.get_running_loop()
         result = await loop.run_in_executor(
-            None, service.save_direct_stream, file.file, file.filename or "upload.bin", file.content_type
+            None, service.save_direct_stream, file.file, file.filename or "upload.bin", file.content_type, "fasta"
         )
         result["detected_format"] = "fasta"
         executor = get_executor()
@@ -132,6 +133,33 @@ def complete_upload(upload_id: str):
     )
     return {"upload": result, "index_job": {"job_id": job.job_id, "status": job.status},
             "genome_id": result["file_hash"]}
+
+
+# ---------- Bundled reference resources ----------
+@router.get("/genome/resources")
+def list_reference_resources():
+    """List packaged demo/reference manifests available for local installation."""
+    return {"resources": list_builtin_resources()}
+
+
+@router.post("/genome/resources/{resource_id}/install")
+def install_reference_resource(resource_id: str):
+    """Install and index one packaged FASTA plus its bundled annotation."""
+    service = get_genome_service()
+    executor = get_executor()
+    try:
+        # Resolve early so an unknown id returns a validation error, not a job
+        # that can only fail asynchronously.
+        resource = next(item for item in list_builtin_resources() if item["id"] == resource_id)
+    except StopIteration as exc:
+        raise ValidationError(f"Unknown reference resource: {resource_id}") from exc
+    job = executor.submit(
+        "genome_resource_install",
+        service.install_builtin_resource,
+        metadata={"resource_id": resource_id, "resource_name": resource["name"]},
+        resource_id=resource_id,
+    )
+    return {"resource_id": resource_id, "job_id": job.job_id, "status": job.status}
 
 
 # ---------- Genome CRUD ----------

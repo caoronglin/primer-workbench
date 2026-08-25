@@ -3,6 +3,7 @@ from fastapi import APIRouter
 
 from ...schemas.design import PrimerDesignRequest
 from ...services.design_service import get_design_service
+from ...workers import get_executor
 
 router = APIRouter(tags=["design"])
 
@@ -15,5 +16,27 @@ def design_primers(request: PrimerDesignRequest):
     calls are CPU-bound and must not block the event loop.
     """
     service = get_design_service()
-    result = service.design(request.model_dump())
-    return result
+    executor = get_executor()
+    request_data = request.model_dump()
+    metadata = {
+        "preset_id": request.preset_id,
+        "sequence_id": request.sequence_id,
+        "task_mode": request.task_mode,
+        "primer_type": request.primer_type,
+    }
+    try:
+        result = service.design(request_data)
+    except Exception as exc:
+        executor.record_terminal("primer_design", status="failed", error=str(exc), metadata=metadata)
+        raise
+
+    # Keep history useful without duplicating the raw Primer3 dump in every record.
+    history_result = dict(result) if isinstance(result, dict) else result
+    if isinstance(history_result, dict):
+        history_result.pop("raw", None)
+    job = executor.record_terminal(
+        "primer_design",
+        result=history_result,
+        metadata={**metadata, "pair_count": result.get("pair_count", 0)},
+    )
+    return {**result, "job_id": job.job_id, "task_mode": request.task_mode, "primer_type": request.primer_type}

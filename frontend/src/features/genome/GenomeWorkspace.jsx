@@ -14,7 +14,7 @@ import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import FormField from "@/shared/components/forms/FormField"
 import {
   useUploadGenome, useGenome, useGenomes, useScanCds,
-  useGenomeFeatures, useDesignPromoter, useJob,
+  useGenomeFeatures, useDesignPromoter, useJob, useReferenceResources, useInstallReferenceResource,
 } from "@/shared/api/hooks"
 
 function formatBytes(n) {
@@ -140,10 +140,13 @@ export default function GenomeWorkspace() {
   // Scan and indexing state
   const [indexJobId, setIndexJobId] = useState(null)
   const [scanJobId, setScanJobId] = useState(null)
+  const [resourceJobId, setResourceJobId] = useState(null)
 
   const uploadMutation = useUploadGenome()
   const { data: genomeInfo, refetch: refetchGenome } = useGenome(genomeId)
   const { data: genomesList } = useGenomes()
+  const { data: referenceResources = [] } = useReferenceResources()
+  const installResourceMutation = useInstallReferenceResource()
   const scanMutation = useScanCds()
   const promoterMutation = useDesignPromoter()
 
@@ -156,6 +159,7 @@ export default function GenomeWorkspace() {
   // changing the job id or unmounting this page cancels stale requests.
   const { data: indexJob } = useJob(indexJobId)
   const { data: scanJob } = useJob(scanJobId)
+  const { data: resourceJob } = useJob(resourceJobId)
   const { data: promoterJob } = useJob(promoterJobId)
 
   useEffect(() => {
@@ -181,6 +185,26 @@ export default function GenomeWorkspace() {
       return percent == null ? previous : { ...previous, percent }
     })
   }, [indexJobId, indexJob, refetchGenome])
+
+  useEffect(() => {
+    if (!resourceJobId || !resourceJob) return
+    if (resourceJob.status === "completed" || resourceJob.status === "succeeded") {
+      const installedGenomeId = resourceJob.result?.genome_id || resourceJob.result?.genome?.genome_id
+      if (installedGenomeId) {
+        setGenomeId(installedGenomeId)
+        try { window.localStorage.setItem("primer3-current-genome", installedGenomeId) } catch { /* optional */ }
+      }
+      setResourceJobId(null)
+      setUploadProgress(null)
+      setStatus(null)
+      return
+    }
+    if (["failed", "cancelled", "interrupted"].includes(resourceJob.status)) {
+      setStatus({ type: "error", message: resourceJob.error || t("genome.resourceInstallFailed") })
+      setResourceJobId(null)
+      setUploadProgress(null)
+    }
+  }, [resourceJobId, resourceJob, t])
 
   useEffect(() => () => {
     // Prevent an upload that resolves after unmount from mutating page state.
@@ -296,6 +320,17 @@ export default function GenomeWorkspace() {
     if (selectedFeature) designPromoter(selectedFeature)
   }
 
+  const installReference = async (resourceId) => {
+    setStatus(null)
+    try {
+      const result = await installResourceMutation.mutateAsync(resourceId)
+      setResourceJobId(result.job_id)
+      setUploadProgress({ percent: 0, phase: "resource", jobId: result.job_id })
+    } catch (err) {
+      setStatus({ type: "error", message: err.message || String(err) })
+    }
+  }
+
   const features = featuresQuery.data?.items || []
   const totalFeatures = featuresQuery.data?.total || 0
   const totalPages = featuresQuery.data?.total_pages || 0
@@ -327,6 +362,45 @@ export default function GenomeWorkspace() {
             <CardContent className="space-y-3">
               <p className="text-xs text-muted-foreground">{t("genome.uploadHint")}</p>
 
+              {referenceResources.length > 0 && !genomeInfo?.indexed && (
+                <div className="rounded-md border border-primary/20 bg-primary/5 p-3">
+                  <div className="mb-2 text-xs font-semibold">{t("genome.bundledResources")}</div>
+                  <div className="space-y-2">
+                    {referenceResources.map((resource) => (
+                      <div key={resource.id} className="rounded border bg-background/70 p-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-medium">{language === "zh" ? resource.name_zh : resource.name}</div>
+                            <div className="mt-0.5 text-[10px] leading-relaxed text-muted-foreground">
+                              {language === "zh" ? resource.description_zh : resource.description}
+                            </div>
+                            <div className="mt-1 font-mono text-[10px] text-muted-foreground">FASTA {formatBytes(resource.fasta_size)} · GFF3 {resource.has_annotation ? "included" : "—"}</div>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-7 shrink-0 text-xs"
+                            disabled={installResourceMutation.isPending || resourceJobId != null}
+                            onClick={() => installReference(resource.id)}
+                          >
+                            {installResourceMutation.isPending && installResourceMutation.variables === resource.id
+                              ? <Loader2 className="h-3 w-3 animate-spin" />
+                              : t("genome.installResource")}
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {resourceJobId && (
+                    <div className="mt-2 space-y-1 text-[10px] text-muted-foreground">
+                      <div className="flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />{t("genome.installingResource")}</div>
+                      <ProgressBar value={resourceJob?.progress?.percent ?? null} />
+                    </div>
+                  )}
+                </div>
+              )}
+
               {!genomeInfo?.indexed && (
                 <div
                   className={cn(
@@ -340,11 +414,11 @@ export default function GenomeWorkspace() {
                 >
                   <Upload className="mb-2 h-8 w-8 text-muted-foreground" />
                   <div className="text-sm">{t("genome.dragDrop")}</div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">.fasta, .fa, .fna</div>
+                  <div className="mt-1 text-[11px] text-muted-foreground">{t("genome.uploadFormats")}</div>
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".fasta,.fa,.fna,.fnn,.ffn"
+                    accept=".fasta,.fa,.fna,.fnn,.ffn,.fasta.gz,.fa.gz,.fna.gz,.gz"
                     className="hidden"
                     onChange={onFileInputChange}
                   />

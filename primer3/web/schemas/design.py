@@ -16,6 +16,16 @@ class SequenceRegion(BaseModel):
 # realistic amplicon/gene templates while preventing multi-megabyte payloads
 # from exhausting the worker pool.
 MAX_DESIGN_SEQUENCE_LENGTH: int = 1_000_000
+VALID_TASK_MODES = {
+    "generic",
+    "pick_pcr_primers",
+    "pick_pcr_primers_and_hybridization_probe",
+    "pick_left_only",
+    "pick_right_only",
+    "pick_hyb_probe_only",
+    "check_primers",
+}
+VALID_PRIMER_TYPES = {"pair", "left", "right", "probe"}
 
 
 class PrimerDesignRequest(BaseModel):
@@ -31,6 +41,8 @@ class PrimerDesignRequest(BaseModel):
 
     # Basic parameters
     preset_id: str | None = Field(default="qpcr", description="Preset template ID")
+    task_mode: str = Field(default="pick_pcr_primers", description="Primer3 task mode")
+    primer_type: str = Field(default="pair", description="Requested oligo type")
     num_return: int = Field(default=5, ge=1, le=100)
     primer_size_min: int = Field(default=18, ge=10, le=40)
     primer_size_opt: int = Field(default=20, ge=10, le=40)
@@ -54,6 +66,10 @@ class PrimerDesignRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_constraints(self):
+        if self.task_mode not in VALID_TASK_MODES:
+            raise ValueError(f"unsupported task_mode: {self.task_mode}")
+        if self.primer_type not in VALID_PRIMER_TYPES:
+            raise ValueError(f"unsupported primer_type: {self.primer_type}")
         if not (self.primer_size_min <= self.primer_size_opt <= self.primer_size_max):
             raise ValueError("primer size requires min <= opt <= max")
         if not (self.primer_tm_min <= self.primer_tm_opt <= self.primer_tm_max):
@@ -154,6 +170,9 @@ class PrimerDesignResponse(BaseModel):
     metrics: DesignMetrics
     preset_id: str | None = None
     optimization: dict[str, Any] | None = None
+    job_id: str | None = None
+    task_mode: str | None = None
+    primer_type: str | None = None
     boundary_protection: dict[str, Any] | None = None
     engine: dict[str, Any] | None = None
     message: str | None = None

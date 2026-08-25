@@ -29,4 +29,11 @@ describe("app route restoration", () => {
 
     expect(resolveInitialView("not-a-view")).toBe(DEFAULT_VIEW)
   })
+
+  it("recognizes the job history route", () => {
+    setLocation("/#/jobs")
+
+    expect(readHashView()).toBe("jobs")
+    expect(resolveInitialView("sequence-prep")).toBe("jobs")
+  })
 })

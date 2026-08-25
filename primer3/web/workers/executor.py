@@ -78,6 +78,19 @@ class ProgressReporter:
             "items_total": self._items_total,
         }
 
+    def restore(self, data: dict | None):
+        """Restore a persisted progress snapshot without emitting an update."""
+        data = data or {}
+        with self._lock:
+            try:
+                self._percent = max(0.0, min(100.0, float(data.get("percent", 0))))
+            except (TypeError, ValueError):
+                self._percent = 0.0
+            self._message = str(data.get("message") or "")
+            self._stage = str(data.get("stage") or "")
+            self._items_processed = int(data.get("items_processed") or 0)
+            self._items_total = int(data.get("items_total") or 0)
+
 
 class Job:
     """Represents an async job."""
@@ -157,28 +170,47 @@ class JobExecutor:
         self._load_persisted_jobs()
 
     def _load_persisted_jobs(self):
-        """Load previously persisted job metadata."""
+        """Load persisted jobs and make interrupted work visible after restart."""
+        recoverable_statuses = {"pending", "queued", "running", "starting", "processing"}
+        restorable_statuses = {"completed", "failed", "cancelled", "interrupted", *recoverable_statuses}
         for jf in self._jobs_dir.glob("*.json"):
             try:
                 with open(jf) as f:
                     data = json.load(f)
-                # Only restore non-running jobs; running jobs are lost on restart
-                if data.get("status") in ("completed", "failed", "cancelled"):
-                    job_id = data["job_id"]
-                    job = Job(job_id, data["job_type"])
-                    job.status = data["status"]
-                    job.created_at = datetime.fromisoformat(data["created_at"])
-                    if data.get("started_at"):
-                        job.started_at = datetime.fromisoformat(data["started_at"])
-                    if data.get("completed_at"):
-                        job.completed_at = datetime.fromisoformat(data["completed_at"])
-                    job.result = data.get("result")
-                    job.error = data.get("error")
-                    job.metadata = data.get("metadata", {})
-                    with self._lock:
-                        self._jobs[job_id] = job
+                if data.get("status") not in restorable_statuses:
+                    continue
+                job_id = data["job_id"]
+                original_status = data.get("status")
+                job = Job(job_id, data["job_type"], metadata=data.get("metadata", {}))
+                job.status = original_status
+                job.created_at = datetime.fromisoformat(data["created_at"])
+                if data.get("started_at"):
+                    job.started_at = datetime.fromisoformat(data["started_at"])
+                if data.get("completed_at"):
+                    job.completed_at = datetime.fromisoformat(data["completed_at"])
+                job.progress.restore(data.get("progress"))
+                job.result = data.get("result")
+                job.error = data.get("error")
+                recovered = original_status in recoverable_statuses
+                if recovered:
+                    job.status = "interrupted"
+                    job.error = "The server restarted before this job completed."
+                    job.completed_at = datetime.now(timezone.utc)
+                    job.metadata = {
+                        **job.metadata,
+                        "recovery": "process_restarted",
+                        "previous_status": original_status,
+                    }
+                    job.progress.restore({
+                        **job.progress.to_dict(),
+                        "message": "Interrupted after server restart",
+                    })
+                with self._lock:
+                    self._jobs[job_id] = job
+                if recovered:
+                    self._persist(job)
             except Exception:
-                pass
+                logger.warning("Failed to restore persisted job %s", jf, exc_info=True)
 
     def submit(self, job_type: str, func: Callable, *, metadata: dict | None = None, **kwargs) -> Job:
         """Submit a new job. func receives (job: Job, **kwargs)."""
@@ -211,6 +243,35 @@ class JobExecutor:
         with self._lock:
             self._jobs[job_id] = job
 
+        self._persist(job)
+        return job
+
+    def record_terminal(
+        self,
+        job_type: str,
+        *,
+        status: str = "completed",
+        result: Any = None,
+        error: str | None = None,
+        metadata: dict | None = None,
+        progress: dict | None = None,
+    ) -> Job:
+        """Persist a synchronously completed operation in the job history."""
+        if status not in {"completed", "failed", "cancelled", "interrupted"}:
+            raise ValueError(f"Unsupported terminal job status: {status}")
+        now = datetime.now(timezone.utc)
+        job = Job(str(uuid.uuid4()), job_type, metadata=metadata)
+        job.status = status
+        job.started_at = now
+        job.completed_at = now
+        job.result = result
+        job.error = error
+        snapshot = dict(progress or {})
+        snapshot.setdefault("percent", 100 if status == "completed" else 0)
+        snapshot.setdefault("message", status.capitalize())
+        job.progress.restore(snapshot)
+        with self._lock:
+            self._jobs[job.job_id] = job
         self._persist(job)
         return job
 

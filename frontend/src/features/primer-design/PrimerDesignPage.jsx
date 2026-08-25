@@ -14,7 +14,7 @@ import NumberRangeInput from "@/shared/components/forms/NumberRangeInput"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import SequenceMetrics from "@/shared/components/data-display/SequenceMetrics"
 import ResultsPanel from "@/features/results/ResultsPanel"
-import { useDesignPrimers, usePresets } from "@/shared/api/hooks"
+import { useDesignPrimers, useLocalPairSpecificity, usePresets } from "@/shared/api/hooks"
 import { sanitizeSequence } from "@/shared/lib/sequence-utils"
 import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/primer3-design-params"
 
@@ -169,6 +169,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
   const { data: presetsData } = usePresets()
   const designMutation = useDesignPrimers()
+  const specificityMutation = useLocalPairSpecificity()
 
   const presets = presetsData?.presets || []
   const defaultPreset = presetsData?.default_preset || "qpcr"
@@ -179,6 +180,8 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       preset_id: (() => {
         try { return window.localStorage.getItem("primer3-selected-preset") || defaultPreset } catch { return defaultPreset }
       })(),
+      task_mode: "pick_pcr_primers",
+      primer_type: "pair",
       num_return: 5,
       primer_size: "18-20-27",
       primer_tm: "56-60-64",
@@ -186,7 +189,11 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       product_size: "80-400",
       included_regions: "",
       target_regions: "",
+      excluded_regions: "",
       auto_optimize: false,
+      explain_results: false,
+      screen_specificity: false,
+      specificity_max_mismatches: 0,
       boundary_protection: false,
       global_args: {},
     },
@@ -259,6 +266,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
     const included = parseRegions(data.included_regions)
     const targets = parseRegions(data.target_regions)
+    const excluded = parseRegions(data.excluded_regions)
 
     const { values: advancedGlobalArgs, errors: advancedErrors } = parseAdvancedGlobalArgs(data.global_args)
     if (advancedErrors.length > 0) {
@@ -279,6 +287,8 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     const payload = {
       sequence: cleaned,
       preset_id: data.preset_id || defaultPreset,
+      task_mode: data.task_mode || "pick_pcr_primers",
+      primer_type: data.primer_type || "pair",
       num_return: Number(data.num_return) || 5,
       primer_size_min: sizeParts[0] ?? 18,
       primer_size_opt: sizeParts[1] ?? 20,
@@ -291,18 +301,44 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       product_size_ranges: prodParts.length >= 2 ? [[prodParts[0], prodParts[1]]] : [[80, 400]],
       included_regions: included,
       target_regions: targets,
+      excluded_regions: excluded,
       auto_optimize: !!data.auto_optimize,
+      global_args: {
+        ...advancedGlobalArgs,
+        PRIMER_EXPLAIN_FLAG: !!data.explain_results,
+      },
+      screen_specificity: !!data.screen_specificity,
+      specificity_max_mismatches: Number(data.specificity_max_mismatches) || 0,
       boundary_protection: data.boundary_protection ? { enabled: true } : null,
-      global_args: advancedGlobalArgs,
     }
 
     try {
       const res = await designMutation.mutateAsync(payload)
-      setResult(res)
-      if (res.status === "no_primers") {
-        setStatus({ type: "warning", message: res.message || t("design.noPrimers") })
-      } else {
-        setStatus({ type: "success", message: t("design.pairsFound", { count: res.pair_count ?? 0 }) })
+      let enriched = res
+      if (data.screen_specificity && res.pairs?.length) {
+        try {
+          const specificity = await specificityMutation.mutateAsync({
+            sequence: cleaned,
+            pairs: res.pairs,
+            maxMismatches: Number(data.specificity_max_mismatches) || 0,
+          })
+          enriched = { ...res, specificity }
+          const passed = specificity.pass_count ?? specificity.passed_count ?? 0
+          setStatus({
+            type: passed === res.pairs.length ? "success" : "warning",
+            message: t(passed === res.pairs.length ? "design.specificityPassed" : "design.specificityFailed", { count: passed }),
+          })
+        } catch (specificityError) {
+          setStatus({ type: "warning", message: specificityError.message || String(specificityError) })
+        }
+      }
+      setResult(enriched)
+      if (!data.screen_specificity) {
+        if (res.status === "no_primers") {
+          setStatus({ type: "warning", message: res.message || t("design.noPrimers") })
+        } else {
+          setStatus({ type: "success", message: t("design.pairsFound", { count: res.pair_count ?? 0 }) })
+        }
       }
     } catch (err) {
       setStatus({ type: "error", message: err.message || String(err) })
@@ -393,6 +429,28 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 </FormField>
               </div>
 
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label={t("design.taskMode")}>
+                  <Select {...register("task_mode")}>
+                    <option value="pick_pcr_primers">{t("design.task.pickPcr")}</option>
+                    <option value="generic">{t("design.task.generic")}</option>
+                    <option value="pick_pcr_primers_and_hybridization_probe">{t("design.task.pickProbe")}</option>
+                    <option value="pick_left_only">{t("design.task.leftOnly")}</option>
+                    <option value="pick_right_only">{t("design.task.rightOnly")}</option>
+                    <option value="pick_hyb_probe_only">{t("design.task.probeOnly")}</option>
+                    <option value="check_primers">{t("design.task.check")}</option>
+                  </Select>
+                </FormField>
+                <FormField label={t("design.primerType")}>
+                  <Select {...register("primer_type")}>
+                    <option value="pair">{t("design.primerType.pair")}</option>
+                    <option value="left">{t("design.primerType.left")}</option>
+                    <option value="right">{t("design.primerType.right")}</option>
+                    <option value="probe">{t("design.primerType.probe")}</option>
+                  </Select>
+                </FormField>
+              </div>
+
               <div className="rounded-md border bg-muted/30 p-3 space-y-3">
                 <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("design.basicParams")}</div>
                 <FormField label={t("design.productSize")}>
@@ -460,12 +518,39 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 </FormField>
               </div>
 
-              <FormField label={t("design.targetRegions")}>
-                <Input
-                  placeholder="e.g. 240,30"
-                  {...register("target_regions")}
-                />
-              </FormField>
+              <div className="space-y-2">
+                <FormField label={t("design.includedRegions")} hint={t("design.coordinateHint")}>
+                  <Input placeholder="e.g. 0,500; 800,120" {...register("included_regions")} />
+                </FormField>
+                <FormField label={t("design.targetRegions")}>
+                  <Input placeholder="e.g. 240,30" {...register("target_regions")} />
+                </FormField>
+                <FormField label={t("design.excludedRegions")}>
+                  <Input placeholder="e.g. 300,20; 900,40" {...register("excluded_regions")} />
+                </FormField>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label={t("design.explainResults")}>
+                  <Controller
+                    control={control}
+                    name="explain_results"
+                    render={({ field }) => <Switch checked={!!field.value} onCheckedChange={field.onChange} />}
+                  />
+                </FormField>
+                <FormField label={t("design.screenSpecificity")}>
+                  <div className="space-y-2">
+                    <Controller
+                      control={control}
+                      name="screen_specificity"
+                      render={({ field }) => <Switch checked={!!field.value} onCheckedChange={field.onChange} />}
+                    />
+                    {watch("screen_specificity") && (
+                      <Input type="number" min={0} max={5} {...register("specificity_max_mismatches")} aria-label={t("design.maxMismatches")} />
+                    )}
+                  </div>
+                </FormField>
+              </div>
 
               <Button
                 type="submit"
@@ -524,6 +609,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           result={result}
           isLoading={designMutation.isPending}
           error={null}
+          jobId={result?.job_id}
         />
       </div>
     </div>

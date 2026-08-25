@@ -65,8 +65,8 @@ function tmValue(v) {
 function clientExport(pairs, format) {
   const sep = format === "tsv" ? "\t" : ","
   const header = [
-    "pair_id", "name", "left_seq", "right_seq",
-    "left_tm", "right_tm", "left_gc", "right_gc",
+    "pair_id", "name", "left_seq", "right_seq", "internal_seq",
+    "left_tm", "right_tm", "internal_tm", "left_gc", "right_gc", "internal_gc",
     "product_size", "penalty", "quality",
   ].join(sep)
   const rows = pairs.map((p, i) => [
@@ -74,10 +74,13 @@ function clientExport(pairs, format) {
     `pair_${i + 1}`,
     p.left_seq,
     p.right_seq,
+    p.internal_seq || "",
     p.left_tm != null ? Number(p.left_tm).toFixed(2) : "",
     p.right_tm != null ? Number(p.right_tm).toFixed(2) : "",
+    p.internal_tm != null ? Number(p.internal_tm).toFixed(2) : "",
     p.left_gc != null ? Number(p.left_gc).toFixed(2) : "",
     p.right_gc != null ? Number(p.right_gc).toFixed(2) : "",
+    p.internal_gc != null ? Number(p.internal_gc).toFixed(2) : "",
     p.product_size,
     p.pair_penalty != null ? Number(p.pair_penalty).toFixed(3) : "",
     p.quality || "",
@@ -306,6 +309,15 @@ function PrimerPairCard({ pair, index }) {
               </div>
               <div className="dna-sequence mt-1 break-all text-xs" title={pair.right_seq}>{pair.right_seq}</div>
             </div>
+            {pair.internal_seq && (
+              <div className="rounded-md border bg-background/60 px-2 py-1.5 sm:col-span-2">
+                <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <span>{t("pair.internalProbe")}</span>
+                  <span className="font-mono normal-case">{pair.internal_seq.length}nt · Tm {tmValue(pair.internal_tm)} · GC {pair.internal_gc != null ? Number(pair.internal_gc).toFixed(1) : "—"}%</span>
+                </div>
+                <div className="dna-sequence mt-1 break-all text-xs" title={pair.internal_seq}>{pair.internal_seq}</div>
+              </div>
+            )}
           </div>
 
           {/* Expanded thermo details */}
