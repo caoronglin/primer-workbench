@@ -143,7 +143,12 @@ jobs:
           test -f "${{ matrix.archive }}"
           test -f "${{ matrix.checksum }}"
           cd dist/portable
-          sha256sum -c "$(basename '${{ matrix.checksum }}')"
+          checksum_file="$(basename '${{ matrix.checksum }}')"
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum -c "$checksum_file"
+          else
+            shasum -a 256 -c "$checksum_file"
+          fi
       - name: Verify Windows archive checksum
         if: matrix.id == 'windows-x86_64'
         shell: pwsh
