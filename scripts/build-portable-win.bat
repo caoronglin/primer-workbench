@@ -117,7 +117,7 @@ for /l %%I in (1,1,30) do (
   timeout /t 1 /nobreak >nul
 )
 :smoke_done
-powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='primer-backend.exe'\" ^| Where-Object { $_.CommandLine -match '--port 18792' } ^| ForEach-Object { Stop-Process -Id $_.ProcessId -Force }" >nul 2>nul
+taskkill /f /t /im primer-backend.exe >nul 2>nul
 if not defined SMOKE_OK (
   echo ERROR: portable backend failed readiness smoke test.
   goto :fail
