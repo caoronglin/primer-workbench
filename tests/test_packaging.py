@@ -34,7 +34,7 @@ def test_portable_workflow_has_candidate_and_tag_release_boundaries():
     assert 'tags: ["v*"]' in workflow
     assert "workflow_dispatch:" in workflow
     assert "windows-2022" in workflow
-    assert "macos-13" in workflow
+    assert "macos-15-intel" in workflow
     assert "macos-14" in workflow
     assert "ubuntu-22.04" in workflow
     assert "msys2/setup-msys2@v2" in workflow
