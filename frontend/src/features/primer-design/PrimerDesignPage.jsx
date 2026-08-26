@@ -200,14 +200,52 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const selectedGenomeId = watch("genome_id")
   const coordinateMode = watch("coordinate_mode")
   const coordinateSeqid = watch("coordinate_seqid")
+  const coordinatePosition = watch("coordinate_position")
+  const coordinateUpstream = watch("coordinate_upstream")
+  const coordinateDownstream = watch("coordinate_downstream")
   const { data: selectedGenome } = useGenome(selectedGenomeId)
-  const { data: featureData } = useGenomeFeatures(selectedGenomeId, { page: 1, pageSize: 500, featureType: "cds", seqid: coordinateSeqid })
+  const [featureRegion, setFeatureRegion] = useState(null)
+  const [coordinateOffset, setCoordinateOffset] = useState(0)
+
+  useEffect(() => {
+    if (!coordinateMode || !selectedGenomeId || !coordinateSeqid) {
+      setFeatureRegion(null)
+      setCoordinateOffset(0)
+      return undefined
+    }
+    const position = Number(coordinatePosition)
+    const upstream = Number(coordinateUpstream)
+    const downstream = Number(coordinateDownstream)
+    if (!Number.isFinite(position) || position < 1 || !Number.isFinite(upstream) || !Number.isFinite(downstream) || upstream < 0 || downstream < 0) {
+      setFeatureRegion(null)
+      setCoordinateOffset(0)
+      return undefined
+    }
+    setFeatureRegion(null)
+    setCoordinateOffset(0)
+    const timer = setTimeout(() => {
+      setFeatureRegion({
+        start: Math.max(1, Math.floor(position - upstream)),
+        end: Math.ceil(position + downstream),
+      })
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [coordinateMode, selectedGenomeId, coordinateSeqid, coordinatePosition, coordinateUpstream, coordinateDownstream])
+
+  const { data: featureData, isFetching: featureDataLoading } = useGenomeFeatures(selectedGenomeId, {
+    page: 1,
+    pageSize: 100,
+    featureType: "cds",
+    seqid: coordinateSeqid,
+    start: featureRegion?.start,
+    end: featureRegion?.end,
+    enabled: Boolean(featureRegion),
+  })
   const coordinateMutation = useGenomeRegion()
   const uploadGenomeMutation = useUploadGenome()
   const supportingFilesMutation = useUploadGenomeSupportingFiles()
   const deleteGenomeMutation = useDeleteGenome()
   const [indexJobId, setIndexJobId] = useState(null)
-  const [coordinateOffset, setCoordinateOffset] = useState(0)
   const { data: indexJob } = useJob(indexJobId)
   const [annotationFile, setAnnotationFile] = useState(null)
   const [faiFile, setFaiFile] = useState(null)
@@ -441,7 +479,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   // Client-side metrics for the preview
   const sequenceValidation = validateSequenceText(sequence || "")
   const cleaned = sequenceValidation.sequence
-  const annotationFeatures = (featureData?.items || [])
+  const annotationFeatures = (featureRegion && !featureDataLoading ? (featureData?.items || []) : [])
     .filter((feature) => {
       const source = String(feature.source || "").toLowerCase()
       const type = String(feature.type || "").toLowerCase()
@@ -450,12 +488,14 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     .filter((feature) => !coordinateSeqid || feature.seqid === coordinateSeqid)
     .map((feature, index) => {
       const source = String(feature.source || "").toLowerCase()
+      const type = String(feature.type || "").toLowerCase()
       const gff = feature.annotation_format === "gff" || ["gff", "gff3", "gtf"].includes(source)
+      const oneBased = gff || source === "orf" || type === "cds"
       const rawStart = Number(feature.start) || 0
       const rawEnd = Number(feature.end) || rawStart + 1
       return {
         ...feature,
-        start: rawStart - (gff ? 1 : 0) - coordinateOffset,
+        start: rawStart - (oneBased ? 1 : 0) - coordinateOffset,
         end: rawEnd - coordinateOffset,
         label: feature.feature_id || feature.attributes?.Name || feature.attributes?.gene || feature.type || "CDS",
         feature_id: feature.feature_id || "feature-" + index,

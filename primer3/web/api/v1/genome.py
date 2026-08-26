@@ -191,6 +191,8 @@ def get_features(
     min_length: int | None = Query(None),
     max_length: int | None = Query(None),
     strand: str | None = Query(None),
+    region_start: int | None = Query(None, alias="start", ge=1),
+    region_end: int | None = Query(None, alias="end", ge=1),
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=500),
     offset: int = 0,
@@ -208,11 +210,13 @@ def get_features(
         return get_genome_service().get_features(
             genome_id, feature_type=feature_type, seqid=seqid, search=search,
             min_length=min_length, max_length=max_length, strand=strand,
+            region_start=region_start, region_end=region_end,
             page=p, page_size=ps,
         )
     return get_genome_service().get_features(
         genome_id, feature_type=feature_type, seqid=seqid, search=search,
         min_length=min_length, max_length=max_length, strand=strand,
+        region_start=region_start, region_end=region_end,
         offset=offset, limit=limit,
     )
 

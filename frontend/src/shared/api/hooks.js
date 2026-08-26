@@ -360,9 +360,9 @@ export function useRenameGenome() {
 }
 
 export function useGenomeFeatures(genomeId, params) {
-  const { page = 1, pageSize = 50, featureType, minLength, strand, seqid } = params || {}
+  const { page = 1, pageSize = 50, featureType, minLength, strand, seqid, start, end, enabled = true } = params || {}
   return useQuery({
-    queryKey: queryKeys.genomeFeatures(genomeId, { page, pageSize, featureType, minLength, strand, seqid }),
+    queryKey: queryKeys.genomeFeatures(genomeId, { page, pageSize, featureType, minLength, strand, seqid, start, end }),
     queryFn: () => {
       const qs = new URLSearchParams()
       qs.set("page", String(page))
@@ -371,9 +371,11 @@ export function useGenomeFeatures(genomeId, params) {
       if (minLength) qs.set("min_length", String(minLength))
       if (strand) qs.set("strand", strand)
       if (seqid) qs.set("seqid", seqid)
+      if (start != null) qs.set("start", String(start))
+      if (end != null) qs.set("end", String(end))
       return apiClient.get(`/api/v1/genomes/${encodeURIComponent(genomeId)}/features?${qs.toString()}`)
     },
-    enabled: Boolean(genomeId),
+    enabled: Boolean(genomeId) && enabled,
     staleTime: 5 * 60_000,
     placeholderData: (prev) => prev,
   })

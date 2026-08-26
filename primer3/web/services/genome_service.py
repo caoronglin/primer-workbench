@@ -5,6 +5,7 @@ import gzip
 import json
 import logging
 import threading
+from collections import OrderedDict
 import uuid
 from pathlib import Path
 from typing import Any, BinaryIO
@@ -15,6 +16,12 @@ from ..genome import (
     read_sequence,
     parse_annotation_file, build_interval_index, query_overlaps,
     compute_promoter_region, build_primer_design_args as build_promoter_args,
+)
+from ..genome.feature_store import (
+    build_feature_partitions_from_json,
+    load_feature_partition,
+    partition_manifest_exists,
+    write_feature_partitions,
 )
 from ..primer3_adapter import get_runner
 from ..reference_resources import get_builtin_resource
@@ -53,6 +60,9 @@ class GenomeService:
         self._genome_meta: dict[str, dict[str, Any]] = {}  # genome_id -> metadata
         self._list_cache: list[dict[str, Any]] | None = None
         self._meta_lock = threading.Lock()
+        self._feature_partition_lock = threading.Lock()
+        self._feature_cache: OrderedDict[tuple[str, str, str], list[dict[str, Any]]] = OrderedDict()
+        self._feature_cache_limit = 4
 
     # ------------------------------------------------------------------
     # Direct upload (multipart small files)
@@ -181,15 +191,8 @@ class GenomeService:
             "features_count": 0,
         }
 
-        # Check if features already scanned
-        cds_path = genome_dir / "cds_features.json"
-        if cds_path.exists():
-            try:
-                with open(cds_path) as f:
-                    cds_data = json.load(f)
-                info["features_count"] = len(cds_data.get("features", []))
-            except Exception:
-                pass
+        # Feature counts are persisted in metadata; never deserialize a large sidecar here.
+        info["features_count"] = int(existing_info.get("features_count", 0) or 0)
 
         with open(meta_path, "w") as f:
             json.dump(info, f, indent=2)
@@ -214,17 +217,8 @@ class GenomeService:
         if meta_path.exists():
             with open(meta_path) as f:
                 info = json.load(f)
-            # Refresh features count
-            cds_path = genome_dir / "cds_features.json"
-            if cds_path.exists():
-                try:
-                    with open(cds_path) as f:
-                        cds_data = json.load(f)
-                    info["features_count"] = len(cds_data.get("features", []))
-                except Exception:
-                    pass
-            else:
-                info.setdefault("features_count", 0)
+            # The persisted metadata is authoritative; avoid loading large feature files on reads.
+            info.setdefault("features_count", 0)
             info.setdefault("gc_percent", 0.0)
             with self._meta_lock:
                 self._genome_meta[genome_id] = info
@@ -294,14 +288,49 @@ class GenomeService:
         index = load_index(index_path, fasta_path)
         return index, fasta_path
 
-    def _load_cds_features(self, genome_id: str) -> list[dict[str, Any]]:
+    def _feature_partition_dir(self, genome_id: str, kind: str) -> Path:
+        return self._uploads.get_genome_dir(genome_id) / f"{kind}_features_by_seqid"
+
+    def _load_partitioned_features(self, genome_id: str, kind: str, seqid: str) -> list[dict[str, Any]] | None:
+        """Load one sequence, migrating legacy JSON once when necessary."""
         genome_dir = self._uploads.get_genome_dir(genome_id)
-        cds_path = genome_dir / "cds_features.json"
-        if not cds_path.exists():
+        source_path = genome_dir / f"{kind}_features.json"
+        partition_dir = self._feature_partition_dir(genome_id, kind)
+        key = (genome_id, kind, seqid)
+        with self._feature_partition_lock:
+            if key in self._feature_cache:
+                self._feature_cache.move_to_end(key)
+                return self._feature_cache[key]
+            if not partition_manifest_exists(partition_dir):
+                if not source_path.exists():
+                    return []
+                try:
+                    build_feature_partitions_from_json(partition_dir, source_path)
+                except Exception:
+                    logger.exception("Failed to migrate %s feature store for %s", kind, genome_id)
+                    return None
+            features = load_feature_partition(partition_dir, seqid)
+            self._feature_cache[key] = features
+            self._feature_cache.move_to_end(key)
+            while len(self._feature_cache) > self._feature_cache_limit:
+                self._feature_cache.popitem(last=False)
+            return features
+
+    def _load_feature_file(self, genome_id: str, kind: str, seqid: str | None = None) -> list[dict[str, Any]] | None:
+        genome_dir = self._uploads.get_genome_dir(genome_id)
+        path = genome_dir / f"{kind}_features.json"
+        if seqid:
+            partitioned = self._load_partitioned_features(genome_id, kind, seqid)
+            if partitioned is not None:
+                return partitioned
+        if not path.exists():
             return []
-        with open(cds_path) as f:
-            data = json.load(f)
+        with path.open(encoding="utf-8") as handle:
+            data = json.load(handle)
         return data.get("features", [])
+
+    def _load_cds_features(self, genome_id: str, seqid: str | None = None) -> list[dict[str, Any]]:
+        return self._load_feature_file(genome_id, "cds", seqid) or []
 
     def rename_genome(self, genome_id: str, name: str) -> dict[str, Any]:
         """Update the display name without changing content-addressed storage."""
@@ -416,6 +445,14 @@ class GenomeService:
         ann_json = genome_dir / f"{ann_type}_features.json"
         with open(ann_json, "w") as f:
             json.dump({"features": features}, f)
+        try:
+            with self._feature_partition_lock:
+                write_feature_partitions(genome_dir / f"{ann_type}_features_by_seqid", features)
+                for key in list(self._feature_cache):
+                    if key[0] == genome_id and key[1] == ann_type:
+                        self._feature_cache.pop(key, None)
+        except Exception:
+            logger.exception("Failed to partition %s annotation for %s", ann_type, genome_id)
 
         # Update meta
         meta_path = genome_dir / "genome_meta.json"
@@ -435,38 +472,55 @@ class GenomeService:
 
         return {"feature_count": len(features), "type": ann_type}
 
-    def _load_annotation_features(self, genome_id: str, feature_type: str | None = None) -> list[dict[str, Any]]:
-        genome_dir = self._uploads.get_genome_dir(genome_id)
-        features = []
-        for fname in ("gff_features.json", "bed_features.json"):
-            p = genome_dir / fname
-            if p.exists():
+    def _load_annotation_features(
+        self,
+        genome_id: str,
+        feature_type: str | None = None,
+        seqid: str | None = None,
+        region_start: int | None = None,
+        region_end: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """Load only requested annotation sources and the selected coordinate window."""
+        ft_lower = feature_type.lower() if feature_type else None
+        if ft_lower == "orf":
+            kinds = ("cds",)
+        elif ft_lower == "bed":
+            kinds = ("bed",)
+        elif ft_lower == "gff":
+            kinds = ("gff",)
+        elif ft_lower == "cds":
+            kinds = ("gff", "cds")
+        else:
+            kinds = ("gff", "bed", "cds")
+
+        features: list[dict[str, Any]] = []
+        for kind in kinds:
+            loaded = self._load_feature_file(genome_id, kind, seqid)
+            if not loaded:
+                continue
+            annotation_format = kind if kind in ("gff", "bed") else None
+            for feature in loaded:
+                if seqid and feature.get("seqid") != seqid:
+                    continue
                 try:
-                    with open(p) as f:
-                        data = json.load(f)
-                    annotation_format = "bed" if fname == "bed_features.json" else "gff"
-                    features.extend({**feature, "annotation_format": annotation_format} for feature in data.get("features", []))
-                except Exception:
-                    pass
-        # Also load CDS/ORF features
-        cds = self._load_cds_features(genome_id)
-        features.extend(cds)
-        if feature_type:
-            ft_lower = feature_type.lower()
-            if ft_lower == "orf":
-                features = [f for f in features if f.get("source") == "orf"]
-            elif ft_lower == "cds":
-                features = [
-                    f for f in features
-                    if str(f.get("type", "")).lower() == "cds" or f.get("source") == "orf"
-                ]
-            elif ft_lower == "gff":
-                # GFF source is an arbitrary producer name (e.g. maker,
-                # augustus, or primer3), not the file format. Exclude only
-                # BED and generated ORF records here.
-                features = [f for f in features if f.get("source") not in ("bed", "orf")]
-            elif ft_lower == "bed":
-                features = [f for f in features if f.get("source") == "bed"]
+                    f_start = int(feature.get("start", 0))
+                    f_end = int(feature.get("end", 0))
+                except (TypeError, ValueError):
+                    continue
+                if region_start is not None and region_end is not None and (f_end < region_start or f_start > region_end):
+                    continue
+                if annotation_format:
+                    features.append({**feature, "annotation_format": annotation_format})
+                else:
+                    features.append(feature)
+
+        if ft_lower == "orf":
+            return [f for f in features if f.get("source") == "orf"]
+        if ft_lower == "cds":
+            return [
+                f for f in features
+                if str(f.get("type", "")).lower() == "cds" or f.get("source") == "orf"
+            ]
         return features
 
     # ------------------------------------------------------------------
@@ -485,6 +539,8 @@ class GenomeService:
         page: int | None = None,
         page_size: int | None = None,
         strand: str | None = None,
+        region_start: int | None = None,
+        region_end: int | None = None,
         **_,
     ) -> dict[str, Any]:
         """Get paginated features (CDS/ORF/GFF/BED) for a genome."""
@@ -493,8 +549,12 @@ class GenomeService:
             offset = (page - 1) * (page_size or limit)
         if page_size is not None:
             limit = page_size
+        if (region_start is None) != (region_end is None):
+            raise ValidationError("region_start and region_end must be provided together")
+        if region_start is not None and (region_start < 1 or region_end < region_start):
+            raise ValidationError("Invalid feature region bounds")
 
-        features = self._load_annotation_features(genome_id, feature_type)
+        features = self._load_annotation_features(genome_id, feature_type, seqid, region_start, region_end)
 
         # Filter
         filtered = []

@@ -83,9 +83,9 @@ describe("shared API hooks", () => {
     const get = vi.spyOn(apiClient, "get").mockResolvedValue({ items: [], total: 0 })
     const queryClient = createQueryClient()
     const wrapper = createWrapper(queryClient)
-    const { unmount } = renderHook(() => useGenomeFeatures("genome-1", { page: 1, pageSize: 500, seqid: "chr7" }), { wrapper })
+    const { unmount } = renderHook(() => useGenomeFeatures("genome-1", { page: 1, pageSize: 100, featureType: "cds", seqid: "chr7", start: 4500, end: 5500 }), { wrapper })
 
-    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/v1/genomes/genome-1/features?page=1&page_size=500&seqid=chr7"))
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/v1/genomes/genome-1/features?page=1&page_size=100&type=cds&seqid=chr7&start=4500&end=5500"))
 
     unmount()
     queryClient.clear()
