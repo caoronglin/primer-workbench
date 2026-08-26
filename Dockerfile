@@ -17,7 +17,7 @@ RUN npm run build
 # ==============================================================================
 # Stage 2: Build Python dependencies and C extensions
 # ==============================================================================
-FROM python:3.12-slim AS python-builder
+FROM python:3.14-slim AS python-builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -56,11 +56,11 @@ RUN echo "=== Built extensions ===" && ls -la primer3/*.so
 # ==============================================================================
 # Stage 3: Runtime image
 # ==============================================================================
-FROM python:3.12-slim AS runtime
+FROM python:3.14-slim AS runtime
 
 LABEL maintainer="Primer3 Web Workbench" \
       description="Local web-based primer design tool powered by Primer3" \
-      version="2.3.0"
+      version="2.3.7"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -95,7 +95,7 @@ RUN mkdir -p /app/primer3/web_assets/assets
 RUN find /app/primer3/src/libprimer3 -type f \( -name "*.o" -o -name "*.a" \) -delete 2>/dev/null; \
     rm -f /app/primer3/*.so
 
-# Copy Cython extension modules built for Python 3.12 (replace any excluded ones)
+# Copy Cython extension modules built for Python 3.14 (replace any excluded ones)
 # Copy whichever extension suffix the clean Python builder produced (avoid
 # coupling the runtime image to a single CPython ABI filename).
 COPY --from=python-builder /build/primer3/*.so /app/primer3/

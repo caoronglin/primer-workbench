@@ -38,7 +38,7 @@ export default function AlertDialog({ open, title, description, onClose, tone = 
   }, [onClose])
 
   return (
-    <dialog ref={dialogRef} className="w-[min(92vw,440px)] rounded-xl border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-slate-950/35">
+    <dialog ref={dialogRef} className="fixed left-1/2 top-1/2 m-0 max-h-[calc(100dvh-2rem)] w-[min(92vw,440px)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-slate-950/35">
       <div className="border-b px-5 py-4">
         <div className="flex items-start gap-3">
           <span className={tone === "info" ? "mt-0.5 rounded-full bg-primary/10 p-2 text-primary" : "mt-0.5 rounded-full bg-destructive/10 p-2 text-destructive"}>

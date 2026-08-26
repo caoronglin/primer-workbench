@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.3.7] - 2026-08-26
+
+- Align the Workbench release metadata, Python 3.14 runtime, and bundled primer3-py 2.3.0 API.
+- Add reference-genome sequence extraction to methylation design.
+- Center confirmation dialogs, cache hashed web assets immutably, and keep static reference queries warm.
+- Scope CDS annotations to the selected chromosome and region.
+
+
 All notable changes to Primer3 Workbench are documented here.
 
 ## [Unreleased]

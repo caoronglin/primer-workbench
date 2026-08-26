@@ -45,7 +45,7 @@ export function usePresets() {
   return useQuery({
     queryKey: queryKeys.presets(),
     queryFn: () => apiClient.get("/api/v1/presets"),
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   })
 }
 
@@ -233,7 +233,7 @@ export function useGenomes() {
   return useQuery({
     queryKey: queryKeys.genomes(),
     queryFn: () => apiClient.get("/api/v1/genomes").then((r) => r.genomes || []),
-    staleTime: 30_000,
+    staleTime: 5 * 60_000,
   })
 }
 
@@ -258,7 +258,7 @@ export function useGenome(genomeId) {
     queryKey: queryKeys.genomeDetail(genomeId),
     queryFn: () => apiClient.get(`/api/v1/genomes/${encodeURIComponent(genomeId)}`),
     enabled: Boolean(genomeId),
-    staleTime: 15_000,
+    staleTime: 2 * 60_000,
   })
 }
 
@@ -360,9 +360,9 @@ export function useRenameGenome() {
 }
 
 export function useGenomeFeatures(genomeId, params) {
-  const { page = 1, pageSize = 50, featureType, minLength, strand } = params || {}
+  const { page = 1, pageSize = 50, featureType, minLength, strand, seqid } = params || {}
   return useQuery({
-    queryKey: queryKeys.genomeFeatures(genomeId, { page, pageSize, featureType, minLength, strand }),
+    queryKey: queryKeys.genomeFeatures(genomeId, { page, pageSize, featureType, minLength, strand, seqid }),
     queryFn: () => {
       const qs = new URLSearchParams()
       qs.set("page", String(page))
@@ -370,9 +370,11 @@ export function useGenomeFeatures(genomeId, params) {
       if (featureType) qs.set("type", featureType)
       if (minLength) qs.set("min_length", String(minLength))
       if (strand) qs.set("strand", strand)
+      if (seqid) qs.set("seqid", seqid)
       return apiClient.get(`/api/v1/genomes/${encodeURIComponent(genomeId)}/features?${qs.toString()}`)
     },
     enabled: Boolean(genomeId),
+    staleTime: 5 * 60_000,
     placeholderData: (prev) => prev,
   })
 }

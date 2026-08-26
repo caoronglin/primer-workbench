@@ -453,8 +453,13 @@ class GenomeService:
         features.extend(cds)
         if feature_type:
             ft_lower = feature_type.lower()
-            if ft_lower in ("cds", "orf"):
+            if ft_lower == "orf":
                 features = [f for f in features if f.get("source") == "orf"]
+            elif ft_lower == "cds":
+                features = [
+                    f for f in features
+                    if str(f.get("type", "")).lower() == "cds" or f.get("source") == "orf"
+                ]
             elif ft_lower == "gff":
                 # GFF source is an arbitrary producer name (e.g. maker,
                 # augustus, or primer3), not the file format. Exclude only

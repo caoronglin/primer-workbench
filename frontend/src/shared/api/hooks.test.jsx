@@ -8,6 +8,7 @@ import {
   useDesignPrimers,
   useEngineInfo,
   useFilterSequence,
+  useGenomeFeatures,
   useJob,
   usePresets,
   useReverseComplement,
@@ -73,6 +74,18 @@ describe("shared API hooks", () => {
     expect(post).toHaveBeenNthCalledWith(3, "/api/v1/sequence/reverse-complement", { sequence: "ACGT" })
     expect(post).toHaveBeenNthCalledWith(4, "/api/v1/design", designPayload)
     expect(post).toHaveBeenNthCalledWith(5, "/api/v1/thermo", thermoPayload)
+
+    unmount()
+    queryClient.clear()
+  })
+
+  it("requests annotations for the selected chromosome", async () => {
+    const get = vi.spyOn(apiClient, "get").mockResolvedValue({ items: [], total: 0 })
+    const queryClient = createQueryClient()
+    const wrapper = createWrapper(queryClient)
+    const { unmount } = renderHook(() => useGenomeFeatures("genome-1", { page: 1, pageSize: 500, seqid: "chr7" }), { wrapper })
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/v1/genomes/genome-1/features?page=1&page_size=500&seqid=chr7"))
 
     unmount()
     queryClient.clear()

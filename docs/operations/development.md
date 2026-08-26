@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Python 3.10+ (3.12 is the CI release target)
+- Python 3.14+ (3.14 is the CI release target)
 - Node.js 20+ and npm
 - C compiler (gcc/clang) if building C extensions from source
 

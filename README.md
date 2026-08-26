@@ -7,7 +7,7 @@ browser — everything runs locally on your machine, no data leaves your compute
 > The supported release artifact is built from `frontend/dist` and copied into
 > `primer3/web_assets`; screenshots are intentionally not treated as a build input.
 >
-> **Security boundary:** v2.3.0 is a local-first, single-user application. Keep
+> **Security boundary:** v2.3.7 is a local-first, single-user application. Keep
 > it on `127.0.0.1`. A public or shared-network deployment requires an
 > authenticated TLS reverse proxy and request-rate/concurrency limits.
 
@@ -174,7 +174,7 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 
 ### Prerequisites
 
-- Python 3.10+ (3.12 recommended)
+- Python 3.14+ (the release and Cython target)
 - Node.js 20+
 - C compiler (gcc/clang) if building Cython extensions from source
 
@@ -429,11 +429,11 @@ The `Dockerfile` uses a three-stage build:
 
 1. **node-builder** (`node:20-alpine`) — Installs npm dependencies and runs
    `npm run build` to produce static assets in `primer3/web_assets/`.
-2. **python-builder** (`python:3.12-slim`) — Installs build-essential, builds
+2. **python-builder** (`python:3.14-slim`) — Installs build-essential, builds
    libprimer3 from source via `make`, compiles Cython C extensions from
    pre-generated `.c` files using the repository `setup.py`, and pip-installs
    Python packages.
-3. **runtime** (`python:3.12-slim`) — Copies only the installed packages,
+3. **runtime** (`python:3.14-slim`) — Copies only the installed packages,
    compiled extensions, binaries, static assets, and Python source into a
    slim image. Runs as non-root user `primer`.
 
@@ -452,7 +452,7 @@ for the full license text.
 Primer3 is Copyright (C) 1996-2018 Whitehead Institute for Biomedical Research,
 Steve Rozen, Andreas Untergasser, and Helen Skaletsky.
 
-The Python bindings (primer3-py) are Copyright (C) 2014-2025 Ben Pruitt &
+The bundled Python bindings use primer3-py 2.3.0 (with the Workbench thread-safety patch) and are Copyright (C) 2014-2025 Ben Pruitt &
 Nick Conway; 2014-2018 Wyss Institute.
 
 ---

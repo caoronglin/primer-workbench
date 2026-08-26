@@ -11,12 +11,12 @@ artifact that end users can run without installing Python, Node, or system deps.
 | **Portable folder (macOS)** | Apple Silicon or Intel local users | `primer-workbench-macos-{arm64,x86_64}.tar.gz` | GitHub Actions / `scripts/build-portable-macos.sh` |
 | **Portable folder (Windows)** | Windows x86_64 local users | `primer-workbench-windows-x86_64.zip` | GitHub Actions / `scripts/build-portable-win.bat` |
 | **Tauri shell** | Not a release carrier | — | Source scaffolding; validate on target OS before publishing |
-| **Docker image** | Local host or protected deployment | `primer-workbench:2.3.0` | `docker build -t primer-workbench:2.3.0 .` |
+| **Docker image** | Local host or protected deployment | `primer-workbench:2.3.7` | `docker build -t primer-workbench:2.3.7 .` |
 
 ## Windows portable build
 
 Build the Windows package **on Windows x64**, from an **x64 Native Tools Command
-Prompt for Visual Studio**. The build host needs Python 3.10+, Node.js 20+,
+Prompt for Visual Studio**. The build host needs Python 3.14+, Node.js 20+,
 the Visual Studio C++ workload, and GNU `make` on `PATH` (for example,
 `choco install make`).
 
@@ -105,10 +105,10 @@ The archive is unsigned and not notarized. Gatekeeper may require Finder’s
 right-click **Open** confirmation on first run. Only do that for artifacts
 obtained from a trusted release.
 
-## Tauri build (not a v2.3.0 release carrier)
+## Tauri build (not a v2.3.7 release carrier)
 
 The Tauri shell is included as source scaffolding but has not been validated as
-a v2.3.0 release carrier. Build and test it on the target OS before publishing
+a v2.3.7 release carrier. Build and test it on the target OS before publishing
 an installer. It requires Rust 1.75+ (`rustup`), Node 20+, and Tauri OS deps:
 
 **Ubuntu/Debian:**
@@ -129,11 +129,11 @@ bash scripts/build-tauri.sh
 ## Docker
 
 ```bash
-docker build -t primer-workbench:2.3.0 .
+docker build -t primer-workbench:2.3.7 .
 # Bind only to the local host by default; place an authenticated reverse proxy
 # in front of the service before making it reachable from other machines.
 docker run --rm -p 127.0.0.1:8000:8000 \
-  -v "$PWD/primer-data:/data/primer-data" primer-workbench:2.3.0
+  -v "$PWD/primer-data:/data/primer-data" primer-workbench:2.3.7
 # open http://localhost:8000
 ```
 
@@ -155,7 +155,7 @@ Without the wheel, pure-Python fallbacks are used.
 ## Cross-compiling notes
 
 - **Windows:** Build and validate on a Windows runner; it is not an official
-  v2.3.0 release carrier.
+  v2.3.7 release carrier.
 - **macOS:** Must be built on macOS (Apple's license forbids cross-compiling).
 - The bundled primer3 C binaries (`ntthal`, `oligotm`) must be compiled on the
   target platform. A `make -C primer3/src/libprimer3` step is included in all

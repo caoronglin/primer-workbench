@@ -73,6 +73,7 @@ export default function PrimerPositionMap({ pairs = [], sequenceLength = 0, regi
             <marker id="primer-arrow-reverse" markerWidth="5" markerHeight="5" markerUnits="userSpaceOnUse" refX="1" refY="2.5" orient="auto"><path d="M5,0 L0,2.5 L5,5 z" className="fill-primary" /></marker>
           </defs>
           <text x="4" y={featureY + 9} className="fill-muted-foreground" fontSize="9">{t("design.mapCds")}</text>
+          {normalizedFeatures.length === 0 && <text x={left} y={featureY + 9} className="fill-muted-foreground" fontSize="9">{t("design.mapNoCds")}</text>}
           {normalizedFeatures.map((feature) => {
             const start = x(feature.start)
             const end = x(feature.end)

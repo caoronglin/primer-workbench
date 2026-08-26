@@ -26,8 +26,8 @@ import os
 from typing import List
 
 # Per PEP-440 https://peps.python.org/pep-0440/#public-version-identifiers
-# Primer3 Python binding/library version; the Workbench application version is tracked separately.
-__version__ = '1.1.0'
+# primer3-py 2.3.0 API; the Workbench application version is tracked separately.
+__version__ = '2.3.0'
 __author__ = 'Ben Pruitt, Nick Conway'
 __copyright__ = (
     'Copyright 2014-2026, Ben Pruitt & Nick Conway; 2014-2018 Wyss Institute'

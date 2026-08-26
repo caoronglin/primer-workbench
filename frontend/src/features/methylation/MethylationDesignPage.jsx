@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { FlaskConical, Play, AlertTriangle, Info, Loader2 } from "lucide-react"
+import { FlaskConical, Play, AlertTriangle, Info, Loader2, Database } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -12,7 +12,7 @@ import FormField from "@/shared/components/forms/FormField"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import { useT } from "@/shared/lib/i18n"
-import { useMethylationDesign } from "@/shared/api/hooks"
+import { useMethylationDesign, useGenomes, useGenome, useGenomeRegion } from "@/shared/api/hooks"
 import { validateSequenceText } from "@/shared/lib/sequence-utils"
 import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
 
@@ -71,15 +71,28 @@ function ToggleText({ checked, t }) {
   return <span className="text-xs text-muted-foreground">{checked ? t("common.enabled") : t("common.disabled")}</span>
 }
 
-const METHYLATION_DRAFT_DEFAULTS = { sequence: "", mode: "bsp", targetRegion: "", autoCpgIsland: true, cpgWindowSize: 200, cpgWindowShift: 1, cpgMinGc: 50, cpgMinObsExp: 0.6, maxIslands: 5, numReturn: 5, primerSize: "18-20-27", primerTm: "56-60-64", primerGc: "30-70", productSize: "80-400", mspDistance: 3, mspTmDifference: 5, allowRelaxed: false }
+const METHYLATION_DRAFT_DEFAULTS = { sequence: "", mode: "bsp", targetRegion: "", referenceGenomeId: "", referenceSeqid: "", referencePosition: 5000, referenceUpstream: 500, referenceDownstream: 500, autoCpgIsland: true, cpgWindowSize: 200, cpgWindowShift: 1, cpgMinGc: 50, cpgMinObsExp: 0.6, maxIslands: 5, numReturn: 5, primerSize: "18-20-27", primerTm: "56-60-64", primerGc: "30-70", productSize: "80-400", mspDistance: 3, mspTmDifference: 5, allowRelaxed: false }
 
 export default function MethylationDesignPage({ initialSequence = "", onSequenceChange }) {
   const t = useT()
   const mutation = useMethylationDesign()
+  const referenceMutation = useGenomeRegion()
+  const { data: genomes = [] } = useGenomes()
   const [draft, setDraft] = useDebouncedStorage("primer3-methylation-draft-v1", METHYLATION_DRAFT_DEFAULTS)
   const [sequence, setSequence] = useState(() => initialSequence || draft.sequence || "")
   const [mode, setMode] = useState(() => draft.mode || "bsp")
   const [targetRegion, setTargetRegion] = useState(() => draft.targetRegion || "")
+  const [referenceGenomeId, setReferenceGenomeId] = useState(() => draft.referenceGenomeId || "")
+  const [referenceSeqid, setReferenceSeqid] = useState(() => draft.referenceSeqid || "")
+  const [referencePosition, setReferencePosition] = useState(() => draft.referencePosition ?? 5000)
+  const [referenceUpstream, setReferenceUpstream] = useState(() => draft.referenceUpstream ?? 500)
+  const [referenceDownstream, setReferenceDownstream] = useState(() => draft.referenceDownstream ?? 500)
+  const { data: referenceGenome } = useGenome(referenceGenomeId)
+  const indexedGenomes = genomes.filter((genome) => genome.indexed !== false)
+  useEffect(() => {
+    const firstSeqid = referenceGenome?.seqids?.[0]
+    if (firstSeqid && (!referenceSeqid || !referenceGenome.seqids.includes(referenceSeqid))) setReferenceSeqid(firstSeqid)
+  }, [referenceGenome, referenceSeqid])
   const [autoCpgIsland, setAutoCpgIsland] = useState(() => draft.autoCpgIsland ?? true)
   const [cpgWindowSize, setCpgWindowSize] = useState(() => draft.cpgWindowSize ?? 200)
   const [cpgWindowShift, setCpgWindowShift] = useState(() => draft.cpgWindowShift ?? 1)
@@ -96,8 +109,8 @@ export default function MethylationDesignPage({ initialSequence = "", onSequence
   const [allowRelaxed, setAllowRelaxed] = useState(() => Boolean(draft.allowRelaxed))
 
   useEffect(() => {
-    setDraft({ sequence, mode, targetRegion, autoCpgIsland, cpgWindowSize, cpgWindowShift, cpgMinGc, cpgMinObsExp, maxIslands, numReturn, primerSize, primerTm, primerGc, productSize, mspDistance, mspTmDifference, allowRelaxed })
-  }, [sequence, mode, targetRegion, autoCpgIsland, cpgWindowSize, cpgWindowShift, cpgMinGc, cpgMinObsExp, maxIslands, numReturn, primerSize, primerTm, primerGc, productSize, mspDistance, mspTmDifference, allowRelaxed, setDraft])
+    setDraft({ sequence, mode, targetRegion, referenceGenomeId, referenceSeqid, referencePosition, referenceUpstream, referenceDownstream, autoCpgIsland, cpgWindowSize, cpgWindowShift, cpgMinGc, cpgMinObsExp, maxIslands, numReturn, primerSize, primerTm, primerGc, productSize, mspDistance, mspTmDifference, allowRelaxed })
+  }, [sequence, mode, targetRegion, referenceGenomeId, referenceSeqid, referencePosition, referenceUpstream, referenceDownstream, autoCpgIsland, cpgWindowSize, cpgWindowShift, cpgMinGc, cpgMinObsExp, maxIslands, numReturn, primerSize, primerTm, primerGc, productSize, mspDistance, mspTmDifference, allowRelaxed, setDraft])
   const [status, setStatus] = useState(null)
 
   useEffect(() => {
@@ -107,6 +120,26 @@ export default function MethylationDesignPage({ initialSequence = "", onSequence
   function updateSequence(value) {
     setSequence(value)
     onSequenceChange?.(value)
+  }
+
+  async function extractReferenceSequence() {
+    if (!referenceGenomeId || !referenceSeqid) {
+      setStatus({ type: "error", message: t("methylation.referenceRequired") })
+      return
+    }
+    try {
+      const data = await referenceMutation.mutateAsync({
+        genomeId: referenceGenomeId,
+        seqid: referenceSeqid,
+        position: Number(referencePosition) || 1,
+        upstream: Number(referenceUpstream) || 0,
+        downstream: Number(referenceDownstream) || 0,
+      })
+      updateSequence(data.sequence || "")
+      setStatus({ type: "success", message: t("methylation.referenceLoaded") })
+    } catch (error) {
+      setStatus({ type: "error", message: error.message || t("methylation.referenceError") })
+    }
   }
 
   async function handleSubmit(event) {
@@ -175,6 +208,34 @@ export default function MethylationDesignPage({ initialSequence = "", onSequence
             <CardHeader><CardTitle className="text-base">{t("methylation.inputTitle")}</CardTitle></CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-3 rounded-md border border-primary/30 bg-primary/5 p-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-foreground"><Database className="h-3.5 w-3.5 text-primary" />{t("methylation.referenceTitle")}</div>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">{t("methylation.referenceHint")}</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <FormField label={t("methylation.referenceGenome")}>
+                      <Select value={referenceGenomeId} onChange={(event) => { setReferenceGenomeId(event.target.value); setReferenceSeqid("") }} disabled={indexedGenomes.length === 0}>
+                        <option value="">{indexedGenomes.length ? t("methylation.referenceGenomePlaceholder") : t("methylation.referenceNoGenomes")}</option>
+                        {indexedGenomes.map((genome) => <option key={genome.genome_id} value={genome.genome_id}>{genome.name || genome.genome_id}</option>)}
+                      </Select>
+                    </FormField>
+                    <FormField label={t("methylation.referenceSeqid")}>
+                      <Select value={referenceSeqid} onChange={(event) => setReferenceSeqid(event.target.value)} disabled={!referenceGenome?.seqids?.length}>
+                        <option value="">{t("methylation.referenceSeqidPlaceholder")}</option>
+                        {(referenceGenome?.seqids || []).map((seqid) => <option key={seqid} value={seqid}>{seqid}</option>)}
+                      </Select>
+                    </FormField>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <FormField label={t("methylation.referencePosition")}><Input type="number" min={1} value={referencePosition} onChange={(event) => setReferencePosition(event.target.value)} /></FormField>
+                    <FormField label={t("methylation.referenceUpstream")}><Input type="number" min={0} value={referenceUpstream} onChange={(event) => setReferenceUpstream(event.target.value)} /></FormField>
+                    <FormField label={t("methylation.referenceDownstream")}><Input type="number" min={0} value={referenceDownstream} onChange={(event) => setReferenceDownstream(event.target.value)} /></FormField>
+                  </div>
+                  <Button type="button" variant="outline" className="w-full gap-2" onClick={extractReferenceSequence} disabled={referenceMutation.isPending || !referenceGenomeId || !referenceSeqid}>
+                    {referenceMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
+                    {referenceMutation.isPending ? t("methylation.referenceExtracting") : t("methylation.referenceExtract")}
+                  </Button>
+                </div>
+
                 <FormField label={t("methylation.sequence")} hint={t("methylation.sequenceHint")}>
                   <Textarea className="mono min-h-[180px] text-xs" value={sequence} onChange={(event) => updateSequence(event.target.value)} placeholder=">promoter\nACGT..." spellCheck={false} />
                 </FormField>

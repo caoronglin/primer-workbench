@@ -164,7 +164,7 @@ html {
   text-rendering: optimizeLegibility;
 }
 
-body {
+html, body {
   margin: 0;
   background: var(--bg);
   color: var(--text);

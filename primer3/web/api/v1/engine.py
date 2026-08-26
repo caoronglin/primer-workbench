@@ -15,16 +15,19 @@ async def engine_info():
 
     info = {
         "name": "primer-web",
-        "version": "2.3.0",
+        "version": "2.3.7",
         "bindings_available": False,
         "subprocess_available": False,
         "default_engine": "bindings",
         "primer3_version": "2.6.1",
+        "primer3_py_version": "2.3.0",
     }
 
     try:
+        import primer3 as _primer3
         import primer3.bindings as _b
         import primer3.thermoanalysis as _t
+        info["primer3_py_version"] = getattr(_primer3, "__version__", info["primer3_py_version"])
         info["bindings_available"] = True
     except ImportError:
         pass

@@ -13,8 +13,9 @@ export default function ConfirmDialog({ open, title, description, onConfirm, onC
     if (open && !dialog.open) {
       if (typeof dialog.showModal === "function") dialog.showModal()
       else dialog.setAttribute("open", "")
-    } else if (!open && dialog.open) {
-      dialog.close()
+    } else if (!open && (dialog.open || dialog.hasAttribute("open"))) {
+      if (typeof dialog.close === "function") dialog.close()
+      else dialog.removeAttribute("open")
     }
   }, [open])
 
@@ -24,7 +25,7 @@ export default function ConfirmDialog({ open, title, description, onConfirm, onC
       aria-labelledby="confirm-dialog-title"
       aria-describedby="confirm-dialog-description"
       onCancel={(event) => { event.preventDefault(); onCancel?.() }}
-      className="w-[min(92vw,420px)] rounded-lg border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-slate-950/25"
+      className="fixed left-1/2 top-1/2 m-0 max-h-[calc(100dvh-2rem)] w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-lg border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-slate-950/25"
     >
       <div className="space-y-4 p-5">
         <div className="flex items-start gap-3">

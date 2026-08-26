@@ -1,11 +1,11 @@
 [project]
 name = "primer-web"
-version = "2.3.0"
+version = "2.3.7"
 description = "Primer3 Web Workbench - local PCR/qPCR/cloning/sequencing/CDS/promoter primer design"
 readme = "README.md"
 license = "GPL-2.0-or-later"
 license-files = ["primer3/src/libprimer3/LICENSE.txt"]
-requires-python = ">=3.10"
+requires-python = ">=3.14"
 
 dependencies = [
     "fastapi>=0.141.1",
