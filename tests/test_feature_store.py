@@ -60,3 +60,13 @@ def test_genome_service_filters_cds_by_selected_region(tmp_path):
     assert {item["feature_id"] for item in result["items"]} == {"inside", "orf-inside"}
     assert (genome_dir / "gff_features_by_seqid" / "manifest.json").exists()
     assert (genome_dir / "cds_features_by_seqid" / "manifest.json").exists()
+
+
+def test_partition_writer_bounds_open_handles(tmp_path):
+    partition_dir = tmp_path / "many_features_by_seqid"
+    features = ({"feature_id": str(index), "seqid": f"scaf_{index}", "start": 1, "end": 3} for index in range(300))
+    manifest = write_feature_partitions(partition_dir, features)
+
+    assert manifest["feature_count"] == 300
+    assert load_feature_partition(partition_dir, "scaf_0")[0]["feature_id"] == "0"
+    assert load_feature_partition(partition_dir, "scaf_299")[0]["feature_id"] == "299"

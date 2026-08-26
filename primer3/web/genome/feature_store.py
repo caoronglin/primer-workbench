@@ -10,11 +10,13 @@ import hashlib
 import json
 import shutil
 import tempfile
+from collections import OrderedDict
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
 PARTITION_VERSION = 1
+MAX_OPEN_PARTITIONS = 256
 
 
 def _partition_name(seqid: str) -> str:
@@ -85,7 +87,7 @@ def _write_partitions(partition_dir: Path, features: Iterable[dict[str, Any]]) -
     parent = partition_dir.parent
     parent.mkdir(parents=True, exist_ok=True)
     temp_dir = Path(tempfile.mkdtemp(prefix=partition_dir.name + ".", dir=parent))
-    handles: dict[str, Any] = {}
+    handles: OrderedDict[str, Any] = OrderedDict()
     manifest_seqids: dict[str, str] = {}
     counts: dict[str, int] = {}
     total = 0
@@ -94,20 +96,32 @@ def _write_partitions(partition_dir: Path, features: Iterable[dict[str, Any]]) -
             seqid = str(feature.get("seqid", ""))
             if not seqid:
                 continue
-            if seqid not in handles:
+            if seqid not in manifest_seqids:
                 filename = _partition_name(seqid)
                 handle = (temp_dir / filename).open("w", encoding="utf-8")
                 handle.write("[\n")
-                handles[seqid] = handle
                 manifest_seqids[seqid] = filename
                 counts[seqid] = 0
+            elif seqid not in handles:
+                handle = (temp_dir / manifest_seqids[seqid]).open("a", encoding="utf-8")
+            else:
+                handle = handles.pop(seqid)
+                handles[seqid] = handle
+            if seqid not in handles:
+                handles[seqid] = handle
+            while len(handles) > MAX_OPEN_PARTITIONS:
+                _, evicted = handles.popitem(last=False)
+                evicted.close()
             handle = handles[seqid]
             if counts[seqid]:
                 handle.write(",\n")
             json.dump(feature, handle, ensure_ascii=False, separators=(",", ":"))
             counts[seqid] += 1
             total += 1
-        for handle in handles.values():
+        for seqid, filename in manifest_seqids.items():
+            handle = handles.pop(seqid, None)
+            if handle is None:
+                handle = (temp_dir / filename).open("a", encoding="utf-8")
             handle.write("\n]\n")
             handle.close()
         manifest = {
