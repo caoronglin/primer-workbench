@@ -39,7 +39,7 @@ export const NAV_ITEMS = [
     labelZh: "甲基化引物（试验）",
     labelEn: "Methylation Primers (Experimental)",
     icon: FlaskConical,
-    path: "#/methylation-design",
+    path: "#/methylation",
   },
   {
     id: "specificity",

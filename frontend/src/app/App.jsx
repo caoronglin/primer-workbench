@@ -17,6 +17,10 @@ const MethylationDesignPage = lazy(() => import("@/features/methylation/Methylat
 const UsagePage = lazy(() => import("@/features/results/UsagePage"))
 const JobHistoryPage = lazy(() => import("@/features/jobs/JobHistoryPage"))
 
+const HASH_VIEW_ALIASES = {
+  "methylation-design": "methylation",
+}
+
 const PAGE_MAP = {
   "primer-design": PrimerDesignPage,
   "quality-review": QualityReviewPage,
@@ -32,7 +36,8 @@ const PAGE_MAP = {
 export function readHashView() {
   if (typeof window === "undefined") return null
   const hash = window.location.hash.replace(/^#\/?/, "")
-  return hash && PAGE_MAP[hash] ? hash : null
+  const view = HASH_VIEW_ALIASES[hash] || hash
+  return view && PAGE_MAP[view] ? view : null
 }
 
 export function resolveInitialView(storedView) {

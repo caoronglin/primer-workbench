@@ -36,4 +36,17 @@ describe("app route restoration", () => {
     expect(readHashView()).toBe("jobs")
     expect(resolveInitialView("sequence-prep")).toBe("jobs")
   })
+
+  it("opens methylation design instead of falling back to single design", () => {
+    setLocation("/#/methylation")
+
+    expect(readHashView()).toBe("methylation")
+    expect(resolveInitialView("primer-design")).toBe("methylation")
+  })
+
+  it("keeps the previous methylation-design bookmark working", () => {
+    setLocation("/#/methylation-design")
+
+    expect(readHashView()).toBe("methylation")
+  })
 })
