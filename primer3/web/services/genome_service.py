@@ -62,7 +62,8 @@ class GenomeService:
         self._meta_lock = threading.Lock()
         self._feature_partition_lock = threading.Lock()
         self._feature_cache: OrderedDict[tuple[str, str, str], list[dict[str, Any]]] = OrderedDict()
-        self._feature_cache_limit = 4
+        # Keep one chromosome worth of GFF + CDS partitions hot; each can be large.
+        self._feature_cache_limit = 2
 
     # ------------------------------------------------------------------
     # Direct upload (multipart small files)
