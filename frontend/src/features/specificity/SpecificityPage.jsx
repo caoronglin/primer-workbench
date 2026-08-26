@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import FormField from "@/shared/components/forms/FormField"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
-import { useLocalSpecificity } from "@/shared/api/hooks"
+import { useBlastAvailability, useBlastSpecificity, useGenomes, useJob, useLocalSpecificity } from "@/shared/api/hooks"
 import { sanitizeSequence } from "@/shared/lib/sequence-utils"
 
 function strandBadge(strand) {
@@ -109,6 +110,40 @@ function SpecSummary({ result, t, language }) {
   )
 }
 
+function BlastSummary({ job, t, language }) {
+  const result = job?.result || job?.output
+  if (!result) return null
+  const summary = result.summary || {}
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2 rounded-md border border-accent/25 bg-accent/5 p-3 text-sm">
+        <CheckCircle2 className="h-4 w-4 text-accent" />
+        <span>{t("spec.blastEngine")} · {result.blast_version || "2.17.0+"}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <Metric label={t("spec.blastPairs")} value={summary.pair_count || 0} />
+        <Metric label={t("spec.blastSpecific")} value={summary.specific_pairs || 0} />
+        <Metric label={t("spec.blastOffTarget")} value={summary.off_target_pairs || 0} highlight={summary.off_target_pairs > 0} />
+      </div>
+      <div className="space-y-2">
+        {(result.reports || []).slice(0, 20).map((report) => (
+          <div key={report.pair_index} className="rounded-md border p-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium">{language === "zh" ? "引物对" : "Pair"} {report.pair_index + 1}</span>
+              <Badge variant={report.specific ? "secondary" : "destructive"}>
+                {report.specific ? t("spec.blastSpecific") : t("spec.blastOffTarget")}
+              </Badge>
+            </div>
+            <div className="mt-1 text-muted-foreground">
+              {report.left_hits?.length || 0} {t("spec.blastLeftHits")} · {report.right_hits?.length || 0} {t("spec.blastRightHits")} · {report.amplicons?.length || 0} {t("spec.blastAmplicons")}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Metric({ label, value, highlight }) {
   return (
     <div className={cn(
@@ -125,6 +160,18 @@ export default function SpecificityPage() {
   const t = useT()
   const { language } = useI18n()
   const specMutation = useLocalSpecificity()
+  const blastAvailability = useBlastAvailability()
+  const blastMutation = useBlastSpecificity()
+  const { data: genomes = [] } = useGenomes()
+  const [blastJobId, setBlastJobId] = useState("")
+  const { data: blastJob } = useJob(blastJobId)
+  const [blastGenomeId, setBlastGenomeId] = useState("")
+  const [blastLeftSeq, setBlastLeftSeq] = useState("")
+  const [blastRightSeq, setBlastRightSeq] = useState("")
+  const [blastWordSize, setBlastWordSize] = useState(7)
+  const [blastSiteLimit, setBlastSiteLimit] = useState(100)
+  const [blastEvalue, setBlastEvalue] = useState(1000)
+  const [blastStatus, setBlastStatus] = useState(null)
   const [primerSeq, setPrimerSeq] = useState("")
   const [templateSeq, setTemplateSeq] = useState("")
   const [maxMismatches, setMaxMismatches] = useState(0)
@@ -153,8 +200,41 @@ export default function SpecificityPage() {
     }
   }
 
+  const runBlast = async () => {
+    setBlastStatus(null)
+    const left = sanitizeSequence(blastLeftSeq).cleaned
+    const right = sanitizeSequence(blastRightSeq).cleaned
+    if (!blastAvailability.data?.available) {
+      setBlastStatus({ type: "error", message: blastAvailability.data?.error || t("spec.blastUnavailable") })
+      return
+    }
+    if (!blastGenomeId) {
+      setBlastStatus({ type: "error", message: t("spec.blastChooseGenome") })
+      return
+    }
+    if (left.length < 8 || right.length < 8) {
+      setBlastStatus({ type: "error", message: t("spec.blastPrimerRequired") })
+      return
+    }
+    try {
+      const result = await blastMutation.mutateAsync({
+        genome_id: blastGenomeId,
+        pairs: [{ left_sequence: left, right_sequence: right }],
+        max_mismatches: Number(maxMismatches),
+        word_size: Number(blastWordSize),
+        evalue: Number(blastEvalue),
+        site_limit: Number(blastSiteLimit),
+      })
+      setBlastJobId(result.job_id)
+    } catch (err) {
+      setBlastStatus({ type: "error", message: err.message || String(err) })
+    }
+  }
+
   const onExample = () => {
     setPrimerSeq("ATGCGTACGATCGATCGTAGC")
+    setBlastLeftSeq("ATGCGTACGATCGATCGTAGC")
+    setBlastRightSeq("GCTACGATCGATCGTACGCAT")
     setTemplateSeq("ATGCATGCATGCATGCATGCGTACGATCGATCGTAGCCATGCATGCATGCATGC")
     setMaxMismatches(1)
   }
@@ -165,6 +245,49 @@ export default function SpecificityPage() {
   return (
     <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,520px)_1fr]">
       <div className="space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Search className="h-4 w-4 text-accent" />
+              {t("spec.blastTitle")}
+              <Badge variant="outline" className="ml-auto text-[10px]">NCBI BLAST+</Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-xs text-muted-foreground">{t("spec.blastHint")}</p>
+            {blastAvailability.isLoading ? (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("spec.blastChecking")}</div>
+            ) : !blastAvailability.data?.available ? (
+              <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-warning">{blastAvailability.data?.error || t("spec.blastUnavailable")}</div>
+            ) : (
+              <div className="rounded-md border border-success/25 bg-success/5 p-2 text-xs text-success">{t("spec.blastAvailable")} · {blastAvailability.data.version || "2.17.0+"}</div>
+            )}
+            <FormField label={t("spec.blastGenome")}>
+              <Select value={blastGenomeId} onChange={(event) => setBlastGenomeId(event.target.value)} disabled={!blastAvailability.data?.available}>
+                <option value="">{t("spec.blastSelectGenome")}</option>
+                {genomes.map((genome) => <option key={genome.id} value={genome.id}>{genome.name || genome.id}</option>)}
+              </Select>
+            </FormField>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField label={t("spec.blastLeftPrimer")}>
+                <Input className="mono text-xs" value={blastLeftSeq} onChange={(event) => setBlastLeftSeq(event.target.value)} placeholder="Forward primer" spellCheck={false} />
+              </FormField>
+              <FormField label={t("spec.blastRightPrimer")}>
+                <Input className="mono text-xs" value={blastRightSeq} onChange={(event) => setBlastRightSeq(event.target.value)} placeholder="Reverse primer" spellCheck={false} />
+              </FormField>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField label={t("spec.blastWordSize")}><Input type="number" min={4} max={20} value={blastWordSize} onChange={(event) => setBlastWordSize(Math.max(4, Math.min(20, Number(event.target.value) || 7)))} /></FormField>
+              <FormField label={t("spec.blastSiteLimit")}><Input type="number" min={1} max={1000} value={blastSiteLimit} onChange={(event) => setBlastSiteLimit(Math.max(1, Math.min(1000, Number(event.target.value) || 100)))} /></FormField>
+              <FormField label={t("spec.blastEvalue")}><Input type="number" min={0.000001} step="any" value={blastEvalue} onChange={(event) => setBlastEvalue(Math.max(0.000001, Number(event.target.value) || 1000))} /></FormField>
+            </div>
+            <Button type="button" className="w-full" onClick={runBlast} disabled={blastMutation.isPending || (blastJob && !["completed", "succeeded", "failed", "cancelled", "interrupted"].includes(blastJob.status)) || !blastAvailability.data?.available}>
+              {blastMutation.isPending || (blastJob && !["completed", "succeeded", "failed", "cancelled", "interrupted"].includes(blastJob.status)) ? <><Loader2 className="h-4 w-4 animate-spin" /> {t("spec.blastRunning")}</> : <><Search className="h-4 w-4" /> {t("spec.blastRun")}</>}
+            </Button>
+            {blastJob && !blastJob.result && blastJob.status && <div className="text-xs text-muted-foreground">{t("spec.blastJobStatus")}: {blastJob.status}</div>}
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
@@ -246,6 +369,11 @@ export default function SpecificityPage() {
             {status.message}
           </StatusMessage>
         )}
+        {blastStatus && (
+          <StatusMessage type={blastStatus.type} onDismiss={() => setBlastStatus(null)}>
+            {blastStatus.message}
+          </StatusMessage>
+        )}
       </div>
 
       {/* Results */}
@@ -272,6 +400,12 @@ export default function SpecificityPage() {
             )}
           </CardContent>
         </Card>
+        {blastJob?.result && (
+          <Card className="mt-4">
+            <CardHeader><CardTitle className="text-base">{t("spec.blastResults")}</CardTitle></CardHeader>
+            <CardContent><BlastSummary job={blastJob} t={t} language={language} /></CardContent>
+          </Card>
+        )}
       </div>
     </div>
   )

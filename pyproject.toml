@@ -1,6 +1,6 @@
 [project]
 name = "primer-web"
-version = "2.3.7"
+version = "3.0.1"
 description = "Primer3 Web Workbench - local PCR/qPCR/cloning/sequencing/CDS/promoter primer design"
 readme = "README.md"
 license = "GPL-2.0-or-later"
@@ -51,6 +51,7 @@ exclude = ["tests*", "frontend*", "packaging*", "docs*", ".agents*", ".slim*"]
     "web_assets/*.css",
     "web_assets/*.map",
     "web_assets/assets/*",
+    "web_assets/static/*",
     "web/reference_data/*.fasta",
     "web/reference_data/*.gff3",
     "src/libprimer3/primer3_config/*",

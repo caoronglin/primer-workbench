@@ -169,8 +169,8 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 14.5px;
+  line-height: 1.6;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -191,9 +191,23 @@ code, pre, kbd, samp, .mono, .dna-sequence, textarea.mono {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-weight: 600;
+  font-weight: 650;
   letter-spacing: -0.01em;
   color: var(--text);
+}
+
+strong, label {
+  color: var(--accent-strong);
+}
+
+select option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.select-control:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface));
 }
 
 ::selection {

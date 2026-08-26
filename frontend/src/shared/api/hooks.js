@@ -28,6 +28,7 @@ export const queryKeys = {
   usage: () => ["usage"],
   batchJob: (jobId) => ["batch", jobId],
   quality: (key) => ["quality", key],
+  blastStatus: () => ["specificity", "blast-status"],
 }
 
 // ---------- Engine info ----------
@@ -392,6 +393,21 @@ export function useDesignPromoter() {
 }
 
 // ---------- Specificity ----------
+export function useBlastAvailability() {
+  return useQuery({
+    queryKey: queryKeys.blastStatus(),
+    queryFn: () => apiClient.get("/api/v1/specificity/blast/status"),
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+}
+
+export function useBlastSpecificity() {
+  return useMutation({
+    mutationFn: (payload) => apiClient.post("/api/v1/specificity/blast", payload),
+  })
+}
+
 export function useLocalSpecificity() {
   return useMutation({
     mutationFn: ({ primerSeq, templateSeq, maxMismatches = 0 }) =>

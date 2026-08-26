@@ -1,6 +1,6 @@
 [package]
 name = "primer-workbench"
-version = "2.3.7"
+version = "3.0.1"
 description = "Primer3 Workbench — local PCR/qPCR primer design desktop app"
 authors = ["Primer Web Team"]
 edition = "2021"

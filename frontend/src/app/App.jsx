@@ -5,6 +5,8 @@ import LoadingShell from "@/shared/components/layout/LoadingShell"
 import { NAV_ITEMS, DEFAULT_VIEW } from "@/app/navigation"
 import { useEngineInfo } from "@/shared/api/hooks"
 import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
+import { usePersistentSequence } from "@/shared/hooks/usePersistentSequence"
+import { useI18n } from "@/shared/lib/i18n"
 
 // Lazy-load feature pages so each ships in its own chunk
 const PrimerDesignPage = lazy(() => import("@/features/primer-design/PrimerDesignPage"))
@@ -45,9 +47,9 @@ export function resolveInitialView(storedView) {
 }
 
 export default function App() {
-  const [storedState, setStoredState] = useDebouncedStorage("primer3-app-shell-v1", { activeView: DEFAULT_VIEW, sequence: "" })
+  const [storedState, setStoredState] = useDebouncedStorage("primer3-app-shell-v1", { activeView: DEFAULT_VIEW, sequence: "", sequenceName: "" })
   const [activeView, setActiveView] = useState(() => resolveInitialView(storedState.activeView))
-  const [sequence, setSequence] = useState(storedState.sequence || "")
+  const [sequence, setSequence, sequenceCache] = usePersistentSequence(storedState.sequence || "", storedState.sequenceName || "")
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 768)
   const [sidebarCollapsed, setSidebarCollapsed] = useDebouncedStorage("primer3-sidebar-collapsed-v1", false)
   const { data: engineInfo } = useEngineInfo()
@@ -73,8 +75,8 @@ export default function App() {
 
   // Persist shell state
   useEffect(() => {
-    setStoredState({ activeView, sequence })
-  }, [activeView, sequence, setStoredState])
+    setStoredState({ activeView, sequence, sequenceName: sequenceCache.name })
+  }, [activeView, sequence, sequenceCache.name, setStoredState])
 
   const handleNavigate = useCallback((id) => {
     setActiveView(id)
@@ -106,6 +108,8 @@ export default function App() {
             }}
             sidebarCollapsed={sidebarCollapsed}
             engineInfo={engineInfo}
+            sequenceName={sequenceCache.name}
+            onSequenceUpload={(value, name) => setSequence(value, { name })}
           />
           <main className="flex-1 overflow-y-auto">
             <Suspense fallback={<LoadingShell />}>
@@ -123,27 +127,20 @@ export default function App() {
 }
 
 function StatusBar({ engineInfo }) {
+  const { t } = useI18n()
+  const coreVersion = engineInfo?.primer3_version || "2.6.1"
+  const pyVersion = engineInfo?.primer3_py_version || "2.3.0"
   return (
-    <footer className="flex h-7 items-center gap-3 border-t bg-surface px-4 text-[11px] text-muted-foreground">
-      {engineInfo ? (
-        <>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-success" />
-            {engineInfo.version || "Primer3"} ready
-          </span>
-          {engineInfo.thermodynamic_params && (
-            <span className="text-muted-foreground/70">
-              thermo params: {engineInfo.thermodynamic_params}
-            </span>
-          )}
-        </>
-      ) : (
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/50" />
-          Engine disconnected
-        </span>
-      )}
-      <span className="ml-auto">Primer3 Workbench V2.3 · HarmonyOS Sans</span>
+    <footer className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 border-t bg-surface px-4 py-1.5 text-[11px] text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5">
+        <span className={engineInfo ? "h-1.5 w-1.5 rounded-full bg-success" : "h-1.5 w-1.5 rounded-full bg-muted-foreground/50"} />
+        {engineInfo ? t("status.ready") : t("status.disconnected")}
+      </span>
+      <span className="font-mono text-muted-foreground/80">primer3_core-{coreVersion}</span>
+      <span className="font-mono text-muted-foreground/80">primer3-py-{pyVersion}</span>
+      <a className="ml-auto text-accent underline-offset-2 hover:underline" href="/static/guide.html">{t("nav.usage")}</a>
+      <a className="text-accent underline-offset-2 hover:underline" href="#/jobs">{t("nav.jobs")}</a>
+      <span className="font-mono text-muted-foreground/60">Primer3 Web 3.0.1</span>
     </footer>
   )
 }

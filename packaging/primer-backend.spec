@@ -70,6 +70,14 @@ web_assets = ROOT / "primer3" / "web_assets"
 if web_assets.exists():
     datas.append((str(web_assets), "primer3/web_assets"))
 
+# Bundle only the host-platform NCBI BLAST+ archive; it is lazily extracted
+# into the user data directory on first Primer-BLAST-style specificity run.
+blast_dir = ROOT / "bin" / "blast"
+if blast_dir.exists():
+    platform_token = "win64" if sys.platform.startswith("win") else ("macosx" if sys.platform == "darwin" else "linux")
+    for archive in blast_dir.glob(f"*{platform_token}*.gz"):
+        datas.append((str(archive), "bin/blast"))
+
 # Primer3 config, thermodynamic parameters, and companion binaries.
 src_dir = ROOT / "primer3" / "src" / "libprimer3"
 required_binaries = [

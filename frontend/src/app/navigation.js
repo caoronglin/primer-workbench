@@ -1,8 +1,6 @@
 import {
   Activity,
-  History,
   BadgeCheck,
-  BookOpen,
   Database,
   Map,
   Search,
@@ -42,18 +40,18 @@ export const NAV_ITEMS = [
     path: "#/methylation",
   },
   {
+    id: "genome",
+    labelZh: "模板库",
+    labelEn: "Template Library",
+    icon: Map,
+    path: "#/genome",
+  },
+  {
     id: "specificity",
     labelZh: "特异性检查",
     labelEn: "Specificity",
     icon: Search,
     path: "#/specificity",
-  },
-  {
-    id: "genome",
-    labelZh: "基因组工作区",
-    labelEn: "Genome Workspace",
-    icon: Map,
-    path: "#/genome",
   },
   {
     id: "quality-review",
@@ -68,20 +66,6 @@ export const NAV_ITEMS = [
     labelEn: "Thermo Check",
     icon: Activity,
     path: "#/thermo",
-  },
-  {
-    id: "jobs",
-    labelZh: "任务历史",
-    labelEn: "Job History",
-    icon: History,
-    path: "#/jobs",
-  },
-  {
-    id: "usage",
-    labelZh: "使用说明",
-    labelEn: "Guide",
-    icon: BookOpen,
-    path: "#/usage",
   },
 ]
 

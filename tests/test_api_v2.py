@@ -31,6 +31,19 @@ class TestHealthEngine:
 # ---------------------------------------------------------------------------
 # Presets
 # ---------------------------------------------------------------------------
+class TestBlastAPI:
+    def test_blast_status(self, client):
+        r = client.get("/api/v1/specificity/blast/status")
+        assert r.status_code == 200
+        data = r.json()
+        assert isinstance(data.get("available"), bool)
+        assert "source" in data
+
+    def test_blast_rejects_empty_pair_list(self, client):
+        r = client.post("/api/v1/specificity/blast", json={"genome_id": "missing", "pairs": []})
+        assert r.status_code == 422
+
+
 class TestPresets:
     def test_list_presets(self, client):
         r = client.get("/api/v1/presets")
@@ -255,6 +268,7 @@ class TestFrontend:
         assert "/api/v1/thermo" in spec["paths"]
         assert "/api/v1/presets" in spec["paths"]
         assert "/api/v1/sequence/analyze" in spec["paths"]
+        assert "/api/v1/specificity/blast" in spec["paths"]
 
 
 # ---------------------------------------------------------------------------

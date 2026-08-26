@@ -1,11 +1,16 @@
 # Changelog
 
-## [2.3.7] - 2026-08-26
+## [3.0.1] - 2026-08-26
 
 - Align the Workbench release metadata, Python 3.14 runtime, and bundled primer3-py 2.3.0 API.
 - Add reference-genome sequence extraction to methylation design.
 - Center confirmation dialogs, cache hashed web assets immutably, and keep static reference queries warm.
 - Scope CDS annotations to the selected chromosome and region.
+- Added a build-time static usage guide and moved Guide and Job History links into the footer.
+- Added a durable IndexedDB sequence cache and a global sequence uploader available on every page.
+- Renamed and repositioned Genome Workspace as the fourth Template Library navigation item.
+- Added local NCBI BLAST+ 2.17.0+ resolution, lazy extraction, database caching, and Primer-BLAST-style pair reports.
+- Refined typography, emphasis colors, native select styling, and concise engine-version footer metadata.
 
 
 All notable changes to Primer3 Workbench are documented here.

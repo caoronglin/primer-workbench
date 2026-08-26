@@ -17,7 +17,7 @@ def main():
     import uvicorn
 
     parser = argparse.ArgumentParser(description='Start Primer3 local Web UI')
-    parser.add_argument('--host', default='127.0.0.1')
+    parser.add_argument('--host', default='0.0.0.0')
     parser.add_argument('--port', default=8000, type=int)
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--reload', action='store_true')
@@ -31,7 +31,7 @@ def main():
         os.environ['PRIMER_DATA_DIR'] = str(base / 'primer-data')
 
     url = f'http://{args.host}:{args.port}'
-    print(f'Primer3 Web Workbench V2.3: {url}')
+    print(f'Primer3 Web Workbench 3.0.1: {url}')
     print(f'Data directory: {os.environ["PRIMER_DATA_DIR"]}')
     if not args.no_browser:
         try:

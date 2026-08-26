@@ -34,6 +34,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /build
 
+# Keep the Linux NCBI BLAST+ archive available for lazy extraction at runtime.
+COPY ["bin/blast/ncbi-blast-2.17.0+-x64-linux.tar (1).gz", "/build/bin/blast/"]
+
 # Copy requirements and install Python dependencies into an isolated prefix
 COPY requirements.txt .
 RUN pip install --prefix=/install --no-cache-dir -r requirements.txt setuptools wheel
@@ -60,7 +63,7 @@ FROM python:3.14-slim AS runtime
 
 LABEL maintainer="Primer3 Web Workbench" \
       description="Local web-based primer design tool powered by Primer3" \
-      version="2.3.7"
+      version="3.0.1"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -68,6 +71,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PRIMER_WEB_HOST=0.0.0.0 \
     PRIMER_WEB_PORT=8000 \
     PRIMER_DATA_DIR=/data/primer-data \
+    PRIMER_BLAST_ARCHIVE_DIR=/app/bin/blast \
     PRIMER_OPEN_BROWSER=false
 
 # Install minimal runtime dependencies
@@ -87,6 +91,9 @@ COPY --from=python-builder /install/ /usr/local/
 # Copy the pure-Python primer3 package from context
 # (.dockerignore excludes *.so, *.o, *.a, compiled binaries, .gz backups, and stale web_assets)
 COPY primer3/ /app/primer3/
+
+# The archive is extracted into the persistent data directory on first use.
+COPY --from=python-builder /build/bin/blast /app/bin/blast
 
 # Ensure web_assets directory exists (excluded from build context, populated by node-builder below)
 RUN mkdir -p /app/primer3/web_assets/assets

@@ -1,10 +1,23 @@
-import { Globe, Moon, Sun, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react"
+import { useRef } from "react"
+import { Globe, Moon, Sun, Menu, PanelLeftClose, PanelLeftOpen, Upload, CheckCircle2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/shared/lib/i18n"
 import { useTheme } from "@/app/AppProviders"
 
-export default function Header({ onToggleSidebar, sidebarCollapsed = false, engineInfo }) {
+export default function Header({ onToggleSidebar, sidebarCollapsed = false, engineInfo, sequenceName = "", onSequenceUpload }) {
   const { t, language, setLanguage } = useI18n()
+  const uploadRef = useRef(null)
+
+  async function handleSequenceUpload(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file) return
+    try {
+      onSequenceUpload?.(await file.text(), file.name)
+    } catch {
+      // The page-level uploader remains available if a browser cannot read the file.
+    }
+  }
   const { theme, toggleTheme } = useTheme()
 
   return (
@@ -34,6 +47,23 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
       </h1>
 
       <div className="ml-auto flex items-center gap-1">
+        <input ref={uploadRef} type="file" accept=".fa,.fasta,.fna,.fas,.fastq,.fq,.txt,.seq" className="hidden" onChange={handleSequenceUpload} />
+        <Button
+          variant="outline"
+          size="sm"
+          className="hidden h-8 gap-1.5 px-2.5 text-xs sm:inline-flex"
+          onClick={() => uploadRef.current?.click()}
+          title={sequenceName ? t("workspace.replaceSequence") : t("workspace.uploadSequence")}
+        >
+          <Upload className="h-3.5 w-3.5" />
+          <span>{sequenceName ? t("workspace.replaceSequence") : t("workspace.uploadSequence")}</span>
+        </Button>
+        {sequenceName && (
+          <span className="hidden max-w-[180px] items-center gap-1 truncate rounded-full bg-success/10 px-2 py-1 text-[11px] text-success lg:inline-flex" title={sequenceName}>
+            <CheckCircle2 className="h-3 w-3 shrink-0" />
+            <span className="truncate">{sequenceName}</span>
+          </span>
+        )}
         {engineInfo && (
           <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-success/20 bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success">
             <span className="h-1.5 w-1.5 rounded-full bg-success" />

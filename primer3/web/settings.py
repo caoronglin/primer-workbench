@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     )
 
     # Server
-    web_host: str = "127.0.0.1"
+    web_host: str = "0.0.0.0"
     web_port: int = 8000
 
     # Data directory
