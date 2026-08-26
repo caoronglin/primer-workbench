@@ -243,7 +243,7 @@ export default function MethylationDesignPage({ initialSequence = "", onSequence
 
         <Card className="min-w-0">
           <CardHeader><CardTitle className="flex items-center gap-2 text-base"><FlaskConical className="h-4 w-4 text-primary" />{t("methylation.resultsTitle")}</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 pt-6">
             {!result && <div className="flex min-h-[260px] items-center justify-center text-center text-sm text-muted-foreground">{t("methylation.emptyResults")}</div>}
             {result && (
               <>
