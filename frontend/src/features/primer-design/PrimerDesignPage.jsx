@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react"
 import { useForm, Controller } from "react-hook-form"
-import { Play, RotateCcw, Upload, ChevronDown, ChevronRight, Settings2, Database, Trash2, FilePlus2, Loader2, MapPin } from "lucide-react"
+import { Play, RotateCcw, Upload, ChevronDown, ChevronRight, Settings2, Database, Trash2, FilePlus2, Loader2, MapPin, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
@@ -12,13 +12,17 @@ import { useT, useI18n } from "@/shared/lib/i18n"
 import FormField from "@/shared/components/forms/FormField"
 import NumberRangeInput from "@/shared/components/forms/NumberRangeInput"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
+import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import ConfirmDialog from "@/shared/components/feedback/ConfirmDialog"
 import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
+import { useCancelJob } from "@/features/jobs/useJobHistory"
+import { formatBytes, MAX_GENOME_UPLOAD_SIZE, validateUploadFile } from "@/shared/lib/upload-utils"
 import SequenceMetrics from "@/shared/components/data-display/SequenceMetrics"
 import ResultsPanel from "@/features/results/ResultsPanel"
-import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGenomeRegion, useGenomeFeatures, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob } from "@/shared/api/hooks"
-import { validateSequenceText } from "@/shared/lib/sequence-utils"
+import GenomeContextPanel from "./GenomeContextPanel"
+import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGenomeRegion, useGenomeRegionWindow, useGenomeFeatures, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob } from "@/shared/api/hooks"
+import { parseFastaRecords, validateSequenceText } from "@/shared/lib/sequence-utils"
 import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/primer3-design-params"
 
 /**
@@ -163,27 +167,76 @@ export function parseAdvancedGlobalArgs(rawArgs, sections = SUPPORTED_GLOBAL_PAR
  * Primer design page — two-panel layout: form (left) + results (right).
  */
 const DESIGN_DRAFT_DEFAULTS = {
-  genome_id: "", coordinate_mode: false, coordinate_seqid: "", coordinate_position: "",
+  genome_id: "", sequence_id: "", sequence_name: "", coordinate_mode: false, coordinate_seqid: "", coordinate_position: "",
   coordinate_upstream: 500, coordinate_downstream: 500, task_mode: "pick_pcr_primers", primer_type: "pair",
-  num_return: 5, primer_size: "18-20-27", primer_tm: "56-60-64", primer_gc: "30-70", product_size: "80-400",
+  num_return: 3, primer_size: "18-20-27", primer_tm: "56-60-64", primer_gc: "30-70", product_size: "80-400",
   included_regions: "", target_regions: "", excluded_regions: "", auto_optimize: false, explain_results: false,
   screen_specificity: false, specificity_max_mismatches: 0, boundary_protection: false, prefer_terminal_gc: false, global_args: {},
+}
+
+export const DESIGN_RESULT_STORAGE_KEY = "primer3-design-result-v1"
+
+/**
+ * Keep result hydration tolerant of malformed or older localStorage values.
+ * The latest completed result is retained while a new design is running, so a
+ * refresh during an in-flight request cannot erase the last result.
+ */
+export function normalizeDesignResultState(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { result: null, specificityJobId: null }
+  }
+  const result = value.result && typeof value.result === "object" && !Array.isArray(value.result)
+    ? value.result
+    : null
+  const specificityJobId = typeof value.specificityJobId === "string" && value.specificityJobId
+    ? value.specificityJobId
+    : (typeof result?.specificity_job_id === "string" ? result.specificity_job_id : null)
+  return { result, specificityJobId }
 }
 
 export default function PrimerDesignPage({ initialSequence = "", onSequenceChange }) {
   const t = useT()
   const [storedDraft, setStoredDraft, { clear: clearStoredDraft }] = useDebouncedStorage("primer3-design-draft-v1", DESIGN_DRAFT_DEFAULTS)
+  const [storedDesignResult, setStoredDesignResult, { clear: clearStoredDesignResult }] = useDebouncedStorage(
+    DESIGN_RESULT_STORAGE_KEY,
+    { result: null, specificityJobId: null },
+  )
+  const persistedDesignState = normalizeDesignResultState(storedDesignResult)
   const { language } = useI18n()
   const fileRef = useRef(null)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [status, setStatus] = useState(null)
-  const [result, setResult] = useState(null)
+  const [result, setResult] = useState(() => persistedDesignState.result)
+  const resultsRef = useRef(null)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+
+  useEffect(() => {
+    if (!result) return undefined
+    const frame = requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
+    return () => cancelAnimationFrame(frame)
+  }, [result])
 
   const { data: genomes = [] } = useGenomes()
   const designMutation = useDesignPrimers()
   const specificityMutation = useLocalPairSpecificity()
+  const [specificityJobId, setSpecificityJobId] = useState(() => persistedDesignState.specificityJobId)
+  const { data: specificityJob } = useJob(specificityJobId)
+  const liveSpecificity = specificityJob?.result || specificityJob?.output
+  const displayedResult = result && specificityJobId && result.specificity_job_id === specificityJobId
+    ? {
+        ...result,
+        specificity: liveSpecificity || result.specificity,
+        specificity_status: specificityJob?.status || result.specificity_status,
+        specificity_error: specificityJob?.error || result.specificity_error,
+      }
+    : result
 
+  useEffect(() => {
+    // Only replace the durable snapshot after a result exists. This keeps the
+    // last completed design available if the user refreshes mid-request.
+    if (!result) return
+    setStoredDesignResult({ result, specificityJobId })
+  }, [result, specificityJobId, setStoredDesignResult])
 
   const { register, handleSubmit, control, setValue, watch, reset } = useForm({
     defaultValues: { ...DESIGN_DRAFT_DEFAULTS, ...storedDraft, sequence: initialSequence || storedDraft.sequence || "" },
@@ -197,6 +250,8 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   }, [watch, setStoredDraft])
 
   const sequence = watch("sequence")
+  const sequenceId = watch("sequence_id")
+  const sequenceName = watch("sequence_name")
   const selectedGenomeId = watch("genome_id")
   const coordinateMode = watch("coordinate_mode")
   const coordinateSeqid = watch("coordinate_seqid")
@@ -241,14 +296,58 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     end: featureRegion?.end,
     enabled: Boolean(featureRegion),
   })
+  const contextPosition = Number(coordinatePosition)
+  const contextRegion = coordinateMode && selectedGenomeId && coordinateSeqid && Number.isFinite(contextPosition) && contextPosition > 0
+    ? { start: Math.max(1, Math.floor(contextPosition - 4999)), end: Math.ceil(contextPosition + 5000) }
+    : null
+  const { data: contextData, isFetching: contextLoading } = useGenomeRegionWindow(selectedGenomeId, {
+    seqid: coordinateSeqid,
+    position: contextPosition,
+    windowSize: 10000,
+    enabled: Boolean(contextRegion && selectedGenome?.indexed),
+  })
+  const { data: contextFeatureData } = useGenomeFeatures(selectedGenomeId, {
+    page: 1,
+    pageSize: 200,
+    seqid: coordinateSeqid,
+    start: contextRegion?.start,
+    end: contextRegion?.end,
+    enabled: Boolean(contextRegion && selectedGenome?.indexed),
+  })
+
+  const coordinateFeatures = (contextFeatureData?.items || []).map((feature, index) => {
+    const source = String(feature.source || "").toLowerCase()
+    const type = String(feature.type || "").toLowerCase()
+    const oneBased = feature.annotation_format === "gff" || ["gff", "gff3", "gtf"].includes(source) || source === "orf"
+    const rawStart = Number(feature.start) || 0
+    const rawEnd = Number(feature.end) || rawStart + 1
+    const contextStart = Number(contextData?.start) || 0
+    return {
+      ...feature,
+      start: rawStart - (oneBased ? 1 : 0) - contextStart,
+      end: rawEnd - contextStart,
+      label: feature.feature_id || feature.attributes?.Name || feature.attributes?.gene || feature.attributes?.transcript_id || feature.type || "feature",
+      feature_id: feature.feature_id || "context-feature-" + index,
+      _type: type,
+    }
+  })
+  const contextFeatures = coordinateFeatures
+    .filter((feature) => feature.end > 0 && feature.start < (contextData?.length || 0))
+    .map((feature) => ({ ...feature, start: Math.max(0, feature.start), end: Math.min(contextData?.length || feature.end, feature.end) }))
+
   const coordinateMutation = useGenomeRegion()
   const uploadGenomeMutation = useUploadGenome()
   const supportingFilesMutation = useUploadGenomeSupportingFiles()
   const deleteGenomeMutation = useDeleteGenome()
   const [indexJobId, setIndexJobId] = useState(null)
   const { data: indexJob } = useJob(indexJobId)
+  const cancelJobMutation = useCancelJob()
+  const [referenceUploadProgress, setReferenceUploadProgress] = useState(null)
+  const referenceUploadAbortRef = useRef(null)
   const [annotationFile, setAnnotationFile] = useState(null)
   const [faiFile, setFaiFile] = useState(null)
+
+  useEffect(() => () => referenceUploadAbortRef.current?.abort(), [])
 
   useEffect(() => {
     const seqids = selectedGenome?.seqids || []
@@ -257,13 +356,33 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
   useEffect(() => {
     if (indexJob?.status === "completed" || indexJob?.status === "succeeded") {
+      setReferenceUploadProgress(null)
       setStatus({ type: "success", message: t("genome.indexedReady") })
       setIndexJobId(null)
     } else if (["failed", "interrupted", "cancelled"].includes(indexJob?.status)) {
+      setReferenceUploadProgress(null)
       setStatus({ type: "error", message: indexJob.error || t("genome.indexFailed") })
       setIndexJobId(null)
+    } else if (indexJob) {
+      setReferenceUploadProgress((previous) => previous ? { ...previous, percent: indexJob.progress?.percent ?? previous.percent, message: indexJob.progress?.message || previous.message } : previous)
     }
-  }, [indexJob?.status, indexJob?.error, t])
+  }, [indexJob, t])
+
+  useEffect(() => {
+    if (!specificityJobId || !specificityJob) return
+    const specificity = specificityJob.result || specificityJob.output
+    if (specificity) {
+      setResult((current) => current && current.specificity_job_id === specificityJobId
+        ? { ...current, specificity, specificity_status: specificityJob.status }
+        : current)
+    }
+    if (["failed", "interrupted", "cancelled"].includes(specificityJob.status)) {
+      setStatus({ type: "warning", message: specificityJob.error || t("design.specificityGenomeFailed") })
+      setSpecificityJobId(null)
+    } else if (["completed", "succeeded"].includes(specificityJob.status)) {
+      setSpecificityJobId(null)
+    }
+  }, [specificityJobId, specificityJob, t])
 
   // Sync initialSequence from app shell
   useEffect(() => {
@@ -304,16 +423,46 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   async function handleGenomeUpload(event) {
     const file = event.target.files?.[0]
     if (!file) return
+    const validation = validateUploadFile(file, { extensions: [".fa", ".fasta", ".fna", ".fas", ".gz"], maxBytes: MAX_GENOME_UPLOAD_SIZE })
+    if (validation) {
+      setStatus({ type: "error", message: validation === "too_large" ? t("upload.fileTooLarge", { size: formatBytes(MAX_GENOME_UPLOAD_SIZE) }) : validation === "empty" ? t("upload.fileEmpty") : t("upload.fileType", { extensions: ".fa, .fasta, .fna, .gz" }) })
+      event.target.value = ""
+      return
+    }
+    referenceUploadAbortRef.current?.abort()
+    if (indexJobId) cancelJobMutation.mutate(indexJobId)
+    const controller = new AbortController()
+    referenceUploadAbortRef.current = controller
+    setReferenceUploadProgress({ percent: 0, loaded: 0, total: file.size, fileName: file.name, phase: "uploading" })
+    setStatus({ type: "info", message: t("upload.readingFile", { name: file.name }) })
     try {
-      const response = await uploadGenomeMutation.mutateAsync({ file })
+      const response = await uploadGenomeMutation.mutateAsync({
+        file,
+        signal: controller.signal,
+        uploadProgress: (event) => setReferenceUploadProgress((previous) => ({ ...previous, ...event, fileName: file.name, phase: "uploading" })),
+      })
       setValue("genome_id", response.genome_id || response.upload?.genome_id || "")
-      setIndexJobId(response.index_job?.job_id)
+      const jobId = response.index_job?.job_id
+      setReferenceUploadProgress(jobId ? { percent: 0, fileName: file.name, phase: "indexing", jobId, message: t("genome.indexingStarted") } : null)
+      setIndexJobId(jobId)
       setStatus({ type: "info", message: t("genome.indexing") })
     } catch (err) {
-      setStatus({ type: "error", message: err.message || String(err) })
+      if (err?.name === "AbortError") setStatus({ type: "info", message: t("upload.cancelled") })
+      else setStatus({ type: "error", message: err.message || String(err) })
+      setReferenceUploadProgress(null)
     } finally {
+      if (referenceUploadAbortRef.current === controller) referenceUploadAbortRef.current = null
       event.target.value = ""
     }
+  }
+
+  function cancelReferenceUpload() {
+    referenceUploadAbortRef.current?.abort()
+    referenceUploadAbortRef.current = null
+    if (indexJobId) cancelJobMutation.mutate(indexJobId)
+    setIndexJobId(null)
+    setReferenceUploadProgress(null)
+    setStatus({ type: "info", message: t("upload.cancelled") })
   }
 
   async function attachReferenceFiles() {
@@ -393,13 +542,18 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     }
 
     setResult(null)
+    setSpecificityJobId(null)
 
     const payload = {
       sequence: cleaned,
       genome_id: data.genome_id || null,
+      sequence_id: data.sequence_id || null,
+      sequence_name: data.sequence_name || null,
+      coordinate_seqid: data.coordinate_seqid || null,
+      coordinate_offset: coordinateOffset,
       task_mode: data.task_mode || "pick_pcr_primers",
       primer_type: data.primer_type || "pair",
-      num_return: Number(data.num_return) || 5,
+      num_return: Number(data.num_return) || 3,
       primer_size_min: sizeParts[0] ?? 18,
       primer_size_opt: sizeParts[1] ?? 20,
       primer_size_max: sizeParts[2] ?? 27,
@@ -426,14 +580,17 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     try {
       const res = await designMutation.mutateAsync(payload)
       let enriched = res
-      if (data.screen_specificity && res.pairs?.length) {
+      if (res.specificity_job_id) {
+        setSpecificityJobId(res.specificity_job_id)
+        setStatus({ type: "success", message: t("design.specificityGenomeStarted") })
+      } else if (data.screen_specificity && !selectedGenomeId && res.pairs?.length) {
         try {
           const specificity = await specificityMutation.mutateAsync({
             sequence: cleaned,
             pairs: res.pairs,
             maxMismatches: Number(data.specificity_max_mismatches) || 0,
           })
-          enriched = { ...res, specificity }
+          enriched = { ...res, specificity, specificity_status: "completed" }
           const passed = specificity.pass_count ?? specificity.passed_count ?? 0
           setStatus({
             type: passed === res.pairs.length ? "success" : "warning",
@@ -442,14 +599,18 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
         } catch (specificityError) {
           setStatus({ type: "warning", message: specificityError.message || String(specificityError) })
         }
+      } else if (["unavailable", "failed"].includes(res.specificity_status)) {
+        setStatus({ type: "warning", message: res.specificity_error || t("design.specificityBlastUnavailable") })
       }
+      setStoredDesignResult({
+        result: enriched,
+        specificityJobId: res.specificity_job_id || null,
+      })
       setResult(enriched)
-      if (!data.screen_specificity) {
-        if (res.status === "no_primers") {
-          setStatus({ type: "warning", message: res.message || t("design.noPrimers") })
-        } else {
-          setStatus({ type: "success", message: t("design.pairsFound", { count: res.pair_count ?? 0 }) })
-        }
+      if (res.status === "no_primers") {
+        setStatus({ type: "warning", message: res.message || t("design.noPrimers") })
+      } else if (!res.specificity_job_id && !["unavailable", "failed"].includes(res.specificity_status) && !(data.screen_specificity && !selectedGenomeId)) {
+        setStatus({ type: "success", message: t("design.pairsFound", { count: res.pair_count ?? 0 }) })
       }
     } catch (err) {
       setStatus({ type: "error", message: err.message || String(err) })
@@ -462,7 +623,18 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     const reader = new FileReader()
     reader.onload = (ev) => {
       const text = String(ev.target?.result || "")
-      updateSequence(text)
+      const records = parseFastaRecords(text)
+      if (records.length > 0) {
+        const record = records[0]
+        updateSequence(record.sequence)
+        setValue("sequence_id", record.id)
+        setValue("sequence_name", record.name)
+        if (records.length > 1) setStatus({ type: "success", message: t("design.fastaFirstRecord", { count: records.length, name: record.name }) })
+      } else {
+        updateSequence(text)
+        setValue("sequence_id", "")
+        setValue("sequence_name", "")
+      }
     }
     reader.readAsText(file)
     if (fileRef.current) fileRef.current.value = ""
@@ -470,7 +642,9 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
   function resetForm() {
     reset({ ...DESIGN_DRAFT_DEFAULTS, sequence: "" })
+    setSpecificityJobId(null)
     clearStoredDraft()
+    clearStoredDesignResult()
     setResult(null)
     setStatus(null)
     updateSequence("")
@@ -539,9 +713,11 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                     <option value="">{t("genome.selectReference")}</option>
                     {genomes.filter((genome) => genome.indexed).map((genome) => <option key={genome.genome_id} value={genome.genome_id}>{genome.name}</option>)}
                   </Select>
-                  <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-3 py-2 text-xs hover:bg-muted">
+                  <label className={
+                    "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-3 py-2 text-xs hover:bg-muted " + (uploadGenomeMutation.isPending || indexJobId ? "pointer-events-none opacity-60" : "")
+                  }>
                     <FilePlus2 className="h-3.5 w-3.5" /> {t("genome.uploadReference")}
-                    <input type="file" accept=".fa,.fasta,.fna,.fas,.gz" className="hidden" onChange={handleGenomeUpload} />
+                    <input type="file" accept=".fa,.fasta,.fna,.fas,.gz" className="hidden" onChange={handleGenomeUpload} disabled={uploadGenomeMutation.isPending || Boolean(indexJobId)} />
                   </label>
                 </div>
                 {selectedGenomeId && <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
@@ -555,7 +731,17 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                   <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-[10px]"><span className="flex-1">{faiFile?.name || t("genome.chooseFai")}</span><input type="file" accept=".fai" className="hidden" onChange={(event) => setFaiFile(event.target.files?.[0] || null)} /></label>
                 </div>}
                 {selectedGenomeId && (annotationFile || faiFile) && <Button type="button" variant="outline" size="sm" className="mt-2 h-7 w-full gap-1 text-xs" onClick={attachReferenceFiles} disabled={supportingFilesMutation.isPending || !selectedGenome?.indexed}><Upload className="h-3 w-3" />{supportingFilesMutation.isPending ? t("genome.attaching") : t("genome.attachSupporting")}</Button>}
-                {indexJob && <div className="mt-2 flex items-center gap-1.5 text-[10px] text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />{t("genome.indexing")}</div>}
+                {referenceUploadProgress && (
+                  <div className="mt-2 space-y-2 rounded-md border border-primary/20 bg-primary/5 p-3" role="status" aria-live="polite">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground"><Loader2 className="h-3 w-3 shrink-0 animate-spin" /><span className="truncate">{referenceUploadProgress.message || (referenceUploadProgress.phase === "indexing" ? t("genome.indexing") : t("genome.uploading"))}</span></span>
+                      <Button type="button" variant="ghost" size="sm" className="-mr-2 h-7 shrink-0 gap-1 px-2 text-[11px] text-destructive" onClick={cancelReferenceUpload} disabled={cancelJobMutation.isPending}><X className="h-3 w-3" />{t("upload.cancel")}</Button>
+                    </div>
+                    {referenceUploadProgress.fileName && <div className="truncate font-mono text-[10px] text-muted-foreground" title={referenceUploadProgress.fileName}>{referenceUploadProgress.fileName}</div>}
+                    <div className="flex items-center gap-2"><ProgressBar value={referenceUploadProgress.percent ?? null} label={t("upload.progress")} className="flex-1" />{referenceUploadProgress.percent != null && <span className="w-9 text-right text-[10px] font-medium text-muted-foreground">{Math.round(referenceUploadProgress.percent)}%</span>}</div>
+                    {referenceUploadProgress.loaded != null && referenceUploadProgress.total > 0 && referenceUploadProgress.phase !== "indexing" && <div className="text-[10px] text-muted-foreground">{formatBytes(referenceUploadProgress.loaded)} / {formatBytes(referenceUploadProgress.total)}</div>}
+                  </div>
+                )}
               </div>
               <div className="rounded-lg border p-3">
                 <div className="mb-2 flex items-center justify-between gap-2"><div className="flex items-center gap-2 text-sm font-semibold"><MapPin className="h-4 w-4" />{t("genome.coordinateDesign")}</div><Controller control={control} name="coordinate_mode" render={({ field }) => <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} />} /></div>
@@ -591,8 +777,19 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 <SequenceMetrics metrics={clientMetrics} sequence={cleaned} />
               )}
 
+              {sequenceName && (
+                <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/20 px-2.5 py-2 text-[11px]">
+                  <span className="font-semibold text-foreground">FASTA</span>
+                  <span className="font-mono text-primary">{sequenceId || "—"}</span>
+                  <span className="text-muted-foreground">{sequenceName}</span>
+                </div>
+              )}
+              <input type="hidden" {...register("sequence_id")} />
+              <input type="hidden" {...register("sequence_name")} />
+
               <FormField label={t("design.numReturn")}>
                 <Input type="number" min={1} max={100} {...register("num_return")} />
+                <p className="mt-1 text-[11px] text-muted-foreground">{t("design.numReturnHint")}</p>
               </FormField>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -697,6 +894,14 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 <FormField label={t("design.excludedRegions")} hint={t("design.coordinateHint")}>
                   <Input placeholder="e.g. 300,20; 900,40" {...register("excluded_regions")} />
                 </FormField>
+                <div className="rounded-md border border-primary/15 bg-primary/5 p-3 text-[11px] leading-relaxed">
+                  <div className="mb-1.5 font-semibold text-foreground">{t("design.regionGuideTitle")}</div>
+                  <div className="grid gap-1.5 text-muted-foreground">
+                    <div><span className="font-medium text-primary">{t("design.includedRegions")}</span> · {t("design.includedRegionMeaning")}</div>
+                    <div><span className="font-medium text-warning">{t("design.targetRegions")}</span> · {t("design.targetRegionMeaning")}</div>
+                    <div><span className="font-medium text-destructive">{t("design.excludedRegions")}</span> · {t("design.excludedRegionMeaning")}</div>
+                  </div>
+                </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -707,16 +912,17 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                     render={({ field }) => <Switch checked={!!field.value} onCheckedChange={field.onChange} />}
                   />
                 </FormField>
-                <FormField label={t("design.screenSpecificity")}>
+                <FormField label={t("design.screenSpecificity")} hint={t("design.screenSpecificityHint")}>
                   <div className="space-y-2">
                     <Controller
                       control={control}
                       name="screen_specificity"
-                      render={({ field }) => <Switch checked={!!field.value} onCheckedChange={field.onChange} />}
+                      render={({ field }) => <Switch checked={Boolean(selectedGenome?.indexed) || !!field.value} disabled={Boolean(selectedGenome?.indexed)} onCheckedChange={field.onChange} />}
                     />
-                    {watch("screen_specificity") && (
+                    {(watch("screen_specificity") || selectedGenome?.indexed) && (
                       <Input type="number" min={0} max={5} {...register("specificity_max_mismatches")} aria-label={t("design.maxMismatches")} />
                     )}
+                    {selectedGenome?.indexed && <div className="text-[10px] text-muted-foreground">{t("design.autoBlastHint")}</div>}
                   </div>
                 </FormField>
               </div>
@@ -773,12 +979,27 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       </div>
 
       {/* Right: results */}
-      <div className="min-w-0">
+      <div ref={resultsRef} id="primer-design-results" className="min-w-0 space-y-4">
+        <GenomeContextPanel
+          context={contextData}
+          features={contextFeatures}
+          loading={contextLoading}
+          genomeName={selectedGenome?.name}
+          pairs={displayedResult?.pairs || []}
+          regions={{
+            included: parseRegions(watch("included_regions")),
+            target: parseRegions(watch("target_regions")),
+            excluded: parseRegions(watch("excluded_regions")),
+          }}
+          coordinateOffset={coordinateOffset}
+          coordinateMode={coordinateMode}
+        />
         <ResultsPanel
-          result={result}
+          result={displayedResult}
           isLoading={designMutation.isPending}
           error={null}
           jobId={result?.job_id}
+          templateSequence={cleaned}
           regions={{
             included: parseRegions(watch("included_regions")),
             target: parseRegions(watch("target_regions")),

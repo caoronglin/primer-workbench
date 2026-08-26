@@ -43,7 +43,8 @@ export function readHashView() {
 }
 
 export function resolveInitialView(storedView) {
-  return readHashView() || (PAGE_MAP[storedView] ? storedView : DEFAULT_VIEW)
+  const storedIsVisible = NAV_ITEMS.some((item) => item.id === storedView)
+  return readHashView() || (storedIsVisible ? storedView : DEFAULT_VIEW)
 }
 
 export default function App() {

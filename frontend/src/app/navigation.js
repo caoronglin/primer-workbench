@@ -5,7 +5,6 @@ import {
   Map,
   Search,
   SlidersHorizontal,
-  FlaskConical,
 } from "lucide-react"
 
 /**
@@ -31,13 +30,6 @@ export const NAV_ITEMS = [
     icon: Database,
     path: "#/batch",
     priority: true,
-  },
-  {
-    id: "methylation",
-    labelZh: "甲基化引物（试验）",
-    labelEn: "Methylation Primers (Experimental)",
-    icon: FlaskConical,
-    path: "#/methylation",
   },
   {
     id: "genome",

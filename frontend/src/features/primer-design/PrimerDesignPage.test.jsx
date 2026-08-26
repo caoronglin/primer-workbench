@@ -4,6 +4,8 @@ import {
   SUPPORTED_GLOBAL_PARAM_COUNT,
   getSupportedGlobalParamSections,
   parseAdvancedGlobalArgs,
+  normalizeDesignResultState,
+  DESIGN_RESULT_STORAGE_KEY,
 } from "./PrimerDesignPage"
 
 function findParameter(sections, name) {
@@ -15,6 +17,20 @@ function findParameter(sections, name) {
 }
 
 describe("PrimerDesignPage full global parameter registry", () => {
+  it("normalizes a persisted result and restores its specificity job id", () => {
+    const result = { job_id: "design-1", specificity_job_id: "blast-1", pairs: [{ left_seq: "ACGT" }] }
+
+    expect(DESIGN_RESULT_STORAGE_KEY).toBe("primer3-design-result-v1")
+    expect(normalizeDesignResultState({ result })).toEqual({
+      result,
+      specificityJobId: "blast-1",
+    })
+    expect(normalizeDesignResultState({ result: null, specificityJobId: "blast-2" })).toEqual({
+      result: null,
+      specificityJobId: "blast-2",
+    })
+    expect(normalizeDesignResultState("corrupted")).toEqual({ result: null, specificityJobId: null })
+  })
   it("exposes representative supported parameters from multiple sections", () => {
     const sections = getSupportedGlobalParamSections()
 

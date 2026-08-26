@@ -17,7 +17,6 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { downloadExport } from "@/shared/api/hooks"
-import PrimerPositionMap from "./PrimerPositionMap"
 
 const QUALITY_MAP = {
   excellent: {
@@ -62,37 +61,95 @@ function tmValue(v) {
 
 /**
  * Export primer pairs as CSV (client-side fallback for single-design results).
+ * The first four columns remain pair_id/name/left_seq/right_seq.
  */
-function clientExport(pairs, format) {
+function clientExport(result, pairs, templateSequence, format) {
   const sep = format === "tsv" ? "\t" : ","
+  const templateName = result?.sequence_name || result?.sequence_id || "sequence"
   const header = [
-    "pair_id", "name", "left_seq", "right_seq", "internal_seq",
-    "left_tm", "right_tm", "internal_tm", "left_gc", "right_gc", "internal_gc",
-    "product_size", "penalty", "quality",
+    "pair_id", "name", "left_seq", "right_seq",
+    "left_genomic_start", "left_genomic_end", "right_genomic_start", "right_genomic_end", "product_size", "product_sequence", "template_sequence",
+    "left_strand", "right_strand", "genome_seqid", "coordinate_system", "template_id", "template_name",
+    "left_length", "right_length", "left_tm", "right_tm", "left_gc", "right_gc", "internal_seq", "internal_start", "internal_length", "internal_tm", "internal_gc",
+    "penalty", "quality", "rank", "quality_score", "primer3_score", "validation_score", "validation_status", "candidate_rank", "mismatch_count", "mismatch_rate", "left_mismatch_count", "right_mismatch_count", "left_mismatch_rate", "right_mismatch_rate",
+    "compl_any", "compl_end", "left_tm_thermo", "right_tm_thermo", "left_hairpin_dg", "right_hairpin_dg", "left_hairpin_risk", "right_hairpin_risk",
+    "left_homodimer_dg", "right_homodimer_dg", "left_homodimer_risk", "right_homodimer_risk", "heterodimer_dg", "heterodimer_risk", "tm_diff", "tm_diff_risk", "end_stability_left", "end_stability_right",
   ].join(sep)
-  const rows = pairs.map((p, i) => [
-    i + 1,
-    `pair_${i + 1}`,
-    p.left_seq,
-    p.right_seq,
-    p.internal_seq || "",
-    p.left_tm != null ? Number(p.left_tm).toFixed(2) : "",
-    p.right_tm != null ? Number(p.right_tm).toFixed(2) : "",
-    p.internal_tm != null ? Number(p.internal_tm).toFixed(2) : "",
-    p.left_gc != null ? Number(p.left_gc).toFixed(2) : "",
-    p.right_gc != null ? Number(p.right_gc).toFixed(2) : "",
-    p.internal_gc != null ? Number(p.internal_gc).toFixed(2) : "",
-    p.product_size,
-    p.pair_penalty != null ? Number(p.pair_penalty).toFixed(3) : "",
-    p.quality || "",
-  ].join(sep))
+  const rows = pairs.map((p, i) => {
+    const leftStart = p.left_genomic_start ?? (Number(p.left_start) + 1)
+    const leftEnd = p.left_genomic_end ?? p.left_end ?? (Number(p.left_start) + Number(p.left_length || 0))
+    const rightStart = p.right_genomic_start ?? (Number(p.right_binding_start ?? (Number(p.right_start) - Number(p.right_length || 0) + 1)) + 1)
+    const rightEnd = p.right_genomic_end ?? p.right_end ?? (Number(p.right_start) + 1)
+    return [
+      i + 1,
+      templateName,
+      p.left_seq || "",
+      p.right_seq || "",
+      leftStart,
+      leftEnd,
+      rightStart,
+      rightEnd,
+      p.product_size ?? "",
+      p.product_sequence || "",
+      templateSequence || p.template_sequence || p.product_sequence || "",
+      p.left_strand || "+",
+      p.right_strand || "-",
+      p.genome_seqid || "",
+      p.coordinate_system || "template",
+      result?.sequence_id || "",
+      templateName,
+      p.left_length ?? "",
+      p.right_length ?? "",
+      p.left_tm != null ? Number(p.left_tm).toFixed(2) : "",
+      p.right_tm != null ? Number(p.right_tm).toFixed(2) : "",
+      p.left_gc != null ? Number(p.left_gc).toFixed(2) : "",
+      p.right_gc != null ? Number(p.right_gc).toFixed(2) : "",
+      p.internal_seq || "",
+      p.internal_start ?? "",
+      p.internal_length ?? "",
+      p.internal_tm != null ? Number(p.internal_tm).toFixed(2) : "",
+      p.internal_gc != null ? Number(p.internal_gc).toFixed(2) : "",
+      p.pair_penalty != null ? Number(p.pair_penalty).toFixed(3) : "",
+      p.quality || "",
+      p.rank ?? i + 1,
+      p.quality_score != null ? Number(p.quality_score).toFixed(2) : "",
+      p.primer3_score != null ? Number(p.primer3_score).toFixed(2) : "",
+      p.validation_score != null ? Number(p.validation_score).toFixed(2) : "",
+      p.validation_status || "",
+      p.candidate_rank ?? "",
+      p.mismatch_count ?? "",
+      p.mismatch_rate != null ? (Number(p.mismatch_rate) * 100).toFixed(2) + "%" : "",
+      p.left_mismatch_count ?? "",
+      p.right_mismatch_count ?? "",
+      p.left_mismatch_rate != null ? (Number(p.left_mismatch_rate) * 100).toFixed(2) + "%" : "",
+      p.right_mismatch_rate != null ? (Number(p.right_mismatch_rate) * 100).toFixed(2) + "%" : "",
+      p.compl_any ?? "",
+      p.compl_end ?? "",
+      p.left_thermo?.tm ?? "",
+      p.right_thermo?.tm ?? "",
+      p.left_thermo?.hairpin_dg ?? "",
+      p.right_thermo?.hairpin_dg ?? "",
+      p.left_thermo?.hairpin_risk ?? "",
+      p.right_thermo?.hairpin_risk ?? "",
+      p.left_thermo?.homodimer_dg ?? "",
+      p.right_thermo?.homodimer_dg ?? "",
+      p.left_thermo?.homodimer_risk ?? "",
+      p.right_thermo?.homodimer_risk ?? "",
+      p.pair_thermo?.heterodimer_dg ?? "",
+      p.pair_thermo?.heterodimer_risk ?? "",
+      p.pair_thermo?.tm_diff ?? "",
+      p.pair_thermo?.tm_diff_risk ?? "",
+      p.pair_thermo?.end_stability_left ?? "",
+      p.pair_thermo?.end_stability_right ?? "",
+    ].join(sep)
+  })
   const content = [header, ...rows].join("\n")
   const mime = format === "tsv" ? "text/tab-separated-values" : "text/csv"
-  const blob = new Blob([content], { type: `${mime};charset=utf-8` })
+  const blob = new Blob([content], { type: mime + ";charset=utf-8" })
   const url = URL.createObjectURL(blob)
   const a = document.createElement("a")
   a.href = url
-  a.download = `primer_pairs.${format}`
+  a.download = "primer_pairs." + format
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
@@ -121,12 +178,13 @@ function viewQuality(pair) {
     sessionStorage.setItem("primer3-quality-review", JSON.stringify({
       left: pair.left_seq,
       right: pair.right_seq,
+      mismatch_rate: pair.mismatch_rate ?? 0,
     }))
   } catch { /* ignore */ }
   window.location.hash = "#/quality-review"
 }
 
-function ExportDropdown({ result, pairs, jobId }) {
+function ExportDropdown({ result, pairs, jobId, templateSequence }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const hasServerXlsx = Boolean(jobId)
@@ -174,7 +232,7 @@ function ExportDropdown({ result, pairs, jobId }) {
               type="button"
               role="menuitem"
               className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-accent"
-              onClick={() => { setOpen(false); clientExport(pairs, "csv") }}
+              onClick={() => { setOpen(false); clientExport(result, pairs, templateSequence, "csv") }}
             >
               <Download className="h-3 w-3" />
               {t("export.csv")}
@@ -183,7 +241,7 @@ function ExportDropdown({ result, pairs, jobId }) {
               type="button"
               role="menuitem"
               className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-accent"
-              onClick={() => { setOpen(false); clientExport(pairs, "tsv") }}
+              onClick={() => { setOpen(false); clientExport(result, pairs, templateSequence, "tsv") }}
             >
               <Download className="h-3 w-3" />
               {t("export.tsv")}
@@ -207,7 +265,7 @@ function ExportDropdown({ result, pairs, jobId }) {
               onClick={() => {
                 if (!hasServerXlsx) return
                 setOpen(false)
-                downloadExport(jobId, "xlsx", "primers")
+                downloadExport(jobId, "xlsx", "pairs")
               }}
             >
               <Download className="h-3 w-3" />
@@ -223,9 +281,47 @@ function ExportDropdown({ result, pairs, jobId }) {
 /**
  * A single primer pair card.
  */
+function SpecificitySummary({ specificity, status, error }) {
+  const t = useT()
+  if (!specificity && !status) return null
+  const summary = specificity?.summary
+  const localPass = specificity?.pass_count ?? specificity?.passed_count
+  const isPending = !summary && !Number.isFinite(Number(localPass))
+  if (["not_requested", "skipped"].includes(status)) return null
+  if (status === "unavailable") {
+    return <div className="rounded-md border border-amber-300 bg-amber-50/70 p-3 text-xs text-amber-900">{t("design.specificityBlastUnavailable")}{error ? `: ${error}` : ""}</div>
+  }
+  if (status === "failed") {
+    return <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">{t("design.specificityGenomeFailed")}{error ? `: ${error}` : ""}</div>
+  }
+  if (isPending) {
+    return <div className="flex items-center gap-2 rounded-md border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground"><div className="h-3 w-3 animate-spin rounded-full border-2 border-primary border-t-transparent" />{t("design.specificityGenomeRunning")}</div>
+  }
+  if (summary) {
+    const specific = Number(summary.specific_pairs || 0)
+    const offTarget = Number(summary.off_target_pairs || 0)
+    const total = Number(summary.pair_count || 0)
+    return (
+      <div className={cn("rounded-md border p-3", offTarget ? "border-amber-300 bg-amber-50/70" : "border-emerald-300 bg-emerald-50/70")}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-semibold">{t("design.specificityGenomeTitle")}</div>
+          <Badge variant={offTarget ? "warning" : "success"} className="text-[10px]">{offTarget ? t("design.specificityOffTarget") : t("design.specificityUnique")}</Badge>
+        </div>
+        <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
+          <div><span className="text-muted-foreground">{t("design.specificityChecked")}</span><strong className="ml-1">{total}</strong></div>
+          <div><span className="text-muted-foreground">{t("design.specificityUniqueCount")}</span><strong className="ml-1">{specific}</strong></div>
+          <div><span className="text-muted-foreground">{t("design.specificityOffTargetCount")}</span><strong className="ml-1">{offTarget}</strong></div>
+        </div>
+        <div className="mt-2 text-[11px] text-muted-foreground">{t("design.specificityEngineHint")}</div>
+      </div>
+    )
+  }
+  return <div className="rounded-md border border-amber-300 bg-amber-50/70 p-3 text-xs">{t("design.specificityLocalSummary", { count: Number(localPass) || 0 })}</div>
+}
+
 function PrimerPairCard({ pair, index }) {
   const t = useT()
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(true)
   const [copied, setCopied] = useState(false)
 
   const quality = pair.quality || "poor"
@@ -235,6 +331,10 @@ function PrimerPairCard({ pair, index }) {
   const left = pair.left_thermo
   const right = pair.right_thermo
   const pairT = pair.pair_thermo
+  const leftCoordinateStart = pair.left_genomic_start ?? (Number(pair.left_start) + 1)
+  const leftCoordinateEnd = pair.left_genomic_end ?? pair.left_end ?? (Number(pair.left_start) + Number(pair.left_length || 0))
+  const rightCoordinateStart = pair.right_genomic_start ?? (Number(pair.right_binding_start ?? (Number(pair.right_start) - Number(pair.right_length || 0) + 1)) + 1)
+  const rightCoordinateEnd = pair.right_genomic_end ?? pair.right_end ?? (Number(pair.right_start) + 1)
 
   async function copyPair() {
     const text = `>pair_${pair.pair_id + 1}_left\n${pair.left_seq}\n>pair_${pair.pair_id + 1}_right\n${pair.right_seq}\n`
@@ -262,6 +362,18 @@ function PrimerPairCard({ pair, index }) {
             <span className="text-xs text-muted-foreground">
               {pair.product_size} {t("common.bp")}
             </span>
+            <Badge variant="outline" className="text-[10px]">
+              {t("quality.designScore")}: {pair.quality_score != null ? Number(pair.quality_score).toFixed(1) : "—"}
+            </Badge>
+            <Badge variant={pair.validation_status === "pass" ? "success" : pair.validation_status === "warning" ? "warning" : "outline"} className="text-[10px]">
+              {t("design.validationScore")}: {pair.validation_score != null ? Number(pair.validation_score).toFixed(1) : "—"}
+            </Badge>
+            {pair.candidate_rank != null && (
+              <span className="text-[10px] text-muted-foreground">{t("design.candidateRank")} #{pair.candidate_rank}</span>
+            )}
+            <Badge variant="outline" className="text-[10px]">
+              {t("quality.mismatchRate")}: {pair.mismatch_rate != null ? `${(Number(pair.mismatch_rate) * 100).toFixed(1)}%` : "—"}
+            </Badge>
             <span className="ml-auto flex items-center gap-1">
               <span className="text-xs text-muted-foreground">
                 penalty {pair.pair_penalty != null ? Number(pair.pair_penalty).toFixed(2) : "—"}
@@ -296,7 +408,7 @@ function PrimerPairCard({ pair, index }) {
               <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
                 <span>{t("pair.leftPrimer")}</span>
                 <span className="font-mono normal-case">
-                  {pair.left_start + 1}..{pair.left_start + pair.left_length} · {pair.left_length}nt · Tm {tmValue(pair.left_tm)} · GC {pair.left_gc != null ? Number(pair.left_gc).toFixed(1) : "—"}%
+                  {leftCoordinateStart}..{leftCoordinateEnd} · {pair.left_length}nt · Tm {tmValue(pair.left_tm)} · GC {pair.left_gc != null ? Number(pair.left_gc).toFixed(1) : "—"}%
                 </span>
               </div>
               <div className="dna-sequence mt-1 break-all text-xs" title={pair.left_seq}>{pair.left_seq}</div>
@@ -305,7 +417,7 @@ function PrimerPairCard({ pair, index }) {
               <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
                 <span>{t("pair.rightPrimer")}</span>
                 <span className="font-mono normal-case">
-                  {pair.right_start + 1}..{pair.right_start + pair.right_length} · {pair.right_length}nt · Tm {tmValue(pair.right_tm)} · GC {pair.right_gc != null ? Number(pair.right_gc).toFixed(1) : "—"}%
+                  {rightCoordinateStart}..{rightCoordinateEnd} · {pair.right_length}nt · Tm {tmValue(pair.right_tm)} · GC {pair.right_gc != null ? Number(pair.right_gc).toFixed(1) : "—"}%
                 </span>
               </div>
               <div className="dna-sequence mt-1 break-all text-xs" title={pair.right_seq}>{pair.right_seq}</div>
@@ -388,7 +500,7 @@ function Metric({ label, value, risk }) {
 /**
  * Results panel — displays design output.
  */
-export default function ResultsPanel({ result, isLoading, error, className, jobId, regions, features }) {
+export default function ResultsPanel({ result, isLoading, error, className, jobId, regions, features, templateSequence }) {
   const t = useT()
   const { language } = useI18n()
   const [page, setPage] = useState(0)
@@ -463,7 +575,7 @@ export default function ResultsPanel({ result, isLoading, error, className, jobI
           )}
         </CardTitle>
         {pairs.length > 0 && (
-          <ExportDropdown result={result} pairs={pairs} jobId={jobId} />
+          <ExportDropdown result={result} pairs={pairs} jobId={jobId} templateSequence={templateSequence} />
         )}
       </CardHeader>
       <CardContent className="flex-1 space-y-2">
@@ -483,8 +595,15 @@ export default function ResultsPanel({ result, isLoading, error, className, jobI
           </div>
         ) : (
           <>
-            {result.metrics && (
-              <PrimerPositionMap pairs={pairs} sequenceLength={result.metrics.sequence_length} regions={regions} features={features} />
+            {Number(result.candidate_count) > 0 && (
+              <div className="flex items-center gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
+                <BadgeCheck className="h-4 w-4 shrink-0 text-primary" />
+                <span>{t("design.candidateSummary", { candidate: result.candidate_count, selected: pairs.length })}</span>
+              </div>
+            )}
+
+            {(result.specificity || result.specificity_status) && (
+              <SpecificitySummary specificity={result.specificity} status={result.specificity_status} error={result.specificity_error} />
             )}
 
             {result.metrics && (
@@ -509,8 +628,8 @@ export default function ResultsPanel({ result, isLoading, error, className, jobI
             )}
 
             <div className="space-y-2">
-              {pagedPairs.map((pair) => (
-                <PrimerPairCard key={pair.pair_id} pair={pair} index={pair.pair_id} />
+              {pagedPairs.map((pair, pageIndex) => (
+                <PrimerPairCard key={pair.pair_id ?? pageIndex} pair={pair} index={pair.rank != null ? Number(pair.rank) - 1 : pageIndex} />
               ))}
             </div>
 

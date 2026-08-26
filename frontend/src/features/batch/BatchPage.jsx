@@ -6,6 +6,7 @@ import {
   Download,
   CheckCircle2,
   XCircle,
+  X,
   Loader2,
   AlertTriangle,
   ChevronDown,
@@ -28,6 +29,7 @@ import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import { useSubmitBatch, useBatchJob, useGenomes, downloadExport } from "@/shared/api/hooks"
 import { cn } from "@/lib/utils"
 import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
+import { formatBytes, validateUploadFile } from "@/shared/lib/upload-utils"
 
 /**
  * Parse text input (FASTA, plain sequences, or name,sequence CSV lines).
@@ -114,11 +116,14 @@ function ResultRow({ row }) {
       </button>
       {expanded && !isError && row.pairs && row.pairs.length > 0 && (
         <div className="border-t px-3 py-2">
+          {Number(row.candidate_count) > 0 && (
+            <div className="mb-2 text-[11px] text-muted-foreground">{t("design.candidateSummary", { candidate: row.candidate_count, selected: row.pairs.length })}</div>
+          )}
           <div className="space-y-1">
             {row.pairs.map((pair) => (
               <div key={pair.pair_id} className="rounded border bg-muted/20 p-2 text-xs">
-                <div className="mb-1 flex items-center justify-between">
-                  <span className="font-semibold">#{pair.pair_id + 1}</span>
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">#{pair.rank ?? (pair.pair_id + 1)}</span>
                   <Badge className={cn(
                     "text-[10px]",
                     pair.quality === "excellent" && "bg-emerald-100 text-emerald-800",
@@ -129,6 +134,9 @@ function ResultRow({ row }) {
                     {t(`pair.quality.${pair.quality}`)}
                   </Badge>
                   <span className="text-muted-foreground">{pair.product_size} bp</span>
+                  <span className="text-muted-foreground">{t("quality.designScore")}: {pair.quality_score != null ? Number(pair.quality_score).toFixed(1) : "—"}</span>
+                  <span className="text-muted-foreground">{t("design.validationScore")}: {pair.validation_score != null ? Number(pair.validation_score).toFixed(1) : "—"}</span>
+                  <span className="text-muted-foreground">{t("quality.mismatchRate")}: {pair.mismatch_rate != null ? `${(Number(pair.mismatch_rate) * 100).toFixed(1)}%` : "—"}</span>
                 </div>
                 <div className="font-mono text-[11px] break-all">
                   <div><span className="text-muted-foreground">F: </span>{pair.left_seq}</div>
@@ -146,17 +154,20 @@ function ResultRow({ row }) {
 export default function BatchPage() {
   const t = useT()
   const fileRef = useRef(null)
-  const [batchDraft, setBatchDraft] = useDebouncedStorage("primer3-batch-draft-v1", { inputMode: "file", textInput: "", genomeId: "", taskMode: "pick_pcr_primers", primerType: "pair", numReturn: 5, primerSize: "18-20-27", primerTm: "56-60-64", primerGc: "30-70", productSize: "80-400", includedRegions: "", targetRegion: "", excludedRegions: "", autoOptimize: false, explainResults: false, boundaryProtection: false, screenSpecificity: false, specificityMaxMismatches: 0, preferTerminalGc: false })
+  const [batchDraft, setBatchDraft] = useDebouncedStorage("primer3-batch-draft-v1", { inputMode: "file", textInput: "", genomeId: "", taskMode: "pick_pcr_primers", primerType: "pair", numReturn: 3, primerSize: "18-20-27", primerTm: "56-60-64", primerGc: "30-70", productSize: "80-400", includedRegions: "", targetRegion: "", excludedRegions: "", autoOptimize: false, explainResults: false, boundaryProtection: false, screenSpecificity: false, specificityMaxMismatches: 0, preferTerminalGc: false })
   const [inputMode, setInputMode] = useState(() => batchDraft.inputMode || "file") // "file" | "text"
   const [file, setFile] = useState(null)
   const [textInput, setTextInput] = useState(() => batchDraft.textInput || "")
   const [genomeId, setGenomeId] = useState(() => batchDraft.genomeId || "")
   const [jobId, setJobId] = useState(() => batchDraft.jobId || null)
   const [uploadProgress, setUploadProgress] = useState(null)
+  const [uploadNotice, setUploadNotice] = useState(null)
+  const [dragActive, setDragActive] = useState(false)
+  const uploadAbortControllerRef = useRef(null)
   const [submitError, setSubmitError] = useState(null)
   const [taskMode, setTaskMode] = useState(() => batchDraft.taskMode || "pick_pcr_primers")
   const [primerType, setPrimerType] = useState(() => batchDraft.primerType || "pair")
-  const [numReturn, setNumReturn] = useState(() => batchDraft.numReturn ?? 5)
+  const [numReturn, setNumReturn] = useState(() => batchDraft.numReturn ?? 3)
   const [primerSize, setPrimerSize] = useState(() => batchDraft.primerSize || "18-20-27")
   const [primerTm, setPrimerTm] = useState(() => batchDraft.primerTm || "56-60-64")
   const [primerGc, setPrimerGc] = useState(() => batchDraft.primerGc || "30-70")
@@ -178,6 +189,8 @@ export default function BatchPage() {
   const submitBatch = useSubmitBatch()
   const { data: jobData } = useBatchJob(jobId)
   const { data: genomes = [] } = useGenomes()
+
+  useEffect(() => () => uploadAbortControllerRef.current?.abort(), [])
 
   const parsedDesigns = useMemo(() => {
     if (inputMode === "text" && textInput.trim()) {
@@ -231,7 +244,7 @@ export default function BatchPage() {
         PRIMER_PICK_RIGHT_PRIMER: primerType === "left" ? 0 : 1,
         PRIMER_PICK_INTERNAL_OLIGO: primerType === "probe" ? 1 : 0,
         PRIMER_EXPLAIN_FLAG: explainResults ? 1 : 0,
-        PRIMER_NUM_RETURN: Number(numReturn) || 5,
+        PRIMER_NUM_RETURN: Number(numReturn) || 3,
         PRIMER_MIN_SIZE: primerSizeMin || 18,
         PRIMER_OPT_SIZE: primerSizeOpt || 20,
         PRIMER_MAX_SIZE: primerSizeMax || 27,
@@ -247,11 +260,15 @@ export default function BatchPage() {
 
   async function handleSubmit() {
     setSubmitError(null)
+    setUploadNotice(null)
+    const controller = inputMode === "file" ? new AbortController() : null
+    uploadAbortControllerRef.current = controller
     try {
       const params = buildDesignParams()
       let payload
       if (inputMode === "file" && file) {
-        payload = { file, params, uploadProgress: (event) => setUploadProgress({ percent: event.percent, phase: "uploading" }) }
+        setUploadProgress({ percent: 0, loaded: 0, total: file.size, fileName: file.name, phase: "uploading" })
+        payload = { file, params, signal: controller.signal, uploadProgress: (event) => setUploadProgress((previous) => ({ ...previous, ...event, phase: "uploading", fileName: file.name })) }
       } else if (inputMode === "text" && parsedDesigns.length > 0) {
         payload = { designs: parsedDesigns, params }
       } else {
@@ -261,13 +278,54 @@ export default function BatchPage() {
       setUploadProgress(null)
       setJobId(res.job_id)
     } catch (err) {
-      setSubmitError(err.message || String(err))
+      if (err?.name === "AbortError") setUploadNotice(t("upload.cancelled"))
+      else setSubmitError(err.message || String(err))
+    } finally {
+      if (uploadAbortControllerRef.current === controller) uploadAbortControllerRef.current = null
+    }
+  }
+
+  const BATCH_FILE_EXTENSIONS = [".csv", ".tsv", ".tab", ".txt", ".xlsx", ".xlsm"]
+
+  function acceptFile(f) {
+    if (!f) return
+    const validation = validateUploadFile(f, { extensions: BATCH_FILE_EXTENSIONS })
+    if (validation) {
+      setSubmitError(validation === "empty" ? t("upload.fileEmpty") : t("upload.fileType", { extensions: BATCH_FILE_EXTENSIONS.join(", ") }))
+    } else {
+      setSubmitError(null)
+      setUploadNotice(t("upload.fileReady", { name: f.name, size: formatBytes(f.size) }))
+      setFile(f)
     }
   }
 
   function handleFileChange(e) {
     const f = e.target.files?.[0]
-    if (f) setFile(f)
+    if (!f) {
+      e.target.value = ""
+      return
+    }
+    acceptFile(f)
+    e.target.value = ""
+  }
+
+  function handleDrop(e) {
+    e.preventDefault()
+    setDragActive(false)
+    acceptFile(e.dataTransfer?.files?.[0])
+  }
+
+  function removeSelectedFile() {
+    setFile(null)
+    setUploadNotice(null)
+    if (fileRef.current) fileRef.current.value = ""
+  }
+
+  function cancelUpload() {
+    uploadAbortControllerRef.current?.abort()
+    uploadAbortControllerRef.current = null
+    setUploadProgress(null)
+    setUploadNotice(t("upload.cancelled"))
   }
 
   function canSubmit() {
@@ -358,19 +416,37 @@ export default function BatchPage() {
                 <input
                   ref={fileRef}
                   type="file"
-                  accept=".csv,.tsv,.tab,.txt"
+                  accept=".csv,.tsv,.tab,.txt,.xlsx,.xlsm"
                   onChange={handleFileChange}
                   className="hidden"
                 />
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()} className="flex-1">
-                    <Upload className="h-4 w-4" />
-                    {t("batch.chooseFile")}
-                  </Button>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click() } }}
+                  onClick={() => fileRef.current?.click()}
+                  onDragOver={(e) => { e.preventDefault(); setDragActive(true) }}
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={handleDrop}
+                  className={cn(
+                    "group relative flex min-h-[132px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center transition-colors",
+                    dragActive ? "border-primary bg-primary/5 text-primary" : "border-muted-foreground/30 hover:border-primary/50 hover:bg-muted/20",
+                  )}
+                >
+                  <div className={cn("flex h-11 w-11 items-center justify-center rounded-full bg-background/70 shadow-sm", dragActive ? "text-primary" : "text-muted-foreground")}>
+                    <Upload className="h-5 w-5" />
+                  </div>
+                  <div className="text-sm font-medium">{t("batch.dropHere")}</div>
+                  <div className="text-[11px] text-muted-foreground">{t("batch.uploadFormat")}</div>
+                  {file && (
+                    <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-md border bg-background/95 px-3 py-1.5 shadow-sm">
+                      <span className="min-w-0 truncate font-mono text-xs" title={file.name}>{file.name}</span>
+                      <span className="shrink-0 text-[11px] text-muted-foreground">{formatBytes(file.size)}</span>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); removeSelectedFile() }} className="shrink-0 text-muted-foreground hover:text-destructive" aria-label={t("upload.removeFile")} title={t("upload.removeFile")}><X className="h-3.5 w-3.5" /></button>
+                    </div>
+                  )}
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  {file ? file.name : t("batch.noFileChosen")}
-                </div>
+                {uploadNotice && <p className="text-[11px] text-primary" role="status">{uploadNotice}</p>}
                 <p className="text-[11px] text-muted-foreground">{t("batch.csvFormat")}</p>
               </div>
             )}
@@ -397,11 +473,16 @@ export default function BatchPage() {
             )}
 
             {uploadProgress && (
-              <div className="rounded-md border bg-muted/20 p-3" role="status" aria-live="polite">
-                <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
-                  <span>{t("genome.uploading")}</span><span>{Math.round(uploadProgress.percent || 0)}%</span>
+              <div className="space-y-2 rounded-md border border-primary/20 bg-primary/5 p-3" role="status" aria-live="polite">
+                <div className="flex items-start justify-between gap-2 text-xs">
+                  <span className="min-w-0 truncate text-muted-foreground">{t("batch.uploading")}: {uploadProgress.fileName || file?.name}</span>
+                  <Button type="button" variant="ghost" size="sm" className="-mr-2 -mt-2 h-7 shrink-0 gap-1 px-2 text-[11px] text-destructive" onClick={cancelUpload}><X className="h-3 w-3" />{t("upload.cancel")}</Button>
                 </div>
-                <ProgressBar value={uploadProgress.percent || 0} variant="primary" />
+                <div className="flex items-center gap-2">
+                  <ProgressBar value={uploadProgress.percent ?? null} variant="primary" label={t("upload.progress")} className="flex-1" />
+                  {uploadProgress.percent != null && <span className="w-9 text-right text-[10px] font-medium text-muted-foreground">{Math.round(uploadProgress.percent)}%</span>}
+                </div>
+                {uploadProgress.loaded != null && uploadProgress.total > 0 && <div className="text-[10px] text-muted-foreground">{formatBytes(uploadProgress.loaded)} / {formatBytes(uploadProgress.total)}</div>}
               </div>
             )}
 

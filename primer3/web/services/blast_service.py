@@ -110,18 +110,27 @@ class BlastService:
     def availability(self) -> dict[str, Any]:
         """Return availability without unpacking the 280 MB archive."""
         configured = os.getenv("PRIMER_BLAST_BIN")
+        binary_name = "blastn.exe" if platform.system() == "Windows" else "blastn"
+        make_name = "makeblastdb.exe" if platform.system() == "Windows" else "makeblastdb"
         if configured:
             candidate = Path(configured).expanduser()
             if candidate.is_dir():
-                candidate = candidate / ("blastn.exe" if platform.system() == "Windows" else "blastn")
-            if candidate.is_file():
+                candidate = candidate / binary_name
+            make_candidate = candidate.with_name(make_name)
+            if not make_candidate.is_file():
+                fallback_make = shutil.which("makeblastdb")
+                make_candidate = Path(fallback_make) if fallback_make else make_candidate
+            if candidate.is_file() and make_candidate.is_file():
                 return {"available": True, "source": "configured", "version": self._version(candidate)}
         system_binary = shutil.which("blastn")
-        if system_binary:
+        system_makeblastdb = shutil.which("makeblastdb")
+        if system_binary and system_makeblastdb:
             binary = Path(system_binary)
             return {"available": True, "source": "system", "version": self._version(binary)}
-        cached = get_settings().data_dir / "tools" / f"ncbi-blast-{_BLAST_VERSION}" / "bin" / ("blastn.exe" if platform.system() == "Windows" else "blastn")
-        if cached.is_file():
+        cached_dir = get_settings().data_dir / "tools" / f"ncbi-blast-{_BLAST_VERSION}" / "bin"
+        cached = cached_dir / binary_name
+        cached_make = cached_dir / make_name
+        if cached.is_file() and cached_make.is_file():
             return {"available": True, "source": "cache", "version": self._version(cached)}
         archive = self._find_archive()
         if archive:
@@ -258,6 +267,69 @@ class BlastService:
                 hits[qid].append(hit)
         return hits
 
+    @staticmethod
+    def _build_amplicons(
+        left_hits: list[dict[str, Any]],
+        right_hits: list[dict[str, Any]],
+        max_amplicon: int,
+        site_limit: int,
+    ) -> list[dict[str, Any]]:
+        """Pair forward-plus and reverse-minus hits into in-order amplicons.
+
+        A valid PCR product requires the forward primer to bind the plus strand
+        and the reverse primer to bind the minus strand of the same sequence,
+        with the reverse primer's 3' end strictly downstream of the forward
+        primer's 3' end (the two primers must not overlap).  The amplicon spans
+        the two primer 5' ends, matching Primer3's product-size convention.
+
+        Hits are grouped by sequence and scanned with a moving pointer so the
+        common case is linear in the number of binding sites rather than O(n^2).
+        """
+        left_plus = [h for h in left_hits if h.get("strand") == "+"]
+        right_minus = [h for h in right_hits if h.get("strand") == "-"]
+        if not left_plus or not right_minus:
+            return []
+
+        left_by_seqid: dict[str, list[dict[str, Any]]] = {}
+        for hit in left_plus:
+            left_by_seqid.setdefault(hit["seqid"], []).append(hit)
+        right_by_seqid: dict[str, list[dict[str, Any]]] = {}
+        for hit in right_minus:
+            right_by_seqid.setdefault(hit["seqid"], []).append(hit)
+
+        amplicons: list[dict[str, Any]] = []
+        for seqid, lefts in left_by_seqid.items():
+            rights = right_by_seqid.get(seqid)
+            if not rights:
+                continue
+            # Sort so the "first valid right hit" pointer only moves forward:
+            # forward primer 3' end (left.end) is non-decreasing.
+            lefts.sort(key=lambda h: h["end"])
+            rights.sort(key=lambda h: h["start"])
+            ri = 0
+            for left in lefts:
+                # Advance past reverse hits whose 3' end is at or before the
+                # forward primer 3' end (those would overlap or be inverted).
+                while ri < len(rights) and rights[ri]["start"] <= left["end"]:
+                    ri += 1
+                for j in range(ri, len(rights)):
+                    right = rights[j]
+                    product_length = right["end"] - left["start"] + 1
+                    if product_length <= max_amplicon:
+                        amplicons.append({
+                            "seqid": seqid,
+                            "start": left["start"],
+                            "end": right["end"],
+                            "length": product_length,
+                        })
+                        if len(amplicons) >= site_limit:
+                            return amplicons
+                    elif right["start"] - left["start"] + 1 > max_amplicon:
+                        # right.start is sorted ascending, so every later hit
+                        # produces an even longer product.
+                        break
+        return amplicons
+
     def check_genome(self, genome_id: str, pairs: list[dict[str, Any]], params: dict[str, Any] | None = None, job=None) -> dict[str, Any]:
         params = params or {}
         max_mismatches = max(0, min(5, int(params.get("max_mismatches", 0))))
@@ -308,20 +380,7 @@ class BlastService:
         for index, pair_ids in enumerate(normalized_pairs):
             left_hits = hits[pair_ids["left"]]
             right_hits = hits[pair_ids["right"]]
-            amplicons: list[dict[str, Any]] = []
-            for left_hit in left_hits:
-                if left_hit["strand"] != "+":
-                    continue
-                for right_hit in right_hits:
-                    if right_hit["strand"] != "-" or right_hit["seqid"] != left_hit["seqid"]:
-                        continue
-                    if right_hit["end"] < left_hit["start"]:
-                        continue
-                    product_length = right_hit["end"] - left_hit["start"] + 1
-                    if product_length <= max_amplicon:
-                        amplicons.append({"seqid": left_hit["seqid"], "start": left_hit["start"], "end": right_hit["end"], "length": product_length})
-                    if len(amplicons) >= site_limit:
-                        break
+            amplicons = self._build_amplicons(left_hits, right_hits, max_amplicon, site_limit)
             reports.append({
                 "pair_index": index,
                 "left_hits": left_hits,

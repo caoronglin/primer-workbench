@@ -42,7 +42,7 @@ DESIGN_PRESETS = {
         'description': '短扩增子、窄 Tm 区间，适合实时荧光定量 PCR。',
         'template_type': 'cDNA / 基因组 DNA',
         'global_args': {
-            'PRIMER_NUM_RETURN': 5,
+            'PRIMER_NUM_RETURN': 3,
             'PRIMER_PRODUCT_SIZE_RANGE': [[70, 220]],
             'PRIMER_OPT_SIZE': 20,
             'PRIMER_MIN_SIZE': 18,
@@ -60,7 +60,7 @@ DESIGN_PRESETS = {
         'description': '通用模板扩增，适合常规验证和片段检测。',
         'template_type': '普通 DNA 模板',
         'global_args': {
-            'PRIMER_NUM_RETURN': 5,
+            'PRIMER_NUM_RETURN': 3,
             'PRIMER_PRODUCT_SIZE_RANGE': [[100, 500]],
             'PRIMER_OPT_SIZE': 20,
             'PRIMER_MIN_SIZE': 18,
@@ -78,7 +78,7 @@ DESIGN_PRESETS = {
         'description': '较长扩增子与更宽松长度，便于克隆片段获取。',
         'template_type': '质粒 / 基因组片段',
         'global_args': {
-            'PRIMER_NUM_RETURN': 5,
+            'PRIMER_NUM_RETURN': 3,
             'PRIMER_PRODUCT_SIZE_RANGE': [[300, 3000]],
             'PRIMER_OPT_SIZE': 24,
             'PRIMER_MIN_SIZE': 20,
@@ -96,7 +96,7 @@ DESIGN_PRESETS = {
         'description': '中等长度产物，适合 Sanger 测序验证。',
         'template_type': 'PCR 产物 / 质粒',
         'global_args': {
-            'PRIMER_NUM_RETURN': 5,
+            'PRIMER_NUM_RETURN': 3,
             'PRIMER_PRODUCT_SIZE_RANGE': [[400, 900]],
             'PRIMER_OPT_SIZE': 21,
             'PRIMER_MIN_SIZE': 18,
@@ -112,7 +112,7 @@ DESIGN_PRESETS = {
         'description': '用于菌落 PCR、载体插入片段鉴定和构建确认。',
         'template_type': '质粒载体',
         'global_args': {
-            'PRIMER_NUM_RETURN': 5,
+            'PRIMER_NUM_RETURN': 3,
             'PRIMER_PRODUCT_SIZE_RANGE': [[300, 1200]],
             'PRIMER_OPT_SIZE': 22,
             'PRIMER_MIN_SIZE': 18,
@@ -128,7 +128,7 @@ DESIGN_PRESETS = {
         'description': '识别开放阅读框后设计覆盖完整 CDS 的扩增引物。',
         'template_type': 'CDS / ORF 序列',
         'global_args': {
-            'PRIMER_NUM_RETURN': 5,
+            'PRIMER_NUM_RETURN': 3,
             'PRIMER_PRODUCT_SIZE_RANGE': [[300, 3000]],
             'PRIMER_OPT_SIZE': 22,
             'PRIMER_MIN_SIZE': 20,
@@ -146,7 +146,7 @@ DESIGN_PRESETS = {
         'description': '在 CDS 内部选择检测片段，适合表达验证和片段鉴定。',
         'template_type': 'CDS / cDNA 模板',
         'global_args': {
-            'PRIMER_NUM_RETURN': 5,
+            'PRIMER_NUM_RETURN': 3,
             'PRIMER_PRODUCT_SIZE_RANGE': [[120, 600]],
             'PRIMER_OPT_SIZE': 21,
             'PRIMER_MIN_SIZE': 18,
@@ -164,7 +164,7 @@ DESIGN_PRESETS = {
         'description': '围绕起始或终止密码子设计验证片段。',
         'template_type': 'CDS 边界验证',
         'global_args': {
-            'PRIMER_NUM_RETURN': 5,
+            'PRIMER_NUM_RETURN': 3,
             'PRIMER_PRODUCT_SIZE_RANGE': [[150, 500]],
             'PRIMER_OPT_SIZE': 21,
             'PRIMER_MIN_SIZE': 18,
@@ -1089,7 +1089,7 @@ def batch_design_primers(
 
 
 DEFAULT_GLOBAL_ARGS = {
-    'PRIMER_NUM_RETURN': 5,
+    'PRIMER_NUM_RETURN': 3,
     'PRIMER_PRODUCT_SIZE_RANGE': [[80, 400]],
     'PRIMER_MIN_SIZE': 18,
     'PRIMER_OPT_SIZE': 20,

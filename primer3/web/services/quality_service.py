@@ -25,15 +25,16 @@ VALID_BASES = set("ACGT")
 
 # Quality score weights
 SCORE_WEIGHTS = {
-    "tm_match": 15,
+    "tm_match": 10,
     "gc_content": 15,
     "gc_clamp": 10,
     "poly_x": 10,
     "length": 5,
     "hairpin": 15,
     "homodimer": 10,
-    "heterodimer": 15,
+    "heterodimer": 10,
     "end_stability": 5,
+    "mismatch_rate": 10,
 }
 
 
@@ -174,6 +175,7 @@ class QualityService:
         right_tm: float | None = None,
         left_gc: float | None = None,
         right_gc: float | None = None,
+        mismatch_rate: float = 0.0,
         **thermo_params,
     ) -> dict[str, Any]:
         """Run full quality analysis on a primer pair.
@@ -200,6 +202,14 @@ class QualityService:
         tm_diff = thermo.get("tm_diff")
         if tm_diff is None and l_tm is not None and r_tm is not None:
             tm_diff = round(abs(float(l_tm) - float(r_tm)), 2)
+
+        try:
+            mismatch_rate = float(mismatch_rate)
+        except (TypeError, ValueError) as exc:
+            raise ValidationError("Mismatch rate must be a number between 0 and 1") from exc
+        if not 0.0 <= mismatch_rate <= 1.0:
+            raise ValidationError("Mismatch rate must be between 0 and 1")
+        mismatch_score = 1.0 - mismatch_rate
 
         # ---- Per-metric analysis ----
         # Tm match
@@ -249,6 +259,12 @@ class QualityService:
 
         # ---- Weighted overall score ----
         metrics = {
+            "mismatch_rate": {
+                "score": mismatch_score,
+                "label": f"{mismatch_rate * 100:.1f}%",
+                "weight": SCORE_WEIGHTS["mismatch_rate"],
+                "value": mismatch_rate,
+            },
             "tm_match": {"score": tm_score, "label": tm_label, "weight": SCORE_WEIGHTS["tm_match"], "value": tm_diff},
             "gc_content": {
                 "score": gc_avg_score,
@@ -382,6 +398,10 @@ class QualityService:
         het = metrics["heterodimer"]
         if het["score"] < 0.5:
             recs.append("Strong heterodimer (primer-dimer) risk detected. Redesign one or both primers.")
+
+        mismatch = metrics.get("mismatch_rate")
+        if mismatch and mismatch["value"] > 0:
+            recs.append(f"Primer mismatch rate is {mismatch['value'] * 100:.1f}%. Lower mismatch rates generally improve target binding.")
 
         if not recs:
             recs.append("This primer pair passes all quality checks. It is suitable for use.")

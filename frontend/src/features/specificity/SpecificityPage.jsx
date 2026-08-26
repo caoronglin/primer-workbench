@@ -126,19 +126,38 @@ function BlastSummary({ job, t, language }) {
         <Metric label={t("spec.blastOffTarget")} value={summary.off_target_pairs || 0} highlight={summary.off_target_pairs > 0} />
       </div>
       <div className="space-y-2">
-        {(result.reports || []).slice(0, 20).map((report) => (
-          <div key={report.pair_index} className="rounded-md border p-2 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-medium">{language === "zh" ? "引物对" : "Pair"} {report.pair_index + 1}</span>
-              <Badge variant={report.specific ? "secondary" : "destructive"}>
-                {report.specific ? t("spec.blastSpecific") : t("spec.blastOffTarget")}
-              </Badge>
+        {(result.reports || []).slice(0, 20).map((report) => {
+          const bindingSites = [
+            ...(report.left_hits || []).map((hit) => ({ ...hit, primer: t("spec.blastLeftHits") })),
+            ...(report.right_hits || []).map((hit) => ({ ...hit, primer: t("spec.blastRightHits") })),
+          ]
+          return (
+            <div key={report.pair_index} className="rounded-md border p-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium">{language === "zh" ? "引物对" : "Pair"} {report.pair_index + 1}</span>
+                <Badge variant={report.specific ? "secondary" : "destructive"}>
+                  {report.specific ? t("spec.blastSpecific") : t("spec.blastOffTarget")}
+                </Badge>
+              </div>
+              <div className="mt-1 text-muted-foreground">
+                {report.left_hits?.length || 0} {t("spec.blastLeftHits")} · {report.right_hits?.length || 0} {t("spec.blastRightHits")} · {report.amplicons?.length || 0} {t("spec.blastAmplicons")}
+              </div>
+              {!report.specific && bindingSites.length > 0 && (
+                <div className="mt-2 border-t pt-2 text-muted-foreground">
+                  <div className="font-medium text-foreground">{t("spec.blastBindingSites")}</div>
+                  <div className="mt-1 space-y-0.5 font-mono text-[11px]">
+                    {bindingSites.slice(0, 12).map((hit, index) => (
+                      <div key={hit.primer + "-" + hit.seqid + "-" + hit.start + "-" + hit.end + "-" + index}>
+                        {hit.primer}: {hit.seqid}:{hit.start}..{hit.end} ({hit.strand}, {hit.mismatches} mm)
+                      </div>
+                    ))}
+                  </div>
+                  {!report.amplicons?.length && <div className="mt-1 text-[11px]">{t("spec.blastNoAmplicon")}</div>}
+                </div>
+              )}
             </div>
-            <div className="mt-1 text-muted-foreground">
-              {report.left_hits?.length || 0} {t("spec.blastLeftHits")} · {report.right_hits?.length || 0} {t("spec.blastRightHits")} · {report.amplicons?.length || 0} {t("spec.blastAmplicons")}
-            </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )
@@ -265,7 +284,7 @@ export default function SpecificityPage() {
             <FormField label={t("spec.blastGenome")}>
               <Select value={blastGenomeId} onChange={(event) => setBlastGenomeId(event.target.value)} disabled={!blastAvailability.data?.available}>
                 <option value="">{t("spec.blastSelectGenome")}</option>
-                {genomes.map((genome) => <option key={genome.id} value={genome.id}>{genome.name || genome.id}</option>)}
+                {genomes.filter((genome) => genome.indexed && genome.genome_id).map((genome) => <option key={genome.genome_id} value={genome.genome_id}>{genome.name || genome.genome_id}</option>)}
               </Select>
             </FormField>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -285,6 +304,11 @@ export default function SpecificityPage() {
               {blastMutation.isPending || (blastJob && !["completed", "succeeded", "failed", "cancelled", "interrupted"].includes(blastJob.status)) ? <><Loader2 className="h-4 w-4 animate-spin" /> {t("spec.blastRunning")}</> : <><Search className="h-4 w-4" /> {t("spec.blastRun")}</>}
             </Button>
             {blastJob && !blastJob.result && blastJob.status && <div className="text-xs text-muted-foreground">{t("spec.blastJobStatus")}: {blastJob.status}</div>}
+            {blastJob && ["failed", "cancelled", "interrupted"].includes(blastJob.status) && (
+              <div className="rounded-md border border-destructive/30 bg-destructive/5 p-2 text-xs text-destructive">
+                {t("spec.blastJobFailed")}: {blastJob.error || t("spec.blastUnavailable")}
+              </div>
+            )}
           </CardContent>
         </Card>
 

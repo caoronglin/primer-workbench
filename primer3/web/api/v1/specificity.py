@@ -29,7 +29,8 @@ class LocalPairSpecificityRequest(BaseModel):
 
 class BlastSpecificityRequest(BaseModel):
     """Primer-BLAST-style genome specificity request."""
-    genome_id: str = Field(..., min_length=1)
+    # Uploaded genome IDs are SHA-256 content hashes used by the storage layer.
+    genome_id: str = Field(..., min_length=64, max_length=64, pattern=r"^[0-9a-fA-F]{64}$")
     pairs: list[dict[str, Any]] = Field(..., min_length=1, max_length=200)
     max_mismatches: int = Field(default=0, ge=0, le=5)
     word_size: int = Field(default=7, ge=4, le=20)

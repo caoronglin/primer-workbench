@@ -194,7 +194,7 @@ def get_batch_job(request: Request, job_id: str):
 def quality_analyze(body: dict):
     """Analyze primer pair quality in detail.
 
-    Accepts {"left_sequence": "...", "right_sequence": "...", optional thermo params}
+    Accepts {"left_sequence": "...", "right_sequence": "...", optional thermo params and mismatch_rate}
     Returns detailed quality assessment with score 0-100.
     """
     service = get_quality_service()
@@ -203,7 +203,7 @@ def quality_analyze(body: dict):
     if not left_seq or not right_seq:
         raise ValidationError("Both left_sequence and right_sequence are required")
 
-    thermo_params = {k: body[k] for k in ("mv_conc", "dv_conc", "dntp_conc", "dna_conc", "temp_c") if k in body}
+    thermo_params = {k: body[k] for k in ("mv_conc", "dv_conc", "dntp_conc", "dna_conc", "temp_c", "mismatch_rate") if k in body}
     result = service.analyze_pair_quality(left_seq, right_seq, **thermo_params)
     return result
 

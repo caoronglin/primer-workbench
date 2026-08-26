@@ -1,5 +1,5 @@
-import { useRef, useState } from "react"
-import { Copy, RotateCcw, Upload, Play, Wand2, FileSearch } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { Copy, RotateCcw, Upload, Play, Wand2, FileSearch, X, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
@@ -10,6 +10,8 @@ import FormField from "@/shared/components/forms/FormField"
 import { apiClient } from "@/shared/api/client"
 import { sanitizeSequence } from "@/shared/lib/sequence-utils"
 import { reverseComplement as clientRC } from "@/shared/lib/sequence-utils"
+import ProgressBar from "@/shared/components/feedback/ProgressBar"
+import { formatBytes, validateUploadFile } from "@/shared/lib/upload-utils"
 
 /**
  * Sequence preparation page — paste/upload sequences, view metrics,
@@ -23,7 +25,11 @@ export default function SequencePrepPage({ initialSequence = "", onSequenceChang
   const [status, setStatus] = useState({ type: "info", message: t("status.waiting") })
   const [rcOutput, setRcOutput] = useState("")
   const [loading, setLoading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(null)
+  const uploadAbortControllerRef = useRef(null)
   const fileRef = useRef(null)
+
+  useEffect(() => () => uploadAbortControllerRef.current?.abort(), [])
 
   function updateSequence(value) {
     setSequence(value)
@@ -94,12 +100,24 @@ export default function SequencePrepPage({ initialSequence = "", onSequenceChang
   async function handleUpload(e) {
     const file = e.target.files?.[0]
     if (!file) return
+    const validation = validateUploadFile(file, { extensions: [".fa", ".fasta", ".fna", ".fas", ".fastq", ".fq", ".txt", ".seq"] })
+    if (validation) {
+      setStatus({ type: "error", message: validation === "empty" ? t("upload.fileEmpty") : t("upload.fileType", { extensions: ".fa, .fasta, .fastq, .txt, .seq" }) })
+      if (fileRef.current) fileRef.current.value = ""
+      return
+    }
     const fd = new FormData()
     fd.append("file", file)
+    const controller = new AbortController()
+    uploadAbortControllerRef.current = controller
     setLoading(true)
+    setUploadProgress({ percent: 0, loaded: 0, total: file.size, fileName: file.name })
     setStatus({ type: "info", message: language === "zh" ? `正在上传 ${file.name}...` : `Uploading ${file.name}...` })
     try {
-      const data = await apiClient.postForm("/api/v1/sequence/upload", fd)
+      const data = await apiClient.postForm("/api/v1/sequence/upload", fd, {
+        signal: controller.signal,
+        uploadProgress: (event) => setUploadProgress((previous) => ({ ...previous, ...event, fileName: file.name })),
+      })
       const first = data.records?.[0]
       if (!first) throw new Error(language === "zh" ? "文件中没有可用序列。" : "No usable sequences in file.")
       const cleaned = sanitizeSequence(first.sequence).cleaned
@@ -111,11 +129,22 @@ export default function SequencePrepPage({ initialSequence = "", onSequenceChang
           : `Imported ${file.name}: ${data.count || 0} record(s).`,
       })
     } catch (err) {
-      setStatus({ type: "error", message: err.message || String(err) })
+      if (err?.name === "AbortError") setStatus({ type: "info", message: t("upload.cancelled") })
+      else setStatus({ type: "error", message: err.message || String(err) })
     } finally {
+      if (uploadAbortControllerRef.current === controller) uploadAbortControllerRef.current = null
       setLoading(false)
+      setUploadProgress(null)
       if (fileRef.current) fileRef.current.value = ""
     }
+  }
+
+  function cancelUpload() {
+    uploadAbortControllerRef.current?.abort()
+    uploadAbortControllerRef.current = null
+    setUploadProgress(null)
+    setLoading(false)
+    setStatus({ type: "info", message: t("upload.cancelled") })
   }
 
   async function copyText(text) {
@@ -173,6 +202,19 @@ export default function SequencePrepPage({ initialSequence = "", onSequenceChang
                 <Wand2 className="h-4 w-4" /> {t("sequence.reverseComplement")}
               </Button>
             </div>
+            {uploadProgress && (
+              <div className="space-y-2 rounded-md border border-primary/20 bg-primary/5 p-3" role="status" aria-live="polite">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="flex min-w-0 items-center gap-2 text-muted-foreground"><Loader2 className="h-3 w-3 shrink-0 animate-spin" /><span className="truncate">{t("upload.readingFile", { name: uploadProgress.fileName })}</span></span>
+                  <Button type="button" variant="ghost" size="sm" className="-mr-2 h-7 shrink-0 gap-1 px-2 text-[11px] text-destructive" onClick={cancelUpload}><X className="h-3 w-3" />{t("upload.cancel")}</Button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <ProgressBar value={uploadProgress.percent ?? null} label={t("upload.progress")} className="flex-1" />
+                  {uploadProgress.percent != null && <span className="w-9 text-right text-[10px] font-medium text-muted-foreground">{Math.round(uploadProgress.percent)}%</span>}
+                </div>
+                {uploadProgress.loaded != null && uploadProgress.total > 0 && <div className="text-[10px] text-muted-foreground">{formatBytes(uploadProgress.loaded)} / {formatBytes(uploadProgress.total)}</div>}
+              </div>
+            )}
           </CardContent>
         </Card>
 

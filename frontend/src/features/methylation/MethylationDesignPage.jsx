@@ -71,7 +71,7 @@ function ToggleText({ checked, t }) {
   return <span className="text-xs text-muted-foreground">{checked ? t("common.enabled") : t("common.disabled")}</span>
 }
 
-const METHYLATION_DRAFT_DEFAULTS = { sequence: "", mode: "bsp", targetRegion: "", referenceGenomeId: "", referenceSeqid: "", referencePosition: 5000, referenceUpstream: 500, referenceDownstream: 500, autoCpgIsland: true, cpgWindowSize: 200, cpgWindowShift: 1, cpgMinGc: 50, cpgMinObsExp: 0.6, maxIslands: 5, numReturn: 5, primerSize: "18-20-27", primerTm: "56-60-64", primerGc: "30-70", productSize: "80-400", mspDistance: 3, mspTmDifference: 5, allowRelaxed: false }
+const METHYLATION_DRAFT_DEFAULTS = { sequence: "", mode: "bsp", targetRegion: "", referenceGenomeId: "", referenceSeqid: "", referencePosition: 5000, referenceUpstream: 500, referenceDownstream: 500, autoCpgIsland: true, cpgWindowSize: 200, cpgWindowShift: 1, cpgMinGc: 50, cpgMinObsExp: 0.6, maxIslands: 5, numReturn: 3, primerSize: "18-20-27", primerTm: "56-60-64", primerGc: "30-70", productSize: "80-400", mspDistance: 3, mspTmDifference: 5, allowRelaxed: false }
 
 export default function MethylationDesignPage({ initialSequence = "", onSequenceChange }) {
   const t = useT()
@@ -99,7 +99,7 @@ export default function MethylationDesignPage({ initialSequence = "", onSequence
   const [cpgMinGc, setCpgMinGc] = useState(() => draft.cpgMinGc ?? 50)
   const [cpgMinObsExp, setCpgMinObsExp] = useState(() => draft.cpgMinObsExp ?? 0.6)
   const [maxIslands, setMaxIslands] = useState(() => draft.maxIslands ?? 5)
-  const [numReturn, setNumReturn] = useState(() => draft.numReturn ?? 5)
+  const [numReturn, setNumReturn] = useState(() => draft.numReturn ?? 3)
   const [primerSize, setPrimerSize] = useState(() => draft.primerSize || "18-20-27")
   const [primerTm, setPrimerTm] = useState(() => draft.primerTm || "56-60-64")
   const [primerGc, setPrimerGc] = useState(() => draft.primerGc || "30-70")
@@ -165,7 +165,7 @@ export default function MethylationDesignPage({ initialSequence = "", onSequence
         cpg_min_gc: Number(cpgMinGc),
         cpg_min_obs_exp: Number(cpgMinObsExp),
         max_islands: Number(maxIslands) || 5,
-        num_return: Number(numReturn) || 5,
+        num_return: Number(numReturn) || 3,
         primer_size_min: primerMin,
         primer_size_opt: primerOpt,
         primer_size_max: primerMax,

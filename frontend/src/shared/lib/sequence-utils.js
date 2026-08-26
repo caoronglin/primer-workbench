@@ -113,6 +113,37 @@ export function validateSequenceText(raw, minLength = 10) {
   }
 }
 
+/**
+ * Parse FASTA records without concatenating separate headers into one template.
+ * The first token is the stable id; the complete header is retained as name.
+ */
+export function parseFastaRecords(raw) {
+  const text = String(raw || "")
+  const records = []
+  let header = null
+  let sequenceLines = []
+  const flush = () => {
+    if (!header) return
+    const sequence = sequenceLines.join("").replace(/\s+/g, "").toUpperCase()
+    if (!sequence) return
+    const id = header.split(/\s+/)[0] || `sequence_${records.length + 1}`
+    records.push({ id, name: header, sequence })
+  }
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim()
+    if (!line) continue
+    if (line.startsWith(">")) {
+      flush()
+      header = line.slice(1).trim() || `sequence_${records.length + 1}`
+      sequenceLines = []
+    } else if (header) {
+      sequenceLines.push(line)
+    }
+  }
+  flush()
+  return records
+}
+
 export function sanitizeSequence(raw) {
   if (!raw) return { normalized: "", cleaned: "", removed: [], removedCount: 0 }
   const normalized = String(raw)

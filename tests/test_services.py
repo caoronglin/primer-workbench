@@ -3,6 +3,8 @@
 Tests cover sequence_service, design_service, preset_service, and export_service.
 """
 import io
+from types import SimpleNamespace
+
 import pytest
 
 # ---------------------------------------------------------------------------
@@ -186,6 +188,68 @@ class TestDesignService:
             assert "left_tm" in p
             assert "quality" in p
 
+    def test_design_evaluates_100x_candidate_pool_and_returns_requested_count(self, monkeypatch):
+        from primer3.web.services.design_service import DesignService
+
+        class FakeRunner:
+            def __init__(self):
+                self.requested = None
+
+            def capabilities(self):
+                return {"backend": "fake", "thermodynamics": True}
+
+            def design_primers(self, seq_args, global_args):
+                self.requested = global_args["PRIMER_NUM_RETURN"]
+                result = {"PRIMER_PAIR_NUM_RETURNED": 300}
+                for index in range(300):
+                    result.update({
+                        f"PRIMER_LEFT_{index}": [10, 20],
+                        f"PRIMER_RIGHT_{index}": [190, 20],
+                        f"PRIMER_LEFT_{index}_SEQUENCE": "ACGT" * 5,
+                        f"PRIMER_RIGHT_{index}_SEQUENCE": "TGCA" * 5,
+                        f"PRIMER_LEFT_{index}_TM": 60.0,
+                        f"PRIMER_RIGHT_{index}_TM": 60.0,
+                        f"PRIMER_LEFT_{index}_GC_PERCENT": 50.0,
+                        f"PRIMER_RIGHT_{index}_GC_PERCENT": 50.0,
+                        f"PRIMER_PAIR_{index}_PRODUCT_SIZE": 200,
+                        f"PRIMER_PAIR_{index}_PENALTY": (300 - index) / 100.0,
+                        f"PRIMER_PAIR_{index}_COMPL_ANY_TH": 0.0,
+                        f"PRIMER_PAIR_{index}_COMPL_END_TH": 0.0,
+                    })
+                return result
+
+            def _thermo(self):
+                return SimpleNamespace(structure_found=False, dg=0.0, tm=0.0, dh=0.0, ds=0.0)
+
+            def calc_hairpin(self, sequence):
+                return self._thermo()
+
+            def calc_homodimer(self, sequence):
+                return self._thermo()
+
+            def calc_heterodimer(self, left, right):
+                return self._thermo()
+
+            def calc_end_stability(self, left, right):
+                return {"dg": -6000.0}
+
+            def calc_tm(self, sequence):
+                return 60.0
+
+        fake = FakeRunner()
+        monkeypatch.setattr("primer3.web.services.design_service.get_runner", lambda: fake)
+        service = DesignService()
+        result = service.design({"sequence": "ACGT" * 250, "num_return": 3})
+
+        assert fake.requested == 300
+        assert result["status"] == "ok"
+        assert result["pair_count"] == 3
+        assert result["candidate_count"] == 300
+        assert result["candidate_multiplier"] == 100
+        assert [pair["rank"] for pair in result["pairs"]] == [1, 2, 3]
+        assert all(pair["candidate_rank"] <= 300 for pair in result["pairs"])
+        assert all("validation_score" in pair for pair in result["pairs"])
+
     def test_design_short_sequence_returns_no_primers_or_error(self, service):
         # A very short sequence shouldn't return primers
         result = service.design({
@@ -230,6 +294,53 @@ class TestDesignService:
         safe, removed = clean_sequence_strict("ATCGxxATCG")
         assert safe == "ATCGATCG"
         assert "X" in removed
+
+
+    def test_mismatch_rate_handles_reverse_complement_and_template_n(self):
+        from primer3.web.services.design_service import _template_mismatch_metrics
+
+        assert _template_mismatch_metrics("GCTT", "AAGC", 0, 4, reverse=True) == (0, 0.0)
+        assert _template_mismatch_metrics("ACGA", "ACNA", 0, 4) == (0, 0.0)
+        assert _template_mismatch_metrics("ACGA", "ACGT", 0, 4) == (1, 0.25)
+
+    def test_ranking_prefers_lower_mismatch_rate(self):
+        from primer3.web.services.design_service import _apply_pair_score, _rank_pairs
+
+        pairs = [
+            {"pair_id": 0, "left_seq": "ACGA", "right_seq": "", "left_start": 0, "left_length": 4, "right_start": 0, "right_length": 0, "pair_penalty": 0.1},
+            {"pair_id": 1, "left_seq": "ACGT", "right_seq": "", "left_start": 0, "left_length": 4, "right_start": 0, "right_length": 0, "pair_penalty": 1.0},
+        ]
+        ranked = _rank_pairs([_apply_pair_score(pair, "ACGT") for pair in pairs])
+
+        assert ranked[0]["pair_id"] == 1
+        assert ranked[0]["mismatch_rate"] == 0.0
+        assert ranked[0]["quality_score"] > ranked[1]["quality_score"]
+
+    def test_design_request_defaults_to_three_pairs(self):
+        from primer3.web.schemas.design import PrimerDesignRequest
+
+        assert PrimerDesignRequest(sequence="ACGT" * 10).num_return == 3
+
+    def test_quality_score_includes_mismatch_rate(self):
+        from primer3.web.services.quality_service import QualityService
+
+        class FakeThermo:
+            def analyze_pair(self, left, right, **params):
+                return {
+                    "left": {"tm": 60.0, "hairpin_dg": 0.0, "homodimer_dg": 0.0},
+                    "right": {"tm": 60.0, "hairpin_dg": 0.0, "homodimer_dg": 0.0},
+                    "tm_diff": 0.0,
+                    "heterodimer_dg": 0.0,
+                    "end_stability_left": -6.0,
+                }
+
+        service = QualityService(thermo_service=FakeThermo())
+        clean = service.analyze_pair_quality("ACGT" * 5, "TGCA" * 5, mismatch_rate=0.0)
+        mismatched = service.analyze_pair_quality("ACGT" * 5, "TGCA" * 5, mismatch_rate=0.25)
+
+        assert clean["metrics"]["mismatch_rate"]["score"] == 1.0
+        assert mismatched["metrics"]["mismatch_rate"]["score"] == 0.75
+        assert mismatched["overall_score"] < clean["overall_score"]
 
 
 # ---------------------------------------------------------------------------
@@ -369,6 +480,27 @@ class TestExportService:
         assert "left_seq" in df.columns
         assert len(df) == 1
         assert df.iloc[0]["left_seq"] == "ATCGATCGATCGATCGATCG"
+        assert list(df.columns[:13]) == [
+            "pair_id", "name", "left_seq", "right_seq", "left_genomic_start", "left_genomic_end",
+            "right_genomic_start", "right_genomic_end", "product_size", "product_sequence", "template_sequence",
+            "left_strand", "right_strand",
+        ]
+        assert df.iloc[0]["left_genomic_start"] == 11
+        assert df.iloc[0]["left_genomic_end"] == 30
+        assert df.iloc[0]["right_genomic_start"] == 82
+        assert df.iloc[0]["right_genomic_end"] == 101
+
+    def test_design_export_keeps_fasta_identity_and_template(self, service):
+        df = service.design_result_to_dataframe({
+            "sequence_id": "gene-42",
+            "sequence_name": "gene-42 mRNA alpha",
+            "template_sequence": "ACGT" * 40,
+            "pairs": self._sample_pairs(),
+        })
+        assert df.iloc[0]["name"] == "gene-42 mRNA alpha"
+        assert df.iloc[0]["template_id"] == "gene-42"
+        assert df.iloc[0]["template_name"] == "gene-42 mRNA alpha"
+        assert df.iloc[0]["template_sequence"] == "ACGT" * 40
 
     def test_batch_result_to_dataframe(self, service):
         import pandas as pd

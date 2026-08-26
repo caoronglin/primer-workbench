@@ -25,7 +25,7 @@ BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
         "template_type": "cDNA / 基因组 DNA",
         "builtin": True,
         "global_args": {
-            "PRIMER_NUM_RETURN": 5,
+            "PRIMER_NUM_RETURN": 3,
             "PRIMER_PRODUCT_SIZE_RANGE": [[70, 220]],
             "PRIMER_OPT_SIZE": 20,
             "PRIMER_MIN_SIZE": 18,
@@ -46,7 +46,7 @@ BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
         "template_type": "普通 DNA 模板",
         "builtin": True,
         "global_args": {
-            "PRIMER_NUM_RETURN": 5,
+            "PRIMER_NUM_RETURN": 3,
             "PRIMER_PRODUCT_SIZE_RANGE": [[100, 500]],
             "PRIMER_OPT_SIZE": 20,
             "PRIMER_MIN_SIZE": 18,
@@ -67,7 +67,7 @@ BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
         "template_type": "质粒 / 基因组片段",
         "builtin": True,
         "global_args": {
-            "PRIMER_NUM_RETURN": 5,
+            "PRIMER_NUM_RETURN": 3,
             "PRIMER_PRODUCT_SIZE_RANGE": [[300, 3000]],
             "PRIMER_OPT_SIZE": 24,
             "PRIMER_MIN_SIZE": 20,
@@ -88,7 +88,7 @@ BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
         "template_type": "PCR 产物 / 质粒",
         "builtin": True,
         "global_args": {
-            "PRIMER_NUM_RETURN": 5,
+            "PRIMER_NUM_RETURN": 3,
             "PRIMER_PRODUCT_SIZE_RANGE": [[400, 900]],
             "PRIMER_OPT_SIZE": 21,
             "PRIMER_MIN_SIZE": 18,
@@ -107,7 +107,7 @@ BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
         "template_type": "质粒载体",
         "builtin": True,
         "global_args": {
-            "PRIMER_NUM_RETURN": 5,
+            "PRIMER_NUM_RETURN": 3,
             "PRIMER_PRODUCT_SIZE_RANGE": [[300, 1200]],
             "PRIMER_OPT_SIZE": 22,
             "PRIMER_MIN_SIZE": 18,
@@ -126,7 +126,7 @@ BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
         "template_type": "CDS / ORF 序列",
         "builtin": True,
         "global_args": {
-            "PRIMER_NUM_RETURN": 5,
+            "PRIMER_NUM_RETURN": 3,
             "PRIMER_PRODUCT_SIZE_RANGE": [[300, 3000]],
             "PRIMER_OPT_SIZE": 22,
             "PRIMER_MIN_SIZE": 20,
@@ -147,7 +147,7 @@ BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
         "template_type": "CDS / cDNA 模板",
         "builtin": True,
         "global_args": {
-            "PRIMER_NUM_RETURN": 5,
+            "PRIMER_NUM_RETURN": 3,
             "PRIMER_PRODUCT_SIZE_RANGE": [[120, 600]],
             "PRIMER_OPT_SIZE": 21,
             "PRIMER_MIN_SIZE": 18,
@@ -168,7 +168,7 @@ BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
         "template_type": "CDS 边界验证",
         "builtin": True,
         "global_args": {
-            "PRIMER_NUM_RETURN": 5,
+            "PRIMER_NUM_RETURN": 3,
             "PRIMER_PRODUCT_SIZE_RANGE": [[150, 500]],
             "PRIMER_OPT_SIZE": 21,
             "PRIMER_MIN_SIZE": 18,

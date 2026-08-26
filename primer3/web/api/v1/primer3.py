@@ -29,7 +29,7 @@ def _build_default_params() -> dict[str, Any]:
     categories = [
         {"id": "basic", "name_zh": "基础参数", "name_en": "Basic Parameters", "params": [
             {"key": "PRIMER_NUM_RETURN", "category": "basic", "scope": "global", "value_type": "integer",
-             "default_value": 5, "min": 1, "max": 100,
+             "default_value": 3, "min": 1, "max": 100,
              "description_zh": "返回引物对数量", "description_en": "Number of primer pairs to return"},
             {"key": "PRIMER_PRODUCT_SIZE_RANGE", "category": "basic", "scope": "global", "value_type": "range-list",
              "default_value": [[80, 400]],

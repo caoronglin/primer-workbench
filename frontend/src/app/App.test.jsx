@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest"
 import { readHashView, resolveInitialView } from "./App"
-import { DEFAULT_VIEW } from "./navigation"
+import { DEFAULT_VIEW, NAV_ITEMS } from "./navigation"
 
 function setLocation(path = "/") {
   window.history.replaceState(null, "", path)
@@ -35,6 +35,11 @@ describe("app route restoration", () => {
 
     expect(readHashView()).toBe("jobs")
     expect(resolveInitialView("sequence-prep")).toBe("jobs")
+  })
+
+  it("hides methylation design from visible navigation", () => {
+    expect(NAV_ITEMS.some((item) => item.id === "methylation")).toBe(false)
+    expect(resolveInitialView("methylation")).toBe(DEFAULT_VIEW)
   })
 
   it("opens methylation design instead of falling back to single design", () => {

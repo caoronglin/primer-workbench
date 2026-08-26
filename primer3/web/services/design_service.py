@@ -3,20 +3,24 @@ from __future__ import annotations
 
 import copy
 import logging
+import math
 from typing import Any
 
 from ..errors import ValidationError, Primer3Error, InvalidSequenceError
 from ..primer3_adapter import get_runner
 from ..repositories.preset_repository import PresetRepository, get_preset_repository
+from .sequence_service import reverse_complement
 
 logger = logging.getLogger(__name__)
 
 # Valid DNA bases (uppercase)
 VALID_BASES = set("ACGTN")
+CANDIDATE_MULTIPLIER = 100
+MAX_CANDIDATES = 10_000
 
 # Default global args (mirrors analysis.DEFAULT_GLOBAL_ARGS)
 DEFAULT_GLOBAL_ARGS: dict[str, Any] = {
-    "PRIMER_NUM_RETURN": 5,
+    "PRIMER_NUM_RETURN": 3,
     "PRIMER_PRODUCT_SIZE_RANGE": [[80, 400]],
     "PRIMER_MIN_SIZE": 18,
     "PRIMER_OPT_SIZE": 20,
@@ -44,6 +48,22 @@ def clean_sequence(sequence: str) -> str:
             continue
         lines.append(line)
     return "".join("".join(lines).split()).upper()
+
+
+def first_fasta_record(sequence: str) -> tuple[str, str | None, str | None]:
+    """Return first FASTA sequence plus stable id and full header name."""
+    lines = [line.strip() for line in str(sequence).splitlines() if line.strip()]
+    if not lines or not lines[0].startswith(">"):
+        return clean_sequence(sequence), None, None
+    header = lines[0][1:].strip()
+    sequence_lines: list[str] = []
+    for line in lines[1:]:
+        if line.startswith(">"):
+            break
+        sequence_lines.append(line)
+    sequence_value = clean_sequence("".join(sequence_lines))
+    sequence_id = header.split()[0] if header else None
+    return sequence_value, sequence_id, header or sequence_id
 
 
 def clean_sequence_strict(sequence: str) -> tuple[str, list[str]]:
@@ -106,6 +126,301 @@ def _quality_label(penalty: Any) -> str:
     if score >= 70.0:
         return "acceptable"
     return "poor"
+
+
+def _template_mismatch_metrics(
+    primer: str, template: str | None, start: int, length: int, reverse: bool = False
+) -> tuple[int, float]:
+    """Return mismatch count and rate against the primer's template window."""
+    try:
+        start = int(start)
+        length = int(length)
+    except (TypeError, ValueError):
+        return 0, 0.0
+    if not primer or not template or start < 0 or length <= 0:
+        return 0, 0.0
+    target = template[start:start + length]
+    if reverse:
+        target = reverse_complement(target)
+    primer = clean_sequence(primer)
+    target = clean_sequence(target)
+    compared = max(len(primer), len(target))
+    if compared == 0:
+        return 0, 0.0
+    mismatches = sum(
+        1
+        for index in range(compared)
+        if index >= len(primer)
+        or index >= len(target)
+        or (target[index] != "N" and primer[index] != target[index])
+    )
+    return mismatches, round(mismatches / compared, 6)
+
+
+def _as_float(value: Any, default: float | None = None) -> float | None:
+    try:
+        return float(value) if value is not None else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _clamp_score(value: float) -> float:
+    return max(0.0, min(100.0, float(value)))
+
+
+def _range_score(value: Any, low: Any, optimum: Any, high: Any) -> float:
+    """Score a value against a low/optimum/high constraint on a 0-100 scale."""
+    value_f = _as_float(value)
+    low_f = _as_float(low)
+    high_f = _as_float(high)
+    optimum_f = _as_float(optimum)
+    if value_f is None or low_f is None or high_f is None:
+        return 50.0
+    if optimum_f is None:
+        optimum_f = (low_f + high_f) / 2.0
+    span = max(abs(high_f - low_f), 1.0)
+    if low_f <= value_f <= high_f:
+        # Values inside the Primer3 constraints are all valid; prefer the optimum
+        # without making a small deviation look like a hard failure.
+        return _clamp_score(100.0 - abs(value_f - optimum_f) / span * 20.0)
+    distance = low_f - value_f if value_f < low_f else value_f - high_f
+    return _clamp_score(100.0 - distance / span * 100.0)
+
+
+def _risk_score(risk: Any) -> float:
+    return {
+        "pass": 100.0,
+        "good": 100.0,
+        "warning": 65.0,
+        "moderate": 65.0,
+        "high": 0.0,
+        "fail": 0.0,
+        "unknown": 50.0,
+        "unavailable": 50.0,
+    }.get(str(risk or "unknown").lower(), 50.0)
+
+
+def _longest_homopolymer(sequence: str) -> int:
+    cleaned = clean_sequence(sequence or "")
+    if not cleaned:
+        return 0
+    longest = current = 1
+    for index in range(1, len(cleaned)):
+        current = current + 1 if cleaned[index] == cleaned[index - 1] else 1
+        longest = max(longest, current)
+    return longest
+
+
+def _end_stability_score(dg: Any) -> float:
+    dg_f = _as_float(dg)
+    if dg_f is None:
+        return 50.0
+    if -10.0 <= dg_f <= -4.0:
+        return 100.0
+    if -4.0 < dg_f <= -2.0:
+        return 70.0
+    if -12.0 <= dg_f < -10.0:
+        return 50.0
+    return 20.0
+
+
+def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Score one candidate across Primer3, sequence, thermo, and specificity checks."""
+    constraints = constraints or {}
+    primer3_score = _as_float(pair.get("primer3_score"))
+    if primer3_score is None:
+        penalty = _as_float(pair.get("pair_penalty"), 100.0) or 100.0
+        primer3_score = max(0.0, 100.0 - penalty)
+    mismatch_score = _clamp_score(100.0 * (1.0 - float(pair.get("mismatch_rate", 0.0) or 0.0)))
+
+    tm_min = constraints.get("PRIMER_MIN_TM", 56.0)
+    tm_opt = constraints.get("PRIMER_OPT_TM", 60.0)
+    tm_max = constraints.get("PRIMER_MAX_TM", 64.0)
+    tm_score = sum(
+        _range_score(pair.get(key), tm_min, tm_opt, tm_max)
+        for key in ("left_tm", "right_tm")
+    ) / 2.0
+
+    gc_min = _as_float(constraints.get("PRIMER_MIN_GC"), 30.0)
+    gc_max = _as_float(constraints.get("PRIMER_MAX_GC"), 70.0)
+    gc_opt = _as_float(constraints.get("PRIMER_OPT_GC_PERCENT"))
+    if gc_opt is None:
+        gc_opt = (gc_min + gc_max) / 2.0
+    gc_score = sum(
+        _range_score(pair.get(key), gc_min, gc_opt, gc_max)
+        for key in ("left_gc", "right_gc")
+    ) / 2.0
+
+    product_ranges = constraints.get("PRIMER_PRODUCT_SIZE_RANGE") or []
+    product_size = _as_float(pair.get("product_size"))
+    product_score = 50.0
+    if product_size is not None and product_ranges:
+        range_scores = []
+        for item in product_ranges:
+            if isinstance(item, (list, tuple)) and len(item) >= 2:
+                low, high = _as_float(item[0]), _as_float(item[1])
+                if low is not None and high is not None:
+                    range_scores.append(_range_score(product_size, low, (low + high) / 2.0, high))
+        if range_scores:
+            product_score = max(range_scores)
+
+    left_thermo = pair.get("left_thermo") or {}
+    right_thermo = pair.get("right_thermo") or {}
+    pair_thermo = pair.get("pair_thermo") or {}
+    primer_thermo_score = (
+        _risk_score(left_thermo.get("hairpin_risk"))
+        + _risk_score(left_thermo.get("homodimer_risk"))
+        + _risk_score(right_thermo.get("hairpin_risk"))
+        + _risk_score(right_thermo.get("homodimer_risk"))
+    ) / 4.0
+    pair_thermo_score = (
+        _risk_score(pair_thermo.get("heterodimer_risk"))
+        + _risk_score(pair_thermo.get("tm_diff_risk"))
+    ) / 2.0
+    end_stability_score = sum(
+        _end_stability_score(pair_thermo.get(key))
+        for key in ("end_stability_left", "end_stability_right")
+    ) / 2.0
+    thermo_score = (primer_thermo_score + pair_thermo_score + end_stability_score) / 3.0
+
+    sequences = [pair.get("left_seq", "") or "", pair.get("right_seq", "") or ""]
+    complexity_scores = []
+    for sequence in sequences:
+        run_length = _longest_homopolymer(sequence)
+        if run_length <= 4:
+            complexity_scores.append(100.0)
+        elif run_length == 5:
+            complexity_scores.append(60.0)
+        else:
+            complexity_scores.append(0.0)
+    complexity_score = sum(complexity_scores) / len(complexity_scores) if complexity_scores else 50.0
+    terminal_score = _terminal_gc_score(pair) / 4.0 * 100.0 if any(sequences) else 50.0
+
+    # Local specificity is optional. It is populated by batch/local screening;
+    # whole-genome BLAST remains an asynchronous post-design verification step.
+    specificity_score = 50.0
+    specificity = pair.get("specificity")
+    if isinstance(specificity, dict):
+        left_matches = int(specificity.get("left_match_count", 0) or 0)
+        right_matches = int(specificity.get("right_match_count", 0) or 0)
+        product_count = int(specificity.get("product_count", 0) or 0)
+        if specificity.get("status") == "pass" and left_matches <= 1 and right_matches <= 1 and product_count <= 1:
+            specificity_score = 100.0
+        elif specificity.get("status") == "pass":
+            specificity_score = 80.0
+        else:
+            specificity_score = max(20.0, 70.0 - 10.0 * max(left_matches - 1, right_matches - 1, product_count - 1))
+
+    components = {
+        "primer3": round(_clamp_score(primer3_score), 2),
+        "template_match": round(mismatch_score, 2),
+        "tm": round(tm_score, 2),
+        "gc": round(gc_score, 2),
+        "product_size": round(product_score, 2),
+        "thermodynamics": round(thermo_score, 2),
+        "sequence_complexity": round(complexity_score, 2),
+        "terminal_gc": round(terminal_score, 2),
+        "specificity": round(specificity_score, 2),
+    }
+    validation_score = (
+        components["primer3"] * 0.23
+        + components["template_match"] * 0.18
+        + components["tm"] * 0.14
+        + components["gc"] * 0.09
+        + components["product_size"] * 0.09
+        + components["thermodynamics"] * 0.14
+        + components["sequence_complexity"] * 0.03
+        + components["terminal_gc"] * 0.02
+        + components["specificity"] * 0.08
+    )
+    risks = [
+        left_thermo.get("hairpin_risk"), left_thermo.get("homodimer_risk"),
+        right_thermo.get("hairpin_risk"), right_thermo.get("homodimer_risk"),
+        pair_thermo.get("heterodimer_risk"), pair_thermo.get("tm_diff_risk"),
+    ]
+    if "high" in risks or validation_score < 45.0:
+        status = "fail"
+    elif "warning" in risks or validation_score < 70.0:
+        status = "warning"
+    else:
+        status = "pass"
+    pair["primer3_score"] = round(_clamp_score(primer3_score), 2)
+    pair["validation_score"] = round(validation_score, 2)
+    pair["validation_status"] = status
+    pair["validation"] = {
+        "status": status,
+        "score": pair["validation_score"],
+        "components": components,
+        "checks": {
+            "mismatch_count": pair.get("mismatch_count", 0),
+            "mismatch_rate": pair.get("mismatch_rate", 0.0),
+            "thermo_risks": risks,
+        },
+    }
+    return pair
+
+
+def _apply_pair_score(pair: dict[str, Any], template: str | None) -> dict[str, Any]:
+    """Attach mismatch-aware and multi-factor score fields to one Primer3 candidate."""
+    left_count, left_rate = _template_mismatch_metrics(
+        pair.get("left_seq", ""), template, pair.get("left_start", 0), pair.get("left_length", 0)
+    )
+    right_length = pair.get("right_length", 0)
+    right_start = pair.get("right_start", 0)
+    try:
+        right_window_start = int(right_start) - int(right_length) + 1
+    except (TypeError, ValueError):
+        right_window_start = -1
+    right_count, right_rate = _template_mismatch_metrics(
+        pair.get("right_seq", ""), template, right_window_start, right_length, True
+    )
+    internal_count, internal_rate = _template_mismatch_metrics(
+        pair.get("internal_seq", ""), template, pair.get("internal_start", 0), pair.get("internal_length", 0)
+    )
+    mismatch_count = left_count + right_count + internal_count
+    primer_bases = sum(
+        len(clean_sequence(pair.get(key, "") or ""))
+        for key in ("left_seq", "right_seq", "internal_seq")
+    )
+    mismatch_rate = round(mismatch_count / primer_bases, 6) if primer_bases else 0.0
+    try:
+        primer3_score = max(0.0, 100.0 - float(pair.get("pair_penalty", 0) or 0))
+    except (TypeError, ValueError):
+        primer3_score = 0.0
+    pair["left_mismatch_count"] = left_count
+    pair["right_mismatch_count"] = right_count
+    pair["internal_mismatch_count"] = internal_count
+    pair["left_mismatch_rate"] = left_rate
+    pair["right_mismatch_rate"] = right_rate
+    pair["internal_mismatch_rate"] = internal_rate
+    pair["mismatch_count"] = mismatch_count
+    pair["mismatch_rate"] = mismatch_rate
+    pair["primer3_score"] = round(primer3_score, 2)
+    pair["quality_score"] = round(primer3_score * (1.0 - mismatch_rate), 2)
+    pair["quality"] = _quality_label(100.0 - pair["quality_score"] if pair.get("pair_penalty") is not None else None)
+    return _multi_factor_validation(pair)
+
+
+def _rank_pairs(
+    pairs: list[dict[str, Any]],
+    prefer_terminal_gc: bool = False,
+    constraints: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Sort candidates by multi-factor validation score, then stable tie-breakers."""
+    for pair in pairs:
+        _multi_factor_validation(pair, constraints)
+    ranked = sorted(
+        pairs,
+        key=lambda pair: (
+            -float(pair.get("validation_score", 0) or 0),
+            -float(pair.get("quality_score", 0) or 0),
+            -int(pair.get("terminal_gc_score", 0) or 0) if prefer_terminal_gc else 0,
+            float(pair.get("pair_penalty", float("inf")) or float("inf")),
+        ),
+    )
+    for rank, pair in enumerate(ranked, start=1):
+        pair["rank"] = rank
+    return ranked
 
 
 def _thermo_result_to_dict(result: Any) -> dict[str, Any]:
@@ -270,7 +585,55 @@ def _pair_thermo_report(runner, left_seq: str, right_seq: str,
     }
 
 
-def _primer_results_to_pairs(runner, result: dict[str, Any]) -> list[dict[str, Any]]:
+def _attach_reference_interval(
+    pair: dict[str, Any], template: str | None, seqid: str | None = None, offset: int = 0
+) -> dict[str, Any]:
+    """Attach export-ready interval, strand, and amplicon template fields."""
+    if not template:
+        return pair
+    template = clean_sequence(template)
+    try:
+        left_start = int(pair.get("left_start", 0) or 0)
+        left_length = int(pair.get("left_length", 0) or 0)
+        right_start = int(pair.get("right_start", 0) or 0)
+        right_length = int(pair.get("right_length", 0) or 0)
+        offset = int(offset or 0)
+    except (TypeError, ValueError):
+        return pair
+
+    left_end = left_start + max(0, left_length)
+    right_binding_start = right_start - max(0, right_length) + 1
+    right_end = right_start + 1
+    product_start = left_start if left_length else right_binding_start
+    product_end = right_end if right_length else left_end
+    if 0 <= product_start < product_end <= len(template):
+        product_sequence = template[product_start:product_end]
+        pair["product_sequence"] = product_sequence
+        # This is the reference template sequence for the amplicon interval.
+        pair["template_sequence"] = product_sequence
+        pair["template_start"] = product_start
+        pair["template_end"] = product_end
+
+    pair["left_end"] = left_end
+    pair["right_binding_start"] = right_binding_start
+    pair["right_end"] = right_end
+    pair["left_strand"] = "+"
+    pair["right_strand"] = "-"
+    if seqid:
+        pair["genome_seqid"] = seqid
+        pair["coordinate_system"] = "chromosome"
+        pair["left_genomic_start"] = offset + left_start + 1
+        pair["left_genomic_end"] = offset + left_end
+        pair["right_genomic_start"] = offset + right_binding_start + 1
+        pair["right_genomic_end"] = offset + right_end
+    else:
+        pair["coordinate_system"] = "template"
+    return pair
+
+
+def _primer_results_to_pairs(
+    runner, result: dict[str, Any], template_sequence: str | None = None
+) -> list[dict[str, Any]]:
     """Convert Primer3 raw result dict into list of PrimerPair dicts matching schema."""
     pair_count = int(result.get("PRIMER_PAIR_NUM_RETURNED", 0) or 0)
     pairs = []
@@ -288,6 +651,7 @@ def _primer_results_to_pairs(runner, result: dict[str, Any]) -> list[dict[str, A
             internal_seq = result.get(f"PRIMER_INTERNAL_{idx}_SEQUENCE", "")
             left_start, left_len = (left_loc[0], left_loc[1]) if isinstance(left_loc, (list, tuple)) and len(left_loc) >= 2 else (0, 0)
             right_start, right_len = (right_loc[0], right_loc[1]) if isinstance(right_loc, (list, tuple)) and len(right_loc) >= 2 else (0, 0)
+            internal_start, internal_len = (internal_loc[0], internal_loc[1]) if isinstance(internal_loc, (list, tuple)) and len(internal_loc) >= 2 else (0, 0)
             left_thermo = _primer_thermo_report(runner, left_seq) if left_seq else None
             right_thermo = _primer_thermo_report(runner, right_seq) if right_seq else None
             penalty = result.get(f"PRIMER_LEFT_{idx}_PENALTY") or result.get(f"PRIMER_RIGHT_{idx}_PENALTY") or result.get(f"PRIMER_INTERNAL_{idx}_PENALTY")
@@ -296,6 +660,8 @@ def _primer_results_to_pairs(runner, result: dict[str, Any]) -> list[dict[str, A
                 "left_seq": left_seq,
                 "right_seq": right_seq,
                 "internal_seq": internal_seq,
+                "internal_start": internal_start,
+                "internal_length": internal_len,
                 "left_start": left_start,
                 "left_length": left_len,
                 "right_start": right_start,
@@ -315,8 +681,10 @@ def _primer_results_to_pairs(runner, result: dict[str, Any]) -> list[dict[str, A
                 "compl_any": 0,
                 "compl_end": 0,
             })
+            pairs[-1] = _attach_reference_interval(pairs[-1], template_sequence)
+        pairs[-1] = _apply_pair_score(pairs[-1], template_sequence)
         if pairs:
-            return pairs
+            return _rank_pairs(pairs)
     for idx in range(pair_count):
         left_loc = result.get(f"PRIMER_LEFT_{idx}")
         right_loc = result.get(f"PRIMER_RIGHT_{idx}")
@@ -379,7 +747,9 @@ def _primer_results_to_pairs(runner, result: dict[str, Any]) -> list[dict[str, A
             "compl_any": compl_any or 0,
             "compl_end": compl_end or 0,
         })
-    return pairs
+        pairs[-1] = _attach_reference_interval(pairs[-1], template_sequence)
+        pairs[-1] = _apply_pair_score(pairs[-1], template_sequence)
+    return _rank_pairs(pairs)
 
 
 def _optimization_attempts(base_args: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
@@ -426,11 +796,23 @@ def _diff_args(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, 
 
 
 def _apply_boundary_protection(seq_args: dict[str, Any], config: dict[str, Any] | None,
-                                template_length: int) -> dict[str, Any]:
-    """Apply boundary protection: constrain primers to windows flanking targets."""
+                                template_length: int,
+                                product_max: int | None = None) -> dict[str, Any]:
+    """Apply boundary protection: constrain primers to windows flanking targets.
+
+    When the caller does not pass an explicit window size, the window is
+    widened so it never silently caps the requested PCR product size.  A
+    product spanning both flanking windows is at most 2*size + target; using
+    at least ceil(product_max/2) guarantees the expressed product range stays
+    reachable.
+    """
     settings = config if isinstance(config, dict) else {}
     enabled = bool(settings.get("enabled", True))
-    size = int(settings.get("size", 100) or 100)
+    explicit_size = settings.get("size")
+    size = int(explicit_size) if explicit_size else 100
+    if not explicit_size and product_max:
+        size = max(size, math.ceil(product_max / 2))
+    size = max(1, int(size))
     if not enabled:
         return {"enabled": False, "size": size, "targets": [],
                 "pair_ok_regions": [], "included_region": None,
@@ -518,7 +900,12 @@ class DesignService:
         """
         # Extract and clean sequence
         original_sequence = str(request_data.get("sequence", ""))
-        display_sequence = clean_sequence(original_sequence)
+        fasta_sequence, fasta_id, fasta_name = first_fasta_record(original_sequence)
+        sequence_id = str(request_data.get("sequence_id") or fasta_id or "primer")
+        sequence_name = str(request_data.get("sequence_name") or fasta_name or sequence_id)
+        coordinate_seqid = request_data.get("coordinate_seqid")
+        coordinate_offset = int(request_data.get("coordinate_offset", 0) or 0)
+        display_sequence = fasta_sequence
         strict_bases = request_data.get("strict_bases_only", True)
 
         if strict_bases:
@@ -542,9 +929,11 @@ class DesignService:
         global_args.update(DEFAULT_GLOBAL_ARGS)
         global_args.update(preset.get("global_args", {}))
 
-        # Apply top-level request fields as global args
-        num_return = int(request_data.get("num_return", 5))
-        global_args["PRIMER_NUM_RETURN"] = num_return
+        # The UI count is the number of final pairs; Primer3 evaluates a broad
+        # 100x pool so the service can select the best candidates after validation.
+        num_return = int(request_data.get("num_return", 3))
+        candidate_count = min(num_return * CANDIDATE_MULTIPLIER, MAX_CANDIDATES)
+        global_args["PRIMER_NUM_RETURN"] = candidate_count
         global_args["PRIMER_MIN_SIZE"] = int(request_data.get("primer_size_min", global_args.get("PRIMER_MIN_SIZE", 18)))
         global_args["PRIMER_OPT_SIZE"] = int(request_data.get("primer_size_opt", global_args.get("PRIMER_OPT_SIZE", 20)))
         global_args["PRIMER_MAX_SIZE"] = int(request_data.get("primer_size_max", global_args.get("PRIMER_MAX_SIZE", 27)))
@@ -561,6 +950,9 @@ class DesignService:
         raw_global = request_data.get("global_args") or {}
         if isinstance(raw_global, dict):
             global_args.update(raw_global)
+        # Keep the structured request count canonical even when raw arguments
+        # contain a stale PRIMER_NUM_RETURN value.
+        global_args["PRIMER_NUM_RETURN"] = candidate_count
         # Primer3 bindings require integer flags; Python bools stringify to
         # True/False and are rejected by the native argument parser.
         global_args = {
@@ -585,7 +977,7 @@ class DesignService:
         # Build seq_args
         seq_args: dict[str, Any] = {}
         seq_args.update(request_data.get("seq_args") or {})
-        seq_args.setdefault("SEQUENCE_ID", request_data.get("sequence_id") or "primer")
+        seq_args.setdefault("SEQUENCE_ID", sequence_id)
         seq_args["SEQUENCE_TEMPLATE"] = sequence
 
         # Regions
@@ -630,9 +1022,19 @@ class DesignService:
             elif len(flat) > 2:
                 seq_args["SEQUENCE_EXCLUDED_REGION"] = flat
 
-        # Boundary protection
+        # Boundary protection: widen the flanking window when no explicit size
+        # is given so a requested PCR product range (e.g. 300-1000 bp) is not
+        # silently capped by a too-small default window.
+        boundary_product_max = None
+        for _range in global_args.get("PRIMER_PRODUCT_SIZE_RANGE", []) or []:
+            if isinstance(_range, (list, tuple)) and len(_range) >= 2:
+                try:
+                    hi = int(_range[1])
+                    boundary_product_max = hi if boundary_product_max is None else max(boundary_product_max, hi)
+                except (TypeError, ValueError):
+                    continue
         boundary_summary = _apply_boundary_protection(
-            seq_args, request_data.get("boundary_protection"), len(sequence)
+            seq_args, request_data.get("boundary_protection"), len(sequence), boundary_product_max
         )
 
         runner = get_runner()
@@ -653,17 +1055,49 @@ class DesignService:
             runner, seq_args, global_args, auto_optimize
         )
 
-        if pairs and bool(request_data.get("prefer_terminal_gc", False)):
+        candidate_pool_count = len(pairs)
+        if not candidate_pool_count:
+            candidate_pool_count = int(result.get("PRIMER_PAIR_NUM_RETURNED", 0) or 0)
+        if pairs:
             for pair in pairs:
+                _attach_reference_interval(
+                    pair,
+                    sequence,
+                    request_data.get("coordinate_seqid"),
+                    request_data.get("coordinate_offset", 0),
+                )
+                pair["template_id"] = sequence_id
+                pair["template_name"] = sequence_name
                 pair["terminal_gc_score"] = _terminal_gc_score(pair)
-            pairs.sort(key=lambda pair: (-pair.get("terminal_gc_score", 0), float(pair.get("pair_penalty") or 0)))
+
+            # All candidates have already received Primer3 and thermo reports;
+            # rank the entire pool before truncating to the user's requested count.
+            pairs = _rank_pairs(
+                pairs,
+                prefer_terminal_gc=bool(request_data.get("prefer_terminal_gc", False)),
+                constraints=global_args,
+            )
+            for pair in pairs:
+                pair["candidate_rank"] = pair.get("rank")
+            pairs = pairs[:num_return]
+            for rank, pair in enumerate(pairs, start=1):
+                pair["rank"] = rank
 
         if error is not None:
             return {
                 "status": "no_primers",
                 "pair_count": 0,
                 "pairs": [],
+                "requested_pair_count": num_return,
+                "candidate_count": candidate_pool_count,
+                "candidate_multiplier": CANDIDATE_MULTIPLIER,
+                "ranking_method": "multi_factor_validation",
+                "sequence_id": sequence_id,
+                "sequence_name": sequence_name,
+                "genome_seqid": coordinate_seqid,
+                "coordinate_offset": coordinate_offset,
                 "raw": {"error": error},
+                "template_sequence": sequence,
                 "metrics": metrics,
                 "preset_id": preset_id,
                 "optimization": optimization,
@@ -678,7 +1112,16 @@ class DesignService:
                 "status": "no_primers",
                 "pair_count": 0,
                 "pairs": [],
+                "requested_pair_count": num_return,
+                "candidate_count": candidate_pool_count,
+                "candidate_multiplier": CANDIDATE_MULTIPLIER,
+                "ranking_method": "multi_factor_validation",
+                "sequence_id": sequence_id,
+                "sequence_name": sequence_name,
+                "genome_seqid": coordinate_seqid,
+                "coordinate_offset": coordinate_offset,
                 "raw": result,
+                "template_sequence": sequence,
                 "metrics": metrics,
                 "preset_id": preset_id,
                 "optimization": optimization,
@@ -692,7 +1135,16 @@ class DesignService:
             "status": "ok",
             "pair_count": len(pairs),
             "pairs": pairs,
+            "requested_pair_count": num_return,
+            "candidate_count": candidate_pool_count,
+            "candidate_multiplier": CANDIDATE_MULTIPLIER,
+            "ranking_method": "multi_factor_validation",
+            "sequence_id": sequence_id,
+            "sequence_name": sequence_name,
+            "genome_seqid": coordinate_seqid,
+            "coordinate_offset": coordinate_offset,
             "raw": result,
+            "template_sequence": sequence,
             "metrics": metrics,
             "preset_id": preset_id,
             "optimization": optimization,
@@ -719,7 +1171,9 @@ class DesignService:
         for label, args in attempts:
             try:
                 result = runner.design_primers(seq_args, args)
-                pairs = _primer_results_to_pairs(runner, result)
+                pairs = _primer_results_to_pairs(
+                    runner, result, template_sequence=seq_args.get("SEQUENCE_TEMPLATE")
+                )
                 last_result = result
                 last_error = None
                 attempt_results.append({

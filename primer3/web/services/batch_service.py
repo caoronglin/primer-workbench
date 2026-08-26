@@ -17,9 +17,15 @@ from ..settings import get_settings
 from .specificity_service import get_specificity_service
 from .design_service import (
     DEFAULT_GLOBAL_ARGS,
+    CANDIDATE_MULTIPLIER,
+    MAX_CANDIDATES,
     DesignService,
     _apply_boundary_protection,
     _primer_results_to_pairs,
+    _apply_pair_score,
+    _attach_reference_interval,
+    _rank_pairs,
+    _terminal_gc_score,
     clean_sequence as _clean_seq,
     clean_sequence_strict,
 )
@@ -105,6 +111,9 @@ class BatchService:
         default_global_args.update(DEFAULT_GLOBAL_ARGS)
         default_global_args.update(preset_args)
         default_global_args.update(global_args_in)
+        requested_num_return = int(global_args_in.get("PRIMER_NUM_RETURN", default_global_args.get("PRIMER_NUM_RETURN", 3)) or 3)
+        candidate_count = min(requested_num_return * CANDIDATE_MULTIPLIER, MAX_CANDIDATES)
+        default_global_args["PRIMER_NUM_RETURN"] = candidate_count
 
         total_rows = len(table)
         rows: list[dict[str, Any]] = []
@@ -194,7 +203,18 @@ class BatchService:
                     "probe": (1, 1, 1),
                 }.get(primer_type, (1, 1, 0))
                 if params.get("boundary_protection"):
-                    _apply_boundary_protection(seq_args, params["boundary_protection"], len(safe_seq))
+                    _batch_product_max = None
+                    for _range in row_global_args.get("PRIMER_PRODUCT_SIZE_RANGE", []) or []:
+                        if isinstance(_range, (list, tuple)) and len(_range) >= 2:
+                            try:
+                                hi = int(_range[1])
+                                _batch_product_max = hi if _batch_product_max is None else max(_batch_product_max, hi)
+                            except (TypeError, ValueError):
+                                continue
+                    _apply_boundary_protection(
+                        seq_args, params["boundary_protection"], len(safe_seq), _batch_product_max
+                    )
+                row_global_args["PRIMER_NUM_RETURN"] = candidate_count
                 runner = get_runner()
                 if params.get("auto_optimize"):
                     result, pairs, _optimization, _error = self._design_service._design_with_optimization(
@@ -203,13 +223,18 @@ class BatchService:
                 else:
                     result = runner.design_primers(seq_args, row_global_args)
                     pairs = _primer_results_to_pairs(runner, result)
-                if params.get("prefer_terminal_gc"):
-                    for pair in pairs:
-                        pair["terminal_gc_score"] = sum(
-                            int(bool(seq) and seq[0].upper() in "CG") + int(bool(seq) and seq[-1].upper() in "CG")
-                            for seq in (pair.get("left_seq", ""), pair.get("right_seq", ""))
-                        )
-                    pairs.sort(key=lambda pair: (-pair.get("terminal_gc_score", 0), float(pair.get("pair_penalty") or 0)))
+                candidate_pool_count = len(pairs)
+                for pair in pairs:
+                    _attach_reference_interval(pair, safe_seq)
+                    pair["template_id"] = row_id
+                    pair["template_name"] = row_name
+                    pair["terminal_gc_score"] = _terminal_gc_score(pair)
+                    _apply_pair_score(pair, safe_seq)
+                pairs = _rank_pairs(
+                    pairs,
+                    prefer_terminal_gc=bool(params.get("prefer_terminal_gc")),
+                    constraints=row_global_args,
+                )
                 specificity = None
                 if params.get("screen_specificity") and pairs:
                     specificity = get_specificity_service().local_check(
@@ -217,6 +242,17 @@ class BatchService:
                     )
                     for pair, report in zip(pairs, specificity.get("reports", [])):
                         pair["specificity"] = report
+                    # Re-rank after adding the optional local specificity signal.
+                    pairs = _rank_pairs(
+                        pairs,
+                        prefer_terminal_gc=bool(params.get("prefer_terminal_gc")),
+                        constraints=row_global_args,
+                    )
+                for pair in pairs:
+                    pair["candidate_rank"] = pair.get("rank")
+                pairs = pairs[:requested_num_return]
+                for rank, pair in enumerate(pairs, start=1):
+                    pair["rank"] = rank
                 rows.append({
                     "row_id": row_id,
                     "name": row_name,
@@ -227,6 +263,11 @@ class BatchService:
                     "removed_invalid_count": max(0, len(original_seq) - len(safe_seq)),
                     "removed_invalid_characters": removed_invalid,
                     "pair_count": len(pairs),
+                    "requested_pair_count": requested_num_return,
+                    "candidate_count": candidate_pool_count,
+                    "candidate_multiplier": CANDIDATE_MULTIPLIER,
+                    "ranking_method": "multi_factor_validation",
+                    "template_sequence": safe_seq,
                     "pairs": pairs,
                     "specificity": specificity,
                     "raw": result,

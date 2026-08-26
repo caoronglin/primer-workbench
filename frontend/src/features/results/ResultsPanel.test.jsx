@@ -12,6 +12,8 @@ vi.mock("@/shared/api/hooks", () => ({
 const result = {
   status: "ok",
   pair_count: 1,
+  candidate_count: 300,
+  candidate_multiplier: 100,
   metrics: { sequence_length: 120, gc_content: 0.5 },
   pairs: [{
     pair_id: 0,
@@ -28,6 +30,13 @@ const result = {
     right_tm: 60.5,
     right_gc: 50,
     pair_penalty: 0.25,
+    rank: 1,
+    quality_score: 92.4,
+    validation_score: 94.1,
+    validation_status: "pass",
+    candidate_rank: 1,
+    mismatch_count: 1,
+    mismatch_rate: 0.05,
   }],
 }
 
@@ -57,12 +66,26 @@ describe("single-design export controls", () => {
     expect(downloadExport).not.toHaveBeenCalled()
   })
 
+  it("renders the mismatch-aware design score", () => {
+    renderResults()
+
+    expect(screen.getByText("Design score: 92.4")).toBeTruthy()
+    expect(screen.getByText("Mismatch rate: 5.0%")).toBeTruthy()
+  })
+
+  it("shows the evaluated candidate pool and final validation score", () => {
+    renderResults()
+
+    expect(screen.getByText(/Evaluated 300 candidates; showing the best 1 pair/)).toBeTruthy()
+    expect(screen.getByText("Validation score: 94.1")).toBeTruthy()
+  })
+
   it("uses the server export endpoint for XLSX when a job id exists", () => {
     renderResults({ jobId: "job-123456" })
     fireEvent.click(screen.getByRole("button", { name: "Download results" }))
     fireEvent.click(screen.getByRole("menuitem", { name: "Export XLSX" }))
 
-    expect(downloadExport).toHaveBeenCalledWith("job-123456", "xlsx", "primers")
+    expect(downloadExport).toHaveBeenCalledWith("job-123456", "xlsx", "pairs")
   })
 
   it("translates the export options in Chinese", () => {

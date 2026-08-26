@@ -161,7 +161,7 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 | `PRIMER_WEB_HOST`        | `127.0.0.1`        | Bind address                               |
 | `PRIMER_WEB_PORT`        | `8000`             | Bind port                                  |
 | `PRIMER_DATA_DIR`        | `./primer-data`    | Directory for uploads, jobs, and state     |
-| `PRIMER_MAX_UPLOAD_SIZE` | `524288000`        | Max storage upload size in bytes (500 MB)  |
+| `PRIMER_MAX_UPLOAD_SIZE` | `4294967296`       | Max storage upload size in bytes (4 GiB)  |
 | `PRIMER_MAX_PARSE_SIZE`  | `67108864`         | Max parser input in memory (64 MiB); must not exceed upload size |
 | `PRIMER_MAX_WORKERS`     | `4`                | Worker threads for CPU-bound tasks         |
 | `PRIMER3_CORE_PATH`      | (auto-detect)      | Path to `primer3_core` binary              |

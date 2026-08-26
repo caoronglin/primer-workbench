@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any
+
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -36,8 +37,11 @@ class PrimerDesignRequest(BaseModel):
         max_length=MAX_DESIGN_SEQUENCE_LENGTH,
         description="Template sequence (ACGTN)",
     )
-    sequence_id: str | None = Field(default=None, description="Optional sequence identifier")
+    sequence_id: str | None = Field(default=None, description="Optional FASTA sequence identifier")
+    sequence_name: str | None = Field(default=None, description="Optional FASTA header/name")
     genome_id: str | None = Field(default=None, description="Optional indexed reference genome/species")
+    coordinate_seqid: str | None = Field(default=None, description="Chromosome/contig identifier for genomic coordinates")
+    coordinate_offset: int = Field(default=0, ge=0, description="0-based genomic offset of the design template")
     sequence_quality: str | None = None
 
     # Basic parameters
@@ -49,7 +53,7 @@ class PrimerDesignRequest(BaseModel):
     explain_results: bool = Field(default=False, description="Keep Primer3 rejection explanations")
     screen_specificity: bool = False
     specificity_max_mismatches: int = Field(default=0, ge=0, le=5)
-    num_return: int = Field(default=5, ge=1, le=100)
+    num_return: int = Field(default=3, ge=1, le=100)
     primer_size_min: int = Field(default=18, ge=10, le=40)
     primer_size_opt: int = Field(default=20, ge=10, le=40)
     primer_size_max: int = Field(default=27, ge=10, le=50)
@@ -149,6 +153,43 @@ class PrimerPair(BaseModel):
     right_gc: float
     pair_penalty: float
     quality: str  # excellent/good/acceptable/poor
+    internal_seq: str = ""
+    internal_start: int = 0
+    internal_length: int = 0
+    internal_tm: float | None = None
+    internal_gc: float | None = None
+    left_end: int | None = None
+    right_binding_start: int | None = None
+    right_end: int | None = None
+    left_strand: str = "+"
+    right_strand: str = "-"
+    genome_seqid: str | None = None
+    coordinate_system: str = "template"
+    left_genomic_start: int | None = None
+    left_genomic_end: int | None = None
+    right_genomic_start: int | None = None
+    right_genomic_end: int | None = None
+    product_sequence: str = ""
+    template_sequence: str = ""
+    template_id: str | None = None
+    template_name: str | None = None
+    template_start: int | None = None
+    template_end: int | None = None
+    rank: int | None = None
+    quality_score: float = 0.0
+    primer3_score: float = 0.0
+    validation_score: float = 0.0
+    validation_status: str = "unknown"
+    validation: dict[str, Any] = Field(default_factory=dict)
+    candidate_rank: int | None = None
+    left_mismatch_count: int = 0
+    right_mismatch_count: int = 0
+    internal_mismatch_count: int = 0
+    mismatch_count: int = 0
+    left_mismatch_rate: float = 0.0
+    right_mismatch_rate: float = 0.0
+    internal_mismatch_rate: float = 0.0
+    mismatch_rate: float = 0.0
     left_thermo: ThermoResult | None = None
     right_thermo: ThermoResult | None = None
     pair_thermo: PairThermoResult | None = None
@@ -172,7 +213,12 @@ class PrimerDesignResponse(BaseModel):
     status: str = "ok"
     pair_count: int
     pairs: list[PrimerPair]
+    requested_pair_count: int = 0
+    candidate_count: int = 0
+    candidate_multiplier: int = 100
+    ranking_method: str | None = None
     raw: dict[str, Any] | None = None
+    template_sequence: str | None = None
     metrics: DesignMetrics
     preset_id: str | None = None
     optimization: dict[str, Any] | None = None
@@ -181,6 +227,15 @@ class PrimerDesignResponse(BaseModel):
     primer_type: str | None = None
     genome_id: str | None = None
     genome_name: str | None = None
+    specificity_job_id: str | None = None
+    specificity_status: str | None = None
+    specificity_engine: str | None = None
+    specificity_message: str | None = None
+    specificity_error: str | None = None
+    sequence_id: str | None = None
+    sequence_name: str | None = None
+    genome_seqid: str | None = None
+    coordinate_offset: int = 0
     boundary_protection: dict[str, Any] | None = None
     engine: dict[str, Any] | None = None
     message: str | None = None

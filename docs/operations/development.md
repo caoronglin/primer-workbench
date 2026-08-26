@@ -88,7 +88,7 @@ Tauri consume `frontend/dist/` directly before packaging.
 | `PRIMER_WEB_HOST` | 127.0.0.1 | Bind address |
 | `PRIMER_WEB_PORT` | 8000 | Port |
 | `PRIMER_DATA_DIR` | ./primer-data | Data directory |
-| `PRIMER_MAX_UPLOAD_SIZE` | 524288000 | Max upload in bytes (500MB) |
+| `PRIMER_MAX_UPLOAD_SIZE` | 4294967296 | Max upload in bytes (4 GiB) |
 | `PRIMER_MAX_PARSE_SIZE` | 67108864 | Max in-memory parser input (64MiB); must not exceed max upload size |
 | `PRIMER_MAX_WORKERS` | 4 | Thread pool size for jobs |
 | `PRIMER_OPEN_BROWSER` | true | Auto-open browser on start |

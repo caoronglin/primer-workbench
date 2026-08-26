@@ -7,36 +7,90 @@ import logging
 from typing import Any
 
 import pandas as pd
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 
 from ..errors import ValidationError
 
 logger = logging.getLogger(__name__)
 
+PRIMER_PAIR_EXPORT_COLUMNS = [
+    "pair_id", "name", "left_seq", "right_seq",
+    "left_genomic_start", "left_genomic_end", "right_genomic_start", "right_genomic_end", "product_size", "product_sequence", "template_sequence",
+    "left_strand", "right_strand", "genome_seqid", "coordinate_system", "template_id", "template_name",
+    "left_length", "right_length", "left_tm", "right_tm", "left_gc", "right_gc", "internal_seq", "internal_start", "internal_length", "internal_tm", "internal_gc",
+    "penalty", "quality", "rank", "quality_score", "primer3_score", "validation_score", "validation_status", "candidate_rank", "mismatch_count", "mismatch_rate", "left_mismatch_count", "right_mismatch_count", "left_mismatch_rate", "right_mismatch_rate",
+    "compl_any", "compl_end", "left_tm_thermo", "right_tm_thermo", "left_hairpin_dg", "right_hairpin_dg", "left_hairpin_risk", "right_hairpin_risk",
+    "left_homodimer_dg", "right_homodimer_dg", "left_homodimer_risk", "right_homodimer_risk", "heterodimer_dg", "heterodimer_risk", "tm_diff", "tm_diff_risk", "end_stability_left", "end_stability_right",
+]
+
 
 class ExportService:
     """Serializes primer design results to various export formats."""
 
-    def pairs_to_dataframe(self, pairs: list[dict[str, Any]], row_id: str | None = None, name: str | None = None) -> pd.DataFrame:
+    def pairs_to_dataframe(self, pairs: list[dict[str, Any]], row_id: str | None = None, name: str | None = None, template_sequence: str | None = None) -> pd.DataFrame:
         """Convert a list of PrimerPair dicts to a flat DataFrame."""
         rows = []
         for pair in pairs:
             row_name = name if name is not None else row_id
+            left_local_start = pair.get("left_start")
+            left_length = pair.get("left_length") or 0
+            right_three_prime = pair.get("right_start")
+            right_length = pair.get("right_length") or 0
+            left_end = pair.get("left_end")
+            if left_end is None and left_local_start is not None:
+                left_end = int(left_local_start) + int(left_length)
+            right_binding_start = pair.get("right_binding_start")
+            if right_binding_start is None and right_three_prime is not None:
+                right_binding_start = int(right_three_prime) - int(right_length) + 1
+            right_end = pair.get("right_end")
+            if right_end is None and right_three_prime is not None:
+                right_end = int(right_three_prime) + 1
             row: dict[str, Any] = {
+                # Keep the historical first four columns unchanged.
                 "pair_id": pair.get("pair_id"),
                 "name": row_name,
                 "left_seq": pair.get("left_seq"),
                 "right_seq": pair.get("right_seq"),
+                # Coordinates are 1-based inclusive for spreadsheet users.
+                "left_genomic_start": pair.get("left_genomic_start", (int(left_local_start) + 1 if left_local_start is not None else None)),
+                "left_genomic_end": pair.get("left_genomic_end", left_end),
+                "right_genomic_start": pair.get("right_genomic_start", (int(right_binding_start) + 1 if right_binding_start is not None else None)),
+                "right_genomic_end": pair.get("right_genomic_end", right_end),
+                "product_size": pair.get("product_size"),
+                "product_sequence": pair.get("product_sequence", ""),
+                "template_sequence": template_sequence or pair.get("template_sequence") or pair.get("product_sequence", ""),
+                "left_strand": pair.get("left_strand", "+"),
+                "right_strand": pair.get("right_strand", "-"),
+                "genome_seqid": pair.get("genome_seqid", ""),
+                "coordinate_system": pair.get("coordinate_system", "template"),
+                "template_id": pair.get("template_id", row_id or ""),
+                "template_name": pair.get("template_name", row_name or ""),
+                "left_length": left_length,
+                "right_length": right_length,
                 "left_tm": pair.get("left_tm"),
                 "right_tm": pair.get("right_tm"),
                 "left_gc": pair.get("left_gc"),
                 "right_gc": pair.get("right_gc"),
-                "product_size": pair.get("product_size"),
+                "internal_seq": pair.get("internal_seq", ""),
+                "internal_start": pair.get("internal_start"),
+                "internal_length": pair.get("internal_length"),
+                "internal_tm": pair.get("internal_tm"),
+                "internal_gc": pair.get("internal_gc"),
                 "penalty": pair.get("pair_penalty"),
                 "quality": pair.get("quality"),
-                "left_start": pair.get("left_start"),
-                "left_length": pair.get("left_length"),
-                "right_start": pair.get("right_start"),
-                "right_length": pair.get("right_length"),
+                "rank": pair.get("rank"),
+                "quality_score": pair.get("quality_score"),
+                "primer3_score": pair.get("primer3_score"),
+                "validation_score": pair.get("validation_score"),
+                "validation_status": pair.get("validation_status"),
+                "candidate_rank": pair.get("candidate_rank"),
+                "mismatch_count": pair.get("mismatch_count", 0),
+                "mismatch_rate": pair.get("mismatch_rate", 0.0),
+                "left_mismatch_count": pair.get("left_mismatch_count", 0),
+                "right_mismatch_count": pair.get("right_mismatch_count", 0),
+                "left_mismatch_rate": pair.get("left_mismatch_rate", 0.0),
+                "right_mismatch_rate": pair.get("right_mismatch_rate", 0.0),
                 "compl_any": pair.get("compl_any", 0),
                 "compl_end": pair.get("compl_end", 0),
             }
@@ -66,7 +120,9 @@ class ExportService:
                 row["end_stability_right"] = pt.get("end_stability_right")
 
             rows.append(row)
-        return pd.DataFrame(rows)
+        frame = pd.DataFrame(rows)
+        extra_columns = [column for column in frame.columns if column not in PRIMER_PAIR_EXPORT_COLUMNS]
+        return frame.reindex(columns=PRIMER_PAIR_EXPORT_COLUMNS + extra_columns)
 
     def primers_to_dataframe(self, result: dict[str, Any]) -> pd.DataFrame:
         """Flatten each left/right oligo into its own spreadsheet row."""
@@ -92,7 +148,12 @@ class ExportService:
 
     def design_result_to_dataframe(self, result: dict[str, Any]) -> pd.DataFrame:
         """Flatten a PrimerDesignResponse dict into a DataFrame."""
-        return self.pairs_to_dataframe(result.get("pairs", []))
+        return self.pairs_to_dataframe(
+            result.get("pairs", []),
+            row_id=result.get("sequence_id"),
+            name=result.get("sequence_name") or result.get("sequence_id"),
+            template_sequence=result.get("template_sequence"),
+        )
 
     def batch_result_to_dataframe(self, batch_result: dict[str, Any]) -> pd.DataFrame:
         """Flatten a batch design result into a DataFrame."""
@@ -117,9 +178,18 @@ class ExportService:
                     "error": row.get("error", ""),
                 })
                 continue
-            df = self.pairs_to_dataframe(row.get("pairs", []), row_id=row_id, name=row_name)
+            df = self.pairs_to_dataframe(
+                row.get("pairs", []),
+                row_id=row_id,
+                name=row_name,
+                template_sequence=row.get("template_sequence"),
+            )
             all_rows.extend(df.to_dict(orient="records"))
-        return pd.DataFrame(all_rows) if all_rows else pd.DataFrame()
+        if not all_rows:
+            return pd.DataFrame(columns=PRIMER_PAIR_EXPORT_COLUMNS)
+        frame = pd.DataFrame(all_rows)
+        extra_columns = [column for column in frame.columns if column not in PRIMER_PAIR_EXPORT_COLUMNS]
+        return frame.reindex(columns=PRIMER_PAIR_EXPORT_COLUMNS + extra_columns)
 
     def to_csv(self, df: pd.DataFrame) -> bytes:
         return df.to_csv(index=False).encode("utf-8")
@@ -128,9 +198,35 @@ class ExportService:
         return df.to_csv(index=False, sep="\t").encode("utf-8")
 
     def to_xlsx(self, df: pd.DataFrame) -> bytes:
+        """Create a readable workbook for both review and downstream analysis."""
         buf = io.BytesIO()
         with pd.ExcelWriter(buf, engine="openpyxl") as writer:
             df.to_excel(writer, index=False, sheet_name="Primers")
+            sheet = writer.sheets["Primers"]
+            sheet.freeze_panes = "A2"
+            sheet.auto_filter.ref = sheet.dimensions
+            header_fill = PatternFill("solid", fgColor="0F766E")
+            header_font = Font(color="FFFFFF", bold=True)
+            for cell in sheet[1]:
+                cell.fill = header_fill
+                cell.font = header_font
+                cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            sheet.row_dimensions[1].height = 30
+            sequence_headers = {"left_seq", "right_seq", "internal_seq", "product_sequence", "template_sequence"}
+            for column_index, column in enumerate(df.columns, start=1):
+                values = [str(column)] + [str(value) for value in df.iloc[:, column_index - 1].head(100).tolist()]
+                width = min(52, max(12, max((len(value) for value in values), default=12) + 2))
+                if column in sequence_headers:
+                    width = 34
+                sheet.column_dimensions[get_column_letter(column_index)].width = width
+                if column in sequence_headers:
+                    for cell_group in sheet.iter_cols(min_col=column_index, max_col=column_index, min_row=2):
+                        for value_cell in cell_group:
+                            value_cell.alignment = Alignment(vertical="top", wrap_text=True)
+            for row_index in range(2, sheet.max_row + 1):
+                if row_index % 2 == 0:
+                    for cell in sheet[row_index]:
+                        cell.fill = PatternFill("solid", fgColor="F0FDFA")
         return buf.getvalue()
 
     def to_boulder_io(self, pairs: list[dict[str, Any]], seq_args: dict[str, Any] | None = None,

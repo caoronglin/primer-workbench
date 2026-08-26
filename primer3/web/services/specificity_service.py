@@ -212,7 +212,10 @@ class SpecificityService:
             for lp in left_positions:
                 for rp in right_positions:
                     product_size = rp + len(right_binding) - lp
-                    if rp > lp and product_size > 0:
+                    # The reverse primer 3' end (rp) must be strictly downstream
+                    # of the forward primer 3' end (lp + len(left)); overlapping
+                    # or inverted primer pairs are not PCR products.
+                    if rp >= lp + len(left) and product_size > 0:
                         products.append({
                             "left_start": lp,
                             "right_start": rp,
@@ -374,7 +377,7 @@ class SpecificityService:
 
                 for ls in left_fwd_sites:
                     for rs in right_rev_sites:
-                        if rs["start"] > ls["start"]:
+                        if rs["start"] >= ls["start"] + len(left):
                             product = {
                                 "seqid": sid,
                                 "left_start": ls["start"],

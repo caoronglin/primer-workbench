@@ -34,7 +34,7 @@ class MethylationDesignRequest(BaseModel):
     cpg_min_gc: float = Field(default=50.0, ge=0, le=100)
     cpg_min_obs_exp: float = Field(default=0.6, ge=0, le=10)
     max_islands: int = Field(default=5, ge=1, le=50)
-    num_return: int = Field(default=5, ge=1, le=100)
+    num_return: int = Field(default=3, ge=1, le=100)
     primer_size_min: int = Field(default=18, ge=10, le=40)
     primer_size_opt: int = Field(default=20, ge=10, le=40)
     primer_size_max: int = Field(default=27, ge=10, le=50)

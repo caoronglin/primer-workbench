@@ -43,6 +43,16 @@ class TestBlastAPI:
         r = client.post("/api/v1/specificity/blast", json={"genome_id": "missing", "pairs": []})
         assert r.status_code == 422
 
+    def test_blast_rejects_non_hash_genome_id(self, client):
+        r = client.post(
+            "/api/v1/specificity/blast",
+            json={
+                "genome_id": "玉米B73_V5_genome",
+                "pairs": [{"left_sequence": "ACGTACGT", "right_sequence": "TGCATGCA"}],
+            },
+        )
+        assert r.status_code == 422
+
 
 class TestPresets:
     def test_list_presets(self, client):
@@ -131,6 +141,22 @@ class TestSequenceOps:
 
 
 # ---------------------------------------------------------------------------
+# Quality analysis
+# ---------------------------------------------------------------------------
+class TestQualityAnalysis:
+    def test_quality_includes_mismatch_rate_in_score(self, client):
+        payload = {"left_sequence": "ACGT" * 5, "right_sequence": "TGCA" * 5}
+        clean = client.post("/api/v1/quality/analyze", json={**payload, "mismatch_rate": 0.0})
+        mismatched = client.post("/api/v1/quality/analyze", json={**payload, "mismatch_rate": 0.25})
+
+        assert clean.status_code == 200
+        assert mismatched.status_code == 200
+        assert clean.json()["metrics"]["mismatch_rate"]["score"] == 1.0
+        assert mismatched.json()["metrics"]["mismatch_rate"]["score"] == 0.75
+        assert mismatched.json()["overall_score"] < clean.json()["overall_score"]
+
+
+# ---------------------------------------------------------------------------
 # Primer design
 # ---------------------------------------------------------------------------
 class TestPrimerDesign:
@@ -150,12 +176,27 @@ class TestPrimerDesign:
         assert len(pairs) >= 1
         p = pairs[0]
         assert "left_seq" in p and "right_seq" in p
+        assert p["product_sequence"]
+        assert p["template_sequence"] == p["product_sequence"]
+        assert p["left_end"] == p["left_start"] + p["left_length"]
+        assert p["right_end"] == p["right_start"] + 1
+        assert p["right_binding_start"] == p["right_start"] - p["right_length"] + 1
         assert len(p["left_seq"]) >= 10
         assert len(p["right_seq"]) >= 10
         assert 40 < p["left_tm"] < 80
         assert 40 < p["right_tm"] < 80
         assert p["product_size"] > 0
         assert p["quality"] in ("excellent", "good", "acceptable", "poor")
+
+    def test_design_accepts_fasta_header_and_keeps_identity(self, client, test_sequence):
+        fasta = ">gene-42 mRNA alpha\n" + test_sequence + "\n>ignored-record\n" + test_sequence
+        r = client.post("/api/v1/design", json={"sequence": fasta, "num_return": 1})
+        assert r.status_code == 200
+        data = r.json()
+        assert data["sequence_id"] == "gene-42"
+        assert data["sequence_name"] == "gene-42 mRNA alpha"
+        assert data["metrics"]["sequence_length"] == len(test_sequence)
+        assert data["pairs"][0]["template_id"] == "gene-42"
 
     def test_design_with_sequence_too_short(self, client):
         r = client.post("/api/v1/design", json={

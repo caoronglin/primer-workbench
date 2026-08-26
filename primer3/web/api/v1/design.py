@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from ...errors import ValidationError
 from ...schemas.design import PrimerDesignRequest
 from ...services.design_service import get_design_service
+from ...services.design_specificity_workflow import queue_automatic_blast
 from ...services.genome_service import get_genome_service
 from ...workers import get_executor
 
@@ -48,8 +49,23 @@ def design_primers(request: PrimerDesignRequest):
         result=history_result,
         metadata={**metadata, "pair_count": result.get("pair_count", 0)},
     )
+    try:
+        specificity = queue_automatic_blast(
+            executor=executor,
+            design_job_id=job.job_id,
+            genome_id=request.genome_id,
+            pairs=result.get("pairs", []),
+            max_mismatches=request.specificity_max_mismatches,
+        )
+    except Exception as exc:
+        specificity = {
+            "specificity_status": "failed",
+            "specificity_error": str(exc),
+            "specificity_message": "Automatic BLAST specificity verification could not be queued.",
+        }
     return {
         **result,
+        **specificity,
         "job_id": job.job_id,
         "task_mode": request.task_mode,
         "primer_type": request.primer_type,

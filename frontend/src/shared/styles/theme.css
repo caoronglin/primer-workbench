@@ -581,3 +581,29 @@ textarea::placeholder {
     transition-duration: 0.01ms !important;
   }
 }
+/* ---------- Typography & depth polish (大气) ---------- */
+body {
+  font-size: 15px;
+  line-height: 1.62;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 680;
+  letter-spacing: -0.015em;
+}
+
+main {
+  padding-bottom: 2rem;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  box-shadow: var(--shadow-md);
+}
+
+/* Inherit the accent into summary/stat numbers for a calm scientific feel */
+.stat-value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+

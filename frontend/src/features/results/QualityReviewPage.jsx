@@ -199,6 +199,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
   const [dntpConc, setDntpConc] = useState(0)
   const [dnaConc, setDnaConc] = useState(50)
   const [tempC, setTempC] = useState(37)
+  const [mismatchPercent, setMismatchPercent] = useState(0)
   const [result, setResult] = useState(null)
 
   const qualityMutation = useQualityAnalyze()
@@ -213,6 +214,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
         const data = JSON.parse(stored)
         if (data.left) setLeftSeq(data.left)
         if (data.right) setRightSeq(data.right)
+        if (data.mismatch_rate != null) setMismatchPercent(Number(data.mismatch_rate) * 100)
         sessionStorage.removeItem("primer3-quality-review")
       }
     } catch { /* ignore */ }
@@ -229,6 +231,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
   async function handleAnalyze() {
     const l = leftSeq.replace(/\s/g, "").toUpperCase()
     const r = rightSeq.replace(/\s/g, "").toUpperCase()
+    const mismatch = Number(mismatchPercent)
     if (!l || !r || l.length < 10 || r.length < 10) return
     try {
       const res = await qualityMutation.mutateAsync({
@@ -239,6 +242,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
         dntp_conc: Number(dntpConc),
         dna_conc: Number(dnaConc),
         temp_c: Number(tempC),
+        mismatch_rate: Number.isFinite(mismatch) ? Math.min(100, Math.max(0, mismatch)) / 100 : 0,
       })
       setResult(res)
     } catch (err) {
@@ -296,6 +300,12 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
                 onChange={(e) => setRightSeq(e.target.value)}
                 spellCheck={false}
               />
+            </div>
+
+            <div className="grid gap-1.5 rounded-md border bg-muted/20 p-2">
+              <Label className="text-xs">{t("quality.mismatchRate")} (%)</Label>
+              <Input type="number" min="0" max="100" step="0.1" value={mismatchPercent} onChange={(e) => setMismatchPercent(e.target.value)} className="h-8 text-xs" />
+              <p className="text-[11px] leading-relaxed text-muted-foreground">{t("quality.mismatchRateHint")}</p>
             </div>
 
             {/* Advanced thermo params - compact */}
@@ -455,6 +465,14 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
               </CardHeader>
               <CardContent>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <MetricCard
+                    icon={Dna}
+                    titleKey="quality.mismatchRate"
+                    score={result.metrics.mismatch_rate.score}
+                    value={`${(Number(result.metrics.mismatch_rate.value) * 100).toFixed(1)}%`}
+                    label={result.metrics.mismatch_rate.label}
+                    extra={t("quality.mismatchRateHint")}
+                  />
                   <MetricCard
                     icon={Dna}
                     titleKey="quality.tmMatch"

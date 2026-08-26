@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import { apiClient } from "./client"
+import { MAX_GENOME_UPLOAD_SIZE } from "@/shared/lib/upload-utils"
 
 // All frontend hooks use canonical /api/v1 routes. Legacy /api aliases remain
 // backend compatibility endpoints and are intentionally not called here.
@@ -25,6 +26,7 @@ export const queryKeys = {
   referenceResources: () => ["genome-reference-resources"],
   genomeDetail: (id) => ["genomes", id],
   genomeFeatures: (id, params) => ["genomes", id, "features", params],
+  genomeRegion: (id, params) => ["genomes", id, "region", params],
   usage: () => ["usage"],
   batchJob: (jobId) => ["batch", jobId],
   quality: (key) => ["quality", key],
@@ -161,7 +163,7 @@ export function useJob(jobId) {
 // Use chunked transfer well before the backend parser limit so large FASTA files
 // never depend on one multipart request completing in memory.
 export const LARGE_GENOME_FILE_THRESHOLD = 8 * 1024 * 1024
-// Keep this at the backend's default 1 MiB limit; it is safely below the 4 MiB client contract.
+// Keep chunks small so browsers and the backend never buffer a full genome.
 export const GENOME_UPLOAD_CHUNK_SIZE = 1 * 1024 * 1024
 
 function throwIfAborted(signal) {
@@ -272,6 +274,27 @@ export function useGenomeRegion() {
   })
 }
 
+export function useGenomeRegionWindow(genomeId, { seqid, position, windowSize = 10000, enabled = true } = {}) {
+  const halfLeft = Math.floor((windowSize - 1) / 2)
+  const halfRight = windowSize - halfLeft - 1
+  const params = { seqid, position, windowSize }
+  return useQuery({
+    queryKey: queryKeys.genomeRegion(genomeId, params),
+    queryFn: () => {
+      const qs = new URLSearchParams({
+        seqid: String(seqid),
+        position: String(position),
+        upstream: String(halfLeft),
+        downstream: String(halfRight),
+      })
+      return apiClient.get("/api/v1/genomes/" + encodeURIComponent(genomeId) + "/region?" + qs.toString())
+    },
+    enabled: Boolean(genomeId && seqid && Number(position) > 0) && enabled,
+    staleTime: 60_000,
+    retry: 1,
+  })
+}
+
 export function useDeleteGenome() {
   const qc = useQueryClient()
   return useMutation({
@@ -293,6 +316,9 @@ export function useUploadGenome() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ file, uploadProgress, signal }) => {
+      if (file.size > MAX_GENOME_UPLOAD_SIZE) {
+        throw new Error("Genome file exceeds the 4 GiB upload limit")
+      }
       if (file.size > LARGE_GENOME_FILE_THRESHOLD) {
         return uploadGenomeInChunks({ file, uploadProgress, signal })
       }

@@ -334,7 +334,7 @@ class MethylationDesignService:
         settings = {
             key: request_data.get(key, default)
             for key, default in (
-                ("num_return", 5),
+                ("num_return", 3),
                 ("primer_size_min", 18),
                 ("primer_size_opt", 20),
                 ("primer_size_max", 27),

@@ -112,7 +112,7 @@ def build_primer_design_args(region: PromoterRegion, design_params: dict[str, An
     # Default product size for promoter: 200-800 bp (covers proximal promoter)
     global_args = {
         "PRIMER_PRODUCT_SIZE_RANGE": [[150, 800]],
-        "PRIMER_NUM_RETURN": 5,
+        "PRIMER_NUM_RETURN": 3,
         "PRIMER_OPT_SIZE": 22,
         "PRIMER_MIN_SIZE": 18,
         "PRIMER_MAX_SIZE": 28,

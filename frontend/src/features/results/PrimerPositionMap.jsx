@@ -7,7 +7,7 @@ function number(value, fallback = 0) {
 
 function endOf(pair) {
   const leftEnd = number(pair.left_start) + number(pair.left_length)
-  const rightEnd = number(pair.right_start) + number(pair.right_length)
+  const rightEnd = number(pair.right_start) + 1
   return Math.max(leftEnd, rightEnd, number(pair.left_start) + number(pair.product_size))
 }
 
@@ -94,9 +94,10 @@ export default function PrimerPositionMap({ pairs = [], sequenceLength = 0, regi
           {plottedPairs.map((pair, index) => {
             const y = top + index * rowHeight
             const leftStart = number(pair.left_start)
-            const rightStart = number(pair.right_start)
+            const rightThreePrime = number(pair.right_start)
+            const rightStart = rightThreePrime - number(pair.right_length) + 1
             const leftEnd = leftStart + number(pair.left_length)
-            const rightEnd = rightStart + number(pair.right_length)
+            const rightEnd = rightThreePrime + 1
             const productEnd = Math.max(leftStart + number(pair.product_size), rightEnd)
             return (
               <g key={pair.pair_id ?? index}>
@@ -107,6 +108,7 @@ export default function PrimerPositionMap({ pairs = [], sequenceLength = 0, regi
                 <circle cx={x(productEnd)} cy={y} r="2.5" className="fill-primary" />
                 <text x="6" y={y + 4} className="fill-muted-foreground" fontSize="10">#{index + 1}</text>
                 <text x={x(leftStart)} y={y - 12} className="fill-muted-foreground" fontSize="8">{leftStart}</text>
+                <text x={x(rightStart)} y={y + 19} className="fill-muted-foreground" fontSize="8">{rightStart}</text>
                 <text x={x(rightEnd)} y={y + 19} textAnchor="end" className="fill-muted-foreground" fontSize="8">{rightEnd}</text>
               </g>
             )
