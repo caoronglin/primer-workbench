@@ -14,6 +14,7 @@ from typing import Any, Callable
 from ..errors import AppError
 from ..settings import get_settings
 from ..storage import get_jobs_dir
+from ..job_owner import current_job_owner
 
 logger = logging.getLogger(__name__)
 
@@ -215,7 +216,11 @@ class JobExecutor:
     def submit(self, job_type: str, func: Callable, *, metadata: dict | None = None, **kwargs) -> Job:
         """Submit a new job. func receives (job: Job, **kwargs)."""
         job_id = str(uuid.uuid4())
-        job = Job(job_id, job_type, metadata=metadata)
+        job_metadata = dict(metadata or {})
+        owner_id = current_job_owner()
+        if owner_id:
+            job_metadata.setdefault("owner_id", owner_id)
+        job = Job(job_id, job_type, metadata=job_metadata)
 
         def run_job():
             job.status = "running"
@@ -262,7 +267,11 @@ class JobExecutor:
         if status not in {"completed", "failed", "cancelled", "interrupted"}:
             raise ValueError(f"Unsupported terminal job status: {status}")
         now = datetime.now(timezone.utc)
-        job = Job(str(uuid.uuid4()), job_type, metadata=metadata)
+        job_metadata = dict(metadata or {})
+        owner_id = current_job_owner()
+        if owner_id:
+            job_metadata.setdefault("owner_id", owner_id)
+        job = Job(str(uuid.uuid4()), job_type, metadata=job_metadata)
         job.status = status
         job.started_at = now
         job.completed_at = now
@@ -277,11 +286,14 @@ class JobExecutor:
         self._persist(job)
         return job
 
-    def get(self, job_id: str) -> Job | None:
+    def get(self, job_id: str, owner_id: str | None = None) -> Job | None:
         with self._lock:
-            return self._jobs.get(job_id)
+            job = self._jobs.get(job_id)
+        if job is None or (owner_id is not None and job.metadata.get("owner_id") != owner_id):
+            return None
+        return job
 
-    def list_jobs(self, job_type: str | None = None, status: str | None = None, limit: int = 50) -> list[dict]:
+    def list_jobs(self, job_type: str | None = None, status: str | None = None, limit: int = 50, owner_id: str | None = None) -> list[dict]:
         with self._lock:
             jobs = list(self._jobs.values())
         jobs.sort(key=lambda j: j.created_at, reverse=True)
@@ -291,13 +303,15 @@ class JobExecutor:
                 continue
             if status and job.status != status:
                 continue
+            if owner_id is not None and job.metadata.get("owner_id") != owner_id:
+                continue
             result.append(job.to_dict())
             if len(result) >= limit:
                 break
         return result
 
-    def cancel(self, job_id: str) -> bool:
-        job = self.get(job_id)
+    def cancel(self, job_id: str, owner_id: str | None = None) -> bool:
+        job = self.get(job_id, owner_id=owner_id)
         if not job:
             return False
         job.cancel()
@@ -330,6 +344,9 @@ class JobExecutor:
 
     def shutdown(self, wait: bool = True):
         self._pool.shutdown(wait=wait)
+        global _executor
+        if _executor is self:
+            _executor = None
 
 
 # Global executor

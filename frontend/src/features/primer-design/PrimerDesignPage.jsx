@@ -186,13 +186,12 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
 
   const { register, handleSubmit, control, setValue, watch, reset } = useForm({
-    defaultValues: { ...DESIGN_DRAFT_DEFAULTS, ...storedDraft, sequence: initialSequence || "" },
+    defaultValues: { ...DESIGN_DRAFT_DEFAULTS, ...storedDraft, sequence: initialSequence || storedDraft.sequence || "" },
   })
 
   useEffect(() => {
     const subscription = watch((values) => {
-      const parameters = Object.fromEntries(Object.entries(values).filter(([key]) => key !== "sequence"))
-      setStoredDraft(parameters)
+      setStoredDraft(values)
     })
     return () => subscription.unsubscribe()
   }, [watch, setStoredDraft])

@@ -23,7 +23,7 @@ class _CompletedJob:
 
 
 class _Repo:
-    def get_job(self, job_id):
+    def get_job(self, job_id, owner_id=None):
         return _CompletedJob() if job_id == "sse-test" else None
 
 

@@ -58,9 +58,11 @@ export function useDebouncedStorage(key, initialValue, opts = {}) {
       }
     }, debounce)
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current)
+      // Route changes unmount pages without firing pagehide; persist the newest
+      // value synchronously so navigation cannot lose the last keystroke.
+      flush()
     }
-  }, [key, value, debounce, storage, serialize])
+  }, [key, value, debounce, storage, serialize, flush])
 
   // Flush on pagehide so data isn't lost on navigation
   useEffect(() => {

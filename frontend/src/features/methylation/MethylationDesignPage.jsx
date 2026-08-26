@@ -71,13 +71,13 @@ function ToggleText({ checked, t }) {
   return <span className="text-xs text-muted-foreground">{checked ? t("common.enabled") : t("common.disabled")}</span>
 }
 
-const METHYLATION_DRAFT_DEFAULTS = { mode: "bsp", targetRegion: "", autoCpgIsland: true, cpgWindowSize: 200, cpgWindowShift: 1, cpgMinGc: 50, cpgMinObsExp: 0.6, maxIslands: 5, numReturn: 5, primerSize: "18-20-27", primerTm: "56-60-64", primerGc: "30-70", productSize: "80-400", mspDistance: 3, mspTmDifference: 5, allowRelaxed: false }
+const METHYLATION_DRAFT_DEFAULTS = { sequence: "", mode: "bsp", targetRegion: "", autoCpgIsland: true, cpgWindowSize: 200, cpgWindowShift: 1, cpgMinGc: 50, cpgMinObsExp: 0.6, maxIslands: 5, numReturn: 5, primerSize: "18-20-27", primerTm: "56-60-64", primerGc: "30-70", productSize: "80-400", mspDistance: 3, mspTmDifference: 5, allowRelaxed: false }
 
 export default function MethylationDesignPage({ initialSequence = "", onSequenceChange }) {
   const t = useT()
   const mutation = useMethylationDesign()
   const [draft, setDraft] = useDebouncedStorage("primer3-methylation-draft-v1", METHYLATION_DRAFT_DEFAULTS)
-  const [sequence, setSequence] = useState(initialSequence || "")
+  const [sequence, setSequence] = useState(() => initialSequence || draft.sequence || "")
   const [mode, setMode] = useState(() => draft.mode || "bsp")
   const [targetRegion, setTargetRegion] = useState(() => draft.targetRegion || "")
   const [autoCpgIsland, setAutoCpgIsland] = useState(() => draft.autoCpgIsland ?? true)
@@ -96,8 +96,8 @@ export default function MethylationDesignPage({ initialSequence = "", onSequence
   const [allowRelaxed, setAllowRelaxed] = useState(() => Boolean(draft.allowRelaxed))
 
   useEffect(() => {
-    setDraft({ mode, targetRegion, autoCpgIsland, cpgWindowSize, cpgWindowShift, cpgMinGc, cpgMinObsExp, maxIslands, numReturn, primerSize, primerTm, primerGc, productSize, mspDistance, mspTmDifference, allowRelaxed })
-  }, [mode, targetRegion, autoCpgIsland, cpgWindowSize, cpgWindowShift, cpgMinGc, cpgMinObsExp, maxIslands, numReturn, primerSize, primerTm, primerGc, productSize, mspDistance, mspTmDifference, allowRelaxed, setDraft])
+    setDraft({ sequence, mode, targetRegion, autoCpgIsland, cpgWindowSize, cpgWindowShift, cpgMinGc, cpgMinObsExp, maxIslands, numReturn, primerSize, primerTm, primerGc, productSize, mspDistance, mspTmDifference, allowRelaxed })
+  }, [sequence, mode, targetRegion, autoCpgIsland, cpgWindowSize, cpgWindowShift, cpgMinGc, cpgMinObsExp, maxIslands, numReturn, primerSize, primerTm, primerGc, productSize, mspDistance, mspTmDifference, allowRelaxed, setDraft])
   const [status, setStatus] = useState(null)
 
   useEffect(() => {

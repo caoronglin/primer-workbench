@@ -11,8 +11,14 @@ export default function AlertDialog({ open, title, description, onClose, tone = 
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    if (!open && dialog.open) dialog.close()
+    if (open && !dialog.open) {
+      if (typeof dialog.showModal === "function") dialog.showModal()
+      else dialog.setAttribute("open", "")
+    }
+    if (!open && (dialog.open || dialog.hasAttribute("open"))) {
+      if (typeof dialog.close === "function") dialog.close()
+      else dialog.removeAttribute("open")
+    }
   }, [open])
 
   useEffect(() => {

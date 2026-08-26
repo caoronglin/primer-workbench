@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { Play, RotateCcw, Beaker, AlertTriangle, CheckCircle2, HelpCircle, XCircle, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,7 @@ import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import { useThermoCheck, useAnalysisExport } from "@/shared/api/hooks"
 import { sanitizeSequence } from "@/shared/lib/sequence-utils"
 import { cn } from "@/lib/utils"
+import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
 
 function riskColor(risk) {
   switch (risk) {
@@ -107,23 +108,34 @@ function AdvancedFields({ register }) {
       <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("thermo.advancedParams")}</div>
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <FormField label={t("thermo.mvConc")}>
-          <Input type="number" step="0.1" defaultValue={50} {...register("mv_conc")} />
+          <Input type="number" step="0.1" {...register("mv_conc")} />
         </FormField>
         <FormField label={t("thermo.dvConc")}>
-          <Input type="number" step="0.1" defaultValue={0} {...register("dv_conc")} />
+          <Input type="number" step="0.1" {...register("dv_conc")} />
         </FormField>
         <FormField label={t("thermo.dntpConc")}>
-          <Input type="number" step="0.1" defaultValue={0} {...register("dntp_conc")} />
+          <Input type="number" step="0.1" {...register("dntp_conc")} />
         </FormField>
         <FormField label={t("thermo.dnaConc")}>
-          <Input type="number" step="1" defaultValue={50} {...register("dna_conc")} />
+          <Input type="number" step="1" {...register("dna_conc")} />
         </FormField>
         <FormField label={t("thermo.tempC")}>
-          <Input type="number" step="0.5" defaultValue={37} {...register("temp_c")} />
+          <Input type="number" step="0.5" {...register("temp_c")} />
         </FormField>
       </div>
     </div>
   )
+}
+
+const THERMO_DRAFT_DEFAULTS = {
+  sequence: "",
+  left_sequence: "",
+  right_sequence: "",
+  mv_conc: 50,
+  dv_conc: 0,
+  dntp_conc: 0,
+  dna_conc: 50,
+  temp_c: 37,
 }
 
 export default function ThermoPage() {
@@ -134,19 +146,16 @@ export default function ThermoPage() {
   const [result, setResult] = useState(null)
   const [mode, setMode] = useState("single")
   const [status, setStatus] = useState(null)
+  const [draft, setDraft] = useDebouncedStorage("primer3-thermo-draft-v1", THERMO_DRAFT_DEFAULTS)
 
-  const { register, handleSubmit, reset } = useForm({
-    defaultValues: {
-      sequence: "",
-      left_sequence: "",
-      right_sequence: "",
-      mv_conc: 50,
-      dv_conc: 0,
-      dntp_conc: 0,
-      dna_conc: 50,
-      temp_c: 37,
-    },
+  const { register, handleSubmit, reset, watch } = useForm({
+    defaultValues: draft,
   })
+
+  useEffect(() => {
+    const subscription = watch((values) => setDraft(values))
+    return () => subscription.unsubscribe()
+  }, [watch, setDraft])
 
   async function onSubmit(data) {
     setStatus(null)
@@ -205,7 +214,8 @@ export default function ThermoPage() {
   }
 
   function resetAll() {
-    reset()
+    reset(THERMO_DRAFT_DEFAULTS)
+    setDraft(THERMO_DRAFT_DEFAULTS)
     setResult(null)
     setStatus(null)
   }

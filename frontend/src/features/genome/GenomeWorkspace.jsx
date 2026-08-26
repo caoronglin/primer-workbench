@@ -121,7 +121,12 @@ export default function GenomeWorkspace() {
   const uploadAbortControllerRef = useRef(null)
   const supportUploadStartedRef = useRef(false)
   const [isDragging, setIsDragging] = useState(false)
-  const [uploadProgress, setUploadProgress] = useState(null)
+  const [uploadProgress, setUploadProgress] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem("primer3-genome-index-progress-v1")
+      return raw ? JSON.parse(raw) : null
+    } catch { return null }
+  })
   const uploadGenerationRef = useRef(0)
   const [genomeId, setGenomeId] = useState(() => {
     try { return window.localStorage.getItem("primer3-current-genome") || null } catch { return null }
@@ -145,8 +150,13 @@ export default function GenomeWorkspace() {
   const [promoterJobId, setPromoterJobId] = useState(null)
   const [promoterResult, setPromoterResult] = useState(null)
 
-  // Indexing state
-  const [indexJobId, setIndexJobId] = useState(null)
+  // Indexing state is persisted so a refresh can resume polling the Host job.
+  const [indexJobId, setIndexJobId] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem("primer3-genome-index-progress-v1")
+      return raw ? JSON.parse(raw)?.jobId || null : null
+    } catch { return null }
+  })
   const [resourceJobId, setResourceJobId] = useState(null)
 
   const uploadMutation = useUploadGenome()
@@ -168,6 +178,15 @@ export default function GenomeWorkspace() {
   const { data: indexJob } = useJob(indexJobId)
   const { data: resourceJob } = useJob(resourceJobId)
   const { data: promoterJob } = useJob(promoterJobId)
+
+  useEffect(() => {
+    try {
+      if (indexJobId) window.localStorage.setItem("primer3-genome-index-progress-v1", JSON.stringify({ jobId: indexJobId, progress: uploadProgress }))
+      else window.localStorage.removeItem("primer3-genome-index-progress-v1")
+    } catch {
+      // Local storage is optional; indexing itself remains Host-authoritative.
+    }
+  }, [indexJobId, uploadProgress])
 
   useEffect(() => {
     if (!indexJobId || !indexJob) return

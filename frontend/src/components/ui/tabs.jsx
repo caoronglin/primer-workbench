@@ -6,18 +6,22 @@ import { cn } from "@/lib/utils"
  * Tabs primitive — underlined, lab-instrument style (no pill boxes, no shadows).
  * Active trigger uses a bottom accent border.
  */
+const TabsContext = React.createContext(null)
+
 function Tabs({ value, onValueChange, children, className }) {
   return (
-    <div className={cn("grid gap-4", className)} data-active-tab={value}>
-      {React.Children.map(children, (child) => {
-        if (!React.isValidElement(child)) return child
-        return React.cloneElement(child, { activeValue: value, onValueChange })
-      })}
-    </div>
+    <TabsContext.Provider value={{ value, onValueChange }}>
+      <div className={cn("grid gap-4", className)} data-active-tab={value}>
+        {children}
+      </div>
+    </TabsContext.Provider>
   )
 }
 
-function TabsList({ children, className, activeValue, onValueChange }) {
+function TabsList({ children, className, activeValue: forwardedValue, onValueChange: forwardedChange }) {
+  const context = React.useContext(TabsContext)
+  const activeValue = forwardedValue ?? context?.value
+  const onValueChange = forwardedChange ?? context?.onValueChange
   return (
     <div
       className={cn("flex gap-0 overflow-x-auto border-b border-border bg-transparent px-1", className)}
@@ -32,7 +36,10 @@ function TabsList({ children, className, activeValue, onValueChange }) {
   )
 }
 
-function TabsTrigger({ value, activeValue, onValueChange, className, ...props }) {
+function TabsTrigger({ value, activeValue: forwardedValue, onValueChange: forwardedChange, className, ...props }) {
+  const context = React.useContext(TabsContext)
+  const activeValue = forwardedValue ?? context?.value
+  const onValueChange = forwardedChange ?? context?.onValueChange
   const active = activeValue === value
   return (
     <button
@@ -54,7 +61,9 @@ function TabsTrigger({ value, activeValue, onValueChange, className, ...props })
   )
 }
 
-function TabsContent({ value, activeValue, className, ...props }) {
+function TabsContent({ value, activeValue: forwardedValue, className, ...props }) {
+  const context = React.useContext(TabsContext)
+  const activeValue = forwardedValue ?? context?.value
   if (value !== activeValue) return null
   return (
     <div

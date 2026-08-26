@@ -75,6 +75,9 @@ def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], No
         first_line = True
         bytes_read = 0
         chunk_size = 1024 * 1024  # 1 MB
+        next_progress_at = chunk_size
+        if progress_callback and file_size > 0:
+            progress_callback(0.0, "Indexing FASTA...")
 
         while True:
             pos_before = f.tell()
@@ -122,9 +125,10 @@ def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], No
 
                 current_seq_len += line_bases
 
-            if progress_callback and file_size > 0 and bytes_read % (chunk_size * 10) < chunk_size:
+            if progress_callback and file_size > 0 and (bytes_read >= next_progress_at or bytes_read >= file_size):
                 pct = min(99.0, (bytes_read / file_size) * 100)
                 progress_callback(pct, f"Indexed {len(index.entries)} sequences, {current_seq_len} bp")
+                next_progress_at = bytes_read + chunk_size
 
         # Save last entry
         if current_entry is not None:

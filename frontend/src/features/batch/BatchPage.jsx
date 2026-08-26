@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge"
 import { useT } from "@/shared/lib/i18n"
 import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import AlertDialog from "@/shared/components/feedback/AlertDialog"
-import { useSubmitBatch, useBatchJob, downloadExport } from "@/shared/api/hooks"
+import { useSubmitBatch, useBatchJob, useGenomes, downloadExport } from "@/shared/api/hooks"
 import { cn } from "@/lib/utils"
 import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
 
@@ -146,11 +146,13 @@ function ResultRow({ row }) {
 export default function BatchPage() {
   const t = useT()
   const fileRef = useRef(null)
-  const [batchDraft, setBatchDraft] = useDebouncedStorage("primer3-batch-draft-v1", { inputMode: "file", textInput: "", taskMode: "pick_pcr_primers", primerType: "pair", numReturn: 5, primerSize: "18-20-27", primerTm: "56-60-64", primerGc: "30-70", productSize: "80-400", includedRegions: "", targetRegion: "", excludedRegions: "", autoOptimize: false, explainResults: false, boundaryProtection: false, screenSpecificity: false, specificityMaxMismatches: 0, preferTerminalGc: false })
+  const [batchDraft, setBatchDraft] = useDebouncedStorage("primer3-batch-draft-v1", { inputMode: "file", textInput: "", genomeId: "", taskMode: "pick_pcr_primers", primerType: "pair", numReturn: 5, primerSize: "18-20-27", primerTm: "56-60-64", primerGc: "30-70", productSize: "80-400", includedRegions: "", targetRegion: "", excludedRegions: "", autoOptimize: false, explainResults: false, boundaryProtection: false, screenSpecificity: false, specificityMaxMismatches: 0, preferTerminalGc: false })
   const [inputMode, setInputMode] = useState(() => batchDraft.inputMode || "file") // "file" | "text"
   const [file, setFile] = useState(null)
   const [textInput, setTextInput] = useState(() => batchDraft.textInput || "")
-  const [jobId, setJobId] = useState(null)
+  const [genomeId, setGenomeId] = useState(() => batchDraft.genomeId || "")
+  const [jobId, setJobId] = useState(() => batchDraft.jobId || null)
+  const [uploadProgress, setUploadProgress] = useState(null)
   const [submitError, setSubmitError] = useState(null)
   const [taskMode, setTaskMode] = useState(() => batchDraft.taskMode || "pick_pcr_primers")
   const [primerType, setPrimerType] = useState(() => batchDraft.primerType || "pair")
@@ -170,11 +172,12 @@ export default function BatchPage() {
   const [preferTerminalGc, setPreferTerminalGc] = useState(() => Boolean(batchDraft.preferTerminalGc))
 
   useEffect(() => {
-    setBatchDraft({ inputMode, textInput, taskMode, primerType, numReturn, primerSize, primerTm, primerGc, productSize, includedRegions, targetRegion, excludedRegions, autoOptimize, explainResults, boundaryProtection, screenSpecificity, specificityMaxMismatches, preferTerminalGc })
-  }, [inputMode, textInput, taskMode, primerType, numReturn, primerSize, primerTm, primerGc, productSize, includedRegions, targetRegion, excludedRegions, autoOptimize, explainResults, boundaryProtection, screenSpecificity, specificityMaxMismatches, preferTerminalGc, setBatchDraft])
+    setBatchDraft({ inputMode, textInput, genomeId, jobId, taskMode, primerType, numReturn, primerSize, primerTm, primerGc, productSize, includedRegions, targetRegion, excludedRegions, autoOptimize, explainResults, boundaryProtection, screenSpecificity, specificityMaxMismatches, preferTerminalGc })
+  }, [inputMode, textInput, genomeId, jobId, taskMode, primerType, numReturn, primerSize, primerTm, primerGc, productSize, includedRegions, targetRegion, excludedRegions, autoOptimize, explainResults, boundaryProtection, screenSpecificity, specificityMaxMismatches, preferTerminalGc, setBatchDraft])
 
   const submitBatch = useSubmitBatch()
   const { data: jobData } = useBatchJob(jobId)
+  const { data: genomes = [] } = useGenomes()
 
   const parsedDesigns = useMemo(() => {
     if (inputMode === "text" && textInput.trim()) {
@@ -211,6 +214,7 @@ export default function BatchPage() {
     const target = parseRegions(targetRegion)
     const excluded = parseRegions(excludedRegions)
     return {
+      genome_id: genomeId || null,
       task_mode: taskMode,
       primer_type: primerType,
       included_region: included[0] || null,
@@ -247,13 +251,14 @@ export default function BatchPage() {
       const params = buildDesignParams()
       let payload
       if (inputMode === "file" && file) {
-        payload = { file, params }
+        payload = { file, params, uploadProgress: (event) => setUploadProgress({ percent: event.percent, phase: "uploading" }) }
       } else if (inputMode === "text" && parsedDesigns.length > 0) {
         payload = { designs: parsedDesigns, params }
       } else {
         return
       }
       const res = await submitBatch.mutateAsync(payload)
+      setUploadProgress(null)
       setJobId(res.job_id)
     } catch (err) {
       setSubmitError(err.message || String(err))
@@ -311,6 +316,7 @@ export default function BatchPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="grid gap-1.5"><Label className="text-xs">{t("design.taskMode")}</Label><Select value={taskMode} onChange={(event) => setTaskMode(event.target.value)}><option value="pick_pcr_primers">{t("design.task.pickPcr")}</option><option value="generic">{t("design.task.generic")}</option><option value="pick_pcr_primers_and_hybridization_probe">{t("design.task.pickProbe")}</option><option value="pick_left_only">{t("design.task.leftOnly")}</option><option value="pick_right_only">{t("design.task.rightOnly")}</option></Select></div>
                 <div className="grid gap-1.5"><Label className="text-xs">{t("design.primerType")}</Label><Select value={primerType} onChange={(event) => setPrimerType(event.target.value)}><option value="pair">{t("design.primerType.pair")}</option><option value="left">{t("design.primerType.left")}</option><option value="right">{t("design.primerType.right")}</option><option value="probe">{t("design.primerType.probe")}</option></Select></div>
+                <div className="grid gap-1.5"><Label className="text-xs">{t("genome.referenceFiles")}</Label><Select value={genomeId} onChange={(event) => setGenomeId(event.target.value)}><option value="">{t("genome.noReferenceGenome")}</option>{genomes.map((genome) => <option key={genome.genome_id} value={genome.genome_id}>{genome.name || genome.genome_id}{genome.indexed ? " (" + t("genome.indexed") + ")" : ""}</option>)}</Select></div>
                 <div className="grid gap-1.5"><Label className="text-xs">{t("design.numReturn")}</Label><Input type="number" min={1} max={100} value={numReturn} onChange={(event) => setNumReturn(event.target.value)} /></div>
               </div>
               <div className="grid gap-2 border-t pt-3">
@@ -387,6 +393,15 @@ export default function BatchPage() {
                   </div>
                 )}
                 <p className="text-[11px] text-muted-foreground">{t("batch.textHint")}</p>
+              </div>
+            )}
+
+            {uploadProgress && (
+              <div className="rounded-md border bg-muted/20 p-3" role="status" aria-live="polite">
+                <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
+                  <span>{t("genome.uploading")}</span><span>{Math.round(uploadProgress.percent || 0)}%</span>
+                </div>
+                <ProgressBar value={uploadProgress.percent || 0} variant="primary" />
               </div>
             )}
 

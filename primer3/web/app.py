@@ -16,6 +16,7 @@ from .logging import setup_logging, register_middleware
 from .api.v1 import api_router
 from .workers import get_executor
 from .storage import UploadStorage
+from .job_owner import JOB_OWNER_COOKIE, new_owner_token, set_job_owner, reset_job_owner
 
 logger = logging.getLogger(__name__)
 
@@ -105,9 +106,42 @@ def create_app() -> FastAPI:
         version="2.3.0",
         lifespan=lifespan,
     )
+
+    @app.middleware("http")
+    async def job_owner_cookie(request: Request, call_next):
+        owner = request.cookies.get(JOB_OWNER_COOKIE)
+        created = not owner
+        if created:
+            owner = new_owner_token()
+        request.state.job_owner = owner
+        token = set_job_owner(owner)
+        try:
+            response = await call_next(request)
+        finally:
+            reset_job_owner(token)
+        if created:
+            response.set_cookie(
+                JOB_OWNER_COOKIE,
+                owner,
+                httponly=True,
+                samesite="lax",
+                secure=False,
+                max_age=60 * 60 * 24 * 365,
+                path="/",
+            )
+        return response
+
+    cors_origins = [
+        origin.strip()
+        for origin in os.getenv(
+            "PRIMER_CORS_ORIGINS",
+            "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3080,http://127.0.0.1:3080",
+        ).split(",")
+        if origin.strip()
+    ]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_origins=cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

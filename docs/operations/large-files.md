@@ -4,14 +4,14 @@ Primer3 Web is designed to handle genome-scale FASTA files (up to 500MB) without
 
 ## Upload Strategies
 
-### Small Files (< 16MiB)
+### Parser-sized files (< 64MiB)
 - Direct `multipart/form-data` upload via `POST /api/v1/uploads`
-- Parser inputs are read in bounded chunks (default `PRIMER_MAX_PARSE_SIZE=16777216` bytes)
+- Parser inputs are read in bounded chunks (default `PRIMER_MAX_PARSE_SIZE=67108864` bytes)
 - The parser limit is independent of storage upload size but cannot exceed `PRIMER_MAX_UPLOAD_SIZE`
 - Immediately saved to content-addressed storage
 - Indexing job started automatically
 
-### Large Files (16MiB - 500MB)
+### Large Files (64MiB - 500MB)
 - **Chunked upload protocol**:
   1. `POST /api/v1/uploads` with `filename` and `file_size` (Form data) → returns `upload_id`
   2. `POST /api/v1/uploads/{id}/chunks?chunk_index=N` with raw binary body for each chunk (1-10MB chunks recommended)

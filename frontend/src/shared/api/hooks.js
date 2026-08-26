@@ -413,13 +413,13 @@ export function useLocalPairSpecificity() {
 // ---------- Batch design ----------
 export function useSubmitBatch() {
   return useMutation({
-    mutationFn: ({ file, text, designs, presetId, params }) => {
+    mutationFn: ({ file, text, designs, presetId, params, uploadProgress, signal }) => {
       if (file) {
         const fd = new FormData()
         fd.append("file", file)
         if (presetId) fd.append("preset_id", presetId)
         fd.append("params_json", JSON.stringify(params || {}))
-        return apiClient.postForm("/api/v1/batch/design", fd)
+        return apiClient.postForm("/api/v1/batch/design", fd, { uploadProgress, signal })
       }
       // JSON body
       const body = {}

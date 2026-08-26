@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/shared/api/hooks", () => ({
   downloadExport: mocks.downloadExport,
   usePresets: () => ({ data: { presets: [{ id: "qpcr", name: "qPCR" }] } }),
+  useGenomes: () => ({ data: [] }),
   useSubmitBatch: () => ({
     mutateAsync: mocks.mutateAsync,
     isPending: false,

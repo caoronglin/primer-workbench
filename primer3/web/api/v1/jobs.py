@@ -13,27 +13,27 @@ router = APIRouter(tags=["jobs"])
 
 
 @router.get("/jobs/{job_id}")
-async def get_job(job_id: str):
+async def get_job(request: Request, job_id: str):
     """Get job status and result."""
     repo = get_job_repository()
-    job = repo.get(job_id)  # Already returns dict via to_dict()
+    job = repo.get(job_id, owner_id=getattr(request.state, "job_owner", None))  # Already returns dict via to_dict()
     if not job:
         raise NotFoundError("Job", job_id)
     return job
 
 
 @router.get("/jobs")
-async def list_jobs(job_type: str | None = None, status: str | None = None, limit: int = 50):
+async def list_jobs(request: Request, job_type: str | None = None, status: str | None = None, limit: int = 50):
     """List recent jobs."""
     repo = get_job_repository()
-    return {"jobs": repo.list(job_type=job_type, status=status, limit=limit)}
+    return {"jobs": repo.list(job_type=job_type, status=status, limit=limit, owner_id=getattr(request.state, "job_owner", None))}
 
 
 @router.post("/jobs/{job_id}/cancel")
-async def cancel_job(job_id: str):
+async def cancel_job(request: Request, job_id: str):
     """Cancel a running job."""
     repo = get_job_repository()
-    cancelled = repo.cancel(job_id)
+    cancelled = repo.cancel(job_id, owner_id=getattr(request.state, "job_owner", None))
     return {"job_id": job_id, "cancelled": cancelled}
 
 
@@ -47,7 +47,7 @@ async def job_events(request: Request, job_id: str):
     having to infer the payload shape.
     """
     repo = get_job_repository()
-    job = repo.get_job(job_id)
+    job = repo.get_job(job_id, owner_id=getattr(request.state, "job_owner", None))
     if not job:
         raise NotFoundError("Job", job_id)
 

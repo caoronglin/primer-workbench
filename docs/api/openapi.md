@@ -24,7 +24,7 @@ All errors follow problem+json style:
 ## Request and upload limits
 
 - `PRIMER_MAX_UPLOAD_SIZE` defaults to 500 MiB for persisted uploads.
-- `PRIMER_MAX_PARSE_SIZE` defaults to 16 MiB for sequence, batch, and annotation
+- `PRIMER_MAX_PARSE_SIZE` defaults to 64 MiB for sequence, batch, and annotation; raw uploads may be up to 500 MiB and larger files should use chunked genome upload
   parser inputs. Inputs are consumed in bounded chunks and requests exceeding
   this limit receive HTTP 413; the parse limit must not exceed the upload limit.
 - Chunked and direct multipart uploads enforce the configured upload limit.

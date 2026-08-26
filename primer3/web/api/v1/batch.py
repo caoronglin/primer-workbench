@@ -146,7 +146,7 @@ async def batch_design(request: Request):
     job = executor.submit(
         "batch_design",
         service.process_batch,
-        metadata={"filename": filename},
+        metadata={"filename": filename, "genome_id": params.get("genome_id")},
         table_data=table_data,
         params=params,
     )
@@ -154,10 +154,10 @@ async def batch_design(request: Request):
 
 
 @router.get("/batch/{job_id}")
-def get_batch_job(job_id: str):
+def get_batch_job(request: Request, job_id: str):
     """Get batch job status and partial results."""
     repo = get_job_repository()
-    job_dict = repo.get(job_id)
+    job_dict = repo.get(job_id, owner_id=getattr(request.state, "job_owner", None))
     if not job_dict:
         raise NotFoundError("Job", job_id)
 
@@ -224,10 +224,10 @@ def export_analysis(body: dict, format: str = "xlsx", analysis_type: str = "anal
 
 
 @router.get("/exports/{job_id}")
-def export_results(job_id: str, format: str = "csv", layout: str = "pairs"):
+def export_results(request: Request, job_id: str, format: str = "csv", layout: str = "pairs"):
     """Export job results as CSV/TSV."""
     repo = get_job_repository()
-    job = repo.get(job_id)
+    job = repo.get(job_id, owner_id=getattr(request.state, "job_owner", None))
     if not job:
         raise NotFoundError("Job", job_id)
 

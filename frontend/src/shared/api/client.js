@@ -127,6 +127,7 @@ async function request(url, opts = {}) {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest()
       xhr.open(fetchOpts.method || "GET", `${resolveBaseUrl()}${url}`)
+      xhr.withCredentials = true
       headers.forEach((value, key) => xhr.setRequestHeader(key, value))
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) {
@@ -163,6 +164,7 @@ async function request(url, opts = {}) {
 
   const response = await fetch(`${resolveBaseUrl()}${url}`, {
     ...fetchOpts,
+    credentials: fetchOpts.credentials || "include",
     headers,
     body,
     signal,
@@ -180,7 +182,7 @@ async function requestBlob(url, opts = {}) {
     if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json")
     if (headers.get("Content-Type") === "application/json") body = JSON.stringify(body)
   }
-  const response = await fetch(resolveBaseUrl() + url, { ...fetchOpts, headers, body, signal })
+  const response = await fetch(resolveBaseUrl() + url, { ...fetchOpts, credentials: fetchOpts.credentials || "include", headers, body, signal })
   if (!response.ok) {
     const { data, message } = await parseErrorBody(response)
     throw new ApiError(message, response.status, data, response.headers.get("X-Request-ID"))
