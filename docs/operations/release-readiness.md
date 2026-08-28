@@ -44,13 +44,15 @@ compatibility without testing that target.
 - **Pull request to `main`**: `Quality baseline` runs backend, frontend, Rust,
   and wheel/sdist gates, then reports the stable **PR quality gate** check.
 - **Push to `main` after merge**: the same quality checks run, followed by a
-  three-platform `Portable packages` candidate matrix. Its artifacts and
-  SHA-256 files remain downloadable from the workflow run for 30 days.
+  three-platform `Portable packages` build verification. Pushes to `main` do not
+  retain long-lived candidate artifacts.
 - **Push a `v*` tag**: the verification gate and all three portable jobs must
-  pass; a separate release job verifies every checksum and publishes all
-  portable files to GitHub Releases exactly once.
+  pass; a draft release is created first, each platform uploads its archive and
+  SHA-256 file directly, and the final job verifies all six assets before
+  publishing the GitHub Release.
 - **Manual dispatch**: use **Portable packages** from the Actions tab to build
-  a selected ref. It uploads artifacts but never creates or replaces a Release.
+  a selected ref. It uploads optional candidate artifacts but never mutates a
+  GitHub Release.
 
 See [CI/CD operations](ci-cd.md) for runner, artifact, and release details.
 
