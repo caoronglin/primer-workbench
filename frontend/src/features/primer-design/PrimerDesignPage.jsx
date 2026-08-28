@@ -257,6 +257,73 @@ export function normalizeDesignResultState(value) {
   return { result, specificityJobId }
 }
 
+export function getDesignProgressState({ designPending = false, localSpecificityPending = false, specificityPending = false, specificityJob } = {}) {
+  if (designPending) return "designing"
+  if (localSpecificityPending) return "local_specificity"
+  if (!specificityPending) return null
+  return specificityJob?.status === "running" ? "specificity_running" : "specificity_queued"
+}
+
+function normalizeProgressPercent(job) {
+  const rawPercent = job?.progress?.percent
+  if (rawPercent == null || rawPercent === "") return null
+  const percent = Number(rawPercent)
+  return Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : null
+}
+
+export function DesignProgressNotice({ designPending = false, localSpecificityPending = false, specificityPending = false, specificityJob = null }) {
+  const t = useT()
+  const state = getDesignProgressState({ designPending, localSpecificityPending, specificityPending, specificityJob })
+  if (!state) return null
+
+  if (state === "designing") {
+    return (
+      <StatusMessage type="info" title={t("design.designing")}>
+        <div className="space-y-2">
+          <p>{t("design.designingHint")}</p>
+          <div className="flex items-center gap-2">
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+            <ProgressBar value={null} label={t("design.designProgressLabel")} className="flex-1" />
+          </div>
+        </div>
+      </StatusMessage>
+    )
+  }
+
+  if (state === "local_specificity") {
+    return (
+      <StatusMessage type="info" title={t("design.screenSpecificity")}>
+        <div className="space-y-2">
+          <p>{t("design.specificityLocalRunning")}</p>
+          <div className="flex items-center gap-2">
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+            <ProgressBar value={null} label={t("design.specificityProgressLabel")} className="flex-1" />
+          </div>
+        </div>
+      </StatusMessage>
+    )
+  }
+
+  const percent = normalizeProgressPercent(specificityJob)
+  const progressMessage = String(specificityJob?.progress?.message || "").trim()
+  const queuePosition = Number(specificityJob?.queue_position)
+  return (
+    <StatusMessage type="info" title={t("design.specificityGenomeTitle")}>
+      <div className="space-y-2">
+        <p>{state === "specificity_queued" ? t("design.specificityGenomeStarted") : t("design.specificityGenomeRunning")}</p>
+        {progressMessage && <p className="text-xs text-muted-foreground">{progressMessage}</p>}
+        <div className="flex items-center gap-2">
+          {state === "specificity_queued" && !specificityJob ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" /> : null}
+          <ProgressBar value={percent} label={t("design.specificityProgressLabel")} className="flex-1" />
+          {percent != null && <span className="w-10 text-right text-xs font-medium text-muted-foreground">{Math.round(percent)}%</span>}
+        </div>
+        {percent == null && !progressMessage && <p className="text-xs text-muted-foreground">{t("design.specificityProgressUnknown")}</p>}
+        {state === "specificity_queued" && Number.isSafeInteger(queuePosition) && queuePosition > 0 && <p className="text-xs text-muted-foreground">{t("design.specificityQueuePosition", { position: queuePosition })}</p>}
+      </div>
+    </StatusMessage>
+  )
+}
+
 export function mergeBowtieReports(pairs, bowtieResult) {
   return mergeSpecificityReports(pairs, { ...bowtieResult, engine: "Bowtie 1" })
 }
@@ -1213,6 +1280,12 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           regions={designRegions}
           coordinateOffset={coordinateOffset}
           coordinateMode={coordinateMode}
+        />
+        <DesignProgressNotice
+          designPending={designMutation.isPending}
+          localSpecificityPending={specificityMutation.isPending}
+          specificityPending={specificityPending}
+          specificityJob={specificityJob}
         />
         <ResultsPanel
           result={visibleResult}

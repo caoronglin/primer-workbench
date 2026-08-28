@@ -9,6 +9,7 @@ import {
   mergeSpecificityReports,
   mergeCombinedSpecificityReports,
   resolveCoordinateSelection,
+  getDesignProgressState,
   DESIGN_RESULT_STORAGE_KEY,
 } from "./PrimerDesignPage"
 
@@ -44,6 +45,16 @@ describe("coordinate selection", () => {
     expect(resolveCoordinateSelection({ customRange: true, position: "100.5", intervalStart: "100", intervalEnd: "201" })).toBeNull()
     expect(resolveCoordinateSelection({ customRange: true, intervalStart: "201", intervalEnd: "100" })).toBeNull()
     expect(resolveCoordinateSelection({ position: "50000", upstream: "-1", downstream: "500" })).toBeNull()
+  })
+})
+
+describe("design progress state", () => {
+  it("distinguishes Primer3, local specificity, queued, and running states", () => {
+    expect(getDesignProgressState({ designPending: true })).toBe("designing")
+    expect(getDesignProgressState({ localSpecificityPending: true })).toBe("local_specificity")
+    expect(getDesignProgressState({ specificityPending: true })).toBe("specificity_queued")
+    expect(getDesignProgressState({ specificityPending: true, specificityJob: { status: "running" } })).toBe("specificity_running")
+    expect(getDesignProgressState()).toBeNull()
   })
 })
 
