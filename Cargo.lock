@@ -2697,7 +2697,7 @@ checksum = "e8cf8e6a8aa66ce33f63993ffc4ea4271eb5b0530a9002db8455ea6050c77bfa"
 
 [[package]]
 name = "primer-core"
-version = "2.3.0"
+version = "3.4.9"
 dependencies = [
  "bytemuck",
  "rayon",
@@ -2707,7 +2707,7 @@ dependencies = [
 
 [[package]]
 name = "primer-py"
-version = "2.3.0"
+version = "3.4.9"
 dependencies = [
  "primer-core",
  "pyo3",
