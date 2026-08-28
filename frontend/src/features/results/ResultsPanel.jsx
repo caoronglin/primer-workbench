@@ -77,6 +77,181 @@ function endStabilityRisk(pairThermo) {
   return pairThermo?.end_stability_left_risk || pairThermo?.end_stability_right_risk
 }
 
+function percentageValue(value) {
+  if (value == null || value === "") return "—"
+  const numeric = Number(value)
+  return Number.isFinite(numeric) ? `${(numeric * 100).toFixed(2)}%` : "—"
+}
+
+function coverageValue(value) {
+  if (value == null || value === "") return "—"
+  const numeric = Number(value)
+  return Number.isFinite(numeric) ? `${numeric.toFixed(1)}%` : "—"
+}
+
+function hitCountText(report, side, t) {
+  const hits = Array.isArray(report?.[`${side}_hits`]) ? report[`${side}_hits`] : []
+  const total = report?.[`${side}_hit_count`] ?? report?.[`${side}_match_count`] ?? hits.length
+  const exact = report?.[`${side}_exact_hit_count`]
+  const totalText = total == null || !Number.isFinite(Number(total)) ? "—" : String(total)
+  return exact == null ? totalText : `${totalText} (${exact} ${t("spec.blastExactHits")})`
+}
+
+function offTargetHitCount(report) {
+  const hasExplicitCounts = report?.left_off_target_hit_count != null || report?.right_off_target_hit_count != null
+  if (hasExplicitCounts) return Number(report.left_off_target_hit_count || 0) + Number(report.right_off_target_hit_count || 0)
+  const hits = [
+    ...(Array.isArray(report?.left_hits) ? report.left_hits : []),
+    ...(Array.isArray(report?.right_hits) ? report.right_hits : []),
+  ]
+  return hits.filter((hit) => Number(hit?.mismatches || 0) > 0 || Number(hit?.gaps || 0) > 0).length
+}
+
+function ampliconCount(report) {
+  const value = report?.amplicon_count ?? report?.product_count
+  if (value != null && Number.isFinite(Number(value))) return Number(value)
+  return Array.isArray(report?.amplicons) ? report.amplicons.length : 0
+}
+
+const BOWTIE_TARGET_STATUS_KEYS = {
+  on_target: "design.bowtieStatusOnTarget",
+  on_target_with_off_targets: "design.bowtieStatusMixed",
+  off_target_only: "design.bowtieStatusOffTarget",
+  no_expected_amplicon: "design.bowtieStatusNoTarget",
+  expected_size_match: "design.bowtieStatusSizeMatch",
+  expected_size_not_found: "design.bowtieStatusSizeMissing",
+  unclassified: "design.bowtieStatusUnclassified",
+}
+
+const BLAST_STATUS_KEYS = {
+  single_amplicon: "spec.blastStatusSingleAmplicon",
+  multiple_amplicons: "spec.blastStatusMultipleAmplicons",
+  incomplete_pair: "spec.blastStatusIncompletePair",
+  multiple_binding_sites: "spec.blastStatusMultipleBindingSites",
+  no_oriented_amplicon: "spec.blastStatusNoOrientedAmplicon",
+}
+
+function translatedStatus(value, keys, t) {
+  return keys[value] ? t(keys[value]) : value || "—"
+}
+
+function MismatchEvidence({ pair, t }) {
+  const hasData = [pair.mismatch_rate, pair.mismatch_count, pair.left_mismatch_rate, pair.right_mismatch_rate].some((value) => value != null)
+  if (!hasData) return null
+  const hasInternal = Boolean(pair.internal_seq)
+  return (
+    <div className="rounded-md border bg-background/60 p-2">
+      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("design.mismatchEvidence")}</div>
+      <div className={cn("grid grid-cols-2 gap-2", hasInternal ? "sm:grid-cols-5" : "sm:grid-cols-4")}>
+        <Metric label={t("design.templateMismatchRate")} value={percentageValue(pair.mismatch_rate)} highlight={Number(pair.mismatch_rate) > 0} />
+        <Metric label={t("quality.mismatchCount")} value={pair.mismatch_count ?? "—"} highlight={Number(pair.mismatch_count) > 0} />
+        <Metric label={t("design.forwardMismatchRate")} value={percentageValue(pair.left_mismatch_rate)} highlight={Number(pair.left_mismatch_rate) > 0} />
+        <Metric label={t("design.reverseMismatchRate")} value={percentageValue(pair.right_mismatch_rate)} highlight={Number(pair.right_mismatch_rate) > 0} />
+        {hasInternal && <Metric label={t("design.internalMismatchRate")} value={percentageValue(pair.internal_mismatch_rate)} highlight={Number(pair.internal_mismatch_rate) > 0} />}
+      </div>
+    </div>
+  )
+}
+
+function BowtieEvidence({ evidence, t }) {
+  const left = evidence.left || {}
+  const right = evidence.right || {}
+  const targetStatus = evidence.target_status
+  const offTargetAmplicons = Number(evidence.off_target_amplicon_count || 0)
+  const statusIsPass = evidence.status === "pass" || targetStatus === "on_target" || targetStatus === "expected_size_match"
+  const statusLabel = targetStatus
+    ? translatedStatus(targetStatus, BOWTIE_TARGET_STATUS_KEYS, t)
+    : (statusIsPass ? t("spec.bowtieScored") : t("spec.bowtieWarning"))
+  const scope = evidence.scope === "whole_genome"
+    ? t("spec.bowtieWholeGenome")
+    : evidence.scope === "10kb_window" ? t("spec.bowtieWindow") : evidence.scope || "—"
+  const leftHits = Array.isArray(evidence.left_hits) ? evidence.left_hits.length : Number(left.hit_count || 0)
+  const rightHits = Array.isArray(evidence.right_hits) ? evidence.right_hits.length : Number(right.hit_count || 0)
+  const amplicons = ampliconCount(evidence)
+  return (
+    <div className="rounded-md border bg-background/60 p-2">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("spec.bowtieResults")}</div>
+        <Badge variant={statusIsPass && offTargetAmplicons === 0 ? "success" : "warning"} className="text-[10px]">{statusLabel}</Badge>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
+        <Metric label={t("spec.bowtieLeftScore")} value={evidence.left_score != null ? Number(evidence.left_score).toFixed(1) : "—"} />
+        <Metric label={t("spec.bowtieRightScore")} value={evidence.right_score != null ? Number(evidence.right_score).toFixed(1) : "—"} />
+        <Metric label={t("spec.bowtiePairScore")} value={evidence.pair_score != null ? Number(evidence.pair_score).toFixed(1) : "—"} />
+        <Metric label={t("spec.bowtieMismatchRate")} value={`${percentageValue(evidence.left_mismatch_rate ?? left.mismatch_rate)} / ${percentageValue(evidence.right_mismatch_rate ?? right.mismatch_rate)}`} />
+        <Metric label={t("design.bowtieThreePrimeSeed")} value={`${left.best_hit?.three_prime_seed_mismatches ?? "—"} / ${right.best_hit?.three_prime_seed_mismatches ?? "—"}`} />
+        <Metric label={t("design.bowtiePrimerHits")} value={`${leftHits} / ${rightHits}`} />
+        <Metric label={t("spec.bowtieScope")} value={scope} />
+      </div>
+      <div className="mt-1 text-[11px] text-muted-foreground">
+        {t("spec.blastAmplicons")}: {amplicons} · {t("design.bowtieOffTarget")}: {offTargetAmplicons} · {t("design.bowtieTargetStatus")}: {statusLabel}
+      </div>
+    </div>
+  )
+}
+
+function BlastEvidence({ evidence, t }) {
+  const leftHits = Array.isArray(evidence.left_hits) ? evidence.left_hits : []
+  const rightHits = Array.isArray(evidence.right_hits) ? evidence.right_hits : []
+  const offTargetHits = offTargetHitCount(evidence)
+  const amplicons = ampliconCount(evidence)
+  const isSpecific = evidence.specific === true
+  const isOffTarget = evidence.specific === false || offTargetHits > 0 || amplicons > 1
+  const statusLabel = evidence.specific === true
+    ? t("spec.blastSpecific")
+    : evidence.specific === false ? t("spec.blastOffTarget") : translatedStatus(evidence.status, BLAST_STATUS_KEYS, t)
+  const bindingSites = [
+    ...leftHits.map((hit) => ({ ...hit, primer: t("spec.blastLeftHits") })),
+    ...rightHits.map((hit) => ({ ...hit, primer: t("spec.blastRightHits") })),
+  ]
+  const firstAmplicon = Array.isArray(evidence.amplicons) ? evidence.amplicons[0] : null
+  const leftCoverage = leftHits[0]?.query_coverage
+  const rightCoverage = rightHits[0]?.query_coverage
+  return (
+    <div className="rounded-md border bg-background/60 p-2">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("spec.blastResults")}</div>
+        <Badge variant={isSpecific ? "success" : isOffTarget ? "warning" : "outline"} className="text-[10px]">{statusLabel}</Badge>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <Metric label={t("spec.blastLeftHits")} value={hitCountText(evidence, "left", t)} />
+        <Metric label={t("spec.blastRightHits")} value={hitCountText(evidence, "right", t)} />
+        <Metric label={t("spec.blastAmplicons")} value={amplicons} />
+        <Metric label={t("spec.blastOffTargetHits")} value={offTargetHits} highlight={offTargetHits > 0} />
+        <Metric label={t("spec.blastCoverage")} value={`${coverageValue(leftCoverage)} / ${coverageValue(rightCoverage)}`} />
+      </div>
+      <div className="mt-1 text-[11px] text-muted-foreground">
+        {t("spec.blastStatus")}: {translatedStatus(evidence.status, BLAST_STATUS_KEYS, t)} · {t("spec.blastExpectedTarget")}: {Number(evidence.on_target_amplicon_count || 0)} / {Number(evidence.off_target_amplicon_count || 0)}
+      </div>
+      {firstAmplicon && <div className="mt-1 font-mono text-[11px] text-muted-foreground">{firstAmplicon.seqid}:{firstAmplicon.start}..{firstAmplicon.end} · {firstAmplicon.length ?? "—"} bp</div>}
+      {bindingSites.length > 0 && (
+        <details className="mt-2 border-t pt-2">
+          <summary className="cursor-pointer text-[11px] font-medium">{t("design.blastHitDetails")}</summary>
+          <div className="mt-1 space-y-0.5 font-mono text-[11px] text-muted-foreground">
+            {bindingSites.slice(0, 8).map((hit, index) => (
+              <div key={`${hit.primer}-${hit.seqid}-${hit.start}-${hit.end}-${index}`}>
+                {hit.primer}: {hit.seqid}:{hit.start}..{hit.end} · {t("quality.mismatchCount")} {hit.mismatches ?? "—"} · {t("spec.blastCoverage")} {coverageValue(hit.query_coverage)}
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </div>
+  )
+}
+
+function PrimerEvidence({ pair, t }) {
+  if (pair.mismatch_rate == null && pair.mismatch_count == null && !pair.bowtie && !pair.specificity) return null
+  return (
+    <div className="mt-3 space-y-2 border-t pt-2">
+      <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("design.primerEvidence")}</div>
+      <MismatchEvidence pair={pair} t={t} />
+      {pair.bowtie && <BowtieEvidence evidence={pair.bowtie} t={t} />}
+      {pair.specificity && <BlastEvidence evidence={pair.specificity} t={t} />}
+    </div>
+  )
+}
+
 /**
  * Export primer pairs as CSV (client-side fallback for single-design results).
  * The first four columns remain pair_id/name/left_seq/right_seq.
@@ -428,6 +603,8 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index }) {
               </div>
             )}
           </div>
+
+          <PrimerEvidence pair={pair} t={t} />
 
           {/* Expanded thermo details */}
           {expanded && (

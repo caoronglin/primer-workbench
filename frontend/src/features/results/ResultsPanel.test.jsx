@@ -37,10 +37,16 @@ const result = {
     candidate_rank: 1,
     mismatch_count: 1,
     mismatch_rate: 0.05,
+    left_mismatch_count: 1,
+    right_mismatch_count: 0,
+    left_mismatch_rate: 0.05,
+    right_mismatch_rate: 0,
     bowtie: {
       left_score: 100,
       right_score: 80,
       pair_score: 90,
+      left_mismatch_rate: 0.05,
+      right_mismatch_rate: 0,
       scope: "10kb_window",
       left_hits: [],
       right_hits: [],
@@ -52,6 +58,26 @@ const result = {
       right: { best_hit: { three_prime_seed_mismatches: 1 } },
     },
   }],
+}
+
+const blastResultPair = {
+  ...result.pairs[0],
+  specificity: {
+    source: "NCBI BLAST+",
+    specific: true,
+    status: "single_amplicon",
+    left_hits: [{ seqid: "chr1", start: 101, end: 120, strand: "+", mismatches: 0, query_coverage: 100 }],
+    right_hits: [{ seqid: "chr1", start: 201, end: 220, strand: "-", mismatches: 0, query_coverage: 100 }],
+    left_hit_count: 1,
+    right_hit_count: 1,
+    left_exact_hit_count: 1,
+    right_exact_hit_count: 1,
+    left_off_target_hit_count: 0,
+    right_off_target_hit_count: 0,
+    on_target_amplicon_count: 1,
+    off_target_amplicon_count: 0,
+    amplicons: [{ seqid: "chr1", start: 101, end: 220, length: 120, target_class: "on_target" }],
+  },
 }
 
 function renderResults(props = {}) {
@@ -80,21 +106,33 @@ describe("single-design export controls", () => {
     expect(downloadExport).not.toHaveBeenCalled()
   })
 
-  it("keeps mismatch-aware scoring without exposing the mismatch metric", () => {
+  it("shows mismatch rates and counts on design cards", () => {
     renderResults()
 
     expect(screen.getByText("Design score: 92.4")).toBeTruthy()
-    expect(screen.queryByText("Mismatch rate: 5.0%")).toBeNull()
+    expect(screen.getByText("Template mismatch rate")).toBeTruthy()
+    expect(screen.getByText("Forward mismatch rate")).toBeTruthy()
+    expect(screen.getAllByText("5.00%")).toHaveLength(2)
   })
 
-  it("keeps whole-genome Bowtie evidence out of design cards", () => {
+  it("shows Bowtie scoring evidence on design cards", () => {
     renderResults()
 
-    expect(screen.queryByText(/Bowtie F\/R: 100 \/ 80/)).toBeNull()
-    expect(screen.queryByText(/Bowtie 1/)).toBeNull()
-    expect(screen.queryByText("Pair score")).toBeNull()
-    expect(screen.queryByText("On target")).toBeNull()
-    expect(screen.queryByText("3′ seed mismatches")).toBeNull()
+    expect(screen.getByText("Bowtie scoring results")).toBeTruthy()
+    expect(screen.getByText("Forward score")).toBeTruthy()
+    expect(screen.getByText("90.0")).toBeTruthy()
+    expect(screen.getByText("On target")).toBeTruthy()
+    expect(screen.getByText("3′ seed mismatches")).toBeTruthy()
+  })
+
+  it("shows BLAST hit counts and expandable hit details", () => {
+    renderResults({ result: { ...result, pairs: [blastResultPair] } })
+
+    expect(screen.getByText("NCBI BLAST+ results")).toBeTruthy()
+    expect(screen.getByText("Specific")).toBeTruthy()
+    expect(screen.getAllByText("1 (1 exact)")).toHaveLength(2)
+    fireEvent.click(screen.getByText("Show BLAST hit details"))
+    expect(screen.getByText(/chr1:101..120/)).toBeTruthy()
   })
 
   it("hides candidate-pool summaries while retaining the validation score", () => {
