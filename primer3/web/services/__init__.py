@@ -1,5 +1,6 @@
 """Services package - business logic layer."""
 from .design_service import DesignService, get_design_service
+from .bowtie_service import BowtieService, get_bowtie_service
 from .thermo_service import ThermoService, get_thermo_service
 from .sequence_service import SequenceService, get_sequence_service
 from .genome_service import GenomeService, get_genome_service
@@ -11,6 +12,7 @@ from .export_service import ExportService, get_export_service
 
 __all__ = [
     "DesignService", "get_design_service",
+    "BowtieService", "get_bowtie_service",
     "ThermoService", "get_thermo_service",
     "SequenceService", "get_sequence_service",
     "GenomeService", "get_genome_service",

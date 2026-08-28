@@ -26,15 +26,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: |
+            requirements.txt
+            pyproject.toml
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
+      - name: Upgrade Python build tooling
+        run: python -m pip install --upgrade pip "setuptools>=84.0.0" "wheel>=0.48.0"
       - name: Install Python release tooling
         run: python -m pip install -e ".[dev]"
       - name: Build Primer3 binaries and extensions
@@ -64,6 +68,7 @@ jobs:
           - id: linux-x86_64
             label: Linux x86_64
             os: ubuntu-22.04
+            blast_platform: linux-x86_64
             script: scripts/build-portable.sh
             archive: dist/portable/primer-workbench-linux-x86_64.tar.gz
             checksum: dist/portable/primer-workbench-linux-x86_64.tar.gz.sha256
@@ -71,6 +76,7 @@ jobs:
           - id: windows-x86_64
             label: Windows x86_64
             os: windows-2022
+            blast_platform: windows-x86_64
             script: scripts/build-portable-win.bat
             archive: dist/portable/primer-workbench-windows-x86_64.zip
             checksum: dist/portable/primer-workbench-windows-x86_64.zip.sha256
@@ -78,25 +84,28 @@ jobs:
           - id: macos-x86_64
             label: macOS x86_64
             os: macos-15-intel
+            blast_platform: macos-x86_64
             script: scripts/build-portable-macos.sh
             archive: dist/portable/primer-workbench-macos-x86_64.tar.gz
             checksum: dist/portable/primer-workbench-macos-x86_64.tar.gz.sha256
             artifact_name: portable-macos-x86_64
-          - id: macos-arm64
-            label: macOS arm64
-            os: macos-14
-            script: scripts/build-portable-macos.sh
-            archive: dist/portable/primer-workbench-macos-arm64.tar.gz
-            checksum: dist/portable/primer-workbench-macos-arm64.tar.gz.sha256
-            artifact_name: portable-macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Cache host-platform BLAST+ archive
+        uses: actions/cache@v4
+        with:
+          path: bin/blast
+          key: blast-2.17.0-${{ runner.os }}-${{ matrix.blast_platform }}
+          restore-keys: |
+            blast-2.17.0-${{ runner.os }}-${{ matrix.blast_platform }}-
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: |
+            requirements.txt
+            pyproject.toml
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -116,6 +125,8 @@ jobs:
           install: >-
             mingw-w64-x86_64-gcc
             make
+      - name: Upgrade Python build tooling
+        run: python -m pip install --upgrade pip "setuptools>=84.0.0" "wheel>=0.48.0"
       - name: Install Python build and runtime dependencies
         run: python -m pip install -e ".[dev]"
       - name: Build Windows Primer3 command binaries
@@ -185,7 +196,7 @@ jobs:
         run: |
           set -euo pipefail
           cd release-assets
-          test "$(find . -maxdepth 1 -name '*.sha256' -type f | wc -l)" -eq 4
+          test "$(find . -maxdepth 1 -name '*.sha256' -type f | wc -l)" -eq 3
           for checksum in *.sha256; do
             sha256sum -c "$checksum"
           done

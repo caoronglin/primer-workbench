@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react"
+import { memo, useEffect, useState, useMemo } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -17,6 +17,8 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { downloadExport } from "@/shared/api/hooks"
+
+const PAGE_SIZE = 10
 
 const QUALITY_MAP = {
   excellent: {
@@ -59,6 +61,22 @@ function tmValue(v) {
   return `${Number(v).toFixed(1)} °C`
 }
 
+function endStabilityValue(pairThermo) {
+  const left = pairThermo?.end_stability_left_kcal_per_mol
+  const right = pairThermo?.end_stability_right_kcal_per_mol
+  if (left != null || right != null) {
+    const format = (value) => value == null ? "—" : `+${Number(value).toFixed(2)} kcal/mol`
+    return `L: ${format(left)} / R: ${format(right)}`
+  }
+  return dgValue(pairThermo?.end_stability_left)
+}
+
+function endStabilityRisk(pairThermo) {
+  if (pairThermo?.end_stability_left_risk === "high" || pairThermo?.end_stability_right_risk === "high") return "high"
+  if (pairThermo?.end_stability_left_risk === "warning" || pairThermo?.end_stability_right_risk === "warning") return "warning"
+  return pairThermo?.end_stability_left_risk || pairThermo?.end_stability_right_risk
+}
+
 /**
  * Export primer pairs as CSV (client-side fallback for single-design results).
  * The first four columns remain pair_id/name/left_seq/right_seq.
@@ -71,7 +89,7 @@ function clientExport(result, pairs, templateSequence, format) {
     "left_genomic_start", "left_genomic_end", "right_genomic_start", "right_genomic_end", "product_size", "product_sequence", "template_sequence",
     "left_strand", "right_strand", "genome_seqid", "coordinate_system", "template_id", "template_name",
     "left_length", "right_length", "left_tm", "right_tm", "left_gc", "right_gc", "internal_seq", "internal_start", "internal_length", "internal_tm", "internal_gc",
-    "penalty", "quality", "rank", "quality_score", "primer3_score", "validation_score", "validation_status", "candidate_rank", "mismatch_count", "mismatch_rate", "left_mismatch_count", "right_mismatch_count", "left_mismatch_rate", "right_mismatch_rate",
+    "penalty", "quality", "rank", "quality_score", "primer3_score", "validation_score", "validation_status", "candidate_rank", "specificity_component_score", "specificity_rank", "specificity_engine", "specificity_status", "specificity_left_match_count", "specificity_right_match_count", "specificity_product_count", "specificity_specific", "bowtie_left_score", "bowtie_right_score", "bowtie_pair_score", "bowtie_scope", "bowtie_amplicon_count", "bowtie_target_status", "bowtie_on_target_amplicon_count", "bowtie_off_target_amplicon_count", "bowtie_size_match_amplicon_count", "bowtie_left_3prime_seed_mismatches", "bowtie_right_3prime_seed_mismatches", "mismatch_count", "mismatch_rate", "left_mismatch_count", "right_mismatch_count", "left_mismatch_rate", "right_mismatch_rate",
     "compl_any", "compl_end", "left_tm_thermo", "right_tm_thermo", "left_hairpin_dg", "right_hairpin_dg", "left_hairpin_risk", "right_hairpin_risk",
     "left_homodimer_dg", "right_homodimer_dg", "left_homodimer_risk", "right_homodimer_risk", "heterodimer_dg", "heterodimer_risk", "tm_diff", "tm_diff_risk", "end_stability_left", "end_stability_right",
   ].join(sep)
@@ -117,6 +135,25 @@ function clientExport(result, pairs, templateSequence, format) {
       p.validation_score != null ? Number(p.validation_score).toFixed(2) : "",
       p.validation_status || "",
       p.candidate_rank ?? "",
+      p.validation?.components?.specificity ?? "",
+      p.specificity_rank ?? "",
+      p.specificity?.source || "",
+      p.specificity?.status || "",
+      p.specificity?.left_match_count ?? "",
+      p.specificity?.right_match_count ?? "",
+      p.specificity?.product_count ?? "",
+      p.specificity?.specific == null ? "" : p.specificity.specific,
+      p.bowtie?.left_score ?? "",
+      p.bowtie?.right_score ?? "",
+      p.bowtie?.pair_score ?? "",
+      p.bowtie?.scope || "",
+      p.bowtie?.amplicon_count ?? "",
+      p.bowtie?.target_status || "",
+      p.bowtie?.on_target_amplicon_count ?? "",
+      p.bowtie?.off_target_amplicon_count ?? "",
+      p.bowtie?.size_match_amplicon_count ?? "",
+      p.bowtie?.left?.best_hit?.three_prime_seed_mismatches ?? "",
+      p.bowtie?.right?.best_hit?.three_prime_seed_mismatches ?? "",
       p.mismatch_count ?? "",
       p.mismatch_rate != null ? (Number(p.mismatch_rate) * 100).toFixed(2) + "%" : "",
       p.left_mismatch_count ?? "",
@@ -281,45 +318,7 @@ function ExportDropdown({ result, pairs, jobId, templateSequence }) {
 /**
  * A single primer pair card.
  */
-function SpecificitySummary({ specificity, status, error }) {
-  const t = useT()
-  if (!specificity && !status) return null
-  const summary = specificity?.summary
-  const localPass = specificity?.pass_count ?? specificity?.passed_count
-  const isPending = !summary && !Number.isFinite(Number(localPass))
-  if (["not_requested", "skipped"].includes(status)) return null
-  if (status === "unavailable") {
-    return <div className="rounded-md border border-amber-300 bg-amber-50/70 p-3 text-xs text-amber-900">{t("design.specificityBlastUnavailable")}{error ? `: ${error}` : ""}</div>
-  }
-  if (status === "failed") {
-    return <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">{t("design.specificityGenomeFailed")}{error ? `: ${error}` : ""}</div>
-  }
-  if (isPending) {
-    return <div className="flex items-center gap-2 rounded-md border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground"><div className="h-3 w-3 animate-spin rounded-full border-2 border-primary border-t-transparent" />{t("design.specificityGenomeRunning")}</div>
-  }
-  if (summary) {
-    const specific = Number(summary.specific_pairs || 0)
-    const offTarget = Number(summary.off_target_pairs || 0)
-    const total = Number(summary.pair_count || 0)
-    return (
-      <div className={cn("rounded-md border p-3", offTarget ? "border-amber-300 bg-amber-50/70" : "border-emerald-300 bg-emerald-50/70")}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-semibold">{t("design.specificityGenomeTitle")}</div>
-          <Badge variant={offTarget ? "warning" : "success"} className="text-[10px]">{offTarget ? t("design.specificityOffTarget") : t("design.specificityUnique")}</Badge>
-        </div>
-        <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
-          <div><span className="text-muted-foreground">{t("design.specificityChecked")}</span><strong className="ml-1">{total}</strong></div>
-          <div><span className="text-muted-foreground">{t("design.specificityUniqueCount")}</span><strong className="ml-1">{specific}</strong></div>
-          <div><span className="text-muted-foreground">{t("design.specificityOffTargetCount")}</span><strong className="ml-1">{offTarget}</strong></div>
-        </div>
-        <div className="mt-2 text-[11px] text-muted-foreground">{t("design.specificityEngineHint")}</div>
-      </div>
-    )
-  }
-  return <div className="rounded-md border border-amber-300 bg-amber-50/70 p-3 text-xs">{t("design.specificityLocalSummary", { count: Number(localPass) || 0 })}</div>
-}
-
-function PrimerPairCard({ pair, index }) {
+const PrimerPairCard = memo(function PrimerPairCard({ pair, index }) {
   const t = useT()
   const [expanded, setExpanded] = useState(true)
   const [copied, setCopied] = useState(false)
@@ -371,9 +370,6 @@ function PrimerPairCard({ pair, index }) {
             {pair.candidate_rank != null && (
               <span className="text-[10px] text-muted-foreground">{t("design.candidateRank")} #{pair.candidate_rank}</span>
             )}
-            <Badge variant="outline" className="text-[10px]">
-              {t("quality.mismatchRate")}: {pair.mismatch_rate != null ? `${(Number(pair.mismatch_rate) * 100).toFixed(1)}%` : "—"}
-            </Badge>
             <span className="ml-auto flex items-center gap-1">
               <span className="text-xs text-muted-foreground">
                 penalty {pair.pair_penalty != null ? Number(pair.pair_penalty).toFixed(2) : "—"}
@@ -452,7 +448,7 @@ function PrimerPairCard({ pair, index }) {
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
                     <Metric label={t("pair.heterodimer")} value={dgValue(pairT.heterodimer_dg)} risk={pairT.heterodimer_risk} />
                     <Metric label={t("pair.tmDiff")} value={pairT.tm_diff != null ? `${Number(pairT.tm_diff).toFixed(2)} °C` : "—"} risk={pairT.tm_diff_risk} />
-                    <Metric label={t("pair.endStability")} value={dgValue(pairT.end_stability_left)} />
+                    <Metric label={t("pair.endStability")} value={endStabilityValue(pairT)} risk={endStabilityRisk(pairT)} />
                     <Metric label="Compl any/end" value={`${Number(pair.compl_any || 0).toFixed(1)} / ${Number(pair.compl_end || 0).toFixed(1)}`} />
                   </div>
                 </div>
@@ -463,7 +459,7 @@ function PrimerPairCard({ pair, index }) {
       </div>
     </div>
   )
-}
+})
 
 function ThermoBlock({ title, thermo }) {
   const t = useT()
@@ -500,11 +496,10 @@ function Metric({ label, value, risk }) {
 /**
  * Results panel — displays design output.
  */
-export default function ResultsPanel({ result, isLoading, error, className, jobId, regions, features, templateSequence }) {
+export default memo(function ResultsPanel({ result, isLoading, isSpecificityPending, error, className, jobId, templateSequence }) {
   const t = useT()
   const { language } = useI18n()
   const [page, setPage] = useState(0)
-  const PAGE_SIZE = 10
 
   const pairs = useMemo(() => result?.pairs || [], [result?.pairs])
   const totalPages = Math.max(1, Math.ceil(pairs.length / PAGE_SIZE))
@@ -513,10 +508,10 @@ export default function ResultsPanel({ result, isLoading, error, className, jobI
     return pairs.slice(start, start + PAGE_SIZE)
   }, [pairs, page])
 
-  // Reset to page 0 when new results come in
-  if (page >= totalPages && pairs.length > 0) {
-    setTimeout(() => setPage(0), 0)
-  }
+  // Reset to page 0 after a result shrinks below the current page.
+  useEffect(() => {
+    if (page >= totalPages && pairs.length > 0) setPage(0)
+  }, [page, totalPages, pairs.length])
 
   if (isLoading) {
     return (
@@ -533,6 +528,8 @@ export default function ResultsPanel({ result, isLoading, error, className, jobI
       </Card>
     )
   }
+
+  if (isSpecificityPending) return null
 
   if (error) {
     return (
@@ -595,17 +592,6 @@ export default function ResultsPanel({ result, isLoading, error, className, jobI
           </div>
         ) : (
           <>
-            {Number(result.candidate_count) > 0 && (
-              <div className="flex items-center gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
-                <BadgeCheck className="h-4 w-4 shrink-0 text-primary" />
-                <span>{t("design.candidateSummary", { candidate: result.candidate_count, selected: pairs.length })}</span>
-              </div>
-            )}
-
-            {(result.specificity || result.specificity_status) && (
-              <SpecificitySummary specificity={result.specificity} status={result.specificity_status} error={result.specificity_error} />
-            )}
-
             {result.metrics && (
               <div className="mb-3 grid grid-cols-3 gap-2 rounded-md border bg-muted/30 p-2 text-xs">
                 <div>
@@ -661,4 +647,4 @@ export default function ResultsPanel({ result, isLoading, error, className, jobI
       </CardContent>
     </Card>
   )
-}
+})

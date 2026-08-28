@@ -90,7 +90,11 @@ Tauri consume `frontend/dist/` directly before packaging.
 | `PRIMER_DATA_DIR` | ./primer-data | Data directory |
 | `PRIMER_MAX_UPLOAD_SIZE` | 4294967296 | Max upload in bytes (4 GiB) |
 | `PRIMER_MAX_PARSE_SIZE` | 67108864 | Max in-memory parser input (64MiB); must not exceed max upload size |
-| `PRIMER_MAX_WORKERS` | 4 | Thread pool size for jobs |
+| `PRIMER_MAX_WORKERS` | 4 | Concurrent persisted-job workers |
+| `PRIMER_JOB_QUEUE_SIZE` | 32 | Pending jobs admitted beyond active workers |
+| `PRIMER_JOB_IO_WORKERS` | 2 | Concurrent genome/upload I/O jobs |
+| `PRIMER_JOB_EXTERNAL_WORKERS` | 2 | Concurrent Bowtie/BLAST jobs |
+| `PRIMER_JOB_PROGRESS_PERSIST_INTERVAL` | 0.25 | Minimum seconds between progress snapshots |
 | `PRIMER_OPEN_BROWSER` | true | Auto-open browser on start |
 
 ## Project Structure Reference

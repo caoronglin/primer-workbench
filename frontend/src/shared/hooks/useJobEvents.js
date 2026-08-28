@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react"
  * @param {string} [opts.baseUrl=""] - API base URL
  * @returns {{
  *   progress: object|null,        // last progress event payload
- *   status: "idle"|"connecting"|"running"|"completed"|"error",
+ *   status: "idle"|"connecting"|"running"|"completed"|"failed"|"cancelled"|"interrupted"|"error",
  *   error: string|null,
  *   connected: boolean,
  *   events: Array<{type: string, data: any}>,
@@ -63,7 +63,7 @@ export function useJobEvents(jobId, opts = {}) {
         const payload = JSON.parse(e.data)
         setStatus(payload.status || "running")
         pushEvent("status", payload)
-        if (payload.status === "completed" || payload.status === "failed" || payload.status === "cancelled") {
+        if (payload.status === "completed" || payload.status === "failed" || payload.status === "cancelled" || payload.status === "interrupted") {
           es.close()
           setConnected(false)
         }
@@ -93,6 +93,7 @@ export function useJobEvents(jobId, opts = {}) {
     es.addEventListener("completed", (e) => handleTerminal("completed", e))
     es.addEventListener("failed", (e) => handleTerminal("failed", e))
     es.addEventListener("cancelled", (e) => handleTerminal("cancelled", e))
+    es.addEventListener("interrupted", (e) => handleTerminal("interrupted", e))
 
     es.addEventListener("error", (e) => {
       // First error event may fire on connection failure

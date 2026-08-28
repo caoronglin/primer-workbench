@@ -28,6 +28,8 @@ All errors follow problem+json style:
   parser inputs. Inputs are consumed in bounded chunks and requests exceeding
   this limit receive HTTP 413; the parse limit must not exceed the upload limit.
 - Chunked and direct multipart uploads enforce the configured upload limit.
+- Job admission is bounded by `PRIMER_MAX_WORKERS + PRIMER_JOB_QUEUE_SIZE`; a saturated queue returns HTTP 429 with error code `job_queue_full`.
+- `PRIMER_JOB_IO_WORKERS` and `PRIMER_JOB_EXTERNAL_WORKERS` limit indexing/upload and Bowtie/BLAST lanes independently.
 
 
 ## v1 Endpoints
@@ -113,6 +115,7 @@ All errors follow problem+json style:
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/api/v1/jobs` | List recent jobs |
+| GET | `/api/v1/jobs/queue` | Get worker, queue, and resource-lane utilization |
 | GET | `/api/v1/jobs/{id}` | Get job status/result |
 | POST | `/api/v1/jobs/{id}/cancel` | Cancel a running job |
 | GET | `/api/v1/jobs/{id}/events` | SSE event stream for progress |
@@ -135,7 +138,7 @@ data: {"job_id": "...", "status": "completed", "result": {...}}
 ```
 
 The initial frame is `status`; terminal frames are exactly one of `completed`,
-`failed`, or `cancelled`, followed by stream closure. The stream does not
+`failed`, `cancelled`, or `interrupted`, followed by stream closure. The stream does not
 currently provide event IDs or replay missed progress after reconnect.
 
 ## Legacy API

@@ -37,6 +37,20 @@ const result = {
     candidate_rank: 1,
     mismatch_count: 1,
     mismatch_rate: 0.05,
+    bowtie: {
+      left_score: 100,
+      right_score: 80,
+      pair_score: 90,
+      scope: "10kb_window",
+      left_hits: [],
+      right_hits: [],
+      amplicon_count: 1,
+      target_status: "on_target",
+      on_target_amplicon_count: 1,
+      off_target_amplicon_count: 0,
+      left: { best_hit: { three_prime_seed_mismatches: 0 } },
+      right: { best_hit: { three_prime_seed_mismatches: 1 } },
+    },
   }],
 }
 
@@ -66,18 +80,36 @@ describe("single-design export controls", () => {
     expect(downloadExport).not.toHaveBeenCalled()
   })
 
-  it("renders the mismatch-aware design score", () => {
+  it("keeps mismatch-aware scoring without exposing the mismatch metric", () => {
     renderResults()
 
     expect(screen.getByText("Design score: 92.4")).toBeTruthy()
-    expect(screen.getByText("Mismatch rate: 5.0%")).toBeTruthy()
+    expect(screen.queryByText("Mismatch rate: 5.0%")).toBeNull()
   })
 
-  it("shows the evaluated candidate pool and final validation score", () => {
+  it("keeps whole-genome Bowtie evidence out of design cards", () => {
     renderResults()
 
-    expect(screen.getByText(/Evaluated 300 candidates; showing the best 1 pair/)).toBeTruthy()
+    expect(screen.queryByText(/Bowtie F\/R: 100 \/ 80/)).toBeNull()
+    expect(screen.queryByText(/Bowtie 1/)).toBeNull()
+    expect(screen.queryByText("Pair score")).toBeNull()
+    expect(screen.queryByText("On target")).toBeNull()
+    expect(screen.queryByText("3′ seed mismatches")).toBeNull()
+  })
+
+  it("hides candidate-pool summaries while retaining the validation score", () => {
+    renderResults()
+
+    expect(screen.queryByText(/Evaluated 300 candidates; showing the best 1 pair/)).toBeNull()
     expect(screen.getByText("Validation score: 94.1")).toBeTruthy()
+  })
+
+  it("keeps provisional pairs hidden while final screening is pending", () => {
+    renderResults({ result: null, isSpecificityPending: true })
+
+    expect(screen.queryByText("Final candidate screening in progress…")).toBeNull()
+    expect(screen.queryByText("ACGTACGTACGTACGTACGT")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Download results" })).toBeNull()
   })
 
   it("uses the server export endpoint for XLSX when a job id exists", () => {

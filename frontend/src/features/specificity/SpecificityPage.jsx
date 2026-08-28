@@ -1,6 +1,6 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import {
-  Target, Search, CheckCircle2, AlertTriangle, XCircle, Loader2,
+  Target, Search, CheckCircle2, AlertTriangle, XCircle, Loader2, Dna,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import FormField from "@/shared/components/forms/FormField"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
-import { useBlastAvailability, useBlastSpecificity, useGenomes, useJob, useLocalSpecificity } from "@/shared/api/hooks"
+import SoftwareStatus from "@/shared/components/feedback/SoftwareStatus"
+import { useBlastAvailability, useBlastSpecificity, useBowtieAvailability, useBowtieSpecificity, useGenomes, useJob, useLocalSpecificity, useLocalPairSpecificity } from "@/shared/api/hooks"
 import { sanitizeSequence } from "@/shared/lib/sequence-utils"
 
 function strandBadge(strand) {
@@ -28,9 +29,27 @@ function mismatchBadge(n) {
   return <Badge variant="destructive">{n}</Badge>
 }
 
+function targetEvidenceLabel(status, t) {
+  const labels = {
+    on_target: "design.bowtieStatusOnTarget",
+    on_target_with_off_targets: "design.bowtieStatusMixed",
+    off_target_only: "design.bowtieStatusOffTarget",
+    no_expected_amplicon: "design.bowtieStatusNoTarget",
+    expected_size_match: "design.bowtieStatusSizeMatch",
+    expected_size_not_found: "design.bowtieStatusSizeMissing",
+    unclassified: "design.bowtieStatusUnclassified",
+  }
+  return t(labels[status] || labels.unclassified)
+}
+
+function seedEvidenceText(report, separator = "/") {
+  const values = [report?.left?.best_hit?.three_prime_seed_mismatches, report?.right?.best_hit?.three_prime_seed_mismatches]
+  return values.every((value) => value == null) ? "—" : values.map((value) => value == null ? "—" : Number(value)).join(separator)
+}
+
 function SpecSummary({ result, t, language }) {
   if (!result) return null
-  const { total_sites, forward_sites, reverse_sites, primer_tm, template_length, binding_sites } = result
+  const { total_sites, forward_sites, reverse_sites, primer_tm, primer_tm_source, template_length, binding_sites } = result
   let verdict = "pass"
   let verdictMsg = t("spec.uniqueSite")
   if (total_sites === 0) {
@@ -68,6 +87,11 @@ function SpecSummary({ result, t, language }) {
         <Metric label={t("spec.templateLen")} value={`${template_length || 0} bp`} />
       </div>
 
+      <div className="rounded-md border bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
+        {t("spec.iupacModel")} · {t("spec.primerTmSource")}: {primer_tm_source || "—"}
+        {result.removed_invalid_characters?.length > 0 && (<> · {t("spec.invalidBases")}: <span className="font-mono">{result.removed_invalid_characters.join(", ")}</span></>)}
+      </div>
+
       {binding_sites && binding_sites.length > 0 && (
         <div>
           <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -81,6 +105,8 @@ function SpecSummary({ result, t, language }) {
                   <th className="px-2 py-2">{t("spec.colPosition")}</th>
                   <th className="px-2 py-2">{t("spec.colStrand")}</th>
                   <th className="px-2 py-2 text-center">{t("spec.colMismatches")}</th>
+                  <th className="px-2 py-2 text-center">{t("spec.colSeed")}</th>
+                  <th className="px-2 py-2">{t("spec.colMismatchPositions")}</th>
                   <th className="px-2 py-2 font-mono">{t("spec.colSeq")}</th>
                 </tr>
               </thead>
@@ -93,6 +119,8 @@ function SpecSummary({ result, t, language }) {
                     </td>
                     <td className="px-2 py-1.5">{strandBadge(s.strand)}</td>
                     <td className="px-2 py-1.5 text-center">{mismatchBadge(s.mismatches)}</td>
+                    <td className="px-2 py-1.5 text-center font-mono">{s.three_prime_seed_mismatches ?? "—"}</td>
+                    <td className="px-2 py-1.5 font-mono text-[10px]">{s.mismatch_positions?.length ? s.mismatch_positions.join(",") : "—"}</td>
                     <td className="px-2 py-1.5 font-mono break-all">{s.seq}</td>
                   </tr>
                 ))}
@@ -110,20 +138,79 @@ function SpecSummary({ result, t, language }) {
   )
 }
 
+function BowtieJobSummary({ job, t, language }) {
+  const result = job?.result || job?.output
+  if (!result) return null
+  const summary = result.summary || {}
+  return (
+    <div className="space-y-3">
+      <SoftwareStatus
+        name="Bowtie 1"
+        version={result.bowtie_version || "1.3.1"}
+        status={t("software.available")}
+        details={result.scope === "whole_genome" ? t("spec.bowtieWholeGenome") : t("spec.bowtieWindow")}
+        available
+        className="border-primary/25 bg-primary/5"
+      />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <Metric label={t("spec.blastPairs")} value={summary.pair_count || 0} />
+        <Metric label={t("spec.bowtieScoredPairs")} value={summary.scored_pairs || 0} />
+        <Metric label={t("spec.bowtieWarningPairs")} value={summary.warning_pairs || 0} highlight={summary.warning_pairs > 0} />
+        <Metric label={t("design.bowtieOnTarget")} value={summary.on_target_amplicons || 0} />
+        <Metric label={t("design.bowtieOffTarget")} value={summary.off_target_amplicons || 0} highlight={summary.off_target_amplicons > 0} />
+      </div>
+      <div className="space-y-2">
+        {(result.reports || []).slice(0, 20).map((report) => {
+          const status = report.status === "pass"
+          return (
+            <div key={report.pair_index} className="rounded-md border p-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium">{language === "zh" ? "引物对" : "Pair"} {Number(report.pair_index) + 1}</span>
+                <Badge variant={status ? "success" : "warning"}>{status ? t("spec.bowtieScored") : t("spec.bowtieWarning")}</Badge>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-6">
+                <Metric label={t("spec.bowtieLeftScore")} value={Number(report.left_score || 0).toFixed(1)} />
+                <Metric label={t("spec.bowtieRightScore")} value={Number(report.right_score || 0).toFixed(1)} />
+                <Metric label={t("spec.bowtiePairScore")} value={Number(report.pair_score || 0).toFixed(1)} />
+                <Metric label={t("spec.bowtieDistance")} value={report.amplicons?.[0]?.distance != null ? report.amplicons[0].distance + " bp" : "—"} />
+                <Metric label={t("design.bowtieTargetStatus")} value={targetEvidenceLabel(report.target_status, t)} />
+                <Metric label={t("design.bowtieThreePrimeSeed")} value={seedEvidenceText(report, "-")} />
+              </div>
+              <div className="mt-1 text-muted-foreground">
+                {report.left_hits?.length || 0} {t("spec.bowtieHits")} · {report.right_hits?.length || 0} {t("spec.bowtieHits")} · {report.amplicons?.length || 0} {t("spec.blastAmplicons")}
+              </div>
+              {report.amplicons?.[0] && <div className="mt-1 font-mono text-[11px] text-muted-foreground">{report.amplicons[0].seqid}:{report.amplicons[0].start}..{report.amplicons[0].end} · {t("spec.bowtieDivisor")} {report.amplicons[0].divisor}</div>}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function BlastSummary({ job, t, language }) {
   const result = job?.result || job?.output
   if (!result) return null
   const summary = result.summary || {}
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2 rounded-md border border-accent/25 bg-accent/5 p-3 text-sm">
-        <CheckCircle2 className="h-4 w-4 text-accent" />
-        <span>{t("spec.blastEngine")} · {result.blast_version || "2.17.0+"}</span>
-      </div>
-      <div className="grid grid-cols-3 gap-2">
+      <SoftwareStatus
+        name="NCBI BLAST+"
+        version={result.blast_version || "2.17.0+"}
+        status={t("software.available")}
+        details={t("spec.blastScope")}
+        available
+        className="border-accent/25 bg-accent/5"
+      />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <Metric label={t("spec.blastPairs")} value={summary.pair_count || 0} />
         <Metric label={t("spec.blastSpecific")} value={summary.specific_pairs || 0} />
+        <Metric label={t("spec.blastOnTargetPairs")} value={summary.on_target_pairs || 0} />
         <Metric label={t("spec.blastOffTarget")} value={summary.off_target_pairs || 0} highlight={summary.off_target_pairs > 0} />
+        <Metric label={t("spec.blastIncomplete")} value={summary.incomplete_pairs || 0} highlight={summary.incomplete_pairs > 0} />
+      </div>
+      <div className="text-[11px] text-muted-foreground">
+        {t("spec.blastEvidenceSummary")}: {summary.off_target_hit_pairs || 0} {t("spec.blastOffTargetHits")} · {summary.multiple_binding_site_pairs || 0} {t("spec.blastMultipleBinding")} · {summary.truncated_hit_pairs || 0} {t("spec.blastTruncated")}
       </div>
       <div className="space-y-2">
         {(result.reports || []).slice(0, 20).map((report) => {
@@ -140,8 +227,16 @@ function BlastSummary({ job, t, language }) {
                 </Badge>
               </div>
               <div className="mt-1 text-muted-foreground">
-                {report.left_hits?.length || 0} {t("spec.blastLeftHits")} · {report.right_hits?.length || 0} {t("spec.blastRightHits")} · {report.amplicons?.length || 0} {t("spec.blastAmplicons")}
+                {report.left_hits?.length || 0} {t("spec.blastLeftHits")} ({report.left_exact_hit_count ?? "—"} {t("spec.blastExactHits")}) · {report.right_hits?.length || 0} {t("spec.blastRightHits")} ({report.right_exact_hit_count ?? "—"} {t("spec.blastExactHits")}) · {report.amplicons?.length || 0} {t("spec.blastAmplicons")} · {t("spec.blastStatus")}: {report.status || "—"}
               </div>
+              <div className="mt-1 text-[11px] text-muted-foreground">
+                {t("spec.blastSeed")}: {report.three_prime_seed_mismatch_evidence?.left_hits_with_seed_mismatch || 0} / {report.three_prime_seed_mismatch_evidence?.right_hits_with_seed_mismatch || 0} · {t("spec.blastOffTargetHits")}: {(report.left_off_target_hit_count || 0) + (report.right_off_target_hit_count || 0)} · {t("spec.blastCoverage")}: {report.left_hits?.[0]?.query_coverage ?? "—"}% / {report.right_hits?.[0]?.query_coverage ?? "—"}%
+              </div>
+              {(report.expected_target || report.on_target_amplicon_count > 0 || report.off_target_amplicon_count > 0) && (
+                <div className="mt-1 text-[11px] text-muted-foreground">
+                  {t("spec.blastExpectedTarget")}: {report.on_target_amplicon_count || 0} {t("spec.blastOnTargetPairs")} · {report.off_target_amplicon_count || 0} {t("spec.blastOffTarget")}
+                </div>
+              )}
               {!report.specific && bindingSites.length > 0 && (
                 <div className="mt-2 border-t pt-2 text-muted-foreground">
                   <div className="font-medium text-foreground">{t("spec.blastBindingSites")}</div>
@@ -163,6 +258,39 @@ function BlastSummary({ job, t, language }) {
   )
 }
 
+
+function LocalPairSummary({ result, t, language }) {
+  if (!result) return null
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Metric label={t("spec.localPairCount")} value={result.pair_count || 0} />
+        <Metric label={t("spec.localPairPass")} value={result.pass_count || 0} />
+        <Metric label={t("spec.localPairWarnings")} value={result.warning_count || 0} highlight={result.warning_count > 0} />
+        <Metric label={t("spec.templateLen")} value={(result.template_length || 0) + " bp"} />
+      </div>
+      <div className="space-y-2">
+        {(result.reports || []).map((report) => (
+          <div key={report.pair_index} className="rounded-md border p-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium">{language === "zh" ? "引物对" : "Pair"} {Number(report.pair_index) + 1}</span>
+              <Badge variant={report.status === "pass" ? "success" : "warning"}>{report.status}</Badge>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <Metric label={t("spec.leftMatches")} value={report.left_match_count || 0} />
+              <Metric label={t("spec.rightMatches")} value={report.right_match_count || 0} />
+              <Metric label={t("spec.productEvidence")} value={report.product_count || 0} highlight={report.product_count > 1} />
+              <Metric label={t("spec.colSeed")} value={(report.left_best_three_prime_seed_mismatches ?? "—") + " / " + (report.right_best_three_prime_seed_mismatches ?? "—")} />
+              <Metric label={t("spec.colPosition")} value={report.products?.[0]?.product_size ? report.products[0].product_size + " bp" : "—"} />
+            </div>
+            {report.warnings?.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-4 text-muted-foreground">{report.warnings.slice(0, 4).map((warning) => <li key={warning}>{warning}</li>)}</ul>}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Metric({ label, value, highlight }) {
   return (
     <div className={cn(
@@ -179,8 +307,11 @@ export default function SpecificityPage() {
   const t = useT()
   const { language } = useI18n()
   const specMutation = useLocalSpecificity()
+  const localPairMutation = useLocalPairSpecificity()
   const blastAvailability = useBlastAvailability()
   const blastMutation = useBlastSpecificity()
+  const bowtieAvailability = useBowtieAvailability()
+  const bowtieMutation = useBowtieSpecificity()
   const { data: genomes = [] } = useGenomes()
   const [blastJobId, setBlastJobId] = useState("")
   const { data: blastJob } = useJob(blastJobId)
@@ -188,32 +319,69 @@ export default function SpecificityPage() {
   const [blastLeftSeq, setBlastLeftSeq] = useState("")
   const [blastRightSeq, setBlastRightSeq] = useState("")
   const [blastWordSize, setBlastWordSize] = useState(7)
+  const [blastMaxMismatches, setBlastMaxMismatches] = useState(0)
   const [blastSiteLimit, setBlastSiteLimit] = useState(100)
   const [blastEvalue, setBlastEvalue] = useState(1000)
+  const [blastMinAmplicon, setBlastMinAmplicon] = useState(1)
+  const [blastMaxAmplicon, setBlastMaxAmplicon] = useState(5000)
+  const [blastThreads, setBlastThreads] = useState(1)
+  const [blastMaxHsps, setBlastMaxHsps] = useState(1)
+  const [blastQueryCoverage, setBlastQueryCoverage] = useState(100)
+  const [blastDust, setBlastDust] = useState("no")
+  const [blastStrand, setBlastStrand] = useState("both")
   const [blastStatus, setBlastStatus] = useState(null)
+  const [bowtieJobId, setBowtieJobId] = useState("")
+  const { data: bowtieJob } = useJob(bowtieJobId)
+  const [bowtieGenomeId, setBowtieGenomeId] = useState("")
+  const [bowtieSeqid, setBowtieSeqid] = useState("")
+  const [bowtiePosition, setBowtiePosition] = useState("")
+  const [bowtieExpectedProductSize, setBowtieExpectedProductSize] = useState("")
+  const [bowtieLeftSeq, setBowtieLeftSeq] = useState("")
+  const [bowtieRightSeq, setBowtieRightSeq] = useState("")
+  const [bowtieMaxMismatches, setBowtieMaxMismatches] = useState(2)
+  const [bowtieStatus, setBowtieStatus] = useState(null)
+  const [localMode, setLocalMode] = useState("single")
   const [primerSeq, setPrimerSeq] = useState("")
+  const [localRightSeq, setLocalRightSeq] = useState("")
   const [templateSeq, setTemplateSeq] = useState("")
   const [maxMismatches, setMaxMismatches] = useState(0)
   const [status, setStatus] = useState(null)
 
   const runCheck = async () => {
     setStatus(null)
-    const pClean = sanitizeSequence(primerSeq).cleaned
-    const tClean = sanitizeSequence(templateSeq).cleaned
-    if (pClean.length < 4) {
-      setStatus({ type: "error", message: language === "zh" ? "请输入至少 4 bp 的引物序列。" : "Please enter at least 4 bp of primer sequence." })
+    const pInput = sanitizeSequence(primerSeq)
+    const tInput = sanitizeSequence(templateSeq)
+    const rInput = localMode === "pair" ? sanitizeSequence(localRightSeq) : null
+    const pClean = pInput.cleaned
+    const tClean = tInput.cleaned
+    const rClean = rInput?.cleaned || ""
+    const removed = [...new Set([...pInput.removed, ...tInput.removed, ...(rInput?.removed || [])])]
+    if (removed.length > 0) {
+      setStatus({ type: "error", message: language === "zh" ? "包含不支持的字符：" + removed.join(", ") : "Unsupported characters: " + removed.join(", ") })
       return
     }
-    if (tClean.length < pClean.length) {
+    if (pClean.length < 4 || (localMode === "pair" && rClean.length < 4)) {
+      setStatus({ type: "error", message: language === "zh" ? "请输入至少 4 bp 的引物序列。" : "Enter primer sequence(s) with at least 4 bp." })
+      return
+    }
+    if (tClean.length < Math.max(pClean.length, rClean.length || 0)) {
       setStatus({ type: "error", message: language === "zh" ? "模板序列短于引物，不可能结合。" : "Template is shorter than primer; binding is impossible." })
       return
     }
     try {
-      await specMutation.mutateAsync({
-        primerSeq: pClean,
-        templateSeq: tClean,
-        maxMismatches,
-      })
+      if (localMode === "pair") {
+        await localPairMutation.mutateAsync({
+          sequence: tClean,
+          pairs: [{ left_sequence: pClean, right_sequence: rClean }],
+          maxMismatches,
+        })
+      } else {
+        await specMutation.mutateAsync({
+          primerSeq: pClean,
+          templateSeq: tClean,
+          maxMismatches,
+        })
+      }
     } catch (err) {
       setStatus({ type: "error", message: err.message || String(err) })
     }
@@ -221,8 +389,15 @@ export default function SpecificityPage() {
 
   const runBlast = async () => {
     setBlastStatus(null)
-    const left = sanitizeSequence(blastLeftSeq).cleaned
-    const right = sanitizeSequence(blastRightSeq).cleaned
+    const leftInput = sanitizeSequence(blastLeftSeq)
+    const rightInput = sanitizeSequence(blastRightSeq)
+    const left = leftInput.cleaned
+    const right = rightInput.cleaned
+    const removed = [...new Set([...leftInput.removed, ...rightInput.removed])]
+    if (removed.length > 0) {
+      setBlastStatus({ type: "error", message: language === "zh" ? `包含不支持的字符：${removed.join(", ")}` : `Unsupported characters: ${removed.join(", ")}` })
+      return
+    }
     if (!blastAvailability.data?.available) {
       setBlastStatus({ type: "error", message: blastAvailability.data?.error || t("spec.blastUnavailable") })
       return
@@ -235,18 +410,82 @@ export default function SpecificityPage() {
       setBlastStatus({ type: "error", message: t("spec.blastPrimerRequired") })
       return
     }
+    if (blastMinAmplicon > blastMaxAmplicon) {
+      setBlastStatus({ type: "error", message: t("spec.blastAmpliconBounds") })
+      return
+    }
+    if (blastWordSize > Math.min(left.length, right.length)) {
+      setBlastStatus({ type: "error", message: t("spec.blastWordSizeTooLarge") })
+      return
+    }
     try {
       const result = await blastMutation.mutateAsync({
         genome_id: blastGenomeId,
         pairs: [{ left_sequence: left, right_sequence: right }],
-        max_mismatches: Number(maxMismatches),
+        max_mismatches: Number(blastMaxMismatches),
         word_size: Number(blastWordSize),
         evalue: Number(blastEvalue),
         site_limit: Number(blastSiteLimit),
+        min_amplicon_length: Number(blastMinAmplicon),
+        max_amplicon_length: Number(blastMaxAmplicon),
+        threads: Number(blastThreads),
+        max_hsps: Number(blastMaxHsps),
+        query_coverage: Number(blastQueryCoverage),
+        dust: blastDust,
+        strand: blastStrand,
       })
       setBlastJobId(result.job_id)
     } catch (err) {
       setBlastStatus({ type: "error", message: err.message || String(err) })
+    }
+  }
+
+  const runBowtie = async () => {
+    setBowtieStatus(null)
+    const leftInput = sanitizeSequence(bowtieLeftSeq)
+    const rightInput = sanitizeSequence(bowtieRightSeq)
+    const left = leftInput.cleaned
+    const right = rightInput.cleaned
+    const removed = [...new Set([...leftInput.removed, ...rightInput.removed])]
+    if (removed.length > 0) {
+      setBowtieStatus({ type: "error", message: language === "zh" ? `包含不支持的字符：${removed.join(", ")}` : `Unsupported characters: ${removed.join(", ")}` })
+      return
+    }
+    if (!bowtieAvailability.data?.available) {
+      setBowtieStatus({ type: "error", message: bowtieAvailability.data?.error || t("spec.bowtieUnavailable") })
+      return
+    }
+    if (!bowtieGenomeId) {
+      setBowtieStatus({ type: "error", message: t("spec.bowtieChooseGenome") })
+      return
+    }
+    if (left.length < 8 || right.length < 8) {
+      setBowtieStatus({ type: "error", message: t("spec.bowtiePrimerRequired") })
+      return
+    }
+    const position = bowtiePosition === "" ? null : Number(bowtiePosition)
+    if (bowtieSeqid && (!Number.isFinite(position) || position < 1)) {
+      setBowtieStatus({ type: "error", message: t("spec.bowtiePosition") })
+      return
+    }
+    try {
+      const result = await bowtieMutation.mutateAsync({
+        genome_id: bowtieGenomeId,
+        pairs: [{
+          pair_id: 0,
+          left_sequence: left,
+          right_sequence: right,
+          product_size: bowtieExpectedProductSize === "" ? null : Number(bowtieExpectedProductSize),
+        }],
+        max_mismatches: Number(bowtieMaxMismatches),
+        window_size: 10000,
+        seqid: bowtieSeqid || null,
+        position: bowtieSeqid ? position : null,
+        site_limit: 100,
+      })
+      setBowtieJobId(result.job_id)
+    } catch (err) {
+      setBowtieStatus({ type: "error", message: err.message || String(err) })
     }
   }
 
@@ -258,8 +497,10 @@ export default function SpecificityPage() {
     setMaxMismatches(1)
   }
 
-  const pLen = sanitizeSequence(primerSeq).cleaned.length
-  const tLen = sanitizeSequence(templateSeq).cleaned.length
+  const pLen = useMemo(() => sanitizeSequence(primerSeq).cleaned.length, [primerSeq])
+  const tLen = useMemo(() => sanitizeSequence(templateSeq).cleaned.length, [templateSeq])
+  const localResult = localMode === "pair" ? localPairMutation.data : specMutation.data
+  const localPending = localMode === "pair" ? localPairMutation.isPending : specMutation.isPending
 
   return (
     <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,520px)_1fr]">
@@ -267,19 +508,69 @@ export default function SpecificityPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
+              <Dna className="h-4 w-4 text-primary" />
+              {t("spec.bowtieTitle")}
+              <SoftwareStatus compact className="ml-auto" name="Bowtie 1" version={bowtieAvailability.data?.version || "1.3.1"} available={bowtieAvailability.isLoading ? null : bowtieAvailability.data?.available === true} />
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-xs text-muted-foreground">{t("spec.bowtieHint")}</p>
+            {bowtieAvailability.isLoading ? (
+              <SoftwareStatus name="Bowtie 1" version="1.3.1" status={t("software.checking")} available={null} />
+            ) : !bowtieAvailability.data?.available ? (
+              <>
+                <SoftwareStatus name="Bowtie 1" version={bowtieAvailability.data?.version || "1.3.1"} status={t("software.unavailable")} available={false} />
+                <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-warning">{bowtieAvailability.data?.error || t("spec.bowtieUnavailable")}</div>
+              </>
+            ) : (
+              <SoftwareStatus name="Bowtie 1" version={bowtieAvailability.data.version || "1.3.1"} status={t("software.available")} available />
+            )}
+            <FormField label={t("spec.blastGenome")}>
+              <Select value={bowtieGenomeId} onChange={(event) => setBowtieGenomeId(event.target.value)} disabled={!bowtieAvailability.data?.available}>
+                <option value="">{t("spec.bowtieChooseGenome")}</option>
+                {genomes.filter((genome) => genome.indexed && genome.genome_id).map((genome) => <option key={genome.genome_id} value={genome.genome_id}>{genome.name || genome.genome_id}</option>)}
+              </Select>
+            </FormField>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField label={t("spec.bowtieLeftPrimer")}><Input className="mono text-xs" value={bowtieLeftSeq} onChange={(event) => setBowtieLeftSeq(event.target.value)} placeholder="Forward primer" spellCheck={false} /></FormField>
+              <FormField label={t("spec.bowtieRightPrimer")}><Input className="mono text-xs" value={bowtieRightSeq} onChange={(event) => setBowtieRightSeq(event.target.value)} placeholder="Reverse primer" spellCheck={false} /></FormField>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-4">
+              <FormField label={t("spec.bowtieMaxMismatches")}><Input type="number" min={0} max={3} value={bowtieMaxMismatches} onChange={(event) => setBowtieMaxMismatches(Math.max(0, Math.min(3, Number(event.target.value) || 0)))} /></FormField>
+              <FormField label={t("spec.bowtieSeqid")}><Input value={bowtieSeqid} onChange={(event) => setBowtieSeqid(event.target.value)} placeholder="chr1 (optional)" /></FormField>
+              <FormField label={t("spec.bowtiePosition")}><Input type="number" min={1} value={bowtiePosition} onChange={(event) => setBowtiePosition(event.target.value)} placeholder="1-based" /></FormField>
+              <FormField label={t("spec.bowtieExpectedProductSize")}><Input type="number" min={1} value={bowtieExpectedProductSize} onChange={(event) => setBowtieExpectedProductSize(event.target.value)} placeholder="optional" /></FormField>
+            </div>
+            <div className="rounded-md border border-primary/20 bg-primary/5 p-2 text-[11px] text-muted-foreground">{t("spec.bowtieFormula")}</div>
+            <Button type="button" className="w-full" onClick={runBowtie} disabled={bowtieMutation.isPending || (bowtieJob && !["completed", "succeeded", "failed", "cancelled", "interrupted"].includes(bowtieJob.status)) || !bowtieAvailability.data?.available}>
+              {bowtieMutation.isPending || (bowtieJob && !["completed", "succeeded", "failed", "cancelled", "interrupted"].includes(bowtieJob.status)) ? <><Loader2 className="h-4 w-4 animate-spin" /> {t("spec.bowtieRunning")}</> : <><Dna className="h-4 w-4" /> {t("spec.bowtieRun")}</>}
+            </Button>
+            {bowtieJob && !bowtieJob.result && bowtieJob.status && <div className="text-xs text-muted-foreground">{t("spec.blastJobStatus")}: {bowtieJob.status}</div>}
+            {bowtieJob && ["failed", "cancelled", "interrupted"].includes(bowtieJob.status) && (
+              <div className="rounded-md border border-destructive/30 bg-destructive/5 p-2 text-xs text-destructive">{t("spec.bowtieJobFailed")}: {bowtieJob.error || t("spec.bowtieUnavailable")}</div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
               <Search className="h-4 w-4 text-accent" />
               {t("spec.blastTitle")}
-              <Badge variant="outline" className="ml-auto text-[10px]">NCBI BLAST+</Badge>
+              <SoftwareStatus compact className="ml-auto" name="NCBI BLAST+" version={blastAvailability.data?.version || "2.17.0+"} available={blastAvailability.isLoading ? null : blastAvailability.data?.available === true} />
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-xs text-muted-foreground">{t("spec.blastHint")}</p>
             {blastAvailability.isLoading ? (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("spec.blastChecking")}</div>
+              <SoftwareStatus name="NCBI BLAST+" version="2.17.0+" status={t("software.checking")} available={null} />
             ) : !blastAvailability.data?.available ? (
-              <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-warning">{blastAvailability.data?.error || t("spec.blastUnavailable")}</div>
+              <>
+                <SoftwareStatus name="NCBI BLAST+" version={blastAvailability.data?.version || "2.17.0+"} status={t("software.unavailable")} available={false} />
+                <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-warning">{blastAvailability.data?.error || t("spec.blastUnavailable")}</div>
+              </>
             ) : (
-              <div className="rounded-md border border-success/25 bg-success/5 p-2 text-xs text-success">{t("spec.blastAvailable")} · {blastAvailability.data.version || "2.17.0+"}</div>
+              <SoftwareStatus name="NCBI BLAST+" version={blastAvailability.data.version || "2.17.0+"} status={t("software.available")} available />
             )}
             <FormField label={t("spec.blastGenome")}>
               <Select value={blastGenomeId} onChange={(event) => setBlastGenomeId(event.target.value)} disabled={!blastAvailability.data?.available}>
@@ -296,10 +587,23 @@ export default function SpecificityPage() {
               </FormField>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
+              <FormField label={t("spec.blastMaxMismatches")}><Input type="number" min={0} max={5} value={blastMaxMismatches} onChange={(event) => setBlastMaxMismatches(Math.max(0, Math.min(5, Number(event.target.value) || 0)))} /></FormField>
               <FormField label={t("spec.blastWordSize")}><Input type="number" min={4} max={20} value={blastWordSize} onChange={(event) => setBlastWordSize(Math.max(4, Math.min(20, Number(event.target.value) || 7)))} /></FormField>
               <FormField label={t("spec.blastSiteLimit")}><Input type="number" min={1} max={1000} value={blastSiteLimit} onChange={(event) => setBlastSiteLimit(Math.max(1, Math.min(1000, Number(event.target.value) || 100)))} /></FormField>
-              <FormField label={t("spec.blastEvalue")}><Input type="number" min={0.000001} step="any" value={blastEvalue} onChange={(event) => setBlastEvalue(Math.max(0.000001, Number(event.target.value) || 1000))} /></FormField>
+              <FormField label={t("spec.blastEvalue")}><Input type="number" min={0.000001} max={1000000} step="any" value={blastEvalue} onChange={(event) => setBlastEvalue(Math.max(0.000001, Math.min(1000000, Number(event.target.value) || 1000)))} /></FormField>
             </div>
+            <details className="rounded-md border bg-muted/10 px-3 py-2">
+              <summary className="cursor-pointer text-xs font-medium">{t("spec.blastMoreOptions")}</summary>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <FormField label={t("spec.blastMinAmplicon")}><Input type="number" min={1} max={100000} value={blastMinAmplicon} onChange={(event) => setBlastMinAmplicon(Math.max(1, Math.min(100000, Number(event.target.value) || 1)))} /></FormField>
+                <FormField label={t("spec.blastMaxAmplicon")}><Input type="number" min={1} max={100000} value={blastMaxAmplicon} onChange={(event) => setBlastMaxAmplicon(Math.max(1, Math.min(100000, Number(event.target.value) || 5000)))} /></FormField>
+                <FormField label={t("spec.blastThreads")}><Input type="number" min={1} max={16} value={blastThreads} onChange={(event) => setBlastThreads(Math.max(1, Math.min(16, Number(event.target.value) || 1)))} /></FormField>
+                <FormField label={t("spec.blastMaxHsps")}><Input type="number" min={1} max={10} value={blastMaxHsps} onChange={(event) => setBlastMaxHsps(Math.max(1, Math.min(10, Number(event.target.value) || 1)))} /></FormField>
+                <FormField label={t("spec.blastQueryCoverage")}><Input type="number" min={90} max={100} step="any" value={blastQueryCoverage} onChange={(event) => setBlastQueryCoverage(Math.max(90, Math.min(100, Number(event.target.value) || 100)))} /></FormField>
+                <FormField label={t("spec.blastDust")}><Select value={blastDust} onChange={(event) => setBlastDust(event.target.value)}><option value="no">no</option><option value="yes">yes</option></Select></FormField>
+                <FormField label={t("spec.blastStrand")}><Select value={blastStrand} onChange={(event) => setBlastStrand(event.target.value)}><option value="both">both</option><option value="plus">plus</option><option value="minus">minus</option></Select></FormField>
+              </div>
+            </details>
             <Button type="button" className="w-full" onClick={runBlast} disabled={blastMutation.isPending || (blastJob && !["completed", "succeeded", "failed", "cancelled", "interrupted"].includes(blastJob.status)) || !blastAvailability.data?.available}>
               {blastMutation.isPending || (blastJob && !["completed", "succeeded", "failed", "cancelled", "interrupted"].includes(blastJob.status)) ? <><Loader2 className="h-4 w-4 animate-spin" /> {t("spec.blastRunning")}</> : <><Search className="h-4 w-4" /> {t("spec.blastRun")}</>}
             </Button>
@@ -322,6 +626,13 @@ export default function SpecificityPage() {
           <CardContent className="space-y-4">
             <p className="text-xs text-muted-foreground">{t("spec.localHint")}</p>
 
+             <FormField label={t("spec.localMode")}>
+               <Select value={localMode} onChange={(event) => setLocalMode(event.target.value)}>
+                 <option value="single">{t("spec.localSingle")}</option>
+                 <option value="pair">{t("spec.localPair")}</option>
+               </Select>
+             </FormField>
+
             <FormField label={t("spec.primerSeq")}>
               <Textarea
                 className="mono min-h-[80px] text-sm"
@@ -336,6 +647,12 @@ export default function SpecificityPage() {
                 </div>
               )}
             </FormField>
+
+            {localMode === "pair" && (
+              <FormField label={t("spec.rightPrimerSeq")}>
+                <Textarea className="mono min-h-[70px] text-sm" spellCheck={false} value={localRightSeq} onChange={(event) => setLocalRightSeq(event.target.value)} />
+              </FormField>
+            )}
 
             <FormField label={t("spec.templateSeq")}>
               <Textarea
@@ -373,7 +690,7 @@ export default function SpecificityPage() {
                 type="button"
                 className="flex-1"
                 onClick={runCheck}
-                disabled={specMutation.isPending}
+                disabled={localPending}
               >
                 {specMutation.isPending ? (
                   <><Loader2 className="h-4 w-4 animate-spin" /> {t("spec.checking")}</>
@@ -398,10 +715,21 @@ export default function SpecificityPage() {
             {blastStatus.message}
           </StatusMessage>
         )}
+        {bowtieStatus && (
+          <StatusMessage type={bowtieStatus.type} onDismiss={() => setBowtieStatus(null)}>
+            {bowtieStatus.message}
+          </StatusMessage>
+        )}
       </div>
 
       {/* Results */}
       <div className="min-w-0">
+        {bowtieJob?.result && (
+          <Card className="mb-4">
+            <CardHeader><CardTitle className="text-base">{t("spec.bowtieResults")}</CardTitle></CardHeader>
+            <CardContent><BowtieJobSummary job={bowtieJob} t={t} language={language} /></CardContent>
+          </Card>
+        )}
         <Card>
           <CardHeader>
             <CardTitle>{language === "zh" ? "检查结果" : "Results"}</CardTitle>
@@ -412,9 +740,9 @@ export default function SpecificityPage() {
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 {t("spec.checking")}
               </div>
-            ) : specMutation.data ? (
+            ) : localResult ? (
               <div className="space-y-4">
-                <SpecSummary result={specMutation.data} t={t} language={language} />
+                {localMode === "pair" ? <LocalPairSummary result={localResult} t={t} language={language} /> : <SpecSummary result={localResult} t={t} language={language} />}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-12 text-center text-sm text-muted-foreground">

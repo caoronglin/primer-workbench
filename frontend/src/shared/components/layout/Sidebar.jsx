@@ -66,7 +66,7 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
       </nav>
 
       <div className={cn("border-t p-2 text-[11px] text-muted-foreground", collapsed && "text-center")}>
-        {collapsed ? "V2.3" : "Primer3 Web · V2.3"}
+        {collapsed ? "V3.4.9" : "Primer3 Web · 3.4.9"}
       </div>
     </aside>
   )

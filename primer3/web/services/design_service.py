@@ -1,15 +1,16 @@
 """Primer design business logic."""
 from __future__ import annotations
 
-import copy
 import logging
 import math
 from typing import Any
 
-from ..errors import ValidationError, Primer3Error, InvalidSequenceError
+from ..errors import InvalidSequenceError, Primer3Error, ValidationError
 from ..primer3_adapter import get_runner
 from ..repositories.preset_repository import PresetRepository, get_preset_repository
+from .bowtie_service import MAX_SYNC_PAIRS, get_bowtie_service
 from .sequence_service import reverse_complement
+from .thermo_service import THERMO_THRESHOLDS as PRIMER3_THERMO_THRESHOLDS
 
 logger = logging.getLogger(__name__)
 
@@ -33,11 +34,7 @@ DEFAULT_GLOBAL_ARGS: dict[str, Any] = {
 }
 
 # Thermodynamic thresholds
-THERMO_THRESHOLDS = {
-    "max_tm_difference_c": 2.0,
-    "warning_dg_kcal_per_mol": -3.0,
-    "fail_dg_kcal_per_mol": -6.0,
-}
+THERMO_THRESHOLDS = dict(PRIMER3_THERMO_THRESHOLDS)
 
 
 def clean_sequence(sequence: str) -> str:
@@ -112,6 +109,39 @@ def _terminal_gc_score(pair: dict[str, Any]) -> int:
             score += int(sequence[0].upper() in "CG")
             score += int(sequence[-1].upper() in "CG")
     return score
+
+
+def _bowtie_target_score(bowtie: dict[str, Any]) -> float:
+    """Convert target-locus evidence into a supplementary validation component.
+
+    The fixed Bowtie pair score remains unchanged; this component only makes
+    the on/off-target classification visible to the multi-factor design score.
+    """
+    target_status = str(bowtie.get("target_status") or "unclassified")
+    if target_status == "on_target":
+        return 100.0
+    if target_status == "on_target_with_off_targets":
+        return 45.0
+    if target_status in {"off_target_only", "no_expected_amplicon", "expected_size_not_found"}:
+        return 20.0
+    if target_status == "expected_size_match":
+        return 80.0
+    return 50.0
+
+
+def _specificity_evidence_score(specificity: dict[str, Any]) -> float:
+    """Score complete, unique amplicon evidence for the validation layer."""
+    left_matches = int(specificity.get("left_match_count", 0) or 0)
+    right_matches = int(specificity.get("right_match_count", 0) or 0)
+    product_count = int(specificity.get("product_count", 0) or 0)
+    status = specificity.get("status")
+    if status == "pass" and product_count > 0 and left_matches <= 1 and right_matches <= 1 and product_count <= 1:
+        return 100.0
+    if status == "pass" and product_count > 0:
+        return 80.0
+    if not left_matches or not right_matches or not product_count:
+        return 20.0
+    return max(20.0, 70.0 - 10.0 * max(left_matches - 1, right_matches - 1, product_count - 1))
 
 
 def _quality_label(penalty: Any) -> str:
@@ -212,16 +242,16 @@ def _longest_homopolymer(sequence: str) -> int:
 
 
 def _end_stability_score(dg: Any) -> float:
-    dg_f = _as_float(dg)
-    if dg_f is None:
+    """Score positive end-disruption energy (legacy inputs may be negative dG)."""
+    value = _as_float(dg)
+    if value is None:
         return 50.0
-    if -10.0 <= dg_f <= -4.0:
+    value = abs(value)
+    if value <= THERMO_THRESHOLDS["warning_end_stability_kcal_per_mol"]:
         return 100.0
-    if -4.0 < dg_f <= -2.0:
-        return 70.0
-    if -12.0 <= dg_f < -10.0:
-        return 50.0
-    return 20.0
+    if value <= THERMO_THRESHOLDS["max_end_stability_kcal_per_mol"]:
+        return 65.0
+    return 0.0
 
 
 def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -296,20 +326,18 @@ def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] |
     complexity_score = sum(complexity_scores) / len(complexity_scores) if complexity_scores else 50.0
     terminal_score = _terminal_gc_score(pair) / 4.0 * 100.0 if any(sequences) else 50.0
 
-    # Local specificity is optional. It is populated by batch/local screening;
-    # whole-genome BLAST remains an asynchronous post-design verification step.
+    # Specificity is optional. Local template/Bowtie evidence is scored now;
+    # whole-genome verification can arrive later through a background job.
     specificity_score = 50.0
     specificity = pair.get("specificity")
     if isinstance(specificity, dict):
-        left_matches = int(specificity.get("left_match_count", 0) or 0)
-        right_matches = int(specificity.get("right_match_count", 0) or 0)
-        product_count = int(specificity.get("product_count", 0) or 0)
-        if specificity.get("status") == "pass" and left_matches <= 1 and right_matches <= 1 and product_count <= 1:
-            specificity_score = 100.0
-        elif specificity.get("status") == "pass":
-            specificity_score = 80.0
-        else:
-            specificity_score = max(20.0, 70.0 - 10.0 * max(left_matches - 1, right_matches - 1, product_count - 1))
+        specificity_score = _specificity_evidence_score(specificity)
+
+    bowtie = pair.get("bowtie")
+    bowtie_score = 50.0
+    if isinstance(bowtie, dict):
+        bowtie_score = _as_float(bowtie.get("pair_score"), 0.0) or 0.0
+        specificity_score = _bowtie_target_score(bowtie)
 
     components = {
         "primer3": round(_clamp_score(primer3_score), 2),
@@ -322,17 +350,32 @@ def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] |
         "terminal_gc": round(terminal_score, 2),
         "specificity": round(specificity_score, 2),
     }
-    validation_score = (
-        components["primer3"] * 0.23
-        + components["template_match"] * 0.18
-        + components["tm"] * 0.14
-        + components["gc"] * 0.09
-        + components["product_size"] * 0.09
-        + components["thermodynamics"] * 0.14
-        + components["sequence_complexity"] * 0.03
-        + components["terminal_gc"] * 0.02
-        + components["specificity"] * 0.08
-    )
+    if isinstance(bowtie, dict):
+        components["bowtie"] = round(_clamp_score(bowtie_score), 2)
+        validation_score = (
+            components["primer3"] * 0.20
+            + components["template_match"] * 0.15
+            + components["tm"] * 0.13
+            + components["gc"] * 0.08
+            + components["product_size"] * 0.08
+            + components["thermodynamics"] * 0.12
+            + components["sequence_complexity"] * 0.03
+            + components["terminal_gc"] * 0.02
+            + components["specificity"] * 0.07
+            + components["bowtie"] * 0.12
+        )
+    else:
+        validation_score = (
+            components["primer3"] * 0.23
+            + components["template_match"] * 0.18
+            + components["tm"] * 0.14
+            + components["gc"] * 0.09
+            + components["product_size"] * 0.09
+            + components["thermodynamics"] * 0.14
+            + components["sequence_complexity"] * 0.03
+            + components["terminal_gc"] * 0.02
+            + components["specificity"] * 0.08
+        )
     risks = [
         left_thermo.get("hairpin_risk"), left_thermo.get("homodimer_risk"),
         right_thermo.get("hairpin_risk"), right_thermo.get("homodimer_risk"),
@@ -424,17 +467,37 @@ def _rank_pairs(
 
 
 def _thermo_result_to_dict(result: Any) -> dict[str, Any]:
-    """Convert a Primer3 ThermoResult-like object to dict."""
-    dg = getattr(result, "dg", None)
+    """Convert a Primer3 ThermoResult-like object to auditable risk fields."""
+    if isinstance(result, dict):
+        getter = result.get
+    else:
+        def getter(key, default=None):
+            return getattr(result, key, default)
+    dg = getter("dg")
     dg_kcal = _dg_kcal(dg)
+    structure_found = bool(getter("structure_found", False))
+    tm = _as_float(getter("tm"))
+    if not structure_found:
+        risk = "pass"
+    elif tm is None:
+        risk = "unknown"
+    elif tm > THERMO_THRESHOLDS["max_structure_tm_c"]:
+        risk = "high"
+    elif tm >= THERMO_THRESHOLDS["warning_structure_tm_c"]:
+        risk = "warning"
+    else:
+        risk = "pass"
     return {
-        "structure_found": bool(getattr(result, "structure_found", False)),
-        "tm": getattr(result, "tm", None),
+        "structure_found": structure_found,
+        "tm": tm,
         "dg": dg,
         "dg_kcal_per_mol": dg_kcal,
-        "dh": getattr(result, "dh", None),
-        "ds": getattr(result, "ds", None),
-        "risk": _dg_risk(dg_kcal),
+        "dh": getter("dh"),
+        "ds": getter("ds"),
+        "risk": risk,
+        "tm_risk": risk,
+        "dg_risk": _dg_risk(dg_kcal),
+        "threshold_tm_c": THERMO_THRESHOLDS["max_structure_tm_c"],
     }
 
 
@@ -570,14 +633,34 @@ def _pair_thermo_report(runner, left_seq: str, right_seq: str,
         runner, right_seq, left_seq, "right"
     )
 
+    left_end_value = abs(end_stab_left) if end_stab_left is not None else None
+    right_end_value = abs(end_stab_right) if end_stab_right is not None else None
+    def end_risk(value, status):
+        if status != "available":
+            return "unknown"
+        if value is None:
+            return "unknown"
+        if value > THERMO_THRESHOLDS["max_end_stability_kcal_per_mol"]:
+            return "high"
+        if value > THERMO_THRESHOLDS["warning_end_stability_kcal_per_mol"]:
+            return "warning"
+        return "pass"
+
     return {
+        "heterodimer": heterodimer,
         "heterodimer_dg": heterodimer.get("dg_kcal_per_mol"),
         "heterodimer_tm": heterodimer.get("tm"),
         "heterodimer_risk": heterodimer.get("risk", "unknown"),
         "tm_diff": tm_diff,
         "tm_diff_risk": tm_diff_risk,
+        # Existing negative dG fields remain stable for exports and callers.
         "end_stability_left": end_stab_left,
         "end_stability_right": end_stab_right,
+        "end_stability_left_kcal_per_mol": left_end_value,
+        "end_stability_right_kcal_per_mol": right_end_value,
+        "end_stability_left_risk": end_risk(left_end_value, left_status),
+        "end_stability_right_risk": end_risk(right_end_value, right_status),
+        "end_stability_threshold_kcal_per_mol": THERMO_THRESHOLDS["max_end_stability_kcal_per_mol"],
         "end_stability_left_status": left_status,
         "end_stability_right_status": right_status,
         "end_stability_left_error": left_error,
@@ -889,6 +972,84 @@ class DesignService:
     def __init__(self, preset_repo: PresetRepository | None = None):
         self._presets = preset_repo or get_preset_repository()
 
+    def _score_with_bowtie(self, pairs: list[dict[str, Any]], request_data: dict[str, Any]) -> dict[str, Any]:
+        """Run the opt-in legacy 10 KB Bowtie candidate scoring.
+
+        Automatic design verification is queued as a whole-genome job by the API.
+        This path remains available for explicit legacy API clients, while a
+        missing executable or failed local index never makes Primer3 unavailable.
+        """
+        skipped = {"status": "skipped", "scope": None, "summary": None, "message": None, "error": None}
+        if not bool(request_data.get("bowtie_window_scoring", False)):
+            skipped["message"] = "Synchronous 10 KB Bowtie scoring is disabled; automatic verification runs genome-wide."
+            return skipped
+        genome_id = request_data.get("genome_id")
+        seqid = request_data.get("coordinate_seqid")
+        start = request_data.get("context_window_start")
+        end = request_data.get("context_window_end")
+        if not genome_id or not seqid or start is None or end is None:
+            skipped["message"] = "A genomic coordinate and 10 KB context window are required for synchronous Bowtie scoring."
+            return skipped
+        if not all(pair.get("left_seq") and pair.get("right_seq") for pair in pairs):
+            skipped["message"] = "Bowtie pair scoring requires both forward and reverse primer sequences."
+            return skipped
+        if len(pairs) > MAX_SYNC_PAIRS:
+            skipped["message"] = f"Bowtie scoring skipped for candidate pools larger than {MAX_SYNC_PAIRS} pairs."
+            return skipped
+        try:
+            result = get_bowtie_service().score_window(
+                str(genome_id),
+                str(seqid),
+                int(start),
+                int(end),
+                pairs,
+                params={
+                    "max_mismatches": request_data.get("bowtie_max_mismatches", 2),
+                    "site_limit": request_data.get("bowtie_site_limit", 100),
+                },
+            )
+            reports = {int(report.get("pair_index", index)): report for index, report in enumerate(result.get("reports", []))}
+            for index, pair in enumerate(pairs):
+                report = reports.get(int(pair.get("pair_id", index)))
+                if report is None:
+                    continue
+                pair["bowtie"] = {
+                    "scope": result.get("scope", "10kb_window"),
+                    "seqid": result.get("seqid"),
+                    "window_start": result.get("window_start"),
+                    "window_end": result.get("window_end"),
+                    "left_score": report.get("left_score", 0.0),
+                    "right_score": report.get("right_score", 0.0),
+                    "pair_score": report.get("pair_score", 0.0),
+                    "left_mismatch_rate": report.get("left_mismatch_rate", 1.0),
+                    "right_mismatch_rate": report.get("right_mismatch_rate", 1.0),
+                    "left": report.get("left", {}),
+                    "right": report.get("right", {}),
+                    "left_hits": report.get("left_hits", []),
+                    "right_hits": report.get("right_hits", []),
+                    "amplicons": report.get("amplicons", []),
+                    "amplicon_count": report.get("amplicon_count", 0),
+                    "on_target_amplicon_count": report.get("on_target_amplicon_count", 0),
+                    "off_target_amplicon_count": report.get("off_target_amplicon_count", 0),
+                    "size_match_amplicon_count": report.get("size_match_amplicon_count", 0),
+                    "unclassified_amplicon_count": report.get("unclassified_amplicon_count", 0),
+                    "target_status": report.get("target_status", "unclassified"),
+                    "expected_target": report.get("expected_target", {}),
+                    "status": report.get("status", "warning"),
+                }
+            return {
+                "status": "completed",
+                "scope": result.get("scope", "10kb_window"),
+                "summary": result.get("summary"),
+                "message": "Bowtie 10 KB mismatch scoring completed.",
+                "error": None,
+            }
+        except Exception as exc:
+            logger.warning("Bowtie candidate scoring skipped after failure", exc_info=True)
+            message = str(exc)
+            status = "unavailable" if "unavailable" in message.lower() else "failed"
+            return {"status": status, "scope": "10kb_window", "summary": None, "message": message, "error": message}
+
     def design(self, request_data: dict[str, Any]) -> dict[str, Any]:
         """Run primer design.
 
@@ -905,14 +1066,16 @@ class DesignService:
         sequence_name = str(request_data.get("sequence_name") or fasta_name or sequence_id)
         coordinate_seqid = request_data.get("coordinate_seqid")
         coordinate_offset = int(request_data.get("coordinate_offset", 0) or 0)
+        coordinate_position = request_data.get("coordinate_position")
+        coordinate_start = request_data.get("coordinate_start")
+        coordinate_end = request_data.get("coordinate_end")
         display_sequence = fasta_sequence
         strict_bases = request_data.get("strict_bases_only", True)
 
         if strict_bases:
-            sequence, removed_invalid = clean_sequence_strict(original_sequence)
+            sequence, _ = clean_sequence_strict(original_sequence)
         else:
             sequence = display_sequence
-            removed_invalid = sorted(set(display_sequence) - VALID_BASES)
 
         if not sequence:
             raise InvalidSequenceError("Sequence is empty after cleaning; please provide a valid DNA sequence.")
@@ -1058,6 +1221,13 @@ class DesignService:
         candidate_pool_count = len(pairs)
         if not candidate_pool_count:
             candidate_pool_count = int(result.get("PRIMER_PAIR_NUM_RETURNED", 0) or 0)
+        bowtie_meta = {
+            "status": "skipped",
+            "scope": None,
+            "summary": None,
+            "message": None,
+            "error": None,
+        }
         if pairs:
             for pair in pairs:
                 _attach_reference_interval(
@@ -1070,8 +1240,13 @@ class DesignService:
                 pair["template_name"] = sequence_name
                 pair["terminal_gc_score"] = _terminal_gc_score(pair)
 
-            # All candidates have already received Primer3 and thermo reports;
-            # rank the entire pool before truncating to the user's requested count.
+            # Keep the design request fast. Whole-genome specificity is submitted
+            # by the API as a persisted background job after this candidate pool
+            # has been ranked; legacy synchronous 10 KB scoring is opt-in only.
+            bowtie_meta = self._score_with_bowtie(pairs, request_data)
+
+            # Rank the entire candidate pool before truncating it. If an explicit
+            # legacy window score was requested, its evidence participates here.
             pairs = _rank_pairs(
                 pairs,
                 prefer_terminal_gc=bool(request_data.get("prefer_terminal_gc", False)),
@@ -1096,12 +1271,20 @@ class DesignService:
                 "sequence_name": sequence_name,
                 "genome_seqid": coordinate_seqid,
                 "coordinate_offset": coordinate_offset,
+                "coordinate_position": coordinate_position,
+                "coordinate_start": coordinate_start,
+                "coordinate_end": coordinate_end,
                 "raw": {"error": error},
                 "template_sequence": sequence,
                 "metrics": metrics,
                 "preset_id": preset_id,
                 "optimization": optimization,
                 "boundary_protection": boundary_summary,
+                "bowtie_status": bowtie_meta.get("status"),
+                "bowtie_scope": bowtie_meta.get("scope"),
+                "bowtie_summary": bowtie_meta.get("summary"),
+                "bowtie_message": bowtie_meta.get("message"),
+                "bowtie_error": bowtie_meta.get("error"),
                 "engine": engine_info,
                 "message": "No primers found. Try relaxing parameters or extending the template.",
             }
@@ -1120,12 +1303,20 @@ class DesignService:
                 "sequence_name": sequence_name,
                 "genome_seqid": coordinate_seqid,
                 "coordinate_offset": coordinate_offset,
+                "coordinate_position": coordinate_position,
+                "coordinate_start": coordinate_start,
+                "coordinate_end": coordinate_end,
                 "raw": result,
                 "template_sequence": sequence,
                 "metrics": metrics,
                 "preset_id": preset_id,
                 "optimization": optimization,
                 "boundary_protection": boundary_summary,
+                "bowtie_status": bowtie_meta.get("status"),
+                "bowtie_scope": bowtie_meta.get("scope"),
+                "bowtie_summary": bowtie_meta.get("summary"),
+                "bowtie_message": bowtie_meta.get("message"),
+                "bowtie_error": bowtie_meta.get("error"),
                 "engine": engine_info,
                 "message": "No primers found with current parameters.",
                 "suggestions": suggestions,
@@ -1143,12 +1334,20 @@ class DesignService:
             "sequence_name": sequence_name,
             "genome_seqid": coordinate_seqid,
             "coordinate_offset": coordinate_offset,
+            "coordinate_position": coordinate_position,
+            "coordinate_start": coordinate_start,
+            "coordinate_end": coordinate_end,
             "raw": result,
             "template_sequence": sequence,
             "metrics": metrics,
             "preset_id": preset_id,
             "optimization": optimization,
             "boundary_protection": boundary_summary,
+            "bowtie_status": bowtie_meta.get("status"),
+            "bowtie_scope": bowtie_meta.get("scope"),
+            "bowtie_summary": bowtie_meta.get("summary"),
+            "bowtie_message": bowtie_meta.get("message"),
+            "bowtie_error": bowtie_meta.get("error"),
             "engine": engine_info,
         }
 

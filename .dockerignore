@@ -83,10 +83,19 @@ tmp/
 *.sam
 *.vcf
 
-# Compressed backup files (except the bundled Linux NCBI BLAST+ archive)
+# Compressed backup files (except a validated Linux NCBI BLAST+ archive)
 *.gz
 !bin/blast/
 !bin/blast/ncbi-blast-2.17.0+-x64-linux.tar (1).gz
+
+# Optional tool payloads are installed/staged by the image builder; keep only
+# their layout notes in the Docker context.
+bin/bowtie/*
+!bin/bowtie/README.md
+bin/samtools/*
+!bin/samtools/README.md
+bin/seqkit/*
+!bin/seqkit/README.md
 
 # Tests
 tests/

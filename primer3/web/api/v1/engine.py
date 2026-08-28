@@ -15,7 +15,7 @@ async def engine_info():
 
     info = {
         "name": "primer-web",
-        "version": "3.0.1",
+        "version": "3.4.9",
         "bindings_available": False,
         "subprocess_available": False,
         "default_engine": "bindings",

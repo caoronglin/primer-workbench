@@ -3,7 +3,7 @@
 #
 # Prerequisites:
 #   - Node 20+, npm
-#   - Python 3.10+ with venv deps installed (pip install -e .)
+#   - Python 3.14+ with venv deps installed (pip install -e .)
 #   - Rust stable (1.75+) via rustup
 #   - Tauri system deps: https://tauri.app/start/prerequisites/
 #
@@ -22,14 +22,20 @@ cd "$ROOT"
 OS="$(uname -s)"
 ARCH="$(uname -m)"
 case "$OS:$ARCH" in
-  Linux:x86_64)   TRIPLE="x86_64-unknown-linux-gnu" ;;
-  Linux:aarch64|Linux:arm64) TRIPLE="aarch64-unknown-linux-gnu" ;;
-  Darwin:x86_64)  TRIPLE="x86_64-apple-darwin" ;;
-  Darwin:arm64)  TRIPLE="aarch64-apple-darwin" ;;
-  MINGW*:x86_64|MSYS*:x86_64|CYGWIN*:x86_64) TRIPLE="x86_64-pc-windows-msvc" ;;
+  Linux:x86_64)   TRIPLE="x86_64-unknown-linux-gnu"; TOOL_PLATFORM="linux-x86_64" ;;
+  Linux:aarch64|Linux:arm64) TRIPLE="aarch64-unknown-linux-gnu"; TOOL_PLATFORM="" ;;
+  Darwin:x86_64)  TRIPLE="x86_64-apple-darwin"; TOOL_PLATFORM="macos-x86_64" ;;
+  Darwin:arm64)  TRIPLE="aarch64-apple-darwin"; TOOL_PLATFORM="" ;;
+  MINGW*:x86_64|MSYS*:x86_64|CYGWIN*:x86_64) TRIPLE="x86_64-pc-windows-msvc"; TOOL_PLATFORM="windows-x86_64" ;;
   *) echo "Unknown platform/architecture: $OS/$ARCH"; exit 1 ;;
 esac
 echo "==> Target triple: $TRIPLE"
+if [[ -n "$TOOL_PLATFORM" ]]; then
+  echo "==> Preparing bundled BLAST+ tools ($TOOL_PLATFORM)"
+  python scripts/prepare_tools.py --platform "$TOOL_PLATFORM"
+else
+  echo "==> No native BLAST+ archive is available for $OS/$ARCH; continuing as an optional-tool Tauri build"
+fi
 
 # ---- 1. build frontend --------------------------------------------------
 echo "==> Building frontend (npm run build)"

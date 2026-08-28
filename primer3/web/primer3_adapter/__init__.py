@@ -107,14 +107,55 @@ class BindingsRunner(Primer3Runner):
             self._configure_thermo(**kwargs)
             return self._thermo.calc_end_stability(seq1, seq2)
 
-    def _configure_thermo(self, mv_conc=50.0, dv_conc=0.0, dntp_conc=0.0,
-                          dna_conc=50.0, temp_c=37.0, max_loop=30, **_kw):
-        self._thermo.mv_conc = mv_conc
-        self._thermo.dv_conc = dv_conc
-        self._thermo.dntp_conc = dntp_conc
-        self._thermo.dna_conc = dna_conc
-        self._thermo.temp_c = temp_c
-        self._thermo.max_loop = max_loop
+    def _configure_thermo(
+        self,
+        mv_conc=50.0,
+        dv_conc=1.5,
+        dntp_conc=0.6,
+        dna_conc=50.0,
+        dmso_conc=0.0,
+        dmso_fact=0.6,
+        formamide_conc=0.0,
+        annealing_temp_c=-10.0,
+        temp_c=37.0,
+        max_nn_length=60,
+        max_loop=30,
+        tm_method="santalucia",
+        salt_correction_method=None,
+        salt_corrections_method="santalucia",
+        **_kw,
+    ):
+        """Apply the complete Primer3 ThermoAnalysis condition set.
+
+        Primer3-py exposes these through set_thermo_args. Falling back
+        to attribute assignment keeps lightweight test doubles and older
+        bindings usable while ensuring the installed 2.x bindings receive
+        magnesium, dNTP, solvent, nearest-neighbor, and salt-model settings.
+        """
+        salt_method = salt_correction_method or salt_corrections_method
+        args = {
+            "mv_conc": mv_conc,
+            "dv_conc": dv_conc,
+            "dntp_conc": dntp_conc,
+            "dna_conc": dna_conc,
+            "dmso_conc": dmso_conc,
+            "dmso_fact": dmso_fact,
+            "formamide_conc": formamide_conc,
+            "annealing_temp_c": annealing_temp_c,
+            "temp_c": temp_c,
+            "max_nn_length": max_nn_length,
+            "max_loop": max_loop,
+            "tm_method": tm_method,
+            "salt_corrections_method": salt_method,
+        }
+        setter = getattr(self._thermo, "set_thermo_args", None)
+        if callable(setter):
+            setter(**args)
+            return
+        for key, value in args.items():
+            if key == "salt_corrections_method":
+                key = "salt_correction_method"
+            setattr(self._thermo, key, value)
 
 
 class SubprocessRunner(Primer3Runner):

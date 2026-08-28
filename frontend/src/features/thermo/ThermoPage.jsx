@@ -53,6 +53,11 @@ function formatTm(v) {
   return `${Number(v).toFixed(1)} °C`
 }
 
+function formatPositiveDg(v) {
+  if (v == null || Number.isNaN(v)) return "—"
+  return `+${Number(v).toFixed(2)} kcal/mol`
+}
+
 function ThermoMetric({ label, value, risk, t }) {
   return (
     <div className="rounded-md border bg-background p-3">
@@ -72,7 +77,20 @@ function SinglePrimerResult({ result, t }) {
       <ThermoMetric label={t("thermo.meltingTemp")} value={formatTm(result.tm)} />
       <ThermoMetric label={t("pair.hairpin")} value={formatDg(result.hairpin_dg)} risk={result.hairpin_risk} t={t} />
       <ThermoMetric label={t("pair.homodimer")} value={formatDg(result.homodimer_dg)} risk={result.homodimer_risk} t={t} />
-      <ThermoMetric label={t("pair.hairpin") + " Tm"} value={formatTm(result.hairpin_tm)} />
+      <ThermoMetric label={t("thermo.hairpinTm")} value={formatTm(result.hairpin_tm)} risk={result.hairpin_risk} t={t} />
+    </div>
+  )
+}
+
+function ConditionMeta({ result, t }) {
+  const params = result?.thermo_parameters
+  const conditions = params?.conditions
+  if (!params || !conditions) return null
+  return (
+    <div className="mt-3 rounded-md border bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
+      {t("thermo.model")}: {params.tm_model} · {t("thermo.saltModel")}: {params.salt_correction_method} ·
+      {t("thermo.structureCutoff")}: {Number(result.thresholds?.max_structure_tm_c || 47).toFixed(0)} °C ·
+      Mg²⁺ {conditions.dv_conc_mM} mM / dNTP {conditions.dntp_conc_mM} mM
     </div>
   )
 }
@@ -94,9 +112,10 @@ function PairResult({ result, t }) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <ThermoMetric label={t("pair.heterodimer")} value={formatDg(result.heterodimer_dg)} risk={result.heterodimer_risk} t={t} />
         <ThermoMetric label={t("pair.tmDiff")} value={result.tm_diff != null ? `${Number(result.tm_diff).toFixed(2)} °C` : "—"} risk={result.tm_diff_risk} t={t} />
-        <ThermoMetric label={t("pair.endStability")} value={formatDg(result.end_stability_left)} />
-        <ThermoMetric label={t("pair.heterodimer") + " Tm"} value={formatTm(result.heterodimer_tm)} />
+        <ThermoMetric label={t("pair.endStability")} value={`${formatPositiveDg(result.end_stability_left_kcal_per_mol)} / ${formatPositiveDg(result.end_stability_right_kcal_per_mol)}`} risk={result.end_stability_risk} t={t} />
+        <ThermoMetric label={t("thermo.heterodimerTm")} value={formatTm(result.heterodimer_tm)} risk={result.heterodimer_risk} t={t} />
       </div>
+      <ConditionMeta result={result} t={t} />
     </div>
   )
 }
@@ -104,26 +123,38 @@ function PairResult({ result, t }) {
 function AdvancedFields({ register }) {
   const t = useT()
   return (
-    <div className="rounded-md border bg-muted/30 p-3">
-      <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("thermo.advancedParams")}</div>
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <FormField label={t("thermo.mvConc")}>
-          <Input type="number" step="0.1" {...register("mv_conc")} />
+    <details className="rounded-md border bg-muted/30 p-3">
+      <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground">
+        {t("thermo.advancedParams")}
+      </summary>
+      <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <FormField label={t("thermo.mvConc")}><Input type="number" min="0" step="0.1" {...register("mv_conc")} /></FormField>
+        <FormField label={t("thermo.dvConc")}><Input type="number" min="0" step="0.1" {...register("dv_conc")} /></FormField>
+        <FormField label={t("thermo.dntpConc")}><Input type="number" min="0" step="0.1" {...register("dntp_conc")} /></FormField>
+        <FormField label={t("thermo.dnaConc")}><Input type="number" min="0.1" step="1" {...register("dna_conc")} /></FormField>
+        <FormField label={t("thermo.tempC")}><Input type="number" step="0.5" {...register("temp_c")} /></FormField>
+        <FormField label={t("thermo.annealingTempC")}><Input type="number" step="0.5" {...register("annealing_temp_c")} /></FormField>
+        <FormField label={t("thermo.dmsoConc")}><Input type="number" min="0" max="20" step="0.1" {...register("dmso_conc")} /></FormField>
+        <FormField label={t("thermo.formamideConc")}><Input type="number" min="0" max="10" step="0.01" {...register("formamide_conc")} /></FormField>
+        <FormField label={t("thermo.maxNnLength")}><Input type="number" min="1" max="200" step="1" {...register("max_nn_length")} /></FormField>
+        <FormField label={t("thermo.maxLoop")}><Input type="number" min="1" max="100" step="1" {...register("max_loop")} /></FormField>
+        <FormField label={t("thermo.tmModel")}>
+          <select className="h-9 w-full rounded-md border bg-background px-2 text-xs" {...register("tm_method")}>
+            <option value="santalucia">SantaLucia</option>
+            <option value="breslauer">Breslauer</option>
+          </select>
         </FormField>
-        <FormField label={t("thermo.dvConc")}>
-          <Input type="number" step="0.1" {...register("dv_conc")} />
+        <FormField label={t("thermo.saltModel")}>
+          <select className="h-9 w-full rounded-md border bg-background px-2 text-xs" {...register("salt_correction_method")}>
+            <option value="santalucia">SantaLucia</option>
+            <option value="owczarzy">Owczarzy</option>
+            <option value="schildkraut">Schildkraut</option>
+          </select>
         </FormField>
-        <FormField label={t("thermo.dntpConc")}>
-          <Input type="number" step="0.1" {...register("dntp_conc")} />
-        </FormField>
-        <FormField label={t("thermo.dnaConc")}>
-          <Input type="number" step="1" {...register("dna_conc")} />
-        </FormField>
-        <FormField label={t("thermo.tempC")}>
-          <Input type="number" step="0.5" {...register("temp_c")} />
-        </FormField>
+        <FormField label={t("thermo.dmsoFactor")}><Input type="number" min="0.01" max="2" step="0.01" {...register("dmso_fact")} /></FormField>
       </div>
-    </div>
+      <p className="mt-2 text-[11px] text-muted-foreground">{t("thermo.conditionsHint")}</p>
+    </details>
   )
 }
 
@@ -132,10 +163,18 @@ const THERMO_DRAFT_DEFAULTS = {
   left_sequence: "",
   right_sequence: "",
   mv_conc: 50,
-  dv_conc: 0,
-  dntp_conc: 0,
+  dv_conc: 1.5,
+  dntp_conc: 0.6,
   dna_conc: 50,
+  dmso_conc: 0,
+  dmso_fact: 0.6,
+  formamide_conc: 0,
+  annealing_temp_c: -10,
   temp_c: 37,
+  max_nn_length: 60,
+  max_loop: 30,
+  tm_method: "santalucia",
+  salt_correction_method: "santalucia",
 }
 
 export default function ThermoPage() {
@@ -161,24 +200,39 @@ export default function ThermoPage() {
     setStatus(null)
     setResult(null)
 
-    const numFields = ["mv_conc", "dv_conc", "dntp_conc", "dna_conc", "temp_c"]
+    const numFields = ["mv_conc", "dv_conc", "dntp_conc", "dna_conc", "dmso_conc", "dmso_fact", "formamide_conc", "annealing_temp_c", "temp_c", "max_nn_length", "max_loop"]
     const params = {}
     for (const f of numFields) {
       const v = Number(data[f])
-      if (!Number.isNaN(v)) params[f] = v
+      if (data[f] !== "" && Number.isFinite(v)) params[f] = v
+    }
+    for (const f of ["tm_method", "salt_correction_method"]) {
+      if (data[f]) params[f] = data[f]
     }
 
     let payload
     if (mode === "single") {
-      const cleaned = sanitizeSequence(data.sequence).cleaned
+      const sanitized = sanitizeSequence(data.sequence)
+      const cleaned = sanitized.cleaned
+      if (sanitized.removed.length > 0) {
+        setStatus({ type: "error", message: language === "zh" ? `包含不支持的字符：${sanitized.removed.join(", ")}` : `Unsupported characters: ${sanitized.removed.join(", ")}` })
+        return
+      }
       if (!cleaned || cleaned.length < 4) {
         setStatus({ type: "error", message: language === "zh" ? "请输入至少 4 bp 的引物序列。" : "Please enter at least 4 bp of primer sequence." })
         return
       }
       payload = { sequence: cleaned, ...params }
     } else {
-      const left = sanitizeSequence(data.left_sequence).cleaned
-      const right = sanitizeSequence(data.right_sequence).cleaned
+      const leftInput = sanitizeSequence(data.left_sequence)
+      const rightInput = sanitizeSequence(data.right_sequence)
+      const left = leftInput.cleaned
+      const right = rightInput.cleaned
+      if (leftInput.removed.length > 0 || rightInput.removed.length > 0) {
+        const removed = [...new Set([...leftInput.removed, ...rightInput.removed])]
+        setStatus({ type: "error", message: language === "zh" ? `包含不支持的字符：${removed.join(", ")}` : `Unsupported characters: ${removed.join(", ")}` })
+        return
+      }
       if (!left || !right || left.length < 4 || right.length < 4) {
         setStatus({ type: "error", message: language === "zh" ? "请输入正向和反向引物序列（至少各 4 bp）。" : "Please enter both forward and reverse primer sequences (at least 4 bp each)." })
         return
@@ -240,7 +294,7 @@ export default function ThermoPage() {
                 <TabsTrigger value="pair">{t("thermo.modePair")}</TabsTrigger>
               </TabsList>
 
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <TabsContent value="single">
                   <FormField label={t("thermo.sequence")}>
                     <Textarea
@@ -306,7 +360,7 @@ export default function ThermoPage() {
                 {t("thermo.checking")}
               </div>
             ) : result ? (
-              mode === "single" ? <SinglePrimerResult result={result} t={t} /> : <PairResult result={result} t={t} />
+              mode === "single" ? <><SinglePrimerResult result={result} t={t} /><ConditionMeta result={result} t={t} /></> : <PairResult result={result} t={t} />
             ) : (
               <div className="flex flex-col items-center justify-center py-12 text-center text-sm text-muted-foreground">
                 <Beaker className="mb-2 h-10 w-10 text-muted-foreground/40" />

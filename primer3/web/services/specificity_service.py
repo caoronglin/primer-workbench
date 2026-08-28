@@ -6,27 +6,24 @@ from typing import Any
 
 from ..errors import ValidationError
 from ..genome import (
-    load_index, read_sequence,
+    index_source_matches,
+    load_index,
+    read_sequence,
 )
 from ..repositories.upload_repository import UploadRepository, get_upload_repository
-from .sequence_service import clean_sequence, reverse_complement as _rc
+from .sequence_service import clean_sequence
+from .sequence_service import reverse_complement as _rc
 
 logger = logging.getLogger(__name__)
 
-# Standard nearest-neighbor Tm approximation (simple Wallace rule + %GC adjustment)
-# For a more accurate Tm we'd use primer3 thermo, but a local estimate is fine for display.
+# Standard Tm fallback is only used when the Primer3 thermo engine is unavailable
+# or when an ambiguous primer cannot receive an exact nearest-neighbor Tm.
 def _estimate_tm(seq: str) -> float:
-    """Rough Tm estimate using the nearest-neighbor approximation (SantaLucia).
-    Uses a simplified formula: Tm = 64.9 + 41*(C+G-16.4)/len for len >= 13,
-    otherwise Wallace rule: 2*(A+T) + 4*(C+G).
-    """
+    """Conservative display fallback; exact results come from Primer3."""
     if not seq:
         return 0.0
     s = seq.upper()
-    a = s.count("A")
-    t = s.count("T")
-    c = s.count("C")
-    g = s.count("G")
+    a, t, c, g = (s.count(base) for base in "ATCG")
     n = a + t + c + g
     if n == 0:
         return 0.0
@@ -35,10 +32,31 @@ def _estimate_tm(seq: str) -> float:
     return round(64.9 + 41.0 * ((c + g - 16.4) / n), 1)
 
 
-def _hamming(s1: str, s2: str) -> int:
-    if len(s1) != len(s2):
-        return max(len(s1), len(s2))
-    return sum(1 for a, b in zip(s1, s2) if a != b)
+IUPAC_BASES = {
+    "A": set("A"), "C": set("C"), "G": set("G"), "T": set("T"),
+    "R": set("AG"), "Y": set("CT"), "S": set("GC"), "W": set("AT"),
+    "K": set("GT"), "M": set("AC"), "B": set("CGT"), "D": set("AGT"),
+    "H": set("ACT"), "V": set("ACG"), "N": set("ACGT"),
+}
+VALID_IUPAC = set(IUPAC_BASES)
+THERMO_BASES = set("ACGT")
+
+
+def _base_matches(observed: str, expected: str) -> bool:
+    """Match IUPAC primer/template symbols, with N as a wildcard."""
+    return bool(IUPAC_BASES.get(observed, set()) & IUPAC_BASES.get(expected, set()))
+
+
+def _mismatch_positions(window: str, primer: str, strand: str) -> list[int]:
+    """Compare in the primer's 5′→3′ orientation for correct 3′ evidence."""
+    if strand == "-":
+        window = _rc(window)
+        primer = _rc(primer)
+    length = max(len(window), len(primer))
+    return [
+        index for index in range(length)
+        if index >= len(window) or index >= len(primer) or not _base_matches(primer[index], window[index])
+    ]
 
 
 def _find_binding_sites(
@@ -46,29 +64,47 @@ def _find_binding_sites(
     primer: str,
     max_mismatches: int = 0,
     strand: str = "+",
+    limit: int | None = None,
+    min_start: int = 0,
+    max_start: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Find binding sites of primer on template allowing up to max_mismatches.
-
-    Returns list of {start, end, strand, mismatches, seq} (0-based half-open).
-    """
+    """Find binding sites and preserve mismatch/3′-seed evidence."""
     sites: list[dict[str, Any]] = []
     plen = len(primer)
     tlen = len(template)
     if plen == 0 or tlen < plen:
         return sites
     p_up = primer.upper()
-    for i in range(tlen - plen + 1):
+    seed_length = min(5, plen)
+    first_start = max(0, int(min_start))
+    last_start = tlen - plen + 1 if max_start is None else min(tlen - plen + 1, int(max_start))
+    for i in range(first_start, max(first_start, last_start)):
         window = template[i:i + plen].upper()
-        mm = _hamming(window, p_up)
-        if mm <= max_mismatches:
-            sites.append({
-                "start": i,
-                "end": i + plen,
-                "strand": strand,
-                "mismatches": mm,
-                "seq": window,
-            })
+        mismatch_positions = _mismatch_positions(window, p_up, strand)
+        if len(mismatch_positions) > max_mismatches:
+            continue
+        # mismatch_positions are already in the primer 5′→3′ orientation,
+        # including for a minus-strand binding window.
+        seed_positions = [position for position in mismatch_positions if position >= plen - seed_length]
+        sites.append({
+            "start": i,
+            "end": i + plen,
+            "strand": strand,
+            "mismatches": len(mismatch_positions),
+            "mismatch_rate": round(len(mismatch_positions) / plen, 4),
+            "mismatch_positions": mismatch_positions,
+            "three_prime_seed_length": seed_length,
+            "three_prime_seed_mismatches": len(seed_positions),
+            "three_prime_terminal_mismatch": (
+                plen - 1 in mismatch_positions
+            ),
+            "three_prime_seed_exact": not seed_positions,
+            "seq": window,
+        })
+        if limit is not None and len(sites) >= limit:
+            break
     return sites
+
 
 
 def _find_all_occurrences(sequence: str, needle: str, limit: int = 200) -> list[int]:
@@ -95,8 +131,12 @@ def _progress(job, **kwargs):
 class SpecificityService:
     """Checks primer specificity against templates and genomes."""
 
-    def __init__(self, upload_repo: UploadRepository | None = None):
+    def __init__(self, upload_repo: UploadRepository | None = None, thermo_service=None):
         self._uploads = upload_repo or get_upload_repository()
+        if thermo_service is None:
+            from .thermo_service import get_thermo_service
+            thermo_service = get_thermo_service()
+        self._thermo = thermo_service
 
     def check_local_single(
         self,
@@ -104,15 +144,7 @@ class SpecificityService:
         template_seq: str,
         max_mismatches: int = 0,
     ) -> dict[str, Any]:
-        """Check a single primer against a template sequence with mismatch tolerance.
-
-        Simplified local specificity as specified:
-        - Scans both strands (forward and reverse-complement binding)
-        - Returns all binding sites with Hamming mismatch count
-
-        Returns:
-            {binding_sites, total_sites, primer_tm, primer_length, template_length}
-        """
+        """Scan both strands and report exact 3′-seed mismatch evidence."""
         primer = clean_sequence(primer_seq)
         template = clean_sequence(template_seq)
         if not primer:
@@ -120,63 +152,65 @@ class SpecificityService:
         if not template:
             raise ValidationError("Template sequence is empty")
 
-        valid_bases = set("ACGTN")
-        primer_safe = "".join(b for b in primer if b in valid_bases)
-        template_safe = "".join(b for b in template if b in valid_bases)
-
+        mismatch_limit = max(0, min(5, int(max_mismatches)))
+        invalid_primer = sorted(set(primer) - VALID_IUPAC)
+        invalid_template = sorted(set(template) - VALID_IUPAC)
+        # Keep invalid symbols in place so coordinates and mismatch positions are
+        # not shifted by silent deletion. They never match _base_matches.
+        primer_safe = primer
+        template_safe = template
         if len(primer_safe) < 4:
             raise ValidationError("Primer sequence must be at least 4 bases long")
+        if not template_safe:
+            raise ValidationError("Template contains no recognized DNA bases")
 
-        # Treat N as matching any base - convert primer N to wildcard
-        # For simplicity, replace N in primer with a position that doesn't contribute to mismatches
-        # by treating comparison carefully
-        def flexible_hamming(a: str, b: str) -> int:
-            mm = 0
-            for x, y in zip(a, b):
-                if x == "N" or y == "N":
-                    continue
-                if x != y:
-                    mm += 1
-            return mm
+        def to_display_coordinates(sites: list[dict[str, Any]]) -> list[dict[str, Any]]:
+            return [{**site, "start": site["start"] + 1, "end": site["end"]} for site in sites]
 
-        def find_sites_flexible(tmpl: str, pr: str, strand: str) -> list[dict[str, Any]]:
-            sites: list[dict[str, Any]] = []
-            plen = len(pr)
-            tlen = len(tmpl)
-            if plen == 0 or tlen < plen:
-                return sites
-            for i in range(tlen - plen + 1):
-                window = tmpl[i:i + plen]
-                mm = flexible_hamming(window, pr)
-                if mm <= max_mismatches:
-                    sites.append({
-                        "start": i + 1,  # 1-based
-                        "end": i + plen,
-                        "strand": strand,
-                        "mismatches": mm,
-                        "seq": window,
-                    })
-            return sites
-
-        # Forward strand: primer matches template directly (primer binds reverse strand)
-        forward_sites = find_sites_flexible(template_safe, primer_safe, "+")
-        # Reverse strand: reverse-complement of primer matches template (primer binds forward strand)
+        # Forward strand: primer sequence is compared directly. Reverse strand
+        # compares the reverse-complement binding sequence while preserving the
+        # primer's own 5′→3′ coordinate for the seed metrics.
+        forward_sites = to_display_coordinates(
+            _find_binding_sites(template_safe, primer_safe, mismatch_limit, "+")
+        )
         rc_primer = _rc(primer_safe)
-        reverse_sites = find_sites_flexible(template_safe, rc_primer, "-")
-
+        reverse_sites = to_display_coordinates(
+            _find_binding_sites(template_safe, rc_primer, mismatch_limit, "-")
+        )
         all_sites = forward_sites + reverse_sites
+
+        thermo: dict[str, Any] = {}
+        primer_tm = None
+        tm_source = "unavailable_ambiguous"
+        if not invalid_primer and set(primer_safe) <= THERMO_BASES:
+            try:
+                thermo = self._thermo.analyze_single(primer_safe)
+                primer_tm = thermo.get("tm")
+                tm_source = "primer3" if primer_tm is not None else "unavailable"
+            except Exception as exc:
+                logger.warning("Specificity Tm calculation failed: %s", exc)
+        if primer_tm is None and not invalid_primer and set(primer_safe) <= THERMO_BASES:
+            primer_tm = _estimate_tm(primer_safe)
+            tm_source = "wallace_fallback"
 
         return {
             "binding_sites": all_sites,
             "total_sites": len(all_sites),
             "forward_sites": len(forward_sites),
             "reverse_sites": len(reverse_sites),
-            "primer_tm": _estimate_tm(primer_safe),
+            "primer_tm": primer_tm,
+            "primer_tm_source": tm_source,
+            "primer_thermo": thermo or None,
             "primer_length": len(primer_safe),
             "template_length": len(template_safe),
-            "max_mismatches": max_mismatches,
+            "max_mismatches": mismatch_limit,
+            "three_prime_seed_length": min(5, len(primer_safe)),
+            "invalid_primer_characters": invalid_primer,
+            "invalid_template_characters": invalid_template,
+            "removed_invalid_characters": sorted(set(invalid_primer + invalid_template)),
+            "input_valid": not invalid_primer and not invalid_template,
+            "matching_model": "IUPAC-compatible Hamming mismatch; N matches any base",
         }
-
     def local_check(
         self,
         template_sequence: str,
@@ -188,23 +222,28 @@ class SpecificityService:
         if not template:
             raise ValidationError("Template sequence is empty")
 
-        valid_bases = set("ACGTN")
-        safe_template = "".join(b for b in template if b in valid_bases)
+        valid_bases = VALID_IUPAC
+        invalid_template = sorted(set(template) - valid_bases)
+        # Preserve invalid symbols in place so reported coordinates remain
+        # faithful; unsupported symbols simply cannot match.
+        safe_template = template
+        mismatch_limit = max(0, min(5, int(max_mismatches)))
 
         reports = []
         for idx, pair in enumerate(pairs):
             left_seq = clean_sequence(str(pair.get("left_sequence") or pair.get("left_seq") or ""))
             right_seq = clean_sequence(str(pair.get("right_sequence") or pair.get("right_seq") or ""))
 
-            left = "".join(b for b in left_seq if b in valid_bases)
-            right = "".join(b for b in right_seq if b in valid_bases)
+            invalid_left = sorted(set(left_seq) - valid_bases)
+            invalid_right = sorted(set(right_seq) - valid_bases)
+            left = left_seq
+            right = right_seq
 
-            mismatch_limit = max(0, min(5, int(max_mismatches)))
-            left_sites = _find_binding_sites(safe_template, left, mismatch_limit, "+") if left else []
+            left_sites_all = _find_binding_sites(safe_template, left, mismatch_limit, "+") if left else []
             right_binding = _rc(right) if right else ""
-            right_sites = _find_binding_sites(safe_template, right_binding, mismatch_limit, "-") if right_binding else []
-            left_sites = left_sites[:200]
-            right_sites = right_sites[:200]
+            right_sites_all = _find_binding_sites(safe_template, right_binding, mismatch_limit, "-") if right_binding else []
+            left_sites = left_sites_all[:200]
+            right_sites = right_sites_all[:200]
             left_positions = [site["start"] for site in left_sites]
             right_positions = [site["start"] for site in right_sites]
 
@@ -225,6 +264,10 @@ class SpecificityService:
             products = products[:200]
 
             warnings = []
+            if invalid_template:
+                warnings.append("Template contained unsupported characters; those positions cannot match.")
+            if invalid_left or invalid_right:
+                warnings.append("One or more primer characters are unsupported and cannot match.")
             if not left:
                 warnings.append("Left primer sequence is empty.")
             if not right:
@@ -247,12 +290,21 @@ class SpecificityService:
                 "pair_index": int(pair.get("pair_id", pair.get("pair_index", idx))),
                 "left_sequence": left,
                 "right_sequence": right,
-                "left_match_count": len(left_positions),
-                "right_match_count": len(right_positions),
+                "left_match_count": len(left_sites_all),
+                "right_match_count": len(right_sites_all),
                 "left_positions": left_positions[:50],
                 "right_positions": right_positions[:50],
                 "left_sites": left_sites[:50],
                 "right_sites": right_sites[:50],
+                "left_sites_truncated": len(left_sites_all) > len(left_sites),
+                "right_sites_truncated": len(right_sites_all) > len(right_sites),
+                "left_best_three_prime_seed_mismatches": min((site["three_prime_seed_mismatches"] for site in left_sites_all), default=None),
+                "right_best_three_prime_seed_mismatches": min((site["three_prime_seed_mismatches"] for site in right_sites_all), default=None),
+                "invalid_template_characters": invalid_template,
+                "invalid_left_characters": invalid_left,
+                "invalid_right_characters": invalid_right,
+                "input_valid": not invalid_template and not invalid_left and not invalid_right,
+                "matching_model": "IUPAC-compatible Hamming mismatch; 5-base 3′ seed evidence",
                 "max_mismatches": mismatch_limit,
                 "product_count": len(products),
                 "products": products[:50],
@@ -264,6 +316,10 @@ class SpecificityService:
         return {
             "status": "ok",
             "template_length": len(safe_template),
+            "invalid_template_characters": invalid_template,
+            "input_valid": not invalid_template and all(report.get("input_valid", True) for report in reports),
+            "max_mismatches": mismatch_limit,
+            "matching_model": "IUPAC-compatible Hamming mismatch; N matches any base",
             "pair_count": len(reports),
             "pass_count": pass_count,
             "warning_count": len(reports) - pass_count,
@@ -304,6 +360,10 @@ class SpecificityService:
         if not index_path.exists():
             raise ValidationError(f"Genome {genome_id} is not indexed. Index it first.")
         index = load_index(index_path, fasta_path)
+        if not index_source_matches(index, fasta_path):
+            raise ValidationError(
+                f"Genome {genome_id} FASTA changed after indexing. Re-index before specificity scanning."
+            )
 
         seqids = index.seqids()
         total_seq = len(seqids)
@@ -312,7 +372,7 @@ class SpecificityService:
         for idx, pair in enumerate(pairs):
             left_seq = clean_sequence(str(pair.get("left_sequence") or pair.get("left_seq") or ""))
             right_seq = clean_sequence(str(pair.get("right_sequence") or pair.get("right_seq") or ""))
-            valid = set("ACGTN")
+            valid = VALID_IUPAC
             left = "".join(b for b in left_seq if b in valid)
             right = "".join(b for b in right_seq if b in valid)
             pair_states.append({
@@ -328,6 +388,9 @@ class SpecificityService:
                 "products": [],
                 "product_count": 0,
                 "left_forward_positions": [],
+                "left_forward_sites": [],
+                "right_reverse_sites": [],
+                "products_truncated": False,
             })
 
         if not pair_states:
@@ -336,62 +399,109 @@ class SpecificityService:
         _progress(job, percent=0, message=f"Scanning {total_seq} sequences...", stage="specificity",
                   items_total=total_seq, items_processed=0)
 
+        max_primer_length = max(
+            (len(state["left"]) for state in pair_states),
+            default=1,
+        )
+        max_primer_length = max(
+            max_primer_length,
+            max((len(state["right"]) for state in pair_states), default=1),
+        )
+        chunk_size = max(1, min(64 * 1024 * 1024, window_size))
+        overlap = max(0, max_primer_length - 1)
         total_length = 0
         for seq_i, sid in enumerate(seqids):
             entry = index.get_entry(sid)
             if entry is None:
                 continue
 
-            seq_str = read_sequence(fasta_path, entry)
-            seq_len = len(seq_str)
+            seq_len = entry.length
             total_length += seq_len
+            for chunk_start in range(0, seq_len, chunk_size):
+                chunk_end = min(seq_len, chunk_start + chunk_size)
+                read_start = max(0, chunk_start - overlap)
+                read_end = min(seq_len, chunk_end + overlap)
+                seq_str = read_sequence(fasta_path, entry, start=read_start, end=read_end)
+                _progress(job)
 
-            for state in pair_states:
-                left = state["left"]
-                right = state["right"]
-                right_rc = state["right_rc"]
+                for state in pair_states:
+                    left = state["left"]
+                    right = state["right"]
 
-                def scan_sites(primer: str, strand: str) -> list[dict[str, Any]]:
-                    if not primer:
-                        return []
-                    if max_mismatches:
-                        sites = _find_binding_sites(seq_str, primer, max_mismatches, strand)[:site_limit]
-                        return [{**site, "seqid": sid} for site in sites]
-                    return [
-                        {"seqid": sid, "start": pos, "end": pos + len(primer), "strand": strand}
-                        for pos in _find_all_occurrences(seq_str, primer, limit=site_limit)
-                    ]
+                    def scan_sites(primer: str, strand: str, remaining: int) -> list[dict[str, Any]]:
+                        if not primer or remaining <= 0:
+                            return []
+                        local_min = chunk_start - read_start
+                        local_max = chunk_end - read_start
+                        sites = _find_binding_sites(
+                            seq_str, primer, max_mismatches, strand,
+                            limit=remaining, min_start=local_min, max_start=local_max,
+                        )
+                        if len(sites) >= remaining:
+                            state["site_scan_may_be_truncated"] = True
+                        return [
+                            {**site, "start": site["start"] + read_start,
+                             "end": site["end"] + read_start, "seqid": sid}
+                            for site in sites
+                        ]
 
-                left_fwd_sites = scan_sites(left, "+")
-                left_rev_sites = scan_sites(state["left_rc"], "-")
-                right_fwd_sites = scan_sites(right, "+")
-                right_rev_sites = scan_sites(right_rc, "-")
-                for site in [*left_fwd_sites, *left_rev_sites]:
-                    state["left_site_count"] += 1
-                    if len(state["left_sites"]) < site_limit:
-                        state["left_sites"].append(site)
-                for site in [*right_fwd_sites, *right_rev_sites]:
-                    state["right_site_count"] += 1
-                    if len(state["right_sites"]) < site_limit:
-                        state["right_sites"].append(site)
+                    def add_left_sites(sites: list[dict[str, Any]], forward: bool = False) -> None:
+                        for site in sites:
+                            if state["left_site_count"] >= site_limit:
+                                state["site_scan_may_be_truncated"] = True
+                                break
+                            state["left_site_count"] += 1
+                            if len(state["left_sites"]) < site_limit:
+                                state["left_sites"].append(site)
+                            if forward and len(state["left_forward_sites"]) < site_limit:
+                                state["left_forward_sites"].append(site)
 
-                for ls in left_fwd_sites:
-                    for rs in right_rev_sites:
-                        if rs["start"] >= ls["start"] + len(left):
-                            product = {
-                                "seqid": sid,
-                                "left_start": ls["start"],
-                                "right_start": rs["start"],
-                                "product_size": rs["end"] - ls["start"],
-                            }
-                            state["product_count"] += 1
-                            if len(state["products"]) < site_limit:
-                                state["products"].append(product)
+                    def add_right_sites(sites: list[dict[str, Any]], reverse: bool = False) -> None:
+                        for site in sites:
+                            if state["right_site_count"] >= site_limit:
+                                state["site_scan_may_be_truncated"] = True
+                                break
+                            state["right_site_count"] += 1
+                            if len(state["right_sites"]) < site_limit:
+                                state["right_sites"].append(site)
+                            if reverse and len(state["right_reverse_sites"]) < site_limit:
+                                state["right_reverse_sites"].append(site)
+
+                    left_fwd_sites = scan_sites(left, "+", site_limit - state["left_site_count"])
+                    add_left_sites(left_fwd_sites, forward=True)
+                    left_rev_sites = scan_sites(state["left_rc"], "-", site_limit - state["left_site_count"])
+                    add_left_sites(left_rev_sites)
+                    right_fwd_sites = scan_sites(right, "+", site_limit - state["right_site_count"])
+                    add_right_sites(right_fwd_sites)
+                    right_rev_sites = scan_sites(state["right_rc"], "-", site_limit - state["right_site_count"])
+                    add_right_sites(right_rev_sites, reverse=True)
 
             pct = min(99.0, (seq_i + 1) / total_seq * 100) if total_seq > 0 else 0
             _progress(job, percent=pct,
                       message=f"Scanned {seq_i + 1}/{total_seq} sequences ({total_length:,} bp)",
                       stage="specificity", items_processed=seq_i + 1, items_total=total_seq)
+
+        # Pair retained forward/reverse sites after all chunks so products that
+        # cross a chunk boundary are considered exactly once.
+        for state in pair_states:
+            left = state["left"]
+            for ls in state["left_forward_sites"]:
+                for rs in state["right_reverse_sites"]:
+                    if state["product_count"] >= site_limit:
+                        state["products_truncated"] = True
+                        break
+                    if rs["seqid"] != ls["seqid"] or rs["start"] < ls["start"] + len(left):
+                        continue
+                    product = {
+                        "seqid": ls["seqid"],
+                        "left_start": ls["start"],
+                        "right_start": rs["start"],
+                        "product_size": rs["end"] - ls["start"],
+                    }
+                    state["product_count"] += 1
+                    state["products"].append(product)
+                if state["products_truncated"]:
+                    break
 
         reports = []
         for state in pair_states:
@@ -427,7 +537,9 @@ class SpecificityService:
                 "products": state["products"][:30],
                 "left_sites_truncated": state["left_site_count"] > len(state["left_sites"]),
                 "right_sites_truncated": state["right_site_count"] > len(state["right_sites"]),
-                "products_truncated": state["product_count"] > len(state["products"]),
+                "left_sites_may_be_truncated": bool(state.get("site_scan_may_be_truncated")),
+                "right_sites_may_be_truncated": bool(state.get("site_scan_may_be_truncated")),
+                "products_truncated": state["product_count"] > len(state["products"]) or state.get("products_truncated", False),
                 "status": status,
                 "warnings": warnings,
             })
@@ -450,6 +562,8 @@ class SpecificityService:
                 "site_limit": site_limit,
                 "max_mismatches": max_mismatches,
                 "window_size": window_size,
+                "chunk_size": chunk_size,
+                "overlap": overlap,
             },
             "reports": reports,
         }

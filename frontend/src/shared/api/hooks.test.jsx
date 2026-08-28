@@ -85,7 +85,7 @@ describe("shared API hooks", () => {
     const wrapper = createWrapper(queryClient)
     const { unmount } = renderHook(() => useGenomeFeatures("genome-1", { page: 1, pageSize: 100, featureType: "cds", seqid: "chr7", start: 4500, end: 5500 }), { wrapper })
 
-    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/v1/genomes/genome-1/features?page=1&page_size=100&type=cds&seqid=chr7&start=4500&end=5500"))
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/v1/genomes/genome-1/features?page=1&page_size=100&type=cds&seqid=chr7&start=4500&end=5500", expect.objectContaining({ signal: expect.any(AbortSignal) })))
 
     unmount()
     queryClient.clear()

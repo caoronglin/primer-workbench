@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.4.9] - 2026-08-28
+
+### Added
+
+- Added Bowtie 1 and local NCBI BLAST+ specificity scoring for both primers, with background execution and combined candidate ranking.
+- Added the IGV-style 10 KB gene-context view with connected transcript structures, 5′UTR/3′UTR/CDS tracks, exact genomic coordinates, and SVG export.
+- Added indexed-genome metadata, configurable sequence coordinates, inclusive target intervals, and collapsible region guidance.
+- Added bounded, resource-aware job scheduling with CPU, I/O, and external-tool lanes, queue metrics, cancellation-safe persistence, and interrupted-job recovery.
+- Added cross-platform tool staging and portable release packaging checks for Linux, Windows, and macOS.
+
+### Changed
+
+- Updated the Workbench, Python package, Rust shell, frontend, Docker examples, and documentation to version 3.4.9.
+- Kept BLAST and Bowtie work silent in the background so candidates are reranked only after verification completes.
+
 ## [3.0.1] - 2026-08-26
 
 - Align the Workbench release metadata, Python 3.14 runtime, and bundled primer3-py 2.3.0 API.

@@ -6,16 +6,19 @@ import json
 import logging
 import threading
 from collections import OrderedDict
-import uuid
 from pathlib import Path
 from typing import Any, BinaryIO
 
 from ..errors import AppError, NotFoundError, ValidationError
 from ..genome import (
-    FastaIndex, index_fasta, save_index, load_index,
+    FastaIndex,
+    compute_promoter_region,
+    index_fasta_with_backend,
+    index_source_matches,
+    load_index,
+    parse_annotation_file,
     read_sequence,
-    parse_annotation_file, build_interval_index, query_overlaps,
-    compute_promoter_region, build_primer_design_args as build_promoter_args,
+    save_index,
 )
 from ..genome.feature_store import (
     build_feature_partitions_from_json,
@@ -23,11 +26,11 @@ from ..genome.feature_store import (
     partition_manifest_exists,
     write_feature_partitions,
 )
+from ..genome.promoter import build_primer_design_args as build_promoter_args
 from ..primer3_adapter import get_runner
 from ..reference_resources import get_builtin_resource
 from ..repositories.upload_repository import UploadRepository, get_upload_repository
 from ..settings import get_settings
-from ..storage.uploads import UploadStorage
 
 logger = logging.getLogger(__name__)
 
@@ -149,7 +152,15 @@ class GenomeService:
             _progress(job, percent=pct, message=msg, stage="indexing")
 
         _progress(job, percent=0, message="Starting FASTA indexing...", stage="indexing")
-        index = index_fasta(fasta_path, progress_callback=on_progress)
+        settings = get_settings()
+        index, index_meta = index_fasta_with_backend(
+            fasta_path,
+            backend=settings.fasta_indexer,
+            samtools_bin=settings.samtools_bin,
+            seqkit_bin=settings.seqkit_bin,
+            sidecar_path=genome_dir / "fasta_index.fai",
+            progress_callback=on_progress,
+        )
 
         save_index(index, index_path)
 
@@ -187,7 +198,12 @@ class GenomeService:
             "indexed": True,
             "has_gff": bool(existing_info.get("has_gff", False)),
             "has_bed": bool(existing_info.get("has_bed", False)),
-            "has_fai": bool(existing_info.get("has_fai", False)),
+            "has_fai": bool((genome_dir / "fasta_index.fai").exists()),
+            "index_backend": index_meta.get("backend", "python"),
+            "index_format": index_meta.get("format", "json"),
+            "index_tool": index_meta.get("tool", index_meta.get("backend", "python")),
+            "index_tool_version": index_meta.get("tool_version"),
+            "index_fallback_reason": index_meta.get("fallback_reason"),
             "seqids": index.seqids(),
             "features_count": 0,
         }
@@ -287,6 +303,10 @@ class GenomeService:
                 f"Genome {genome_id} has not been indexed. Upload and index first."
             )
         index = load_index(index_path, fasta_path)
+        if not index_source_matches(index, fasta_path):
+            raise ValidationError(
+                f"Genome {genome_id} FASTA changed after indexing. Re-index the genome before reading coordinates."
+            )
         return index, fasta_path
 
     def _feature_partition_dir(self, genome_id: str, kind: str) -> Path:

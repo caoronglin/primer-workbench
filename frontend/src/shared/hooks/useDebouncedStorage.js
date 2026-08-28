@@ -20,7 +20,7 @@ export function useDebouncedStorage(key, initialValue, opts = {}) {
     deserialize = JSON.parse,
   } = opts
 
-  const [value, setValue] = useState(() => {
+  const [value, setValueState] = useState(() => {
     if (!storage) return initialValue
     try {
       const raw = storage.getItem(key)
@@ -32,7 +32,13 @@ export function useDebouncedStorage(key, initialValue, opts = {}) {
 
   const timerRef = useRef(null)
   const valueRef = useRef(value)
-  valueRef.current = value
+  const setValue = useCallback((nextValue) => {
+    setValueState((previous) => {
+      const next = typeof nextValue === "function" ? nextValue(previous) : nextValue
+      valueRef.current = next
+      return next
+    })
+  }, [])
 
   const flush = useCallback(() => {
     if (timerRef.current) {
@@ -47,6 +53,23 @@ export function useDebouncedStorage(key, initialValue, opts = {}) {
       }
     }
   }, [key, storage, serialize])
+
+  // Persist a high-frequency stream without updating the hook state. This is
+  // useful for react-hook-form watch subscriptions: the form already owns the
+  // current values, so mirroring every keystroke into React state only causes a
+  // full page render.
+  const persist = useCallback((nextValue) => {
+    valueRef.current = nextValue
+    if (timerRef.current) clearTimeout(timerRef.current)
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null
+      if (storage) {
+        try {
+          storage.setItem(key, serialize(valueRef.current))
+        } catch { /* ignore */ }
+      }
+    }, debounce)
+  }, [debounce, key, storage, serialize])
 
   useEffect(() => {
     timerRef.current = setTimeout(() => {
@@ -74,9 +97,9 @@ export function useDebouncedStorage(key, initialValue, opts = {}) {
   const clear = useCallback(() => {
     if (storage) storage.removeItem(key)
     setValue(initialValue)
-  }, [key, storage, initialValue])
+  }, [key, storage, initialValue, setValue])
 
-  return [value, setValue, { flush, clear }]
+  return [value, setValue, { flush, clear, persist }]
 }
 
 export default useDebouncedStorage

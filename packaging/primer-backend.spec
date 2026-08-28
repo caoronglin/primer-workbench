@@ -16,7 +16,7 @@ Copy the binary to src-tauri/binaries/ (with Tauri target triple suffix, e.g.
 primer-backend-x86_64-unknown-linux-gnu) before running `tauri build`.
 """
 
-import os
+import platform
 import sys
 from pathlib import Path
 
@@ -74,9 +74,50 @@ if web_assets.exists():
 # into the user data directory on first Primer-BLAST-style specificity run.
 blast_dir = ROOT / "bin" / "blast"
 if blast_dir.exists():
+    host_machine = platform.machine().lower()
+    native_blast_target = not (sys.platform == "darwin" and host_machine in {"arm64", "aarch64"})
     platform_token = "win64" if sys.platform.startswith("win") else ("macosx" if sys.platform == "darwin" else "linux")
-    for archive in blast_dir.glob(f"*{platform_token}*.gz"):
-        datas.append((str(archive), "bin/blast"))
+    if native_blast_target:
+        for archive in blast_dir.glob(f"*{platform_token}*.gz"):
+            datas.append((str(archive), "bin/blast"))
+
+# Keep optional third-party tools in the same bin/ tree when a release builder
+# stages them. Only the host target is copied into the frozen application.
+tool_target = (
+    "windows-x86_64" if sys.platform.startswith("win")
+    else (
+        "macos-arm64"
+        if platform.machine().lower() in {"arm64", "aarch64"}
+        else "macos-x86_64"
+    ) if sys.platform == "darwin"
+    else "linux-x86_64"
+)
+tool_payloads = {
+    "bowtie": [
+        "bowtie", "bowtie-build", "bowtie-inspect",
+        "bowtie-align-l", "bowtie-align-s",
+        "bowtie-build-l", "bowtie-build-s",
+        "bowtie-inspect-l", "bowtie-inspect-s",
+    ],
+    "samtools": ["samtools"],
+    "seqkit": ["seqkit"],
+}
+for tool, filenames in tool_payloads.items():
+    tool_dir = ROOT / "bin" / tool
+    target_dir = tool_dir / tool_target
+    if target_dir.is_dir():
+        datas.append((str(target_dir), f"bin/{tool}"))
+    else:
+        # Stage only explicitly supported executables. This prevents a local
+        # Conda environment at bin/bowtie/ from pulling Python and every
+        # unrelated package into the frozen release.
+        for filename in filenames:
+            candidate = tool_dir / filename
+            if candidate.is_file():
+                datas.append((str(candidate), f"bin/{tool}"))
+manifest = ROOT / "bin" / "tools-manifest.json"
+if manifest.is_file():
+    datas.append((str(manifest), "bin"))
 
 # Primer3 config, thermodynamic parameters, and companion binaries.
 src_dir = ROOT / "primer3" / "src" / "libprimer3"

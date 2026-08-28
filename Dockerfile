@@ -34,13 +34,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /build
 
-# Keep the Linux NCBI BLAST+ archive available for lazy extraction at runtime.
-COPY ["bin/blast/ncbi-blast-2.17.0+-x64-linux.tar (1).gz", "/build/bin/blast/"]
+# Keep the unified third-party tool tree available for the runtime image. The
+# release builder downloads the Linux BLAST+ archive when it is not in the
+# local build context, so a fresh Git checkout is sufficient.
+ARG TARGETARCH=amd64
+COPY bin/ /build/bin/
+COPY scripts/prepare_tools.py /build/scripts/prepare_tools.py
+RUN if [ "$TARGETARCH" = "amd64" ]; then \
+        python /build/scripts/prepare_tools.py --platform linux-x86_64 --dest /build/bin; \
+    else \
+        echo "Skipping x86_64 BLAST+ archive for Docker target $TARGETARCH"; \
+        find /build/bin/blast -type f \( -name "*.gz" -o -name "*.tgz" \) -delete; \
+    fi
 
 # Copy requirements and install Python dependencies into an isolated prefix
 COPY requirements.txt .
-RUN pip install --prefix=/install --no-cache-dir -r requirements.txt setuptools wheel
-RUN pip install --no-cache-dir setuptools wheel
+RUN python -m pip install --prefix=/install --no-cache-dir -r requirements.txt "setuptools>=84.0.0" "wheel>=0.48.0"
+RUN python -m pip install --no-cache-dir "setuptools>=84.0.0" "wheel>=0.48.0"
 
 # Copy the primer3 package source and the extension build script
 COPY primer3/ ./primer3/
@@ -63,7 +73,7 @@ FROM python:3.14-slim AS runtime
 
 LABEL maintainer="Primer3 Web Workbench" \
       description="Local web-based primer design tool powered by Primer3" \
-      version="3.0.1"
+      version="3.4.9"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -78,6 +88,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN apt-get update && apt-get install -y --no-install-recommends \
         curl \
         libgomp1 \
+        bowtie \
+        samtools \
     && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user
@@ -92,8 +104,16 @@ COPY --from=python-builder /install/ /usr/local/
 # (.dockerignore excludes *.so, *.o, *.a, compiled binaries, .gz backups, and stale web_assets)
 COPY primer3/ /app/primer3/
 
-# The archive is extracted into the persistent data directory on first use.
-COPY --from=python-builder /build/bin/blast /app/bin/blast
+# Copy the unified third-party tool tree. BLAST is extracted into the persistent
+# data directory on first use; samtools/Bowtie are also staged below.
+COPY --from=python-builder /build/bin/ /app/bin/
+
+# Keep container-provided mature tools visible through the same project-local
+# bin/ layout used by source and frozen builds.
+RUN mkdir -p /app/bin/bowtie /app/bin/samtools && \
+    ln -sf /usr/bin/bowtie /app/bin/bowtie/bowtie && \
+    ln -sf /usr/bin/bowtie-build /app/bin/bowtie/bowtie-build && \
+    ln -sf /usr/bin/samtools /app/bin/samtools/samtools
 
 # Ensure web_assets directory exists (excluded from build context, populated by node-builder below)
 RUN mkdir -p /app/primer3/web_assets/assets

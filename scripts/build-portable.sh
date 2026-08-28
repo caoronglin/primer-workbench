@@ -26,19 +26,23 @@ elif [[ -n "${1:-}" ]]; then
   exit 2
 fi
 
-# ---- 1. Build frontend -------------------------------------------------
-echo "==> [1/7] Building frontend"
+# ---- 1. Prepare bundled third-party tools ------------------------------
+echo "==> [1/8] Preparing bundled BLAST+ tools"
+"$PYTHON_BIN" scripts/prepare_tools.py --platform linux-x86_64
+
+# ---- 2. Build frontend -------------------------------------------------
+echo "==> [2/8] Building frontend"
 (cd frontend && npm ci --no-audit --no-fund && npm run build) 2>&1 | tail -8
 node scripts/sync-web-assets.mjs
 
-# ---- 2. Build Primer3 binaries and C extensions from source ------------
-echo "==> [2/7] Building Primer3 binaries and C extensions"
+# ---- 3. Build Primer3 binaries and C extensions from source ------------
+echo "==> [3/8] Building Primer3 binaries and C extensions"
 make -C primer3/src/libprimer3 clean all
 rm -f primer3/*.so
 "$PYTHON_BIN" setup.py build_ext --inplace
 
-# ---- 3. Install pyinstaller if needed ----------------------------------
-echo "==> [3/7] Ensuring PyInstaller"
+# ---- 4. Install pyinstaller if needed ----------------------------------
+echo "==> [4/8] Ensuring PyInstaller"
 if ! PYINSTALLER_VERSION="$PYINSTALLER_VERSION" "$PYTHON_BIN" -c 'import importlib.metadata as m, os; assert m.version("pyinstaller") == os.environ["PYINSTALLER_VERSION"]' 2>/dev/null; then
   echo "    Installing PyInstaller $PYINSTALLER_VERSION"
   "$PYTHON_BIN" -m pip install "pyinstaller==$PYINSTALLER_VERSION" --quiet --disable-pip-version-check 2>&1 | tail -2
@@ -46,18 +50,22 @@ else
   echo "    Reusing PyInstaller $PYINSTALLER_VERSION"
 fi
 
-# ---- 4. PyInstaller build ----------------------------------------------
-echo "==> [4/7] PyInstaller build"
+# ---- 5. PyInstaller build ----------------------------------------------
+echo "==> [5/8] PyInstaller build"
 rm -rf build/primer-backend dist/primer-backend
 export PATH="$HOME/.local/bin:$PATH"
 "$PYTHON_BIN" -m PyInstaller packaging/primer-backend.spec --noconfirm 2>&1 | tail -5
 
-# ---- 5. Assemble portable folder ---------------------------------------
-echo "==> [5/7] Assembling portable folder"
+# ---- 6. Assemble portable folder ---------------------------------------
+echo "==> [6/8] Assembling portable folder"
 PORT="$ROOT/dist/portable/primer-workbench"
 rm -rf "$PORT"
 mkdir -p "$PORT"
 cp -r dist/primer-backend "$PORT/primer-backend"
+if ! find "$PORT/primer-backend" -type f -name "*linux*.gz" -print -quit | grep -q .; then
+  echo "ERROR: portable carrier does not contain the Linux BLAST+ archive" >&2
+  exit 1
+fi
 
 # Copy launcher
 cp packaging/portable/run-portable.sh "$PORT/primer-workbench"
@@ -101,7 +109,7 @@ Command-line options for the binary:
 EOF
 
 # Quick smoke test (release gate)
-echo "==> [6/7] Smoke test"
+echo "==> [7/8] Smoke test"
 rm -rf /tmp/primer-portable-smoke && mkdir -p /tmp/primer-portable-smoke
 cleanup() {
   if [[ -n "${PID:-}" ]]; then
@@ -136,9 +144,9 @@ if [[ "$SMOKE_OK" -ne 1 ]]; then
   exit 1
 fi
 
-# ---- 7. Tarball --------------------------------------------------------
+# ---- 8. Tarball --------------------------------------------------------
 echo ""
-echo "==> Creating tarball"
+echo "==> [8/8] Creating tarball"
 cd dist/portable
 # Rename with version/arch
 FINAL="primer-workbench-linux-x86_64"

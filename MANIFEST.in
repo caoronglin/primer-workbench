@@ -1,7 +1,10 @@
 include README.md pyproject.toml setup.py
+include bin/README.md bin/tools-manifest.json
+recursive-include bin */README.md
 include primer3/src/libprimer3/LICENSE.txt
 recursive-include primer3 *.py *.c *.h *.pxd *.pxi *.html *.js *.css *.woff2 *.dh *.ds
 recursive-include primer3/web/reference_data *.fasta *.gff3
+recursive-include primer3/web/data *.json
 recursive-include primer3/src/libprimer3/primer3_config *
 global-exclude *.gz *.so *.pyd *.o *.a *.pyc
 prune tests

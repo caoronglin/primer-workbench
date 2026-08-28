@@ -42,6 +42,11 @@ class PrimerDesignRequest(BaseModel):
     genome_id: str | None = Field(default=None, description="Optional indexed reference genome/species")
     coordinate_seqid: str | None = Field(default=None, description="Chromosome/contig identifier for genomic coordinates")
     coordinate_offset: int = Field(default=0, ge=0, description="0-based genomic offset of the design template")
+    coordinate_position: int | None = Field(default=None, ge=1, description="Optional 1-based genomic coordinate used to center the context window")
+    coordinate_start: int | None = Field(default=None, ge=1, description="Optional 1-based inclusive start of the selected genomic interval")
+    coordinate_end: int | None = Field(default=None, ge=1, description="Optional 1-based inclusive end of the selected genomic interval")
+    context_window_start: int | None = Field(default=None, ge=0, description="Optional 0-based half-open Bowtie context window start")
+    context_window_end: int | None = Field(default=None, ge=1, description="Optional 0-based half-open Bowtie context window end")
     sequence_quality: str | None = None
 
     # Basic parameters
@@ -53,6 +58,10 @@ class PrimerDesignRequest(BaseModel):
     explain_results: bool = Field(default=False, description="Keep Primer3 rejection explanations")
     screen_specificity: bool = False
     specificity_max_mismatches: int = Field(default=0, ge=0, le=5)
+    bowtie_enabled: bool = Field(default=True, description="Use Bowtie 1 and BLAST for automatic whole-genome specificity verification when an indexed genome is selected")
+    bowtie_window_scoring: bool = Field(default=False, description="Opt in to legacy synchronous 10 KB Bowtie scoring; automatic design verification stays whole-genome")
+    bowtie_max_mismatches: int = Field(default=2, ge=0, le=3, description="Bowtie 1 -v mismatch limit")
+    bowtie_window_size: int = Field(default=10000, ge=1000, le=10000, description="Maximum local Bowtie scoring window in bp")
     num_return: int = Field(default=3, ge=1, le=100)
     primer_size_min: int = Field(default=18, ge=10, le=40)
     primer_size_opt: int = Field(default=20, ge=10, le=40)
@@ -97,6 +106,20 @@ class PrimerDesignRequest(BaseModel):
             for region in regions:
                 if region.start + region.length > n:
                     raise ValueError(f"{group_name} region exceeds sequence length")
+        if (self.coordinate_start is None) != (self.coordinate_end is None):
+            raise ValueError("coordinate_start and coordinate_end must be supplied together")
+        if self.coordinate_start is not None and self.coordinate_end is not None:
+            if self.coordinate_end < self.coordinate_start:
+                raise ValueError("coordinate interval requires start <= end")
+            if self.coordinate_position is not None and not (self.coordinate_start <= self.coordinate_position <= self.coordinate_end):
+                raise ValueError("coordinate_position must fall inside the coordinate interval")
+        if (self.context_window_start is None) != (self.context_window_end is None):
+            raise ValueError("context_window_start and context_window_end must be supplied together")
+        if self.context_window_start is not None and self.context_window_end is not None:
+            if self.context_window_end <= self.context_window_start:
+                raise ValueError("context window requires start < end")
+            if self.context_window_end - self.context_window_start > self.bowtie_window_size:
+                raise ValueError("context window exceeds bowtie_window_size")
         denied_raw_args = {"PRIMER_THERMODYNAMIC_PARAMETERS_PATH", "PRIMER_MISPRIMING_LIBRARY", "PRIMER_MISHYB_LIBRARY"}
         for field_name, values in (("seq_args", self.seq_args), ("global_args", self.global_args)):
             for key in values:
@@ -197,6 +220,8 @@ class PrimerPair(BaseModel):
     compl_end: float = 0
     terminal_gc_score: int = 0
     boundary_passes: bool | None = None
+    bowtie: dict[str, Any] | None = None
+    specificity: dict[str, Any] | None = None
 
 
 class DesignMetrics(BaseModel):
@@ -228,14 +253,28 @@ class PrimerDesignResponse(BaseModel):
     genome_id: str | None = None
     genome_name: str | None = None
     specificity_job_id: str | None = None
+    specificity_job_ids: list[dict[str, Any]] | None = None
     specificity_status: str | None = None
     specificity_engine: str | None = None
     specificity_message: str | None = None
     specificity_error: str | None = None
+    bowtie_status: str | None = None
+    bowtie_scope: str | None = None
+    bowtie_summary: dict[str, Any] | None = None
+    bowtie_message: str | None = None
+    bowtie_error: str | None = None
+    blast_status: str | None = None
+    blast_scope: str | None = None
+    blast_message: str | None = None
+    blast_summary: dict[str, Any] | None = None
+    blast_error: str | None = None
     sequence_id: str | None = None
     sequence_name: str | None = None
     genome_seqid: str | None = None
     coordinate_offset: int = 0
+    coordinate_position: int | None = None
+    coordinate_start: int | None = None
+    coordinate_end: int | None = None
     boundary_protection: dict[str, Any] | None = None
     engine: dict[str, Any] | None = None
     message: str | None = None

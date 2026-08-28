@@ -2,8 +2,9 @@ import { Suspense, lazy, useCallback, useEffect, useState } from "react"
 import Sidebar from "@/shared/components/layout/Sidebar"
 import Header from "@/shared/components/layout/Header"
 import LoadingShell from "@/shared/components/layout/LoadingShell"
+import SoftwareStatus from "@/shared/components/feedback/SoftwareStatus"
 import { NAV_ITEMS, DEFAULT_VIEW } from "@/app/navigation"
-import { useEngineInfo } from "@/shared/api/hooks"
+import { useBlastAvailability, useBowtieAvailability, useEngineInfo } from "@/shared/api/hooks"
 import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
 import { usePersistentSequence } from "@/shared/hooks/usePersistentSequence"
 import { useI18n } from "@/shared/lib/i18n"
@@ -48,12 +49,14 @@ export function resolveInitialView(storedView) {
 }
 
 export default function App() {
-  const [storedState, setStoredState] = useDebouncedStorage("primer3-app-shell-v1", { activeView: DEFAULT_VIEW, sequence: "", sequenceName: "" })
+  const [storedState, , { persist: persistShellState }] = useDebouncedStorage("primer3-app-shell-v1", { activeView: DEFAULT_VIEW, sequence: "", sequenceName: "" })
   const [activeView, setActiveView] = useState(() => resolveInitialView(storedState.activeView))
   const [sequence, setSequence, sequenceCache] = usePersistentSequence(storedState.sequence || "", storedState.sequenceName || "")
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 768)
   const [sidebarCollapsed, setSidebarCollapsed] = useDebouncedStorage("primer3-sidebar-collapsed-v1", false)
   const { data: engineInfo } = useEngineInfo()
+  const bowtieAvailability = useBowtieAvailability()
+  const blastAvailability = useBlastAvailability()
 
   // Keep hash in sync
   useEffect(() => {
@@ -76,8 +79,11 @@ export default function App() {
 
   // Persist shell state
   useEffect(() => {
-    setStoredState({ activeView, sequence, sequenceName: sequenceCache.name })
-  }, [activeView, sequence, sequenceCache.name, setStoredState])
+    // The sequence is persisted in IndexedDB by usePersistentSequence; keep
+    // only navigation metadata in localStorage to avoid serializing large FASTA
+    // text on every edit.
+    persistShellState({ activeView })
+  }, [activeView, persistShellState])
 
   const handleNavigate = useCallback((id) => {
     setActiveView(id)
@@ -120,28 +126,42 @@ export default function App() {
               />
             </Suspense>
           </main>
-          <StatusBar engineInfo={engineInfo} />
+          <StatusBar engineInfo={engineInfo} bowtieAvailability={bowtieAvailability} blastAvailability={blastAvailability} />
         </div>
       </div>
     </div>
   )
 }
 
-function StatusBar({ engineInfo }) {
+function StatusBar({ engineInfo, bowtieAvailability, blastAvailability }) {
   const { t } = useI18n()
   const coreVersion = engineInfo?.primer3_version || "2.6.1"
   const pyVersion = engineInfo?.primer3_py_version || "2.3.0"
+  const coreAvailable = engineInfo ? engineInfo.subprocess_available !== false : null
+  const pyAvailable = engineInfo ? engineInfo.bindings_available !== false : null
+  const bowtieReady = bowtieAvailability?.data?.available === true
+  const blastReady = blastAvailability?.data?.available === true
+  const bowtieState = bowtieAvailability?.isLoading ? null : bowtieReady
+  const blastState = blastAvailability?.isLoading ? null : blastReady
+  const coreStatus = engineInfo ? (coreAvailable ? t("software.available") : t("software.unavailable")) : t("software.checking")
+  const pyStatus = engineInfo ? (pyAvailable ? t("software.available") : t("software.unavailable")) : t("software.checking")
+  const bowtieStatus = bowtieAvailability?.isLoading ? t("software.checking") : (bowtieReady ? t("software.available") : t("software.unavailable"))
+  const blastStatus = blastAvailability?.isLoading ? t("software.checking") : (blastReady ? t("software.available") : t("software.unavailable"))
   return (
     <footer className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 border-t bg-surface px-4 py-1.5 text-[11px] text-muted-foreground">
       <span className="inline-flex items-center gap-1.5">
         <span className={engineInfo ? "h-1.5 w-1.5 rounded-full bg-success" : "h-1.5 w-1.5 rounded-full bg-muted-foreground/50"} />
         {engineInfo ? t("status.ready") : t("status.disconnected")}
       </span>
-      <span className="font-mono text-muted-foreground/80">primer3_core-{coreVersion}</span>
-      <span className="font-mono text-muted-foreground/80">primer3-py-{pyVersion}</span>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <SoftwareStatus compact name="Primer3 Core" version={coreVersion} status={coreStatus} available={coreAvailable} />
+        <SoftwareStatus compact name="primer3-py" version={pyVersion} status={pyStatus} available={pyAvailable} />
+        <SoftwareStatus compact name="Bowtie 1" version={bowtieAvailability?.data?.version || "1.3.1"} status={bowtieStatus} available={bowtieState} />
+        <SoftwareStatus compact name="NCBI BLAST+" version={blastAvailability?.data?.version || "2.17.0+"} status={blastStatus} available={blastState} />
+        <SoftwareStatus compact name="Primer3 Web" version="3.4.9" status={t("software.available")} available />
+      </div>
       <a className="ml-auto text-accent underline-offset-2 hover:underline" href="/static/guide.html">{t("nav.usage")}</a>
       <a className="text-accent underline-offset-2 hover:underline" href="#/jobs">{t("nav.jobs")}</a>
-      <span className="font-mono text-muted-foreground/60">Primer3 Web 3.0.1</span>
     </footer>
   )
 }

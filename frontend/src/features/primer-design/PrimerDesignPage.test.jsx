@@ -5,6 +5,10 @@ import {
   getSupportedGlobalParamSections,
   parseAdvancedGlobalArgs,
   normalizeDesignResultState,
+  mergeBowtieReports,
+  mergeSpecificityReports,
+  mergeCombinedSpecificityReports,
+  resolveCoordinateSelection,
   DESIGN_RESULT_STORAGE_KEY,
 } from "./PrimerDesignPage"
 
@@ -15,6 +19,33 @@ function findParameter(sections, name) {
   }
   return null
 }
+
+describe("coordinate selection", () => {
+  it("supports flanks and exact 1-based inclusive intervals", () => {
+    expect(resolveCoordinateSelection({ position: "50000", upstream: "500", downstream: "500" })).toMatchObject({
+      position: 50000,
+      start: 49500,
+      end: 50500,
+      upstream: 500,
+      downstream: 500,
+      customRange: false,
+    })
+    expect(resolveCoordinateSelection({ customRange: true, position: "50000", intervalStart: "49500", intervalEnd: "50500" })).toMatchObject({
+      position: 50000,
+      start: 49500,
+      end: 50500,
+      upstream: 500,
+      downstream: 500,
+      customRange: true,
+    })
+    expect(resolveCoordinateSelection({ customRange: true, position: "", intervalStart: "100", intervalEnd: "201" })).toMatchObject({ position: 150 })
+    expect(resolveCoordinateSelection({ customRange: true, position: "99", intervalStart: "100", intervalEnd: "201" })).toBeNull()
+    expect(resolveCoordinateSelection({ customRange: true, position: "0", intervalStart: "100", intervalEnd: "201" })).toBeNull()
+    expect(resolveCoordinateSelection({ customRange: true, position: "100.5", intervalStart: "100", intervalEnd: "201" })).toBeNull()
+    expect(resolveCoordinateSelection({ customRange: true, intervalStart: "201", intervalEnd: "100" })).toBeNull()
+    expect(resolveCoordinateSelection({ position: "50000", upstream: "-1", downstream: "500" })).toBeNull()
+  })
+})
 
 describe("PrimerDesignPage full global parameter registry", () => {
   it("normalizes a persisted result and restores its specificity job id", () => {
@@ -31,6 +62,81 @@ describe("PrimerDesignPage full global parameter registry", () => {
     })
     expect(normalizeDesignResultState("corrupted")).toEqual({ result: null, specificityJobId: null })
   })
+  it("merges asynchronous Bowtie reports back into matching candidate pairs", () => {
+    const pairs = [{ pair_id: 4, left_seq: "ACGT" }, { pair_id: 9, left_seq: "TGCA" }]
+    const merged = mergeBowtieReports(pairs, {
+      scope: "whole_genome",
+      reports: [{ pair_index: 9, left_score: 55 }, { pair_index: 4, left_score: 100 }],
+    })
+
+    expect(merged[0].bowtie).toMatchObject({ scope: "whole_genome", pair_index: 4, left_score: 100 })
+    expect(merged[1].bowtie).toMatchObject({ scope: "whole_genome", pair_index: 9, left_score: 55 })
+  })
+
+  it("reranks candidates when whole-genome specificity reports arrive", () => {
+    const validation = {
+      components: {
+        primer3: 100, template_match: 100, tm: 100, gc: 100, product_size: 100,
+        thermodynamics: 100, sequence_complexity: 100, terminal_gc: 100, specificity: 50,
+      },
+      checks: { thermo_risks: [] },
+    }
+    const merged = mergeSpecificityReports(
+      [{ pair_id: 0, validation }, { pair_id: 1, validation }],
+      {
+        engine: "NCBI BLAST+",
+        reports: [
+          { pair_index: 0, left_hits: [{}, {}, {}], right_hits: [{}, {}, {}], amplicons: [{}, {}, {}], specific: false },
+          { pair_index: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true },
+        ],
+      },
+    )
+
+    expect(merged.map((pair) => pair.pair_id)).toEqual([1, 0])
+    expect(merged[0].validation.components.specificity).toBe(100)
+    expect(merged[1].validation.components.specificity).toBe(50)
+    expect(merged[0].specificity.source).toBe("NCBI BLAST+")
+  })
+
+  it("uses both whole-genome reports before reranking candidates", () => {
+    const validation = {
+      components: {
+        primer3: 100, template_match: 100, tm: 100, gc: 100, product_size: 100,
+        thermodynamics: 100, sequence_complexity: 100, terminal_gc: 100, specificity: 50,
+      },
+      checks: { thermo_risks: [] },
+    }
+    const merged = mergeCombinedSpecificityReports(
+      [{ pair_id: 0, validation }, { pair_id: 1, validation }],
+      {
+        engine: "Bowtie 1 + NCBI BLAST+",
+        results: [
+          {
+            engine: "Bowtie 1",
+            scope: "whole_genome",
+            reports: [
+              { pair_index: 0, pair_score: 25, target_status: "off_target_only" },
+              { pair_index: 1, pair_score: 100, target_status: "on_target" },
+            ],
+          },
+          {
+            engine: "NCBI BLAST+",
+            reports: [
+              { pair_index: 0, left_hits: [{}, {}], right_hits: [{}], amplicons: [{}, {}], specific: false },
+              { pair_index: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true },
+            ],
+          },
+        ],
+      },
+    )
+
+    expect(merged.map((pair) => pair.pair_id)).toEqual([1, 0])
+    expect(merged[0].bowtie).toMatchObject({ scope: "whole_genome", pair_score: 100 })
+    expect(merged[0].specificity.source).toBe("NCBI BLAST+")
+    expect(merged[0].validation.components.specificity).toBe(100)
+    expect(merged[0].validation.components.bowtie).toBe(100)
+  })
+
   it("exposes representative supported parameters from multiple sections", () => {
     const sections = getSupportedGlobalParamSections()
 

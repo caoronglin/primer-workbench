@@ -4,19 +4,23 @@ from __future__ import annotations
 from datetime import datetime
 from enum import Enum
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 
 class JobStatus(str, Enum):
     PENDING = "pending"
+    QUEUED = "queued"
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELLED = "cancelled"
+    INTERRUPTED = "interrupted"
 
 
 class JobType(str, Enum):
     GENOME_UPLOAD = "genome_upload"
+    GENOME_RESOURCE_INSTALL = "genome_resource_install"
     SPECIFICITY_CHECK = "specificity_check"
     BATCH_DESIGN = "batch_design"
     PROMOTER_DESIGN = "promoter_design"
@@ -44,6 +48,8 @@ class JobInfo(BaseModel):
     result: Any = None
     error: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+    resource_class: str = "cpu"
+    queue_position: int | None = None
 
 
 class JobCreatedResponse(BaseModel):

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build a macOS portable .tar.gz bundle for the current host architecture.
-# Run this on macOS with Xcode Command Line Tools, Python 3.10+, Node 20+, and
+# Run this on macOS with Xcode Command Line Tools, Python 3.14+, Node 20+, and
 # npm installed. The result is native to the machine that builds it: this
 # script does not cross-compile between Intel and Apple Silicon.
 #
@@ -12,8 +12,12 @@ cd "$ROOT"
 
 ARCH="$(uname -m)"
 case "$ARCH" in
-  arm64|aarch64) TRIPLE="macos-arm64" ;;
-  x86_64)        TRIPLE="macos-x86_64" ;;
+  x86_64) TRIPLE="macos-x86_64" ;;
+  arm64|aarch64)
+    echo "ERROR: native macOS arm64 release is unavailable because NCBI BLAST+ 2.17.0+ ships an x86_64 archive only." >&2
+    echo "       Run this script under an x86_64/Rosetta Python to build macos-x86_64." >&2
+    exit 1
+    ;;
   *) echo "ERROR: unsupported macOS architecture: $ARCH" >&2; exit 1 ;;
 esac
 
@@ -39,30 +43,37 @@ fi
 # Keep npm's cache in the checkout where a user-level cache is not writable.
 export npm_config_cache="${npm_config_cache:-${NPM_CONFIG_CACHE:-$ROOT/.npm-cache}}"
 
-printf '==> [1/7] Building frontend (%s)\n' "$TRIPLE"
+printf '==> [1/8] Preparing bundled BLAST+ tools (%s)\n' "$TRIPLE"
+"$PYTHON" scripts/prepare_tools.py --platform "$TRIPLE"
+
+printf '==> [2/8] Building frontend (%s)\n' "$TRIPLE"
 (cd frontend && npm ci --no-audit --no-fund && npm run build)
 node scripts/sync-web-assets.mjs
 
-printf '==> [2/7] Installing PyInstaller\n'
+printf '==> [3/8] Installing PyInstaller\n'
 "$PYTHON" -m pip install "pyinstaller==${PYINSTALLER_VERSION:-6.22.1}" \
   --quiet --disable-pip-version-check
 
-printf '==> [3/7] Building Primer3 binaries and native extensions\n'
+printf '==> [4/8] Building Primer3 binaries and native extensions\n'
 # Always build fresh for the selected interpreter and architecture. Reusing a
 # previously built .so can silently produce a broken universal/mismatched ABI.
 find primer3 -maxdepth 1 -name '*.so' -delete
 make -C primer3/src/libprimer3 clean all
 "$PYTHON" setup.py build_ext --inplace
 
-printf '==> [4/7] Building PyInstaller backend\n'
+printf '==> [5/8] Building PyInstaller backend\n'
 rm -rf build/primer-backend dist/primer-backend
 "$PYTHON" -m PyInstaller packaging/primer-backend.spec --clean --noconfirm
 
-printf '==> [5/7] Assembling portable folder\n'
+printf '==> [6/8] Assembling portable folder\n'
 PORT="$ROOT/dist/portable/primer-workbench"
 rm -rf "$PORT"
 mkdir -p "$PORT"
 cp -R dist/primer-backend "$PORT/primer-backend"
+if ! find "$PORT/primer-backend" -type f -name "*macosx*.gz" -print -quit | grep -q .; then
+  echo "ERROR: portable carrier does not contain the macOS BLAST+ archive" >&2
+  exit 1
+fi
 
 cat > "$PORT/primer-workbench.command" <<'EOSCRIPT'
 #!/usr/bin/env bash
@@ -125,10 +136,10 @@ This unsigned portable archive may prompt Gatekeeper on first launch. In Finder,
 right-click primer-workbench.command, choose Open, then confirm Open. Do not
 remove quarantine or bypass Gatekeeper for archives from an untrusted source.
 
-This artifact is $TRIPLE only. Build separately on Apple Silicon and Intel Macs.
+This artifact is $TRIPLE only and contains the official Intel BLAST+ build. Apple Silicon users should run it through Rosetta, or wait for a native arm64 BLAST package.
 EOF
 
-printf '==> [6/7] Smoke-testing portable backend\n'
+printf '==> [7/8] Smoke-testing portable backend\n'
 SMOKE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/primer-portable-smoke.XXXXXX")"
 PID=""
 cleanup() {
@@ -156,7 +167,7 @@ cleanup
 PID=""
 trap - EXIT INT TERM
 
-printf '==> [7/7] Creating tarball\n'
+printf '==> [8/8] Creating tarball\n'
 cd "$ROOT/dist/portable"
 FINAL="primer-workbench-$TRIPLE"
 rm -rf "$FINAL" "$FINAL.tar.gz" "$FINAL.tar.gz.sha256"

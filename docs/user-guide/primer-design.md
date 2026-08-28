@@ -53,13 +53,13 @@ If no primers are found with current parameters, auto-optimize progressively rel
 ## Interpreting Results
 
 Each primer pair shows:
-- **Design score**: 0–100 Primer3/mismatch score; lower Primer3 penalty and lower template mismatch rate rank higher
-- **Validation score**: 0–100 final multi-factor score combining Primer3 penalty, template match, Tm/GC/product-size fit, thermo risks, sequence complexity, terminal GC, and optional local specificity
+- **Design score**: 0–100 composite Primer3 score; lower Primer3 penalty and stronger template match rank higher
+- **Validation score**: 0–100 final multi-factor score combining Primer3 penalty, template match, Tm/GC/product-size fit, thermo risks, sequence complexity, terminal GC, and optional background whole-genome specificity
 - **Quality**: Excellent/Good/Acceptable/Poor (based on the composite design score)
 - **Left/Right primer**: Sequence, start position, length, Tm, GC%
 - **Product size**: Expected PCR amplicon length
 - **Pair penalty**: Lower is better (0 = perfect match to Primer3 targets)
-- **Mismatch rate**: Total mismatches divided by total primer bases; template N bases are treated as wildcards
+- **Mismatch evidence**: Template and whole-genome mismatch fields remain available in exported/audit data; the design cards keep this backend evidence out of the primary result display
 - **Returned candidates**: Number of pairs controls final output. The backend generates and validates 100× that count (for example, 300 candidates for 3 requested pairs), then returns only the highest-scoring pairs; Candidate rank records the original pool rank
 - **Thermo reports**: ΔG values for hairpin, homodimer, heterodimer
   - ΔG < -6 kcal/mol: High risk (red)
@@ -76,14 +76,16 @@ Primer design supports both ordinary coordinate-based design and region-based de
 
 ## Specificity scope
 
-Designing a primer pair automatically starts the Python BLAST workflow when an indexed reference genome is selected. The design API returns the persisted specificity job ID, and the BLAST result is polled and displayed asynchronously.
+Designing a primer pair automatically starts a persisted whole-genome specificity job when an indexed reference genome is selected. The design page polls and merges the result for ranking, while detailed mismatch and hit evidence stays in history/export data rather than the primary result cards.
 
-- With an indexed reference genome selected, the backend queues a local NCBI BLAST+ genome-wide scan for every returned primer pair. The result reports checked pairs, candidate-specific pairs, potential off-target pairs, and their binding sites.
+- With an indexed reference genome selected, the backend queues one combined background job that runs whole-genome Bowtie 1 and BLAST for every returned primer pair when both engines are available. The job records checked pairs, candidate-specific pairs, potential off-target pairs, and binding sites from both reports. If one engine is unavailable, the other still runs.
 - With no reference genome selected, no genome-wide claim is made. If template screening is enabled, the application checks only the supplied template sequence.
 
 ## FASTA identity and genomic context
 
 FASTA uploads use the first record for a single design. The first token after the header marker is retained as the sequence ID and the complete header is retained as the sequence name. When a reference genome and chromosome coordinate are selected, the page reads a fixed 10 KB coordinate window by indexed random access and displays gene and mRNA/transcript annotations without scanning the entire chromosome.
+
+Coordinate design supports either a target position with editable upstream/downstream lengths or a custom 1-based inclusive interval. In custom-interval mode, the target position may be left blank and defaults to the interval midpoint; the extracted interval is converted to the template-relative Primer3 coordinates automatically.
 
 ## Exporting Results
 

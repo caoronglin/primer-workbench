@@ -6,15 +6,15 @@ from typing import Optional
 from fastapi import APIRouter, Body, File, Form, Header, Query, UploadFile
 
 from ...errors import NotFoundError, ValidationError
-from ...repositories.upload_repository import get_upload_repository
 from ...reference_resources import list_builtin_resources
+from ...repositories.upload_repository import get_upload_repository
 from ...schemas.genome import (
-    PromoterDesignRequest,
     GenomeRenameRequest,
+    PromoterDesignRequest,
 )
 from ...services.genome_service import get_genome_service
 from ...upload_limits import read_upload_limited
-from ...workers import get_executor
+from ...workers import get_executor, get_io_executor
 
 router = APIRouter(tags=["genome"])
 
@@ -24,7 +24,7 @@ async def _validate_fasta_upload(file: UploadFile) -> None:
     loop = asyncio.get_running_loop()
     validator = get_upload_repository().storage
     await loop.run_in_executor(
-        None,
+        get_io_executor(),
         validator.validate_stream,
         file.file,
         file.filename or "upload.bin",
@@ -48,7 +48,7 @@ async def upload_genome(
     await _validate_fasta_upload(file)
     loop = asyncio.get_running_loop()
     result = await loop.run_in_executor(
-        None, service.save_direct_stream, file.file, file.filename or "upload.bin", file.content_type, "fasta"
+        get_io_executor(), service.save_direct_stream, file.file, file.filename or "upload.bin", file.content_type, "fasta"
     )
     if result["file_size"] == 0:
         raise ValidationError("Uploaded file is empty")
@@ -82,7 +82,7 @@ async def init_or_direct_upload(
         await _validate_fasta_upload(file)
         loop = asyncio.get_running_loop()
         result = await loop.run_in_executor(
-            None, service.save_direct_stream, file.file, file.filename or "upload.bin", file.content_type, "fasta"
+            get_io_executor(), service.save_direct_stream, file.file, file.filename or "upload.bin", file.content_type, "fasta"
         )
         result["detected_format"] = "fasta"
         executor = get_executor()
@@ -102,7 +102,7 @@ async def init_or_direct_upload(
         loop = asyncio.get_running_loop()
         validator = get_upload_repository().storage
         return await loop.run_in_executor(
-            None, validator.init_upload, filename, file_size, None, "fasta"
+            get_io_executor(), validator.init_upload, filename, file_size, None, "fasta"
         )
 
 
@@ -255,7 +255,7 @@ async def upload_annotation(
     loop = asyncio.get_running_loop()
     validator = get_upload_repository().storage
     await loop.run_in_executor(
-        None,
+        get_io_executor(),
         validator.validate_stream,
         file.file,
         file.filename or "annotation.txt",
@@ -267,7 +267,7 @@ async def upload_annotation(
     data = await read_upload_limited(file)
     service = get_genome_service()
     return await loop.run_in_executor(
-        None, service.add_annotation, genome_id, data, file.filename or "annotation.txt", annotation_type
+        get_io_executor(), service.add_annotation, genome_id, data, file.filename or "annotation.txt", annotation_type
     )
 
 
@@ -291,16 +291,16 @@ async def upload_supporting_files(
     if annotation is not None:
         validator = get_upload_repository().storage
         await loop.run_in_executor(
-            None, validator.validate_stream, annotation.file, annotation.filename or "annotation.txt", annotation.content_type, annotation_type
+            get_io_executor(), validator.validate_stream, annotation.file, annotation.filename or "annotation.txt", annotation.content_type, annotation_type
         )
         data = await read_upload_limited(annotation)
         result["annotation"] = await loop.run_in_executor(
-            None, service.add_annotation, genome_id, data, annotation.filename or "annotation.txt", annotation_type
+            get_io_executor(), service.add_annotation, genome_id, data, annotation.filename or "annotation.txt", annotation_type
         )
     if fai is not None:
         data = await read_upload_limited(fai)
         result["fai"] = await loop.run_in_executor(
-            None, service.add_fai, genome_id, data, fai.filename or "reference.fai"
+            get_io_executor(), service.add_fai, genome_id, data, fai.filename or "reference.fai"
         )
     result["genome"] = service.get_genome_info(genome_id)
     return result

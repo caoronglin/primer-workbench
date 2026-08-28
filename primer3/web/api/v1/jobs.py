@@ -12,6 +12,12 @@ from ...repositories.job_repository import get_job_repository
 router = APIRouter(tags=["jobs"])
 
 
+@router.get("/jobs/queue")
+async def get_queue_status():
+    """Return global worker and bounded-queue utilization metrics."""
+    return get_job_repository().executor.queue_stats()
+
+
 @router.get("/jobs/{job_id}")
 async def get_job(request: Request, job_id: str):
     """Get job status and result."""
@@ -42,8 +48,8 @@ async def job_events(request: Request, job_id: str):
     """Stream job updates as named Server-Sent Events.
 
     Events are ``status`` (initial/current state), ``progress`` (progress
-    object), and one terminal event (``completed``, ``failed`` or
-    ``cancelled``).  Named events keep browser EventSource consumers from
+    object), and one terminal event (``completed``, ``failed``, ``cancelled`` or
+    ``interrupted``).  Named events keep browser EventSource consumers from
     having to infer the payload shape.
     """
     repo = get_job_repository()
@@ -55,16 +61,30 @@ async def job_events(request: Request, job_id: str):
         return f"event: {event}\ndata: {json.dumps(payload, default=str)}\n\n"
 
     async def event_generator():
-        queue: asyncio.Queue = asyncio.Queue()
+        # Keep only the newest progress snapshots; a slow SSE client must not
+        # retain an unbounded queue of updates in memory.
+        queue: asyncio.Queue = asyncio.Queue(maxsize=32)
         loop = asyncio.get_running_loop()
+
+        def enqueue_progress(data: dict):
+            try:
+                if queue.full():
+                    queue.get_nowait()
+                queue.put_nowait(data)
+            except asyncio.QueueEmpty:
+                queue.put_nowait(data)
+            except asyncio.QueueFull:
+                # Another callback may have filled the queue between full() and
+                # put_nowait(); dropping this stale snapshot is safe.
+                pass
 
         def on_progress(data: dict):
             # Callback runs in worker thread; always schedule on the stream
             # loop captured above (get_event_loop() is invalid there on 3.11+).
-            loop.call_soon_threadsafe(queue.put_nowait, data)
+            loop.call_soon_threadsafe(enqueue_progress, data)
 
         job.subscribe(on_progress)
-        terminal = {"completed", "failed", "cancelled"}
+        terminal = {"completed", "failed", "cancelled", "interrupted"}
         try:
             state = job.to_dict()
             yield encode("status", state)

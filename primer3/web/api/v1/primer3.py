@@ -1,6 +1,7 @@
 """Primer3 parameter registry and low-level operations."""
 
 import asyncio
+import copy
 import json
 from functools import lru_cache
 from pathlib import Path
@@ -9,6 +10,10 @@ from typing import Any
 from fastapi import APIRouter, Query
 
 from ...errors import ValidationError
+from ...primer3_adapter import get_runner
+from ...schemas.thermo import ThermoConditions
+from ...services.thermo_service import _thermo_to_dict
+from ...workers import get_io_executor
 
 router = APIRouter(tags=["primer3"])
 
@@ -73,23 +78,40 @@ def _build_default_params() -> dict[str, Any]:
 @router.get("/primer3/params")
 async def get_params(category: str | None = Query(None), advanced: bool | None = Query(None)):
     """Get Primer3 parameter registry."""
-    data = _load_params()
+    data = copy.deepcopy(_load_params())
     if category:
         data["categories"] = [c for c in data["categories"] if c["id"] == category]
+    if advanced is not None:
+        data["categories"] = [
+            {**category_data, "params": [
+                param for param in category_data.get("params", [])
+                if bool(param.get("advanced", False)) is advanced
+            ]}
+            for category_data in data["categories"]
+        ]
+    data["total_params"] = sum(len(c.get("params", [])) for c in data["categories"])
+    data["filters"] = {"category": category, "advanced": advanced}
     return data
-
 
 @router.post("/primer3/run")
 async def primer3_run(body: dict):
-    """Run a supported low-level Primer3 operation.
+    """Run a validated low-level Primer3 utility operation.
 
-    This endpoint intentionally validates operation and sequence before dispatch;
-    callers receive a normal 4xx response instead of an import/runtime 500.
+    The endpoint exposes the operations implemented by the installed
+    primer3-py ThermoAnalysis object instead of routing every request through
+    single-primer Tm analysis.  Results are normalized to JSON-safe fields and
+    include the exact reaction conditions used by the runner.
     """
     operation = str(body.get("operation") or "").strip()
     aliases = {
         "calcTm": "calc_tm",
+        "calcHairpin": "calc_hairpin",
         "calcHairpinTm": "calc_hairpin_tm",
+        "calcHomodimer": "calc_homodimer",
+        "calcHomodimerTm": "calc_homodimer_tm",
+        "calcHeterodimer": "calc_heterodimer",
+        "calcHeterodimerTm": "calc_heterodimer_tm",
+        "calcEndStability": "calc_end_stability",
         "reverseComplement": "reverse_complement",
     }
     operation = aliases.get(operation, operation)
@@ -98,7 +120,13 @@ async def primer3_run(body: dict):
         "available_operations",
         "reverse_complement",
         "calc_tm",
+        "calc_hairpin",
         "calc_hairpin_tm",
+        "calc_homodimer",
+        "calc_homodimer_tm",
+        "calc_heterodimer",
+        "calc_heterodimer_tm",
+        "calc_end_stability",
     }
     if operation not in supported:
         raise ValidationError(f"Unsupported Primer3 API operation: {operation}")
@@ -108,29 +136,60 @@ async def primer3_run(body: dict):
         raise ValidationError("args must be an object")
     if operation == "engine_info":
         from .engine import engine_info
-
         return await engine_info()
     if operation == "available_operations":
         return {"operations": sorted(supported)}
 
-    sequence = args.get("sequence", body.get("sequence", ""))
-    if not isinstance(sequence, str) or not sequence.strip():
-        raise ValidationError("sequence is required")
+    def clean_arg_sequence(value: Any, label: str) -> str:
+        if not isinstance(value, str):
+            raise ValidationError(f"{label} is required")
+        sequence_value = "".join(value.split()).upper()
+        if len(sequence_value) < 4:
+            raise ValidationError(f"{label} must contain at least 4 bases")
+        return sequence_value
+
+    sequence = clean_arg_sequence(args.get("sequence", body.get("sequence", "")), "sequence")
+    condition_keys = set(ThermoConditions.model_fields)
+    condition_input = {key: args[key] for key in condition_keys if key in args}
+    if "salt_correction_method" in args:
+        condition_input["salt_correction_method"] = args["salt_correction_method"]
+    try:
+        conditions = ThermoConditions.model_validate(condition_input).model_dump()
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
+
+    def run_operation() -> dict[str, Any]:
+        runner = get_runner()
+        if operation == "reverse_complement":
+            from ...services.sequence_service import get_sequence_service
+            return {
+                "operation": operation,
+                "result": get_sequence_service().reverse_complement(sequence),
+            }
+        if operation == "calc_tm":
+            result: Any = runner.calc_tm(sequence, **conditions)
+            return {"operation": operation, "result": float(result), "conditions": conditions}
+        if operation in {"calc_hairpin", "calc_hairpin_tm"}:
+            raw = runner.calc_hairpin(sequence, **conditions)
+        elif operation in {"calc_homodimer", "calc_homodimer_tm"}:
+            raw = runner.calc_homodimer(sequence, **conditions)
+        else:
+            sequence_two = clean_arg_sequence(
+                args.get("sequence2", args.get("sequence_2", args.get("right_sequence", ""))),
+                "sequence2",
+            )
+            if operation in {"calc_heterodimer", "calc_heterodimer_tm"}:
+                raw = runner.calc_heterodimer(sequence, sequence_two, **conditions)
+            else:
+                raw = runner.calc_end_stability(sequence, sequence_two, **conditions)
+        report = _thermo_to_dict(raw)
+        result = report["tm"] if operation.endswith("_tm") else report
+        return {
+            "operation": operation,
+            "result": result,
+            "conditions": conditions,
+            "thermo_report": report,
+        }
+
     loop = asyncio.get_running_loop()
-    if operation == "reverse_complement":
-        from ...services.sequence_service import get_sequence_service
-
-        result = await loop.run_in_executor(
-            None,
-            get_sequence_service().reverse_complement,
-            sequence,
-        )
-        return {"result": result}
-
-    from ...services.thermo_service import get_thermo_service
-
-    result = await loop.run_in_executor(
-        None,
-        lambda: get_thermo_service().analyze_single(sequence).get("tm"),
-    )
-    return {"result": result}
+    return await loop.run_in_executor(get_io_executor(), run_operation)

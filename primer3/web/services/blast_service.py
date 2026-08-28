@@ -12,6 +12,7 @@ import sys
 import tarfile
 import tempfile
 import threading
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,18 @@ logger = logging.getLogger(__name__)
 
 _BLAST_VERSION = "2.17.0+"
 _EXTRACT_LOCK = threading.Lock()
+_IUPAC_BASES = {
+    "A": frozenset("A"),
+    "C": frozenset("C"),
+    "G": frozenset("G"),
+    "T": frozenset("T"),
+    "N": frozenset("ACGTN"),
+}
+
+
+def _bases_match(query_base: str, subject_base: str) -> bool:
+    """Match BLAST alignment strings without miscalling N as a mismatch."""
+    return bool(_IUPAC_BASES.get(query_base, ()) & _IUPAC_BASES.get(subject_base, ()))
 
 
 def _progress(job, **kwargs):
@@ -35,10 +48,44 @@ def _progress(job, **kwargs):
 
 def _safe_sequence(value: Any, label: str) -> str:
     sequence = clean_sequence(str(value or ""))
-    sequence = "".join(base for base in sequence if base in {"A", "C", "G", "T", "N"})
+    invalid = sorted(set(sequence) - {"A", "C", "G", "T", "N"})
+    if invalid:
+        raise ValidationError(f"{label} contains unsupported base(s): {', '.join(invalid)}")
     if len(sequence) < 8:
         raise ValidationError(f"{label} must contain at least 8 DNA bases")
     return sequence
+
+
+def _amplicon_evidence(amplicon: dict[str, Any], expected: dict[str, Any] | None) -> dict[str, Any]:
+    """Classify optional expected-target evidence without changing BLAST scores."""
+    if not expected:
+        return {"target_class": "unclassified", "on_target": None, "size_matches_expected": None}
+    expected_seqid = expected.get("seqid") or expected.get("target_seqid")
+    expected_left = expected.get("left_start")
+    expected_right = expected.get("right_end")
+    expected_size = expected.get("product_size") or expected.get("size")
+    tolerance = expected.get("size_tolerance", expected.get("expected_size_tolerance", 0))
+    try:
+        tolerance = max(0, int(tolerance or 0))
+    except (TypeError, ValueError):
+        tolerance = 0
+    seqid_matches = expected_seqid is None or str(amplicon.get("seqid")) == str(expected_seqid)
+    left_matches = expected_left is None or int(amplicon["left_start"]) == int(expected_left)
+    right_matches = expected_right is None or int(amplicon["end"]) == int(expected_right)
+    size_matches = expected_size is None or abs(int(amplicon["length"]) - int(expected_size)) <= tolerance
+    on_target = bool(seqid_matches and left_matches and right_matches and size_matches)
+    return {
+        "target_class": "on_target" if on_target else "off_target",
+        "on_target": on_target,
+        "size_matches_expected": size_matches,
+        "expected": {
+            "seqid": expected_seqid,
+            "left_start": expected_left,
+            "right_end": expected_right,
+            "product_size": expected_size,
+            "size_tolerance": tolerance,
+        },
+    }
 
 
 def _archive_name_matches(path: Path) -> bool:
@@ -81,6 +128,30 @@ class BlastService:
         return unique
 
     @classmethod
+    def _bundled_tool_roots(cls) -> Iterator[Path]:
+        """Yield direct/staged bin/blast layouts for frozen and source builds."""
+        roots = cls._source_roots()
+        seen: set[Path] = set()
+        for root in roots:
+            for candidate in (root, root / "bin"):
+                if candidate not in seen:
+                    seen.add(candidate)
+                    yield candidate
+            if not root.is_dir():
+                continue
+            try:
+                children = sorted(root.iterdir())
+            except OSError:
+                continue
+            for child in children:
+                if not child.is_dir():
+                    continue
+                for candidate in (child, child / "bin"):
+                    if candidate not in seen:
+                        seen.add(candidate)
+                        yield candidate
+
+    @classmethod
     def _find_archive(cls) -> Path | None:
         explicit = os.getenv("PRIMER_BLAST_ARCHIVE")
         if explicit:
@@ -102,26 +173,35 @@ class BlastService:
                 [str(binary), "-version"], capture_output=True, text=True, timeout=10, check=False
             )
             text = f"{completed.stdout}\n{completed.stderr}"
-            match = re.search(r"blastn:\s*([0-9][^\s]*)", text, re.IGNORECASE)
+            match = re.search(r"(?:blastn|makeblastdb):\s*([0-9][^\s]*)", text, re.IGNORECASE)
             return match.group(1) if match else _BLAST_VERSION
         except (OSError, subprocess.SubprocessError):
             return _BLAST_VERSION
 
     def availability(self) -> dict[str, Any]:
         """Return availability without unpacking the 280 MB archive."""
-        configured = os.getenv("PRIMER_BLAST_BIN")
+        settings = get_settings()
+        configured = os.getenv("PRIMER_BLAST_BIN") or settings.blastn_bin
+        configured_make = settings.makeblastdb_bin
         binary_name = "blastn.exe" if platform.system() == "Windows" else "blastn"
         make_name = "makeblastdb.exe" if platform.system() == "Windows" else "makeblastdb"
         if configured:
             candidate = Path(configured).expanduser()
             if candidate.is_dir():
                 candidate = candidate / binary_name
-            make_candidate = candidate.with_name(make_name)
+            make_candidate = Path(configured_make).expanduser() if configured_make else candidate.with_name(make_name)
+            if make_candidate.is_dir():
+                make_candidate = make_candidate / make_name
             if not make_candidate.is_file():
                 fallback_make = shutil.which("makeblastdb")
                 make_candidate = Path(fallback_make) if fallback_make else make_candidate
             if candidate.is_file() and make_candidate.is_file():
                 return {"available": True, "source": "configured", "version": self._version(candidate)}
+        for root in self._bundled_tool_roots():
+            bundled_binary = root / binary_name
+            bundled_make = root / make_name
+            if bundled_binary.is_file() and bundled_make.is_file():
+                return {"available": True, "source": "bundled", "version": self._version(bundled_binary)}
         system_binary = shutil.which("blastn")
         system_makeblastdb = shutil.which("makeblastdb")
         if system_binary and system_makeblastdb:
@@ -143,18 +223,30 @@ class BlastService:
         }
 
     def _resolve_tools(self) -> tuple[Path, Path, str]:
-        configured = os.getenv("PRIMER_BLAST_BIN")
+        settings = get_settings()
+        configured = os.getenv("PRIMER_BLAST_BIN") or settings.blastn_bin
+        configured_make = settings.makeblastdb_bin
         if configured:
             binary = Path(configured).expanduser()
             if binary.is_dir():
                 binary = binary / ("blastn.exe" if platform.system() == "Windows" else "blastn")
             if binary.is_file():
-                makeblastdb = binary.with_name("makeblastdb" + (".exe" if binary.suffix == ".exe" else ""))
+                makeblastdb = Path(configured_make).expanduser() if configured_make else binary.with_name("makeblastdb" + (".exe" if binary.suffix == ".exe" else ""))
+                if makeblastdb.is_dir():
+                    makeblastdb = makeblastdb / ("makeblastdb.exe" if platform.system() == "Windows" else "makeblastdb")
                 if not makeblastdb.is_file():
                     makeblastdb_path = shutil.which("makeblastdb")
                     makeblastdb = Path(makeblastdb_path) if makeblastdb_path else Path("")
                 if makeblastdb.is_file():
                     return binary, makeblastdb, "configured"
+        binary_name = "blastn.exe" if platform.system() == "Windows" else "blastn"
+        make_name = "makeblastdb.exe" if platform.system() == "Windows" else "makeblastdb"
+        for root in self._bundled_tool_roots():
+            bundled_binary = root / binary_name
+            bundled_make = root / make_name
+            if bundled_binary.is_file() and bundled_make.is_file():
+                return bundled_binary, bundled_make, "bundled"
+
         system_binary = shutil.which("blastn")
         system_makeblastdb = shutil.which("makeblastdb")
         if system_binary and system_makeblastdb:
@@ -210,10 +302,18 @@ class BlastService:
         prefix = database_dir / "genome"
         manifest_path = database_dir / "manifest.json"
         source_state = {"size": fasta_path.stat().st_size, "mtime_ns": fasta_path.stat().st_mtime_ns}
+        makeblastdb_version = self._version(makeblastdb)
         ready = False
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            ready = manifest.get("source") == source_state and any(database_dir.glob("genome.*"))
+            sidecars = {path.suffix for path in database_dir.glob("genome.*")}
+            legacy_db = {".nhr", ".nin", ".nsq"}.issubset(sidecars)
+            v5_db = {".ndb", ".not", ".ntf", ".nto"}.issubset(sidecars)
+            ready = (
+                manifest.get("source") == source_state
+                and manifest.get("makeblastdb_version") == makeblastdb_version
+                and (legacy_db or v5_db)
+            )
         except (OSError, ValueError):
             pass
         if ready:
@@ -232,47 +332,112 @@ class BlastService:
         if completed.returncode != 0:
             shutil.rmtree(temp_database_dir, ignore_errors=True)
             raise ValidationError(f"makeblastdb failed: {(completed.stderr or completed.stdout).strip()[-800:]}")
+        # Remove old sidecars only after the new database has built successfully;
+        # mixed-version sidecars can make blastn report misleading database errors.
+        for sidecar in database_dir.glob("genome.*"):
+            if sidecar != manifest_path:
+                sidecar.unlink(missing_ok=True)
         for sidecar in temp_database_dir.glob("genome.*"):
             sidecar.replace(database_dir / sidecar.name)
         shutil.rmtree(temp_database_dir, ignore_errors=True)
-        manifest_path.write_text(json.dumps({"source": source_state}, indent=2), encoding="utf-8")
+        manifest = {
+            "source": source_state,
+            "makeblastdb_version": makeblastdb_version,
+            "database_type": "nucl",
+            "parse_seqids": True,
+        }
+        manifest_tmp = manifest_path.with_suffix(".json.tmp")
+        manifest_tmp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        manifest_tmp.replace(manifest_path)
         return prefix
 
     @staticmethod
-    def _parse_hits(output: str, query_lengths: dict[str, int], site_limit: int, max_mismatches: int) -> dict[str, list[dict[str, Any]]]:
+    def _parse_hits(
+        output: str,
+        query_lengths: dict[str, int],
+        site_limit: int,
+        max_mismatches: int,
+        min_query_coverage: float = 100.0,
+    ) -> dict[str, list[dict[str, Any]]]:
+        """Parse full-length blastn-short hits and retain audit evidence."""
         hits: dict[str, list[dict[str, Any]]] = {key: [] for key in query_lengths}
         for line in output.splitlines():
             columns = line.split("\t")
             if len(columns) < 13 or columns[0] not in query_lengths:
                 continue
-            qid, seqid = columns[0], columns[1]
-            sstart, send = int(columns[2]), int(columns[3])
-            length, mismatches, gaps = int(columns[4]), int(columns[5]), int(columns[6])
-            qstart, qend = int(columns[7]), int(columns[8])
-            if qstart != 1 or qend != query_lengths[qid] or mismatches + gaps > max_mismatches:
+            try:
+                qid, seqid = columns[0], columns[1]
+                sstart, send = int(columns[2]), int(columns[3])
+                length, mismatches, gaps = int(columns[4]), int(columns[5]), int(columns[6])
+                qstart, qend = int(columns[7]), int(columns[8])
+                bitscore = float(columns[9])
+                evalue = float(columns[10])
+                strand = columns[11].lower() if len(columns) > 11 else ""
+                query_coverage = float(columns[12]) if len(columns) > 12 else 0.0
+                qlen = query_lengths[qid]
+            except (TypeError, ValueError, IndexError):
                 continue
+            if (
+                qstart != 1
+                or qend != qlen
+                or mismatches + gaps > max_mismatches
+                or query_coverage < min_query_coverage
+            ):
+                continue
+
+            qseq = columns[13].upper() if len(columns) > 13 else ""
+            sseq = columns[14].upper() if len(columns) > 14 else ""
+            mismatch_positions: list[int] = []
+            gap_positions: list[int] = []
+            query_position = qstart - 1
+            if qseq and sseq and len(qseq) == len(sseq):
+                for qbase, sbase in zip(qseq, sseq):
+                    if qbase == "-":
+                        gap_positions.append(min(query_position, qlen - 1))
+                    elif sbase == "-" or not _bases_match(qbase, sbase):
+                        mismatch_positions.append(min(query_position, qlen - 1))
+                    if qbase != "-":
+                        query_position += 1
+            else:
+                # Old/fake BLAST output has no aligned strings. Keep the
+                # alignment-level count but do not invent mismatch positions.
+                mismatch_positions = []
+
+            seed_length = min(5, qlen)
+            seed_mismatches = [position for position in mismatch_positions if position >= qlen - seed_length]
+            seed_gaps = [position for position in gap_positions if position >= qlen - seed_length]
             hit = {
                 "seqid": seqid,
                 "start": min(sstart, send),
                 "end": max(sstart, send),
-                "strand": "+" if send >= sstart else "-",
+                "strand": "+" if strand in {"plus", "+"} or (not strand and send >= sstart) else "-",
                 "length": length,
+                "query_coverage": query_coverage,
                 "mismatches": mismatches,
                 "gaps": gaps,
-                "bitscore": float(columns[9]),
-                "evalue": float(columns[10]),
+                "bitscore": bitscore,
+                "evalue": evalue,
                 "identity": round(100 * (length - mismatches - gaps) / max(1, length), 2),
+                "mismatch_positions": mismatch_positions,
+                "gap_positions": gap_positions,
+                "three_prime_seed_length": seed_length,
+                "three_prime_seed_mismatches": len(seed_mismatches) + len(seed_gaps),
+                "three_prime_terminal_mismatch": (qlen - 1 in mismatch_positions or qlen - 1 in gap_positions),
+                "three_prime_seed_exact": not seed_mismatches and not seed_gaps if qseq and sseq else None,
+                "qseq": qseq or None,
+                "sseq": sseq or None,
             }
             if len(hits[qid]) < site_limit:
                 hits[qid].append(hit)
         return hits
-
     @staticmethod
     def _build_amplicons(
         left_hits: list[dict[str, Any]],
         right_hits: list[dict[str, Any]],
         max_amplicon: int,
         site_limit: int,
+        min_amplicon: int = 1,
+        expected: dict[str, Any] | None = None,
     ) -> list[dict[str, Any]]:
         """Pair forward-plus and reverse-minus hits into in-order amplicons.
 
@@ -315,16 +480,27 @@ class BlastService:
                 for j in range(ri, len(rights)):
                     right = rights[j]
                     product_length = right["end"] - left["start"] + 1
-                    if product_length <= max_amplicon:
-                        amplicons.append({
+                    if min_amplicon <= product_length <= max_amplicon:
+                        amplicon = {
                             "seqid": seqid,
                             "start": left["start"],
                             "end": right["end"],
+                            "left_start": left["start"],
+                            "right_start": right["start"],
                             "length": product_length,
-                        })
+                            "left_mismatches": left.get("mismatches"),
+                            "right_mismatches": right.get("mismatches"),
+                            "left_three_prime_seed_mismatches": left.get("three_prime_seed_mismatches"),
+                            "right_three_prime_seed_mismatches": right.get("three_prime_seed_mismatches"),
+                            "three_prime_terminal_mismatch": bool(
+                                left.get("three_prime_terminal_mismatch") or right.get("three_prime_terminal_mismatch")
+                            ),
+                        }
+                        amplicon.update(_amplicon_evidence(amplicon, expected))
+                        amplicons.append(amplicon)
                         if len(amplicons) >= site_limit:
                             return amplicons
-                    elif right["start"] - left["start"] + 1 > max_amplicon:
+                    elif product_length > max_amplicon:
                         # right.start is sorted ascending, so every later hit
                         # produces an even longer product.
                         break
@@ -335,8 +511,20 @@ class BlastService:
         max_mismatches = max(0, min(5, int(params.get("max_mismatches", 0))))
         site_limit = max(1, min(1000, int(params.get("site_limit", 100))))
         word_size = max(4, min(20, int(params.get("word_size", 7))))
-        evalue = max(0.000001, float(params.get("evalue", 1000)))
+        evalue = max(0.000001, min(1_000_000.0, float(params.get("evalue", 1000))))
         max_amplicon = max(1, min(100000, int(params.get("max_amplicon_length", 5000))))
+        min_amplicon = max(1, min(100000, int(params.get("min_amplicon_length", 1))))
+        if min_amplicon > max_amplicon:
+            raise ValidationError("min_amplicon_length must not exceed max_amplicon_length")
+        threads = max(1, min(16, int(params.get("threads", 1))))
+        max_hsps = max(1, min(10, int(params.get("max_hsps", 1))))
+        query_coverage = max(90.0, min(100.0, float(params.get("query_coverage", 100.0))))
+        dust = str(params.get("dust", "no")).lower()
+        if dust not in {"no", "yes"}:
+            raise ValidationError("dust must be no or yes")
+        strand = str(params.get("strand", "both")).lower()
+        if strand not in {"both", "plus", "minus"}:
+            raise ValidationError("strand must be both, plus, or minus")
         if not pairs:
             raise ValidationError("At least one primer pair is required")
         if len(pairs) > 200:
@@ -345,20 +533,26 @@ class BlastService:
         if fasta_path is None:
             raise ValidationError(f"Genome file not found: {genome_id}")
         genome_dir = self._uploads.get_genome_dir(genome_id)
-        blastn, makeblastdb, source = self._resolve_tools()
-        _progress(job, stage="blast_prepare", message="Preparing NCBI BLAST+", percent=5)
-        database = self._database(fasta_path, genome_dir, makeblastdb, job)
 
         query_lengths: dict[str, int] = {}
         query_lines: list[str] = []
-        normalized_pairs: list[dict[str, str]] = []
+        normalized_pairs: list[dict[str, Any]] = []
         for index, pair in enumerate(pairs):
             left = _safe_sequence(pair.get("left_sequence") or pair.get("left_seq"), f"Pair {index + 1} left primer")
             right = _safe_sequence(pair.get("right_sequence") or pair.get("right_seq"), f"Pair {index + 1} right primer")
             left_id, right_id = f"pair{index + 1}_left", f"pair{index + 1}_right"
             query_lengths[left_id], query_lengths[right_id] = len(left), len(right)
             query_lines.extend([f">{left_id}", left, f">{right_id}", right])
-            normalized_pairs.append({"left": left_id, "right": right_id})
+            expected = pair.get("expected_target")
+            if expected is not None and not isinstance(expected, dict):
+                raise ValidationError(f"Pair {index + 1} expected_target must be an object")
+            normalized_pairs.append({"left": left_id, "right": right_id, "expected": expected})
+        shortest_query = min(query_lengths.values())
+        if word_size > shortest_query:
+            raise ValidationError(f"word_size ({word_size}) cannot exceed the shortest primer length ({shortest_query})")
+        blastn, makeblastdb, source = self._resolve_tools()
+        _progress(job, stage="blast_prepare", message="Preparing NCBI BLAST+", percent=5)
+        database = self._database(fasta_path, genome_dir, makeblastdb, job)
         with tempfile.TemporaryDirectory(prefix="primer-blast-", dir=str(get_settings().tmp_dir)) as temp_dir:
             query_path = Path(temp_dir) / "primers.fasta"
             output_path = Path(temp_dir) / "hits.tsv"
@@ -366,27 +560,75 @@ class BlastService:
             command = [
                 str(blastn), "-task", "blastn-short", "-query", str(query_path), "-db", str(database),
                 "-out", str(output_path), "-outfmt",
-                "6 qseqid sseqid sstart send length mismatch gapopen qstart qend bitscore evalue sstrand qcovs",
-                "-word_size", str(word_size), "-evalue", str(evalue), "-dust", "no", "-strand", "both",
+                "6 qseqid sseqid sstart send length mismatch gapopen qstart qend bitscore evalue sstrand qcovs qseq sseq",
+                "-word_size", str(word_size), "-evalue", str(evalue),
+                "-dust", dust, "-strand", strand,
                 "-max_target_seqs", str(site_limit),
+                "-max_hsps", str(max_hsps), "-qcov_hsp_perc", str(query_coverage),
+                "-num_threads", str(threads),
             ]
             _progress(job, stage="blast_search", message="Scanning reference with blastn-short", percent=45)
             completed = subprocess.run(command, capture_output=True, text=True, timeout=3600, check=False)
             if completed.returncode != 0:
                 raise ValidationError(f"blastn failed: {(completed.stderr or completed.stdout).strip()[-800:]}")
             output = output_path.read_text(encoding="utf-8") if output_path.exists() else ""
-        hits = self._parse_hits(output, query_lengths, site_limit, max_mismatches)
+        hits = self._parse_hits(output, query_lengths, site_limit, max_mismatches, query_coverage)
         reports: list[dict[str, Any]] = []
         for index, pair_ids in enumerate(normalized_pairs):
             left_hits = hits[pair_ids["left"]]
             right_hits = hits[pair_ids["right"]]
-            amplicons = self._build_amplicons(left_hits, right_hits, max_amplicon, site_limit)
+            amplicons = self._build_amplicons(
+                left_hits, right_hits, max_amplicon, site_limit,
+                min_amplicon=min_amplicon, expected=pair_ids.get("expected"),
+            )
+            left_exact_hits = sum(1 for hit in left_hits if not hit.get("mismatches") and not hit.get("gaps"))
+            right_exact_hits = sum(1 for hit in right_hits if not hit.get("mismatches") and not hit.get("gaps"))
+            left_off_target_hits = sum(1 for hit in left_hits if hit.get("mismatches") or hit.get("gaps"))
+            right_off_target_hits = sum(1 for hit in right_hits if hit.get("mismatches") or hit.get("gaps"))
+            multiple_binding_sites = len(left_hits) > 1 or len(right_hits) > 1
+            expected_target = pair_ids.get("expected")
+            on_target_amplicons = sum(1 for amp in amplicons if amp.get("target_class") == "on_target")
+            off_target_amplicons = sum(1 for amp in amplicons if amp.get("target_class") == "off_target")
+            if expected_target:
+                specific = bool(amplicons) and on_target_amplicons == 1 and off_target_amplicons == 0 and not multiple_binding_sites
+            else:
+                specific = bool(amplicons) and len(amplicons) == 1 and not multiple_binding_sites
+            if len(amplicons) > 1:
+                status = "multiple_amplicons"
+            elif not left_hits or not right_hits:
+                status = "incomplete_pair"
+            elif multiple_binding_sites:
+                status = "multiple_binding_sites"
+            elif amplicons:
+                status = "single_amplicon"
+            else:
+                status = "no_oriented_amplicon"
             reports.append({
                 "pair_index": index,
                 "left_hits": left_hits,
                 "right_hits": right_hits,
+                "left_hit_count": len(left_hits),
+                "right_hit_count": len(right_hits),
+                "left_exact_hit_count": left_exact_hits,
+                "right_exact_hit_count": right_exact_hits,
+                "left_off_target_hit_count": left_off_target_hits,
+                "right_off_target_hit_count": right_off_target_hits,
+                "left_hits_truncated": len(left_hits) >= site_limit,
+                "right_hits_truncated": len(right_hits) >= site_limit,
+                "left_hits_may_be_truncated": len(left_hits) >= site_limit,
+                "right_hits_may_be_truncated": len(right_hits) >= site_limit,
+                "amplicons_truncated": len(amplicons) >= site_limit,
+                "amplicons_may_be_truncated": len(amplicons) >= site_limit,
+                "expected_target": expected_target,
+                "on_target_amplicon_count": on_target_amplicons,
+                "off_target_amplicon_count": off_target_amplicons,
                 "amplicons": amplicons,
-                "specific": len(amplicons) <= 1 and bool(left_hits) and bool(right_hits),
+                "three_prime_seed_mismatch_evidence": {
+                    "left_hits_with_seed_mismatch": sum(1 for hit in left_hits if hit.get("three_prime_seed_mismatches", 0)),
+                    "right_hits_with_seed_mismatch": sum(1 for hit in right_hits if hit.get("three_prime_seed_mismatches", 0)),
+                },
+                "specific": specific,
+                "status": status,
             })
         _progress(job, stage="blast_complete", message="BLAST specificity check complete", percent=100)
         return {
@@ -398,11 +640,26 @@ class BlastService:
                 "task": "blastn-short", "word_size": word_size, "evalue": evalue,
                 "max_mismatches": max_mismatches, "site_limit": site_limit,
                 "max_amplicon_length": max_amplicon,
+                "min_amplicon_length": min_amplicon,
+                "threads": threads,
+                "max_hsps": max_hsps,
+                "query_coverage": query_coverage,
+                "dust": dust,
+                "strand": strand,
             },
             "summary": {
                 "pair_count": len(reports),
                 "specific_pairs": sum(1 for report in reports if report["specific"]),
-                "off_target_pairs": sum(1 for report in reports if len(report["amplicons"]) > 1),
+                "off_target_pairs": sum(1 for report in reports if len(report["amplicons"]) > 1 or report["off_target_amplicon_count"] > 0),
+                "on_target_pairs": sum(1 for report in reports if report["on_target_amplicon_count"] > 0),
+                "incomplete_pairs": sum(1 for report in reports if report["status"] == "incomplete_pair"),
+                "multiple_binding_site_pairs": sum(1 for report in reports if report["status"] == "multiple_binding_sites"),
+                "off_target_hit_pairs": sum(1 for report in reports if report["left_off_target_hit_count"] or report["right_off_target_hit_count"]),
+                "truncated_hit_pairs": sum(
+                    1 for report in reports
+                    if report["left_hits_truncated"] or report["right_hits_truncated"] or report["amplicons_truncated"]
+                ),
+                "scope": "whole-genome BLAST+; complete forward-plus/reverse-minus products only",
             },
             "reports": reports,
         }

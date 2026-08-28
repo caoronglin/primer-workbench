@@ -4,9 +4,10 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import BinaryIO, Callable, Iterator
+from typing import Any, BinaryIO
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ class FastaIndex:
     """FASTA index with random access."""
     entries: dict[str, FastaIndexEntry] = field(default_factory=dict)
     path: Path | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
     def sequence_count(self) -> int:
@@ -65,13 +67,10 @@ def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], No
     file_size = file_path.stat().st_size
 
     with open(file_path, "rb") as f:
-        newline = _detect_newline(f)
-        newline_len = len(newline)
+        _detect_newline(f)
 
         current_entry: FastaIndexEntry | None = None
         current_seq_len = 0
-        current_line_bases = 0
-        current_line_bytes = 0
         first_line = True
         bytes_read = 0
         chunk_size = 1024 * 1024  # 1 MB
@@ -80,7 +79,6 @@ def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], No
             progress_callback(0.0, "Indexing FASTA...")
 
         while True:
-            pos_before = f.tell()
             line = f.readline()
             if not line:
                 break
@@ -110,8 +108,6 @@ def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], No
                     offset=seq_offset,
                 )
                 current_seq_len = 0
-                current_line_bases = 0
-                current_line_bytes = 0
                 first_line = True
             elif current_entry is not None:
                 line_content = line.rstrip(b"\r\n")
@@ -144,6 +140,8 @@ def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], No
 def save_index(index: FastaIndex, index_path: Path):
     """Save index to JSON file."""
     data = {
+        "format_version": 2,
+        "metadata": index.metadata,
         "entries": [
             {
                 "seqid": e.seqid,
@@ -164,11 +162,27 @@ def load_index(index_path: Path, fasta_path: Path) -> FastaIndex:
     """Load index from JSON file."""
     with open(index_path) as f:
         data = json.load(f)
-    index = FastaIndex(entries={}, path=fasta_path)
+    index = FastaIndex(entries={}, path=fasta_path, metadata=data.get("metadata") or {})
     for entry_data in data.get("entries", []):
         entry = FastaIndexEntry(**entry_data)
         index.entries[entry.seqid] = entry
     return index
+
+
+def index_source_matches(index: FastaIndex, fasta_path: Path) -> bool:
+    """Return whether recorded source metadata still describes the FASTA file.
+
+    Legacy JSON indexes without metadata remain readable for compatibility; new
+    indexes are rejected by service callers when size or mtime changes.
+    """
+    source = index.metadata.get("source") if index.metadata else None
+    if not isinstance(source, dict) or "size" not in source or "mtime_ns" not in source:
+        return True
+    try:
+        stat = fasta_path.stat()
+        return int(source["size"]) == stat.st_size and int(source["mtime_ns"]) == stat.st_mtime_ns
+    except (OSError, KeyError, TypeError, ValueError):
+        return False
 
 
 def read_sequence(file_path: Path, entry: FastaIndexEntry,
@@ -188,6 +202,13 @@ def read_sequence(file_path: Path, entry: FastaIndexEntry,
         start = 0
     if end is None:
         end = entry.length
+    # Clamp public random-access reads to the indexed sequence.  This avoids
+    # negative seeks and makes callers safe when a requested window reaches a
+    # contig boundary.
+    start = max(0, min(int(start), entry.length))
+    end = max(start, min(int(end), entry.length))
+    if start >= end:
+        return ""
 
     if entry.line_width == 0 or entry.line_bytes == 0:
         # Line-wrapping info not available; read and clean
@@ -198,7 +219,6 @@ def read_sequence(file_path: Path, entry: FastaIndexEntry,
 
 def _read_sequence_wrapped(file_path: Path, entry: FastaIndexEntry, start: int, end: int) -> str:
     """Read a region accounting for line wrapping."""
-    newline_bytes = entry.line_bytes - entry.line_width
     # Compute byte positions
     start_line = start // entry.line_width
     start_pos_in_line = start % entry.line_width
@@ -243,8 +263,47 @@ def _read_sequence_unwrapped(file_path: Path, entry: FastaIndexEntry, start: int
 
 
 def stream_sequences(file_path: Path, chunk_size: int = 64 * 1024) -> Iterator[tuple[str, str, Iterator[bytes]]]:
-    """Stream sequences from a FASTA file as (seqid, description, chunk_iterator).
+    """Stream FASTA records as ``(seqid, description, chunk_iterator)``.
 
-    Yields an iterator for each sequence's data to avoid loading full sequence.
+    The returned chunk iterator must be consumed before requesting the next
+    record because all iterators share one bounded file handle. Sequence bytes
+    are whitespace-free and upper-cased by consumers when needed.
     """
-    raise NotImplementedError("Full streaming with per-sequence iterators; use read_sequence for random access")
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be positive")
+
+    pending_header: bytes | None = None
+    with open(file_path, "rb") as handle:
+        while True:
+            header = pending_header or handle.readline()
+            pending_header = None
+            if not header:
+                return
+            if not header.startswith(b">"):
+                if not header.strip():
+                    continue
+                raise ValueError("Invalid FASTA: expected a header line")
+            fields = header[1:].rstrip(b"\r\n").split(None, 1)
+            if not fields or not fields[0]:
+                raise ValueError("Invalid FASTA: empty sequence identifier")
+            seqid = fields[0].decode("utf-8", errors="replace")
+            description = fields[1].decode("utf-8", errors="replace") if len(fields) > 1 else ""
+
+            def chunks() -> Iterator[bytes]:
+                nonlocal pending_header
+                buffer = bytearray()
+                while True:
+                    line = handle.readline()
+                    if not line:
+                        break
+                    if line.startswith(b">"):
+                        pending_header = line
+                        break
+                    buffer.extend(b"".join(line.split()))
+                    while len(buffer) >= chunk_size:
+                        yield bytes(buffer[:chunk_size])
+                        del buffer[:chunk_size]
+                if buffer:
+                    yield bytes(buffer)
+
+            yield seqid, description, chunks()

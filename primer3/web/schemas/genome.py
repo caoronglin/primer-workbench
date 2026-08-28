@@ -45,6 +45,10 @@ class GenomeInfo(BaseModel):
     has_gff: bool = False
     has_bed: bool = False
     has_fai: bool = False
+    index_backend: str | None = None
+    index_format: str | None = None
+    index_tool: str | None = None
+    index_tool_version: str | None = None
     fai_filename: str | None = None
     fai_size: int | None = None
     annotation_filename: str | None = None

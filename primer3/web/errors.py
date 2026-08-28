@@ -67,6 +67,22 @@ class JobCancelledError(AppError):
         )
 
 
+class JobQueueFullError(AppError):
+    """Raised when the bounded worker queue cannot accept another job."""
+
+    def __init__(self, queue_size: int, running: int, queued: int):
+        super().__init__(
+            "Job queue is full; retry when a worker becomes available.",
+            status_code=429,
+            error_code="job_queue_full",
+            details={
+                "queue_size": queue_size,
+                "running": running,
+                "queued": queued,
+            },
+        )
+
+
 class Primer3Error(AppError):
     def __init__(self, message: str, details: dict[str, Any] | None = None):
         super().__init__(message, status_code=500, error_code="primer3_error", details=details)

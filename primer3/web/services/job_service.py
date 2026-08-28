@@ -78,15 +78,23 @@ class JobService:
         yield self._sse_event(self._repo.get(job_id))
 
         # Subscribe to progress updates via callback on the raw Job object
-        queue: asyncio.Queue = asyncio.Queue()
+        # Keep the newest progress snapshots for slow consumers.
+        queue: asyncio.Queue = asyncio.Queue(maxsize=32)
         raw_job = self._repo.get_job(job_id)  # Returns Job object or None
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
+
+        def enqueue_progress(data: dict):
+            try:
+                if queue.full():
+                    queue.get_nowait()
+                queue.put_nowait(data)
+            except asyncio.QueueEmpty:
+                queue.put_nowait(data)
+            except asyncio.QueueFull:
+                pass
 
         def on_progress(data: dict):
-            try:
-                loop.call_soon_threadsafe(queue.put_nowait, {"type": "progress", "data": data})
-            except Exception:
-                pass
+            loop.call_soon_threadsafe(enqueue_progress, {"type": "progress", "data": data})
 
         if raw_job is not None:
             raw_job.subscribe(on_progress)
@@ -108,7 +116,7 @@ class JobService:
                     if event["type"] == "progress":
                         current = self._repo.get(job_id)
                         yield self._sse_event(current)
-                        if current and current.get("status") in ("completed", "failed", "cancelled"):
+                        if current and current.get("status") in ("completed", "failed", "cancelled", "interrupted"):
                             break
                 except asyncio.TimeoutError:
                     # Poll for status change
@@ -117,12 +125,12 @@ class JobService:
                     if current_str != last_status_str:
                         last_status_str = current_str
                         yield self._sse_event(current)
-                    if current and current.get("status") in ("completed", "failed", "cancelled"):
+                    if current and current.get("status") in ("completed", "failed", "cancelled", "interrupted"):
                         break
 
                 # Check if job is done
                 current = self._repo.get(job_id)
-                if current and current.get("status") in ("completed", "failed", "cancelled"):
+                if current and current.get("status") in ("completed", "failed", "cancelled", "interrupted"):
                     yield self._sse_event(current)
                     break
         finally:

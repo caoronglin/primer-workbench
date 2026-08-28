@@ -15,6 +15,8 @@ def test_current_pyinstaller_spec_requires_runtime_data_and_platform_binaries():
     assert "*.pyd" in spec
     assert "extension_files" in spec
     assert "primer3.web" in spec
+    assert "bin/blast" in spec
+    assert "tool_payloads" in spec
 
 
 def test_current_packaged_entry_sets_runtime_data_dir_and_starts_app():
@@ -35,7 +37,6 @@ def test_portable_workflow_has_candidate_and_tag_release_boundaries():
     assert "workflow_dispatch:" in workflow
     assert "windows-2022" in workflow
     assert "macos-15-intel" in workflow
-    assert "macos-14" in workflow
     assert "ubuntu-22.04" in workflow
     assert "msys2/setup-msys2@v2" in workflow
     assert "ilammy/msvc-dev-cmd@v1" in workflow
@@ -43,7 +44,10 @@ def test_portable_workflow_has_candidate_and_tag_release_boundaries():
     assert "actions/upload-artifact@v4" in workflow
     assert "actions/download-artifact@v4" in workflow
     assert "merge-multiple: true" in workflow
-    assert 'test "$(find . -maxdepth 1 -name \'*.sha256\' -type f | wc -l)" -eq 4' in workflow
+    assert "actions/cache@v4" in workflow
+    assert "blast_platform: linux-x86_64" in workflow
+    assert "setuptools>=84.0.0" in workflow
+    assert 'test "$(find . -maxdepth 1 -name \'*.sha256\' -type f | wc -l)" -eq 3' in workflow
     assert "softprops/action-gh-release@v2" in workflow
     assert "github.event_name == 'push'" in workflow
 
@@ -67,12 +71,23 @@ def test_platform_scripts_keep_platform_specific_native_boundaries():
 
     assert 'sha256sum "$FINAL.tar.gz"' in linux
     assert "shasum -a 256" in macos
-    assert 'TRIPLE="macos-arm64"' in macos
+    assert "native macOS arm64 release is unavailable" in macos
     assert 'TRIPLE="macos-x86_64"' in macos
+    assert "scripts/prepare_tools.py" in linux
+    assert "scripts/prepare_tools.py" in macos
+    assert "prepare_tools.py" in windows
     assert "for %%F in (primer3_core ntthal ntdpal oligotm amplicon3_core long_seq_tm_test)" in windows
     assert "%%F.exe" in windows
     assert "Get-FileHash -Algorithm SHA256" in windows
     assert "/api/v1/ready" in windows
+
+
+def test_release_gate_prepares_platform_blast_assets():
+    gate = Path("scripts/release-gate.sh").read_text(encoding="utf-8")
+
+    assert "prepare_tools.py" in gate
+    assert "linux-x86_64" in gate
+    assert "macos-x86_64" in gate
 
 
 def test_windows_subprocess_fallback_uses_the_bundled_exe_name():

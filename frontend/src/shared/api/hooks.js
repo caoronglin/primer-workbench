@@ -31,6 +31,7 @@ export const queryKeys = {
   batchJob: (jobId) => ["batch", jobId],
   quality: (key) => ["quality", key],
   blastStatus: () => ["specificity", "blast-status"],
+  bowtieStatus: () => ["specificity", "bowtie-status"],
 }
 
 // ---------- Engine info ----------
@@ -280,14 +281,14 @@ export function useGenomeRegionWindow(genomeId, { seqid, position, windowSize = 
   const params = { seqid, position, windowSize }
   return useQuery({
     queryKey: queryKeys.genomeRegion(genomeId, params),
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       const qs = new URLSearchParams({
         seqid: String(seqid),
         position: String(position),
         upstream: String(halfLeft),
         downstream: String(halfRight),
       })
-      return apiClient.get("/api/v1/genomes/" + encodeURIComponent(genomeId) + "/region?" + qs.toString())
+      return apiClient.get("/api/v1/genomes/" + encodeURIComponent(genomeId) + "/region?" + qs.toString(), { signal })
     },
     enabled: Boolean(genomeId && seqid && Number(position) > 0) && enabled,
     staleTime: 60_000,
@@ -390,7 +391,7 @@ export function useGenomeFeatures(genomeId, params) {
   const { page = 1, pageSize = 50, featureType, minLength, strand, seqid, start, end, enabled = true } = params || {}
   return useQuery({
     queryKey: queryKeys.genomeFeatures(genomeId, { page, pageSize, featureType, minLength, strand, seqid, start, end }),
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       const qs = new URLSearchParams()
       qs.set("page", String(page))
       qs.set("page_size", String(pageSize))
@@ -400,7 +401,7 @@ export function useGenomeFeatures(genomeId, params) {
       if (seqid) qs.set("seqid", seqid)
       if (start != null) qs.set("start", String(start))
       if (end != null) qs.set("end", String(end))
-      return apiClient.get(`/api/v1/genomes/${encodeURIComponent(genomeId)}/features?${qs.toString()}`)
+      return apiClient.get(`/api/v1/genomes/${encodeURIComponent(genomeId)}/features?${qs.toString()}`, { signal })
     },
     enabled: Boolean(genomeId) && enabled,
     staleTime: 5 * 60_000,
@@ -425,6 +426,21 @@ export function useBlastAvailability() {
     queryFn: () => apiClient.get("/api/v1/specificity/blast/status"),
     staleTime: 5 * 60_000,
     retry: false,
+  })
+}
+
+export function useBowtieAvailability() {
+  return useQuery({
+    queryKey: queryKeys.bowtieStatus(),
+    queryFn: () => apiClient.get("/api/v1/specificity/bowtie/status"),
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+}
+
+export function useBowtieSpecificity() {
+  return useMutation({
+    mutationFn: (payload) => apiClient.post("/api/v1/specificity/bowtie", payload),
   })
 }
 

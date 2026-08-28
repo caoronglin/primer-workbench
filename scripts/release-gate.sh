@@ -17,6 +17,22 @@ cp -a primer3/web_assets/. "$ASSET_SNAPSHOT/"
 VERSION="$($PYTHON_BIN -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
 echo "==> Release gate for primer-web $VERSION"
 
+echo "==> Ensuring Python build tooling"
+"$PYTHON_BIN" -m pip install --upgrade --quiet --disable-pip-version-check \
+  "setuptools>=84.0.0" "wheel>=0.48.0" "build>=1.5.0"
+
+case "$(uname -s):$(uname -m)" in
+  Linux:x86_64|Linux:amd64) TOOL_PLATFORM="linux-x86_64" ;;
+  Darwin:x86_64) TOOL_PLATFORM="macos-x86_64" ;;
+  *) TOOL_PLATFORM="" ;;
+esac
+if [[ -n "$TOOL_PLATFORM" ]]; then
+  echo "==> Preparing bundled BLAST+ tools ($TOOL_PLATFORM)"
+  "$PYTHON_BIN" scripts/prepare_tools.py --platform "$TOOL_PLATFORM"
+else
+  echo "==> Skipping native BLAST+ preparation on $(uname -s)/$(uname -m)"
+fi
+
 if [[ ! -x frontend/node_modules/.bin/eslint || ! -x frontend/node_modules/.bin/vite ]]; then
   echo "==> Installing frontend dependencies"
   (cd frontend && npm ci --no-audit --no-fund)

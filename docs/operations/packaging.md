@@ -29,8 +29,10 @@ primer --host 127.0.0.1 --port 8000 --no-browser
 ## Desktop Application (PyInstaller)
 
 ```bash
-# Install the pinned release tool
+# Prepare the Python build backend and pinned release tool
+pip install --upgrade "setuptools>=84.0.0" "wheel>=0.48.0"
 pip install "pyinstaller==6.22.1"
+python scripts/prepare_tools.py
 
 # Build Primer3 command-line binaries and native extensions from source
 make -C primer3/src/libprimer3 clean all
@@ -49,7 +51,7 @@ Use the platform-native convenience script from the repository root:
 
 ```bash
 bash scripts/build-portable.sh          # Linux x86_64
-bash scripts/build-portable-macos.sh    # macOS host architecture
+bash scripts/build-portable-macos.sh    # macOS x86_64 (or Intel/Rosetta Python)
 scripts\build-portable-win.bat          # Windows x86_64; see packaging/README.md
 ```
 
@@ -72,6 +74,7 @@ The spec file (`packaging/primer-backend.spec`) includes:
 - `primer3/src/libprimer3/primer3_config/` (thermodynamic parameters)
 - `primer3_core` and companion binaries
 - Cython extensions
+- host-platform BLAST+ archive and optional staged tools under `bin/`
 - Excludes pytest, tests, docs, node_modules, .slim, .agents
 
 The current PyInstaller output is the `dist/primer-backend/` directory and
@@ -112,7 +115,7 @@ Linux Tauri bundle is intentionally **not claimed as verified here**.
 
 ```bash
 # Build image
-docker build -t primer-workbench:3.0.1 .
+docker build -t primer-workbench:3.4.9 .
 
 # Run with docker compose
 docker compose up -d
@@ -122,8 +125,8 @@ docker compose up -d
 
 The Dockerfile uses three stages:
 1. **node-builder**: Builds frontend assets
-2. **python-builder**: Installs Python deps, compiles C extensions, builds libprimer3 from source
-3. **runtime**: Minimal Python image with non-root user, mounted volume for data
+2. **python-builder**: Prepares the Linux BLAST+ archive, installs Python deps, compiles C extensions, and builds libprimer3 from source
+3. **runtime**: Minimal Python image with non-root user, mounted volume for data; exposes BLAST, Bowtie, and samtools through `/app/bin/`
 
 ## Docker Compose
 
@@ -131,7 +134,7 @@ The Dockerfile uses three stages:
 services:
   primer-web:
     build: .
-    image: primer-workbench:3.0.1
+    image: primer-workbench:3.4.9
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -147,10 +150,10 @@ volumes:
 ## CI/CD portable packages
 
 `Quality baseline` is the PR and `main` quality gate. After a merge to `main`,
-`Portable packages` builds Linux x86_64, Windows x86_64, macOS x86_64, and
-macOS arm64 candidates as downloadable Actions artifacts. A `v*` tag runs the
-same matrix and publishes all four archives plus their SHA-256 files in a
-single GitHub Release job. Manual dispatch uploads artifacts only; it never
+`Portable packages` builds Linux x86_64, Windows x86_64, and macOS x86_64
+candidates as downloadable Actions artifacts. Each job caches/prepares its NCBI
+BLAST+ archive. A `v*` tag runs the same matrix and publishes all three archives
+plus their SHA-256 files in a single GitHub Release job. Manual dispatch uploads artifacts only; it never
 mutates a Release. See [CI/CD operations](ci-cd.md).
 
 ## Version Information

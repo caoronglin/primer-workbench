@@ -38,10 +38,30 @@ class Settings(BaseSettings):
     max_parse_size: int = 64 * 1024 * 1024  # 64 MiB in-memory parser limit
 
     # Worker pool
+    # ``max_workers`` controls concurrently running jobs; the queue is bounded
+    # separately so an upload burst cannot create unbounded futures in memory.
     max_workers: int = 4
+    job_queue_size: int = 32
+    # Keep disk/indexing and external-aligner work from monopolizing all CPU
+    # workers; values are clamped to max_workers by JobExecutor.
+    job_io_workers: int = 2
+    job_external_workers: int = 2
+    # Persist progress at most this often per job; SSE subscribers still receive
+    # every update, while disk writes stay bounded for large scans.
+    job_progress_persist_interval: float = 0.25
 
     @model_validator(mode="after")
     def validate_upload_limits(self):
+        if self.max_workers < 1:
+            raise ValueError("max_workers must be at least 1")
+        if self.job_queue_size < 0:
+            raise ValueError("job_queue_size must not be negative")
+        if self.job_io_workers < 1:
+            raise ValueError("job_io_workers must be at least 1")
+        if self.job_external_workers < 1:
+            raise ValueError("job_external_workers must be at least 1")
+        if self.job_progress_persist_interval < 0:
+            raise ValueError("job_progress_persist_interval must not be negative")
         if self.max_upload_size <= 0:
             raise ValueError("max_upload_size must be positive")
         if self.max_parse_size <= 0:
@@ -50,11 +70,23 @@ class Settings(BaseSettings):
             raise ValueError("max_parse_size must not exceed max_upload_size")
         if self.chunk_size <= 0:
             raise ValueError("chunk_size must be positive")
+        if self.fasta_indexer.lower() not in {"auto", "python", "samtools", "htslib", "seqkit", "seqtools", "seqtols"}:
+            raise ValueError("fasta_indexer must be auto, python, samtools, htslib, seqkit, seqtools, or seqtols")
         return self
 
 
-    # Primer3
+    # Primer3 and optional external aligners
     primer3_core_path: str | None = None
+    bowtie_bin: str | None = None
+    bowtie_build: str | None = None
+    # Optional mature FASTA indexers. ``auto`` prefers samtools/htslib, then
+    # SeqKit, and finally the bounded Python fallback.
+    fasta_indexer: str = "auto"
+    samtools_bin: str | None = None
+    seqkit_bin: str | None = None
+    # Optional BLAST+ executable overrides (also configurable via legacy env vars).
+    blastn_bin: str | None = None
+    makeblastdb_bin: str | None = None
     use_bindings: bool = True
 
     # Browser

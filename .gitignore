@@ -72,6 +72,15 @@ src-tauri/target/
 src-tauri/binaries/primer-backend-*
 crates/**/target/
 
+# Third-party tool payloads are downloaded/staged under bin by release builds.
+# Keep only the small layout notes and manifest in Git.
+/bin/bowtie/*
+!/bin/bowtie/README.md
+/bin/samtools/*
+!/bin/samtools/README.md
+/bin/seqkit/*
+!/bin/seqkit/README.md
+
 # Local tools, agent state, plans, and review scratch files
 .agents/
 .agent-teams/

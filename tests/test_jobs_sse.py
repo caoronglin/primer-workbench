@@ -41,6 +41,34 @@ def test_sse_named_terminal_contract(monkeypatch):
     assert payload["job_id"] == "sse-test"
 
 
+
+def test_queue_status_endpoint_exposes_scheduler_metrics(monkeypatch):
+    class _QueueExecutor:
+        @staticmethod
+        def queue_stats():
+            return {
+                "max_workers": 4,
+                "queue_size": 32,
+                "capacity": 36,
+                "queued": 3,
+                "running": 4,
+                "in_flight": 7,
+                "available_slots": 29,
+                "accepting": True,
+                "resources": {},
+            }
+
+    class _QueueRepo:
+        executor = _QueueExecutor()
+
+    monkeypatch.setattr(jobs_api, "get_job_repository", lambda: _QueueRepo())
+    with TestClient(create_app()) as client:
+        response = client.get("/api/v1/jobs/queue")
+    assert response.status_code == 200
+    assert response.json()["queued"] == 3
+    assert response.json()["capacity"] == 36
+
+
 def test_concurrent_persistence_uses_unique_temp_files(tmp_path, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
 

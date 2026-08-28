@@ -15,7 +15,7 @@ class FakeBlast:
 
     def check_genome(self, **kwargs):
         self.calls.append(kwargs)
-        return {"ok": True}
+        return {"engine": "NCBI BLAST+", "reports": [], "summary": {}}
 
 
 class FakeExecutor:
@@ -61,3 +61,146 @@ def test_automatic_blast_reports_unavailable_without_queuing(monkeypatch):
 
     assert result["specificity_status"] == "unavailable"
     assert executor.calls == []
+
+
+class FakeBowtie:
+    def __init__(self, available=True):
+        self.available_value = available
+        self.calls = []
+
+    def availability(self):
+        return {"available": self.available_value, "version": "1.3.1"}
+
+    def check_genome(self, **kwargs):
+        self.calls.append(kwargs)
+        return {"engine": "Bowtie 1", "reports": [], "summary": {}}
+
+
+def test_automatic_bowtie_is_queued_for_selected_genome(monkeypatch):
+    bowtie = FakeBowtie()
+    executor = FakeExecutor()
+    monkeypatch.setattr(workflow, "get_bowtie_service", lambda: bowtie)
+
+    result = workflow.queue_automatic_bowtie(
+        executor=executor,
+        design_job_id="design-job-2",
+        genome_id="c" * 64,
+        pairs=[{
+            "pair_id": 4,
+            "left_seq": "ACGTACGT",
+            "right_seq": "TGCATGCA",
+            "genome_seqid": "chr1",
+            "left_genomic_start": 101,
+            "right_genomic_end": 220,
+            "product_size": 120,
+        }],
+        max_mismatches=3,
+    )
+
+    assert result["specificity_engine"] == "Bowtie 1"
+    assert result["specificity_status"] == "pending"
+    assert executor.calls[0][2]["params"]["max_mismatches"] == 3
+    assert executor.calls[0][2]["pairs"][0]["pair_id"] == 4
+    assert executor.calls[0][2]["pairs"][0]["genome_seqid"] == "chr1"
+    assert executor.calls[0][2]["pairs"][0]["left_genomic_start"] == 101
+
+
+def test_automatic_bowtie_reports_unavailable_without_queuing(monkeypatch):
+    bowtie = FakeBowtie(available=False)
+    executor = FakeExecutor()
+    monkeypatch.setattr(workflow, "get_bowtie_service", lambda: bowtie)
+
+    result = workflow.queue_automatic_bowtie(
+        executor=executor,
+        design_job_id="design-job-3",
+        genome_id="d" * 64,
+        pairs=[{"left_seq": "ACGTACGT", "right_seq": "TGCATGCA"}],
+    )
+
+    assert result["specificity_status"] == "unavailable"
+    assert executor.calls == []
+
+
+def test_automatic_specificity_queues_bowtie_and_blast_together(monkeypatch):
+    bowtie = FakeBowtie()
+    blast = FakeBlast()
+    executor = FakeExecutor()
+    monkeypatch.setattr(workflow, "get_bowtie_service", lambda: bowtie)
+    monkeypatch.setattr(workflow, "get_blast_service", lambda: blast)
+
+    result = workflow.queue_automatic_specificity(
+        executor=executor,
+        design_job_id="design-job-4",
+        genome_id="e" * 64,
+        pairs=[{
+            "pair_id": 7,
+            "left_seq": "ACGTACGT",
+            "right_seq": "TGCATGCA",
+            "genome_seqid": "chr1",
+            "left_genomic_start": 101,
+            "right_genomic_end": 220,
+            "product_size": 120,
+        }],
+        max_bowtie_mismatches=3,
+        max_blast_mismatches=2,
+    )
+
+    assert result["specificity_job_id"] == "blast-job-1"
+    assert result["specificity_engine"] == "Bowtie 1 + NCBI BLAST+"
+    assert result["bowtie_status"] == "pending"
+    assert result["blast_status"] == "pending"
+    assert len(executor.calls) == 1
+    job_type, function, kwargs = executor.calls[0]
+    assert job_type == "specificity_check"
+    assert function is workflow._run_combined_specificity
+    assert kwargs["engines"] == ["bowtie", "blast"]
+    assert kwargs["bowtie_params"]["max_mismatches"] == 3
+    assert kwargs["blast_params"]["max_mismatches"] == 2
+    assert kwargs["pairs"][0]["expected_target"] == {
+        "seqid": "chr1", "left_start": 101, "right_end": 220, "product_size": 120,
+    }
+
+
+def test_automatic_specificity_keeps_blast_result_when_bowtie_fails(monkeypatch):
+    class FailingBowtie(FakeBowtie):
+        def check_genome(self, **kwargs):
+            self.calls.append(kwargs)
+            raise RuntimeError("bowtie test failure")
+
+    bowtie = FailingBowtie()
+    blast = FakeBlast()
+    monkeypatch.setattr(workflow, "get_bowtie_service", lambda: bowtie)
+    monkeypatch.setattr(workflow, "get_blast_service", lambda: blast)
+
+    result = workflow._run_combined_specificity(
+        genome_id="f" * 64,
+        pairs=[{"pair_id": 0, "left_sequence": "ACGTACGT", "right_sequence": "TGCATGCA"}],
+        engines=["bowtie", "blast"],
+        bowtie_params={"max_mismatches": 2},
+        blast_params={"max_mismatches": 0},
+    )
+
+    assert [item["engine"] for item in result["results"]] == ["NCBI BLAST+"]
+    assert result["errors"] == {"bowtie": "bowtie test failure"}
+    assert len(blast.calls) == 1
+
+
+def test_automatic_specificity_runs_available_engines_and_keeps_partial_results(monkeypatch):
+    bowtie = FakeBowtie()
+    blast = FakeBlast()
+    monkeypatch.setattr(workflow, "get_bowtie_service", lambda: bowtie)
+    monkeypatch.setattr(workflow, "get_blast_service", lambda: blast)
+
+    result = workflow._run_combined_specificity(
+        genome_id="f" * 64,
+        pairs=[{"pair_id": 0, "left_sequence": "ACGTACGT", "right_sequence": "TGCATGCA"}],
+        engines=["bowtie", "blast"],
+        bowtie_params={"max_mismatches": 2},
+        blast_params={"max_mismatches": 0},
+    )
+
+    assert [item["engine"] for item in result["results"]] == ["Bowtie 1", "NCBI BLAST+"]
+    assert result["engines"] == ["Bowtie 1", "NCBI BLAST+"]
+    assert result["errors"] == {}
+    assert len(bowtie.calls) == 1
+    assert len(blast.calls) == 1

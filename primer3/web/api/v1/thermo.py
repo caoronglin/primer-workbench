@@ -3,33 +3,31 @@
 from fastapi import APIRouter
 from pydantic import ValidationError as PydanticValidationError
 
-from ...schemas.thermo import ThermoRequest, PairThermoRequest
-from ...services.thermo_service import get_thermo_service
 from ...errors import ValidationError
+from ...schemas.thermo import PairThermoRequest, ThermoRequest
+from ...services.thermo_service import get_thermo_service
 
 router = APIRouter(tags=["thermo"])
 
 
+def _conditions(request) -> dict:
+    """Return all validated reaction/model parameters for ThermoAnalysis."""
+    return request.model_dump(exclude={"sequence", "left_sequence", "right_sequence"})
+
+
 @router.post("/thermo")
 def thermo_analysis(body: dict):
-    """Run thermodynamic analysis."""
+    """Run Primer3 nearest-neighbor thermodynamic analysis."""
     service = get_thermo_service()
     try:
         if "left_sequence" in body and "right_sequence" in body:
-            req = PairThermoRequest(**body)
-            result = service.analyze_pair(
-                req.left_sequence, req.right_sequence,
-                mv_conc=req.mv_conc, dv_conc=req.dv_conc,
-                dntp_conc=req.dntp_conc, dna_conc=req.dna_conc, temp_c=req.temp_c,
+            request = PairThermoRequest(**body)
+            return service.analyze_pair(
+                request.left_sequence,
+                request.right_sequence,
+                **_conditions(request),
             )
-            return result
-        else:
-            req = ThermoRequest(**body)
-            result = service.analyze_single(
-                req.sequence,
-                mv_conc=req.mv_conc, dv_conc=req.dv_conc,
-                dntp_conc=req.dntp_conc, dna_conc=req.dna_conc, temp_c=req.temp_c,
-            )
-            return result
-    except PydanticValidationError as e:
-        raise ValidationError(str(e))
+        request = ThermoRequest(**body)
+        return service.analyze_single(request.sequence, **_conditions(request))
+    except PydanticValidationError as exc:
+        raise ValidationError(str(exc)) from exc

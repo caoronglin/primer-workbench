@@ -192,20 +192,29 @@ def get_batch_job(request: Request, job_id: str):
 
 @router.post("/quality/analyze")
 def quality_analyze(body: dict):
-    """Analyze primer pair quality in detail.
-
-    Accepts {"left_sequence": "...", "right_sequence": "...", optional thermo params and mismatch_rate}
-    Returns detailed quality assessment with score 0-100.
-    """
+    """Analyze primer-pair quality and optional qPCR validation evidence."""
     service = get_quality_service()
     left_seq = body.get("left_sequence", "")
     right_seq = body.get("right_sequence", "")
     if not left_seq or not right_seq:
         raise ValidationError("Both left_sequence and right_sequence are required")
 
-    thermo_params = {k: body[k] for k in ("mv_conc", "dv_conc", "dntp_conc", "dna_conc", "temp_c", "mismatch_rate") if k in body}
-    result = service.analyze_pair_quality(left_seq, right_seq, **thermo_params)
-    return result
+    supported = (
+        "mv_conc", "dv_conc", "dntp_conc", "dna_conc", "temp_c",
+        "dmso_conc", "dmso_fact", "formamide_conc", "max_nn_length", "max_loop",
+        "tm_method", "salt_correction_method", "salt_corrections_method", "mismatch_rate",
+    )
+    thermo_params = {key: body[key] for key in supported if key in body}
+    optional = {
+        key: body[key]
+        for key in (
+            "left_tm", "right_tm", "left_gc", "right_gc", "product_size", "assay_type",
+            "efficiency_percent", "efficiency", "standard_curve_r2", "r2",
+            "ntc_clean", "melt_curve_single_peak", "no_rt_control",
+        )
+        if key in body
+    }
+    return service.analyze_pair_quality(left_seq, right_seq, **thermo_params, **optional)
 
 
 @router.post("/analysis/export")

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useMemo, useState, useRef } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { Play, RotateCcw, Upload, ChevronDown, ChevronRight, Settings2, Database, Trash2, FilePlus2, Loader2, MapPin, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -21,6 +21,8 @@ import { formatBytes, MAX_GENOME_UPLOAD_SIZE, validateUploadFile } from "@/share
 import SequenceMetrics from "@/shared/components/data-display/SequenceMetrics"
 import ResultsPanel from "@/features/results/ResultsPanel"
 import GenomeContextPanel from "./GenomeContextPanel"
+import { mergeSpecificityReports, mergeCombinedSpecificityReports } from "./specificityRanking"
+export { mergeSpecificityReports, mergeCombinedSpecificityReports } from "./specificityRanking"
 import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGenomeRegion, useGenomeRegionWindow, useGenomeFeatures, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob } from "@/shared/api/hooks"
 import { parseFastaRecords, validateSequenceText } from "@/shared/lib/sequence-utils"
 import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/primer3-design-params"
@@ -31,6 +33,17 @@ import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/pri
 function parseRange(str) {
   const parts = String(str || "").split(/[-,，\s]+/).filter(Boolean).map(Number).filter((n) => !Number.isNaN(n))
   return parts
+}
+
+function parseRegions(str) {
+  if (!str || !str.trim()) return []
+  return str.split(/[;；]/).map((s) => s.trim()).filter(Boolean).map((s) => {
+    const parts = s.split(/[-,，\s]+/).filter(Boolean).map(Number)
+    if (parts.length >= 2 && !parts.some(Number.isNaN)) {
+      return { start: parts[0], length: parts[1] }
+    }
+    return null
+  }).filter(Boolean)
 }
 
 const UNSAFE_GLOBAL_ARG_SUFFIXES = ["_PATH", "_FILE", "_LIBRARY"]
@@ -166,12 +179,62 @@ export function parseAdvancedGlobalArgs(rawArgs, sections = SUPPORTED_GLOBAL_PAR
 /**
  * Primer design page — two-panel layout: form (left) + results (right).
  */
+const EMPTY_PAIRS = []
+
 const DESIGN_DRAFT_DEFAULTS = {
   genome_id: "", sequence_id: "", sequence_name: "", coordinate_mode: false, coordinate_seqid: "", coordinate_position: "",
+  coordinate_custom_range: false, coordinate_interval_start: "", coordinate_interval_end: "",
   coordinate_upstream: 500, coordinate_downstream: 500, task_mode: "pick_pcr_primers", primer_type: "pair",
   num_return: 3, primer_size: "18-20-27", primer_tm: "56-60-64", primer_gc: "30-70", product_size: "80-400",
   included_regions: "", target_regions: "", excluded_regions: "", auto_optimize: false, explain_results: false,
   screen_specificity: false, specificity_max_mismatches: 0, boundary_protection: false, prefer_terminal_gc: false, global_args: {},
+}
+
+function parseCoordinateInteger(value) {
+  if (value == null || value === "") return null
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) ? parsed : null
+}
+
+export function resolveCoordinateSelection({
+  customRange = false,
+  position,
+  upstream,
+  downstream,
+  intervalStart,
+  intervalEnd,
+} = {}) {
+  const requestedPosition = parseCoordinateInteger(position)
+  const hasPosition = position != null && position !== ""
+  if (customRange) {
+    const start = parseCoordinateInteger(intervalStart)
+    const end = parseCoordinateInteger(intervalEnd)
+    if (start == null || end == null || start < 1 || end < start || (hasPosition && requestedPosition == null)) return null
+    const resolvedPosition = requestedPosition == null
+      ? Math.floor((start + end) / 2)
+      : requestedPosition
+    if (resolvedPosition < start || resolvedPosition > end) return null
+    return {
+      position: resolvedPosition,
+      start,
+      end,
+      upstream: resolvedPosition - start,
+      downstream: end - resolvedPosition,
+      customRange: true,
+    }
+  }
+
+  const resolvedUpstream = parseCoordinateInteger(upstream)
+  const resolvedDownstream = parseCoordinateInteger(downstream)
+  if (requestedPosition == null || requestedPosition < 1 || resolvedUpstream == null || resolvedDownstream == null || resolvedUpstream < 0 || resolvedDownstream < 0) return null
+  return {
+    position: requestedPosition,
+    start: Math.max(1, requestedPosition - resolvedUpstream),
+    end: requestedPosition + resolvedDownstream,
+    upstream: resolvedUpstream,
+    downstream: resolvedDownstream,
+    customRange: false,
+  }
 }
 
 export const DESIGN_RESULT_STORAGE_KEY = "primer3-design-result-v1"
@@ -194,10 +257,14 @@ export function normalizeDesignResultState(value) {
   return { result, specificityJobId }
 }
 
+export function mergeBowtieReports(pairs, bowtieResult) {
+  return mergeSpecificityReports(pairs, { ...bowtieResult, engine: "Bowtie 1" })
+}
+
 export default function PrimerDesignPage({ initialSequence = "", onSequenceChange }) {
   const t = useT()
-  const [storedDraft, setStoredDraft, { clear: clearStoredDraft }] = useDebouncedStorage("primer3-design-draft-v1", DESIGN_DRAFT_DEFAULTS)
-  const [storedDesignResult, setStoredDesignResult, { clear: clearStoredDesignResult }] = useDebouncedStorage(
+  const [storedDraft, , { clear: clearStoredDraft, persist: persistDraft }] = useDebouncedStorage("primer3-design-draft-v1", DESIGN_DRAFT_DEFAULTS)
+  const [storedDesignResult, , { clear: clearStoredDesignResult, persist: persistDesignResult }] = useDebouncedStorage(
     DESIGN_RESULT_STORAGE_KEY,
     { result: null, specificityJobId: null },
   )
@@ -222,21 +289,61 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const [specificityJobId, setSpecificityJobId] = useState(() => persistedDesignState.specificityJobId)
   const { data: specificityJob } = useJob(specificityJobId)
   const liveSpecificity = specificityJob?.result || specificityJob?.output
-  const displayedResult = result && specificityJobId && result.specificity_job_id === specificityJobId
-    ? {
-        ...result,
-        specificity: liveSpecificity || result.specificity,
+  const activeSpecificityForDesign = specificityJobId && result?.specificity_job_id === specificityJobId
+    ? liveSpecificity
+    : null
+  const persistedSpecificity = result?.specificity && (
+    Array.isArray(result.specificity.reports)
+    || Array.isArray(result.specificity.results)
+  ) ? result.specificity : null
+  const specificityResult = activeSpecificityForDesign || persistedSpecificity
+  const liveEngineResults = Array.isArray(specificityResult?.results) ? specificityResult.results : []
+  const liveBowtie = liveEngineResults.find((item) => item.engine === "Bowtie 1")
+    || (specificityResult?.engine === "Bowtie 1" ? specificityResult : null)
+  const liveBlast = liveEngineResults.find((item) => item.engine === "NCBI BLAST+")
+    || (specificityResult?.engine === "NCBI BLAST+" ? specificityResult : null)
+  const hasSpecificityReports = Boolean(
+    Array.isArray(specificityResult?.reports)
+    || liveEngineResults.some((item) => Array.isArray(item?.reports)),
+  )
+  const displayedResult = useMemo(() => {
+    if (!result || !specificityResult || !hasSpecificityReports) return result
+    const mergedPairs = Array.isArray(specificityResult.results)
+      ? mergeCombinedSpecificityReports(result.pairs, specificityResult)
+      : mergeSpecificityReports(result.pairs, specificityResult)
+    const specificityErrors = specificityResult.errors || {}
+    const specificityReportError = Object.values(specificityErrors).filter(Boolean).join("; ")
+    return {
+      ...result,
+      pairs: mergedPairs,
+      specificity: specificityResult,
+      ...(activeSpecificityForDesign ? {
         specificity_status: specificityJob?.status || result.specificity_status,
-        specificity_error: specificityJob?.error || result.specificity_error,
-      }
-    : result
-
+        specificity_error: specificityJob?.error || specificityReportError || result.specificity_error,
+        specificity_engine: specificityResult.engine || result.specificity_engine,
+        bowtie_status: liveBowtie ? specificityJob?.status : specificityErrors.bowtie ? "failed" : result.bowtie_status,
+        bowtie_scope: liveBowtie?.scope || result.bowtie_scope,
+        bowtie_summary: liveBowtie?.summary || result.bowtie_summary,
+        bowtie_error: specificityJob?.error || specificityErrors.bowtie || result.bowtie_error,
+        blast_status: liveBlast ? specificityJob?.status : specificityErrors.blast ? "failed" : result.blast_status,
+        blast_scope: liveBlast?.scope || (liveBlast ? "whole_genome" : result.blast_scope),
+        blast_summary: liveBlast?.summary || result.blast_summary,
+        blast_error: specificityJob?.error || specificityErrors.blast || result.blast_error,
+      } : {}),
+    }
+  }, [result, specificityResult, hasSpecificityReports, activeSpecificityForDesign, specificityJob?.status, specificityJob?.error, liveBowtie, liveBlast])
+  const specificityPending = Boolean(
+    specificityJobId
+    && result?.specificity_job_id === specificityJobId
+    && (!specificityJob || !["completed", "succeeded", "failed", "cancelled", "interrupted"].includes(specificityJob.status)),
+  )
+  const visibleResult = specificityPending ? null : displayedResult
   useEffect(() => {
     // Only replace the durable snapshot after a result exists. This keeps the
     // last completed design available if the user refreshes mid-request.
     if (!result) return
-    setStoredDesignResult({ result, specificityJobId })
-  }, [result, specificityJobId, setStoredDesignResult])
+    persistDesignResult({ result, specificityJobId })
+  }, [result, specificityJobId, persistDesignResult])
 
   const { register, handleSubmit, control, setValue, watch, reset } = useForm({
     defaultValues: { ...DESIGN_DRAFT_DEFAULTS, ...storedDraft, sequence: initialSequence || storedDraft.sequence || "" },
@@ -244,10 +351,14 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
   useEffect(() => {
     const subscription = watch((values) => {
-      setStoredDraft(values)
+      const draft = { ...values }
+      // The active sequence has an IndexedDB owner in App; keeping it out of
+      // this localStorage snapshot avoids serializing large FASTA text here.
+      delete draft.sequence
+      persistDraft(draft)
     })
     return () => subscription.unsubscribe()
-  }, [watch, setStoredDraft])
+  }, [watch, persistDraft])
 
   const sequence = watch("sequence")
   const sequenceId = watch("sequence_id")
@@ -256,36 +367,57 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const coordinateMode = watch("coordinate_mode")
   const coordinateSeqid = watch("coordinate_seqid")
   const coordinatePosition = watch("coordinate_position")
+  const coordinateCustomRange = watch("coordinate_custom_range")
+  const coordinateIntervalStart = watch("coordinate_interval_start")
+  const coordinateIntervalEnd = watch("coordinate_interval_end")
   const coordinateUpstream = watch("coordinate_upstream")
   const coordinateDownstream = watch("coordinate_downstream")
+  const includedRegionsText = watch("included_regions")
+  const targetRegionsText = watch("target_regions")
+  const excludedRegionsText = watch("excluded_regions")
+  const designRegions = useMemo(() => ({
+    included: parseRegions(includedRegionsText),
+    target: parseRegions(targetRegionsText),
+    excluded: parseRegions(excludedRegionsText),
+  }), [includedRegionsText, targetRegionsText, excludedRegionsText])
+  const coordinateSelection = useMemo(() => resolveCoordinateSelection({
+    customRange: coordinateCustomRange,
+    position: coordinatePosition,
+    upstream: coordinateUpstream,
+    downstream: coordinateDownstream,
+    intervalStart: coordinateIntervalStart,
+    intervalEnd: coordinateIntervalEnd,
+  }), [coordinateCustomRange, coordinatePosition, coordinateUpstream, coordinateDownstream, coordinateIntervalStart, coordinateIntervalEnd])
+  const coordinateRangeInvalid = Boolean(
+    coordinateCustomRange
+    && coordinateIntervalStart != null && coordinateIntervalStart !== ""
+    && coordinateIntervalEnd != null && coordinateIntervalEnd !== ""
+    && !coordinateSelection,
+  )
   const { data: selectedGenome } = useGenome(selectedGenomeId)
   const [featureRegion, setFeatureRegion] = useState(null)
+  const [contextRequest, setContextRequest] = useState(null)
   const [coordinateOffset, setCoordinateOffset] = useState(0)
 
   useEffect(() => {
-    if (!coordinateMode || !selectedGenomeId || !coordinateSeqid) {
+    if (!coordinateMode || !selectedGenomeId || !coordinateSeqid || !coordinateSelection) {
       setFeatureRegion(null)
-      setCoordinateOffset(0)
-      return undefined
-    }
-    const position = Number(coordinatePosition)
-    const upstream = Number(coordinateUpstream)
-    const downstream = Number(coordinateDownstream)
-    if (!Number.isFinite(position) || position < 1 || !Number.isFinite(upstream) || !Number.isFinite(downstream) || upstream < 0 || downstream < 0) {
-      setFeatureRegion(null)
+      setContextRequest(null)
       setCoordinateOffset(0)
       return undefined
     }
     setFeatureRegion(null)
+    setContextRequest(null)
     setCoordinateOffset(0)
     const timer = setTimeout(() => {
       setFeatureRegion({
-        start: Math.max(1, Math.floor(position - upstream)),
-        end: Math.ceil(position + downstream),
+        start: coordinateSelection.start,
+        end: coordinateSelection.end,
       })
+      setContextRequest({ seqid: coordinateSeqid, position: coordinateSelection.position })
     }, 250)
     return () => clearTimeout(timer)
-  }, [coordinateMode, selectedGenomeId, coordinateSeqid, coordinatePosition, coordinateUpstream, coordinateDownstream])
+  }, [coordinateMode, selectedGenomeId, coordinateSeqid, coordinateSelection])
 
   const { data: featureData, isFetching: featureDataLoading } = useGenomeFeatures(selectedGenomeId, {
     page: 1,
@@ -296,26 +428,27 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     end: featureRegion?.end,
     enabled: Boolean(featureRegion),
   })
-  const contextPosition = Number(coordinatePosition)
-  const contextRegion = coordinateMode && selectedGenomeId && coordinateSeqid && Number.isFinite(contextPosition) && contextPosition > 0
-    ? { start: Math.max(1, Math.floor(contextPosition - 4999)), end: Math.ceil(contextPosition + 5000) }
-    : null
+  const contextPosition = coordinateSelection?.position ?? null
+  const contextRegion = useMemo(() => {
+    if (!contextRequest) return null
+    return { start: Math.max(1, Math.floor(contextRequest.position - 4999)), end: Math.ceil(contextRequest.position + 5000) }
+  }, [contextRequest])
   const { data: contextData, isFetching: contextLoading } = useGenomeRegionWindow(selectedGenomeId, {
-    seqid: coordinateSeqid,
-    position: contextPosition,
+    seqid: contextRequest?.seqid,
+    position: contextRequest?.position,
     windowSize: 10000,
     enabled: Boolean(contextRegion && selectedGenome?.indexed),
   })
   const { data: contextFeatureData } = useGenomeFeatures(selectedGenomeId, {
     page: 1,
     pageSize: 200,
-    seqid: coordinateSeqid,
+    seqid: contextRequest?.seqid,
     start: contextRegion?.start,
     end: contextRegion?.end,
     enabled: Boolean(contextRegion && selectedGenome?.indexed),
   })
 
-  const coordinateFeatures = (contextFeatureData?.items || []).map((feature, index) => {
+  const coordinateFeatures = useMemo(() => (contextFeatureData?.items || []).map((feature, index) => {
     const source = String(feature.source || "").toLowerCase()
     const type = String(feature.type || "").toLowerCase()
     const oneBased = feature.annotation_format === "gff" || ["gff", "gff3", "gtf"].includes(source) || source === "orf"
@@ -330,10 +463,11 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       feature_id: feature.feature_id || "context-feature-" + index,
       _type: type,
     }
-  })
-  const contextFeatures = coordinateFeatures
+  }), [contextFeatureData?.items, contextData?.start])
+  const contextFeatures = useMemo(() => coordinateFeatures
     .filter((feature) => feature.end > 0 && feature.start < (contextData?.length || 0))
-    .map((feature) => ({ ...feature, start: Math.max(0, feature.start), end: Math.min(contextData?.length || feature.end, feature.end) }))
+    .map((feature) => ({ ...feature, start: Math.max(0, feature.start), end: Math.min(contextData?.length || feature.end, feature.end) })),
+  [coordinateFeatures, contextData?.length])
 
   const coordinateMutation = useGenomeRegion()
   const uploadGenomeMutation = useUploadGenome()
@@ -371,9 +505,34 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   useEffect(() => {
     if (!specificityJobId || !specificityJob) return
     const specificity = specificityJob.result || specificityJob.output
+    const engineResults = Array.isArray(specificity?.results) ? specificity.results : []
+    const bowtie = engineResults.find((item) => item.engine === "Bowtie 1")
+      || (specificity?.engine === "Bowtie 1" ? specificity : null)
+    const blast = engineResults.find((item) => item.engine === "NCBI BLAST+")
+      || (specificity?.engine === "NCBI BLAST+" ? specificity : null)
+    const specificityErrors = specificity?.errors || {}
+    const specificityReportError = Object.values(specificityErrors).filter(Boolean).join("; ")
     if (specificity) {
+      const mergedPairs = Array.isArray(specificity.results)
+        ? mergeCombinedSpecificityReports(result?.pairs || [], specificity)
+        : mergeSpecificityReports(result?.pairs || [], specificity)
       setResult((current) => current && current.specificity_job_id === specificityJobId
-        ? { ...current, specificity, specificity_status: specificityJob.status }
+        ? {
+            ...current,
+            pairs: mergedPairs,
+            specificity,
+            specificity_status: specificityJob.status,
+            specificity_error: specificityJob.error || specificityReportError || current.specificity_error,
+            specificity_engine: specificity.engine || current.specificity_engine,
+            bowtie_status: bowtie ? specificityJob.status : specificityErrors.bowtie ? "failed" : current.bowtie_status,
+            bowtie_scope: bowtie?.scope || current.bowtie_scope,
+            bowtie_summary: bowtie?.summary || current.bowtie_summary,
+            bowtie_error: specificityJob.error || specificityErrors.bowtie || current.bowtie_error,
+            blast_status: blast ? specificityJob.status : specificityErrors.blast ? "failed" : current.blast_status,
+            blast_scope: blast?.scope || (blast ? "whole_genome" : current.blast_scope),
+            blast_summary: blast?.summary || current.blast_summary,
+            blast_error: specificityJob.error || specificityErrors.blast || current.blast_error,
+          }
         : current)
     }
     if (["failed", "interrupted", "cancelled"].includes(specificityJob.status)) {
@@ -382,7 +541,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     } else if (["completed", "succeeded"].includes(specificityJob.status)) {
       setSpecificityJobId(null)
     }
-  }, [specificityJobId, specificityJob, t])
+  }, [specificityJobId, specificityJob, result?.pairs, t])
 
   // Sync initialSequence from app shell
   useEffect(() => {
@@ -398,7 +557,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   }
 
   async function extractCoordinateRegion() {
-    if (!selectedGenomeId || !coordinateSeqid) {
+    if (!selectedGenomeId || !coordinateSeqid || !coordinateSelection) {
       setStatus({ type: "error", message: t("genome.coordinateMissing") })
       return
     }
@@ -406,12 +565,17 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       const data = await coordinateMutation.mutateAsync({
         genomeId: selectedGenomeId,
         seqid: coordinateSeqid,
-        position: Number(watch("coordinate_position")),
-        upstream: Number(watch("coordinate_upstream")) || 0,
-        downstream: Number(watch("coordinate_downstream")) || 0,
+        position: coordinateSelection.position,
+        upstream: coordinateSelection.upstream,
+        downstream: coordinateSelection.downstream,
       })
       updateSequence(data.sequence)
       setCoordinateOffset(Number(data.start) || 0)
+      if (coordinateSelection.customRange) {
+        setValue("coordinate_interval_start", String(Number(data.start) + 1))
+        setValue("coordinate_interval_end", String(Number(data.end)))
+        if (coordinatePosition == null || coordinatePosition === "") setValue("coordinate_position", String(Number(data.position)))
+      }
       setValue("included_regions", "0," + data.length)
       setValue("target_regions", data.target_start + ",1")
       setStatus({ type: "success", message: t("genome.coordinateExtracted", { start: data.start + 1, end: data.end }) })
@@ -495,16 +659,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     }
   }
 
-  function parseRegions(str) {
-    if (!str || !str.trim()) return []
-    return str.split(/[;；]/).map((s) => s.trim()).filter(Boolean).map((s) => {
-      const parts = s.split(/[-,，\s]+/).filter(Boolean).map(Number)
-      if (parts.length >= 2 && !parts.some(Number.isNaN)) {
-        return { start: parts[0], length: parts[1] }
-      }
-      return null
-    }).filter(Boolean)
-  }
+
 
   async function onSubmit(data) {
     const validation = validateSequenceText(data.sequence)
@@ -551,6 +706,11 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       sequence_name: data.sequence_name || null,
       coordinate_seqid: data.coordinate_seqid || null,
       coordinate_offset: coordinateOffset,
+      coordinate_position: coordinateMode && Number.isFinite(contextPosition) ? contextPosition : null,
+      coordinate_start: coordinateMode && coordinateSelection ? coordinateSelection.start : null,
+      coordinate_end: coordinateMode && coordinateSelection ? coordinateSelection.end : null,
+      context_window_start: contextData?.start ?? null,
+      context_window_end: contextData?.end ?? null,
       task_mode: data.task_mode || "pick_pcr_primers",
       primer_type: data.primer_type || "pair",
       num_return: Number(data.num_return) || 3,
@@ -573,6 +733,10 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       },
       screen_specificity: !!data.screen_specificity,
       specificity_max_mismatches: Number(data.specificity_max_mismatches) || 0,
+      bowtie_enabled: true,
+      bowtie_window_scoring: false,
+      bowtie_max_mismatches: Number.isFinite(Number(data.specificity_max_mismatches)) ? Math.min(3, Math.max(0, Number(data.specificity_max_mismatches))) : 2,
+      bowtie_window_size: 10000,
       boundary_protection: data.boundary_protection ? { enabled: true } : null,
       prefer_terminal_gc: Boolean(data.prefer_terminal_gc),
     }
@@ -582,7 +746,6 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       let enriched = res
       if (res.specificity_job_id) {
         setSpecificityJobId(res.specificity_job_id)
-        setStatus({ type: "success", message: t("design.specificityGenomeStarted") })
       } else if (data.screen_specificity && !selectedGenomeId && res.pairs?.length) {
         try {
           const specificity = await specificityMutation.mutateAsync({
@@ -591,18 +754,13 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
             maxMismatches: Number(data.specificity_max_mismatches) || 0,
           })
           enriched = { ...res, specificity, specificity_status: "completed" }
-          const passed = specificity.pass_count ?? specificity.passed_count ?? 0
-          setStatus({
-            type: passed === res.pairs.length ? "success" : "warning",
-            message: t(passed === res.pairs.length ? "design.specificityPassed" : "design.specificityFailed", { count: passed }),
-          })
         } catch (specificityError) {
           setStatus({ type: "warning", message: specificityError.message || String(specificityError) })
         }
       } else if (["unavailable", "failed"].includes(res.specificity_status)) {
         setStatus({ type: "warning", message: res.specificity_error || t("design.specificityBlastUnavailable") })
       }
-      setStoredDesignResult({
+      persistDesignResult({
         result: enriched,
         specificityJobId: res.specificity_job_id || null,
       })
@@ -650,40 +808,49 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     updateSequence("")
   }
 
-  // Client-side metrics for the preview
-  const sequenceValidation = validateSequenceText(sequence || "")
-  const cleaned = sequenceValidation.sequence
-  const annotationFeatures = (featureRegion && !featureDataLoading ? (featureData?.items || []) : [])
-    .filter((feature) => {
-      const source = String(feature.source || "").toLowerCase()
-      const type = String(feature.type || "").toLowerCase()
-      return source === "orf" || feature.annotation_format === "gff" || type === "cds" || type === "gene" || type === "exon" || ["gff", "gff3", "gtf"].includes(source)
-    })
-    .filter((feature) => !coordinateSeqid || feature.seqid === coordinateSeqid)
-    .map((feature, index) => {
-      const source = String(feature.source || "").toLowerCase()
-      const type = String(feature.type || "").toLowerCase()
-      const gff = feature.annotation_format === "gff" || ["gff", "gff3", "gtf"].includes(source)
-      const oneBased = gff || source === "orf" || type === "cds"
-      const rawStart = Number(feature.start) || 0
-      const rawEnd = Number(feature.end) || rawStart + 1
-      return {
-        ...feature,
-        start: rawStart - (oneBased ? 1 : 0) - coordinateOffset,
-        end: rawEnd - coordinateOffset,
-        label: feature.feature_id || feature.attributes?.Name || feature.attributes?.gene || feature.type || "CDS",
-        feature_id: feature.feature_id || "feature-" + index,
-      }
-    })
-    .filter((feature) => feature.end > 0 && feature.start < (cleaned?.length || Number.MAX_SAFE_INTEGER))
-    .map((feature) => ({ ...feature, start: Math.max(0, feature.start), end: Math.min(cleaned?.length || feature.end, feature.end) }))
-  const clientMetrics = cleaned ? {
-    length: cleaned.length,
-    gc_content: (cleaned.match(/[GC]/gi) || []).length / cleaned.length,
-    n_count: (cleaned.match(/N/gi) || []).length,
-    invalid_count: sequenceValidation.invalid.length,
-  } : null
-
+  // Client-side metrics for the preview. Keep these O(n) passes out of the
+  // render path when unrelated form fields change.
+  const { sequenceValidation, cleaned, clientMetrics } = useMemo(() => {
+    const validation = validateSequenceText(sequence || "")
+    const sequenceValue = validation.sequence
+    return {
+      sequenceValidation: validation,
+      cleaned: sequenceValue,
+      clientMetrics: sequenceValue ? {
+        length: sequenceValue.length,
+        gc_content: (sequenceValue.match(/[GC]/gi) || []).length / sequenceValue.length,
+        n_count: (sequenceValue.match(/N/gi) || []).length,
+        invalid_count: validation.invalid.length,
+      } : null,
+    }
+  }, [sequence])
+  const annotationFeatures = useMemo(() => {
+    if (!featureRegion || featureDataLoading) return []
+    return (featureData?.items || [])
+      .filter((feature) => {
+        const source = String(feature.source || "").toLowerCase()
+        const type = String(feature.type || "").toLowerCase()
+        return source === "orf" || feature.annotation_format === "gff" || type === "cds" || type === "gene" || type === "exon" || ["gff", "gff3", "gtf"].includes(source)
+      })
+      .filter((feature) => !coordinateSeqid || feature.seqid === coordinateSeqid)
+      .map((feature, index) => {
+        const source = String(feature.source || "").toLowerCase()
+        const type = String(feature.type || "").toLowerCase()
+        const gff = feature.annotation_format === "gff" || ["gff", "gff3", "gtf"].includes(source)
+        const oneBased = gff || source === "orf" || type === "cds"
+        const rawStart = Number(feature.start) || 0
+        const rawEnd = Number(feature.end) || rawStart + 1
+        return {
+          ...feature,
+          start: rawStart - (oneBased ? 1 : 0) - coordinateOffset,
+          end: rawEnd - coordinateOffset,
+          label: feature.feature_id || feature.attributes?.Name || feature.attributes?.gene || feature.type || "CDS",
+          feature_id: feature.feature_id || "feature-" + index,
+        }
+      })
+      .filter((feature) => feature.end > 0 && feature.start < (cleaned?.length || Number.MAX_SAFE_INTEGER))
+      .map((feature) => ({ ...feature, start: Math.max(0, feature.start), end: Math.min(cleaned?.length || feature.end, feature.end) }))
+  }, [featureData?.items, featureDataLoading, featureRegion, coordinateSeqid, coordinateOffset, cleaned?.length])
   return (
     <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,480px)_1fr]">
       {/* Left: form */}
@@ -747,11 +914,63 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 <div className="mb-2 flex items-center justify-between gap-2"><div className="flex items-center gap-2 text-sm font-semibold"><MapPin className="h-4 w-4" />{t("genome.coordinateDesign")}</div><Controller control={control} name="coordinate_mode" render={({ field }) => <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} />} /></div>
                 <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">{t("genome.coordinateHint")}</p>
                 {coordinateMode && <div className="grid gap-2 sm:grid-cols-2">
-                  <FormField label={t("genome.chromosome")}><Select {...register("coordinate_seqid")} disabled={!selectedGenomeId}><option value="">{t("genome.selectChromosome")}</option>{(selectedGenome?.seqids || []).map((seqid) => <option key={seqid} value={seqid}>{seqid}</option>)}</Select></FormField>
-                  <FormField label={t("genome.coordinatePosition")} hint={t("genome.coordinatePositionHint")}><Input type="number" min="1" {...register("coordinate_position")} /></FormField>
-                  <FormField label={t("genome.upstream")}><Input type="number" min="0" {...register("coordinate_upstream")} /></FormField>
-                  <FormField label={t("genome.downstream")}><Input type="number" min="0" {...register("coordinate_downstream")} /></FormField>
-                  <Button type="button" variant="secondary" className="gap-1 sm:col-span-2" onClick={extractCoordinateRegion} disabled={coordinateMutation.isPending || !selectedGenomeId}><MapPin className="h-3.5 w-3.5" />{coordinateMutation.isPending ? t("genome.extracting") : t("genome.extractRegion")}</Button>
+                  <FormField label={t("genome.chromosome")} htmlFor="coordinate-seqid">
+                    <Select id="coordinate-seqid" {...register("coordinate_seqid")} disabled={!selectedGenomeId}>
+                      <option value="">{t("genome.selectChromosome")}</option>
+                      {(selectedGenome?.seqids || []).map((seqid) => <option key={seqid} value={seqid}>{seqid}</option>)}
+                    </Select>
+                  </FormField>
+                  <FormField
+                    label={t("genome.coordinatePosition")}
+                    htmlFor="coordinate-position"
+                    hint={coordinateCustomRange ? t("genome.coordinateRangePositionHint") : t("genome.coordinatePositionHint")}
+                  >
+                    <Input id="coordinate-position" type="number" min="1" aria-invalid={coordinateRangeInvalid || undefined} {...register("coordinate_position")} />
+                  </FormField>
+                  <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/20 px-3 py-2 sm:col-span-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium">{t("genome.customInterval")}</div>
+                      <div id="coordinate-custom-interval-hint" className="text-[10px] leading-relaxed text-muted-foreground">{t("genome.customIntervalHint")}</div>
+                    </div>
+                    <Controller
+                      control={control}
+                      name="coordinate_custom_range"
+                      render={({ field }) => <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} aria-label={t("genome.customInterval")} />}
+                    />
+                  </div>
+                  {coordinateCustomRange ? (
+                    <>
+                      <FormField label={t("genome.coordinateRangeStart")} htmlFor="coordinate-interval-start">
+                        <Input id="coordinate-interval-start" type="number" min="1" aria-describedby="coordinate-custom-interval-hint coordinate-interval-error" aria-invalid={coordinateRangeInvalid || undefined} {...register("coordinate_interval_start")} />
+                      </FormField>
+                      <FormField label={t("genome.coordinateRangeEnd")} htmlFor="coordinate-interval-end">
+                        <Input id="coordinate-interval-end" type="number" min="1" aria-describedby="coordinate-custom-interval-hint coordinate-interval-error" aria-invalid={coordinateRangeInvalid || undefined} {...register("coordinate_interval_end")} />
+                      </FormField>
+                    </>
+                  ) : (
+                    <>
+                      <FormField label={t("genome.upstream")}>
+                        <Input type="number" min="0" {...register("coordinate_upstream")} />
+                      </FormField>
+                      <FormField label={t("genome.downstream")}>
+                        <Input type="number" min="0" {...register("coordinate_downstream")} />
+                      </FormField>
+                    </>
+                  )}
+                  {coordinateSelection && (
+                    <div className="rounded-md border border-primary/15 bg-primary/5 px-3 py-2 text-[11px] text-muted-foreground sm:col-span-2">
+                      {t("genome.coordinateResolvedRange", coordinateSelection)}
+                    </div>
+                  )}
+                  {coordinateRangeInvalid && (
+                    <div id="coordinate-interval-error" className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-[11px] text-destructive sm:col-span-2" role="alert">
+                      {t("genome.coordinateInvalidRange")}
+                    </div>
+                  )}
+                  <Button type="button" variant="secondary" className="gap-1 sm:col-span-2" onClick={extractCoordinateRegion} disabled={coordinateMutation.isPending || !selectedGenomeId || !coordinateSelection}>
+                    <MapPin className="h-3.5 w-3.5" />
+                    {coordinateMutation.isPending ? t("genome.extracting") : t("genome.extractRegion")}
+                  </Button>
                 </div>}
               </div>
               <FormField label={t("design.sequenceLabel")}>
@@ -884,24 +1103,29 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 </FormField>
               </div>
 
-              <div className="space-y-2">
-                <FormField label={t("design.includedRegions")} hint={t("design.coordinateHint")}>
-                  <Input placeholder="e.g. 0,500; 800,120" {...register("included_regions")} />
+              <div className="space-y-3">
+                <p className="text-[11px] leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p>
+                <FormField label={t("design.includedRegions")}>
+                  <Input placeholder={t("design.includedRegionsExample")} {...register("included_regions")} />
                 </FormField>
-                <FormField label={t("design.targetRegions")} hint={t("design.coordinateHint")}>
-                  <Input placeholder="e.g. 240,30" {...register("target_regions")} />
+                <FormField label={t("design.targetRegions")}>
+                  <Input placeholder={t("design.targetRegionsExample")} {...register("target_regions")} />
                 </FormField>
-                <FormField label={t("design.excludedRegions")} hint={t("design.coordinateHint")}>
-                  <Input placeholder="e.g. 300,20; 900,40" {...register("excluded_regions")} />
+                <FormField label={t("design.excludedRegions")}>
+                  <Input placeholder={t("design.excludedRegionsExample")} {...register("excluded_regions")} />
                 </FormField>
-                <div className="rounded-md border border-primary/15 bg-primary/5 p-3 text-[11px] leading-relaxed">
-                  <div className="mb-1.5 font-semibold text-foreground">{t("design.regionGuideTitle")}</div>
-                  <div className="grid gap-1.5 text-muted-foreground">
+                <details className="group rounded-md border border-primary/15 bg-primary/5 text-[11px] leading-relaxed">
+                  <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 marker:hidden [&::-webkit-details-marker]:hidden">
+                    <span className="font-semibold text-foreground">{t("design.regionGuideTitle")}</span>
+                    <span className="min-w-0 text-[10px] font-normal text-muted-foreground">{t("design.regionGuideSummary")}</span>
+                    <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <div className="grid gap-2 border-t border-primary/10 px-3 pb-3 pt-2.5 text-muted-foreground">
                     <div><span className="font-medium text-primary">{t("design.includedRegions")}</span> · {t("design.includedRegionMeaning")}</div>
                     <div><span className="font-medium text-warning">{t("design.targetRegions")}</span> · {t("design.targetRegionMeaning")}</div>
                     <div><span className="font-medium text-destructive">{t("design.excludedRegions")}</span> · {t("design.excludedRegionMeaning")}</div>
                   </div>
-                </div>
+                </details>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -985,26 +1209,19 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           features={contextFeatures}
           loading={contextLoading}
           genomeName={selectedGenome?.name}
-          pairs={displayedResult?.pairs || []}
-          regions={{
-            included: parseRegions(watch("included_regions")),
-            target: parseRegions(watch("target_regions")),
-            excluded: parseRegions(watch("excluded_regions")),
-          }}
+          pairs={visibleResult?.pairs || EMPTY_PAIRS}
+          regions={designRegions}
           coordinateOffset={coordinateOffset}
           coordinateMode={coordinateMode}
         />
         <ResultsPanel
-          result={displayedResult}
+          result={visibleResult}
           isLoading={designMutation.isPending}
+          isSpecificityPending={specificityPending}
           error={null}
           jobId={result?.job_id}
           templateSequence={cleaned}
-          regions={{
-            included: parseRegions(watch("included_regions")),
-            target: parseRegions(watch("target_regions")),
-            excluded: parseRegions(watch("excluded_regions")),
-          }}
+          regions={designRegions}
           features={annotationFeatures}
         />
       </div>

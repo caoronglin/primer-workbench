@@ -24,13 +24,13 @@ describe('useJobEvents SSE protocol', () => {
     expect(result.current.error).toBe('boom')
     expect(es.closed).toBe(true)
   })
-  it('handles progress payload directly and cancelled terminal event', () => {
+  it('handles progress payload directly and interrupted terminal event', () => {
     const { result } = renderHook(() => useJobEvents('job-2', { baseUrl: 'http://api/' }))
     const es = FakeEventSource.instances[0]
     act(() => es.emit('progress', { percent: 50, message: 'half' }))
     expect(result.current.progress).toEqual({ percent: 50, message: 'half' })
-    act(() => es.emit('cancelled', { status: 'cancelled' }))
-    expect(result.current.status).toBe('cancelled')
+    act(() => es.emit('interrupted', { status: 'interrupted' }))
+    expect(result.current.status).toBe('interrupted')
     expect(es.closed).toBe(true)
   })
 })

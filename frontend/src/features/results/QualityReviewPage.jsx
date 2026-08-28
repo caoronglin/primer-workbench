@@ -53,6 +53,24 @@ function dgColorClass(dg) {
   return "text-red-600"
 }
 
+const QUALITY_STATUS_LABELS = new Set(["pass", "good", "moderate", "missing", "excellent", "ideal", "acceptable", "borderline", "poor", "warning", "high", "fail"])
+
+function localizeQualityLabel(t, label) {
+  if (!label) return label
+  const text = String(label)
+  if (QUALITY_STATUS_LABELS.has(text)) return t(`quality.${text}`)
+  if (text.includes("/")) {
+    return text.split("/").map((part) => {
+      const separator = part.indexOf(":")
+      if (separator < 0) return part
+      const prefix = part.slice(0, separator + 1)
+      const status = part.slice(separator + 1)
+      return QUALITY_STATUS_LABELS.has(status) ? prefix + t(`quality.${status}`) : part
+    }).join("/")
+  }
+  return text
+}
+
 function riskBadgeClass(risk) {
   switch (risk) {
     case "pass":
@@ -82,10 +100,25 @@ function formatDg(v) {
   return `${Number(v).toFixed(2)} kcal/mol`
 }
 
+function formatPositiveDg(v) {
+  const value = Number(v)
+  if (!Number.isFinite(value)) return "—"
+  return `+${Math.abs(value).toFixed(2)} kcal/mol`
+}
+
+function endEnergy(thermodynamics, side) {
+  const specific = thermodynamics?.[`end_stability_${side}_kcal_per_mol`]
+  if (specific != null) return specific
+  if (thermodynamics?.end_stability_kcal_per_mol != null) return thermodynamics.end_stability_kcal_per_mol
+  return thermodynamics?.[`end_stability_${side}`]
+}
+
 function MetricCard({ icon: Icon, titleKey, score, value, label, extra }) {
   const t = useT()
-  const c = metricColor(score)
-  const pct = Math.round(score * 100)
+  const numericScore = Number(score)
+  const safeScore = Number.isFinite(numericScore) ? Math.max(0, Math.min(1, numericScore)) : 0.5
+  const c = metricColor(safeScore)
+  const pct = Math.round(safeScore * 100)
   return (
     <div className="rounded-lg border bg-card p-3">
       <div className="mb-1.5 flex items-center justify-between">
@@ -95,7 +128,7 @@ function MetricCard({ icon: Icon, titleKey, score, value, label, extra }) {
         </div>
         {label && (
           <Badge className={cn("text-[10px]", riskBadgeClass(label))}>
-            {t(`quality.${label}`, { defaultValue: label })}
+            {localizeQualityLabel(t, label)}
           </Badge>
         )}
       </div>
@@ -171,6 +204,7 @@ function PrimerThermoPanel({ title, thermo, seqInfo }) {
               thermo.hairpin_risk === "high" && "bg-red-500",
             )} />
             {formatDg(thermo.hairpin_dg)}
+           <div className="mt-1 text-[10px] text-muted-foreground">Tm {thermo.hairpin_tm != null ? Number(thermo.hairpin_tm).toFixed(1) : "—"}°C · {thermo.hairpin_risk || "unknown"}</div>
           </div>
         </div>
         <div>
@@ -182,9 +216,63 @@ function PrimerThermoPanel({ title, thermo, seqInfo }) {
               thermo.homodimer_risk === "high" && "bg-red-500",
             )} />
             {formatDg(thermo.homodimer_dg)}
+           <div className="mt-1 text-[10px] text-muted-foreground">Tm {thermo.homodimer_tm != null ? Number(thermo.homodimer_tm).toFixed(1) : "—"}°C · {thermo.homodimer_risk || "unknown"}</div>
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+
+function EvidencePanels({ result }) {
+  const t = useT()
+  const validation = result?.assay_validation
+  const features = result?.sequence_features
+  if (!validation && !features) return null
+  return (
+    <div className="space-y-3">
+      {validation && (
+        <details className="rounded-lg border" open={validation.status !== "not_provided"}>
+          <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">{t("quality.assayValidation")} · {validation.status === "not_provided" ? t("quality.notProvided") : validation.status + (validation.score != null ? " · " + validation.score + "/100" : "")}</summary>
+          <div className="border-t px-3 py-3">
+            <div className="grid gap-2 sm:grid-cols-3">
+              {Object.entries(validation.checks || {}).map(([key, check]) => {
+                const labelKey = key === "amplicon_size" ? "productSize" : key === "standard_curve_r2" ? "r2" : key === "ntc_clean" ? "ntc" : key === "melt_curve_single_peak" ? "meltCurve" : key === "no_rt_control" ? "noRt" : key
+                return (
+                  <div key={key} className="rounded-md bg-muted/30 p-2 text-xs">
+                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("quality." + labelKey)}</div>
+                    <div className="mt-1 font-mono font-semibold">{String(check.value)}{check.unit ? " " + check.unit : ""}</div>
+                    <Badge className={cn("mt-1 text-[10px]", riskBadgeClass(check.label))}>{t("quality." + check.label, { defaultValue: check.label })}</Badge>
+                  </div>
+                )
+              })}
+            </div>
+            {validation.status === "not_provided" && <p className="mt-2 text-[11px] text-muted-foreground">{t("quality.assayValidationHint")}</p>}
+          </div>
+        </details>
+      )}
+      {features && (
+        <details className="rounded-lg border">
+          <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">{t("quality.features")}</summary>
+          <div className="grid gap-2 border-t px-3 py-3 sm:grid-cols-2">
+            {[['left', t("quality.left")], ['right', t("quality.right")]].map(([key, label]) => {
+              const feature = features[key] || {}
+              return (
+                <div key={key} className="rounded-md bg-muted/30 p-2 text-xs">
+                  <div className="mb-1 font-semibold">{label}</div>
+                  <div className="grid grid-cols-2 gap-1 text-muted-foreground">
+                    <span>{t("quality.gc5p")}: {feature.gc_5p_percent ?? "—"}%</span>
+                    <span>{t("quality.gc3p")}: {feature.gc_3p_percent ?? "—"}%</span>
+                    <span>{t("quality.entropy")}: {feature.normalised_entropy ?? "—"}</span>
+                    <span>{t("quality.terminal")}: {feature.terminal_base || "—"}</span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </details>
+      )}
     </div>
   )
 }
@@ -195,11 +283,25 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
   const [leftSeq, setLeftSeq] = useState(initialLeft || "")
   const [rightSeq, setRightSeq] = useState(initialRight || "")
   const [mvConc, setMvConc] = useState(50)
-  const [dvConc, setDvConc] = useState(0)
-  const [dntpConc, setDntpConc] = useState(0)
+  const [dvConc, setDvConc] = useState(1.5)
+  const [dntpConc, setDntpConc] = useState(0.6)
   const [dnaConc, setDnaConc] = useState(50)
   const [tempC, setTempC] = useState(37)
+  const [annealingTempC, setAnnealingTempC] = useState(-10)
+  const [dmsoConc, setDmsoConc] = useState(0)
+  const [dmsoFact, setDmsoFact] = useState(0.6)
+  const [formamideConc, setFormamideConc] = useState(0)
+  const [tmMethod, setTmMethod] = useState("santalucia")
+  const [saltCorrectionMethod, setSaltCorrectionMethod] = useState("santalucia")
+  const [productSize, setProductSize] = useState("")
+  const [assayType, setAssayType] = useState("qpcr")
+  const [efficiencyPercent, setEfficiencyPercent] = useState("")
+  const [standardCurveR2, setStandardCurveR2] = useState("")
+  const [ntcClean, setNtcClean] = useState("")
+  const [meltCurveSinglePeak, setMeltCurveSinglePeak] = useState("")
+  const [noRtControl, setNoRtControl] = useState("")
   const [mismatchPercent, setMismatchPercent] = useState(0)
+  const [inputError, setInputError] = useState("")
   const [result, setResult] = useState(null)
 
   const qualityMutation = useQualityAnalyze()
@@ -232,19 +334,38 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
     const l = leftSeq.replace(/\s/g, "").toUpperCase()
     const r = rightSeq.replace(/\s/g, "").toUpperCase()
     const mismatch = Number(mismatchPercent)
+    const invalid = Array.from(new Set([...l, ...r].filter((base) => !/[ACGT]/.test(base)))).sort()
+    if (invalid.length > 0) {
+      setInputError(language === "zh" ? `仅支持 A/C/G/T；发现：${invalid.join(", ")}` : `Only unambiguous A/C/G/T bases are supported; found: ${invalid.join(", ")}`)
+      return
+    }
+    setInputError("")
     if (!l || !r || l.length < 10 || r.length < 10) return
     try {
-      const res = await qualityMutation.mutateAsync({
-        left_sequence: l,
-        right_sequence: r,
-        mv_conc: Number(mvConc),
-        dv_conc: Number(dvConc),
-        dntp_conc: Number(dntpConc),
-        dna_conc: Number(dnaConc),
-        temp_c: Number(tempC),
-        mismatch_rate: Number.isFinite(mismatch) ? Math.min(100, Math.max(0, mismatch)) / 100 : 0,
-      })
-      setResult(res)
+       const res = await qualityMutation.mutateAsync({
+         left_sequence: l,
+         right_sequence: r,
+         mv_conc: Number(mvConc),
+         dv_conc: Number(dvConc),
+         dntp_conc: Number(dntpConc),
+         dna_conc: Number(dnaConc),
+         temp_c: Number(tempC),
+         annealing_temp_c: Number(annealingTempC),
+         dmso_conc: Number(dmsoConc),
+         dmso_fact: Number(dmsoFact),
+         formamide_conc: Number(formamideConc),
+         tm_method: tmMethod,
+         salt_correction_method: saltCorrectionMethod,
+         mismatch_rate: Number.isFinite(mismatch) ? Math.min(100, Math.max(0, mismatch)) / 100 : 0,
+         product_size: productSize === "" ? undefined : Number(productSize),
+         assay_type: assayType,
+         efficiency_percent: efficiencyPercent === "" ? undefined : Number(efficiencyPercent),
+         standard_curve_r2: standardCurveR2 === "" ? undefined : Number(standardCurveR2),
+         ntc_clean: ntcClean === "" ? undefined : ntcClean === "true",
+         melt_curve_single_peak: meltCurveSinglePeak === "" ? undefined : meltCurveSinglePeak === "true",
+         no_rt_control: noRtControl === "" ? undefined : noRtControl === "true",
+       })
+       setResult(res)
     } catch (err) {
       console.error("Quality analysis failed:", err)
     }
@@ -302,6 +423,8 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
               />
             </div>
 
+            {inputError && <div className="rounded-md border border-destructive/30 bg-destructive/5 p-2 text-xs text-destructive">{inputError}</div>}
+
             <div className="grid gap-1.5 rounded-md border bg-muted/20 p-2">
               <Label className="text-xs">{t("quality.mismatchRate")} (%)</Label>
               <Input type="number" min="0" max="100" step="0.1" value={mismatchPercent} onChange={(e) => setMismatchPercent(e.target.value)} className="h-8 text-xs" />
@@ -334,6 +457,44 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
                   <Label className="text-[10px]">{t("thermo.tempC")}</Label>
                   <Input type="number" step="0.5" value={tempC} onChange={(e) => setTempC(e.target.value)} className="h-7 text-xs" />
                 </div>
+                <div className="grid gap-1">
+                  <Label className="text-[10px]">{t("thermo.annealingTempC")}</Label>
+                  <Input type="number" step="0.5" value={annealingTempC} onChange={(e) => setAnnealingTempC(e.target.value)} className="h-7 text-xs" />
+                </div>
+                <div className="grid gap-1">
+                  <Label className="text-[10px]">{t("thermo.dmsoConc")}</Label>
+                  <Input type="number" min="0" max="20" step="0.1" value={dmsoConc} onChange={(e) => setDmsoConc(e.target.value)} className="h-7 text-xs" />
+                </div>
+                <div className="grid gap-1">
+                  <Label className="text-[10px]">{t("thermo.formamideConc")}</Label>
+                  <Input type="number" min="0" max="10" step="0.01" value={formamideConc} onChange={(e) => setFormamideConc(e.target.value)} className="h-7 text-xs" />
+                </div>
+                <div className="grid gap-1">
+                  <Label className="text-[10px]">{t("thermo.tmModel")}</Label>
+                  <select className="h-7 rounded-md border bg-background px-1 text-xs" value={tmMethod} onChange={(e) => setTmMethod(e.target.value)}><option value="santalucia">SantaLucia</option><option value="breslauer">Breslauer</option></select>
+                </div>
+                <div className="grid gap-1">
+                  <Label className="text-[10px]">{t("thermo.saltModel")}</Label>
+                  <select className="h-7 rounded-md border bg-background px-1 text-xs" value={saltCorrectionMethod} onChange={(e) => setSaltCorrectionMethod(e.target.value)}><option value="santalucia">SantaLucia</option><option value="owczarzy">Owczarzy</option><option value="schildkraut">Schildkraut</option></select>
+                </div>
+                <div className="grid gap-1">
+                  <Label className="text-[10px]">{t("thermo.dmsoFactor")}</Label>
+                  <Input type="number" min="0.01" max="2" step="0.01" value={dmsoFact} onChange={(e) => setDmsoFact(e.target.value)} className="h-7 text-xs" />
+                </div>
+              </div>
+            </details>
+
+            <details className="rounded-md border p-2">
+              <summary className="cursor-pointer text-xs font-semibold text-muted-foreground hover:text-foreground">{t("quality.assayValidation")}</summary>
+              <p className="mt-2 text-[11px] text-muted-foreground">{t("quality.assayValidationHint")}</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.assayType")}</Label><select className="h-7 rounded-md border bg-background px-1 text-xs" value={assayType} onChange={(e) => setAssayType(e.target.value)}><option value="qpcr">qPCR</option><option value="standard_pcr">Standard PCR</option></select></div>
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.productSize")}</Label><Input type="number" min="1" value={productSize} onChange={(e) => setProductSize(e.target.value)} className="h-7 text-xs" /></div>
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.efficiency")}</Label><Input type="number" min="0" step="0.1" value={efficiencyPercent} onChange={(e) => setEfficiencyPercent(e.target.value)} className="h-7 text-xs" placeholder="90–110" /></div>
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.r2")}</Label><Input type="number" min="0" max="1" step="0.001" value={standardCurveR2} onChange={(e) => setStandardCurveR2(e.target.value)} className="h-7 text-xs" placeholder="≥0.95" /></div>
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.ntc")}</Label><select className="h-7 rounded-md border bg-background px-1 text-xs" value={ntcClean} onChange={(e) => setNtcClean(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></select></div>
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.meltCurve")}</Label><select className="h-7 rounded-md border bg-background px-1 text-xs" value={meltCurveSinglePeak} onChange={(e) => setMeltCurveSinglePeak(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></select></div>
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.noRt")}</Label><select className="h-7 rounded-md border bg-background px-1 text-xs" value={noRtControl} onChange={(e) => setNoRtControl(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></select></div>
               </div>
             </details>
 
@@ -392,7 +553,13 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
                 </Button>
               </CardHeader>
               <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
-                <ScoreGauge score={result.overall_score} />
+                <div className="space-y-2">
+                  <ScoreGauge score={result.overall_score} />
+                  <div className="grid grid-cols-2 gap-2 text-center text-[11px]">
+                    <div className="rounded-md border px-2 py-1"><div className="text-muted-foreground">{t("quality.primerScore")}</div><div className="font-mono font-semibold">{Number(result.primer_score ?? result.overall_score).toFixed(1)}</div></div>
+                    <div className="rounded-md border px-2 py-1"><div className="text-muted-foreground">{t("quality.validationScore")}</div><div className="font-mono font-semibold">{result.assay_validation?.score != null ? Number(result.assay_validation.score).toFixed(1) : t("quality.notProvided")}</div></div>
+                  </div>
+                </div>
                 <div className="flex-1 space-y-3">
                   {/* Primer sequences */}
                   <div className="grid gap-2">
@@ -445,15 +612,18 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
                       </div>
                       <div>
                         <div className="text-[10px] text-muted-foreground">{t("quality.endStability")}</div>
-                        <div className={cn("font-mono font-semibold", dgColorClass(result.thermodynamics.end_stability_left))}>
-                          {formatDg(result.thermodynamics.end_stability_left)}
+                        <div className={cn("font-mono font-semibold", result.thermodynamics.end_stability_risk === "high" ? "text-red-600" : result.thermodynamics.end_stability_risk === "warning" ? "text-amber-600" : "text-emerald-600")}>
+                          {`L: ${formatPositiveDg(endEnergy(result.thermodynamics, "left"))} / R: ${formatPositiveDg(endEnergy(result.thermodynamics, "right"))}`}
                         </div>
+                        <div className="text-[10px] text-muted-foreground">{result.thermodynamics.end_stability_risk || "unknown"} · {t("quality.endStabilityThreshold")}</div>
                       </div>
                     </div>
                   </div>
                 </div>
               </CardContent>
             </Card>
+
+            <EvidencePanels result={result} />
 
             {/* Metric breakdown */}
             <Card>
@@ -493,7 +663,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
                     score={result.metrics.gc_clamp.score}
                     value={`L: ${t(`quality.${result.metrics.gc_clamp.left}`)} / R: ${t(`quality.${result.metrics.gc_clamp.right}`)}`}
                     label={result.metrics.gc_clamp.label}
-                    extra={language === "zh" ? "3'端 G/C 钳提高特异性" : "G/C clamp at 3' end improves specificity"}
+                     extra={t("quality.gcClampScreening")}
                   />
                   <MetricCard
                     icon={Scissors}
@@ -533,10 +703,9 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
                   <MetricCard
                     icon={Activity}
                     titleKey="quality.endStability"
-                    score={result.metrics.end_stability.score}
-                    value={formatDg(result.metrics.end_stability.dg)}
+                    value={`L: ${formatPositiveDg(result.metrics.end_stability.left_value ?? result.metrics.end_stability.value ?? result.metrics.end_stability.dg)} / R: ${formatPositiveDg(result.metrics.end_stability.right_value ?? result.metrics.end_stability.value ?? result.metrics.end_stability.dg)}`}
                     label={result.metrics.end_stability.label}
-                    extra={language === "zh" ? "理想范围 -4 至 -10 kcal/mol" : "Ideal range -4 to -10 kcal/mol"}
+                    extra={t("quality.endStabilityHint")}
                   />
                 </div>
               </CardContent>

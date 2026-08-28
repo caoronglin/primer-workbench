@@ -3,7 +3,7 @@ REM Build the Windows x86_64 portable ZIP for Primer3 Workbench.
 REM
 REM Prerequisites:
 REM   * Windows x64
-REM   * Python 3.10+ (from python.org, on PATH)
+REM   * Python 3.14+ (from python.org, on PATH)
 REM   * Node.js 20+ and npm
 REM   * Visual Studio Build Tools with the C++ workload
 REM   * GNU make from MSYS2 (CI supplies it with msys2/setup-msys2)
@@ -42,8 +42,13 @@ for %%F in (primer3_core ntthal ntdpal oligotm amplicon3_core long_seq_tm_test) 
   )
 )
 
-REM ---- 1. Build frontend -------------------------------------------------
-echo ==^> [1/7] Building frontend
+REM ---- 1. Prepare bundled third-party tools ------------------------------
+echo ==^> [1/8] Preparing bundled BLAST+ tools
+%PYTHON% scripts\prepare_tools.py --platform windows-x86_64
+if errorlevel 1 goto :fail
+
+REM ---- 2. Build frontend -------------------------------------------------
+echo ==^> [2/8] Building frontend
 pushd frontend
 call npm ci --no-audit --no-fund
 if errorlevel 1 goto :fail
@@ -53,21 +58,21 @@ popd
 node scripts\sync-web-assets.mjs
 if errorlevel 1 goto :fail
 
-REM ---- 2. Build native Python extensions ---------------------------------
-echo ==> [2/7] Building C extensions with the active MSVC Python toolchain
+REM ---- 3. Build native Python extensions ---------------------------------
+echo ==> [3/8] Building C extensions with the active MSVC Python toolchain
 REM The Primer3 command binaries were built by the prior MSYS2 workflow step.
 for %%F in (primer3\*.pyd primer3\*.so) do if exist "%%F" del /q "%%F"
 %PYTHON% setup.py build_ext --inplace
 if errorlevel 1 goto :fail
 
-REM ---- 3. Install PyInstaller -------------------------------------------
-echo ==^> [3/7] Ensuring PyInstaller
+REM ---- 4. Install PyInstaller -------------------------------------------
+echo ==^> [4/8] Ensuring PyInstaller
 if not defined PYINSTALLER_VERSION set "PYINSTALLER_VERSION=6.22.1"
 %PYTHON% -m pip install "pyinstaller==%PYINSTALLER_VERSION%" --quiet --disable-pip-version-check
 if errorlevel 1 goto :fail
 
-REM ---- 4. Build executable ----------------------------------------------
-echo ==^> [4/7] PyInstaller build
+REM ---- 5. Build executable ----------------------------------------------
+echo ==^> [5/8] PyInstaller build
 if exist build\primer-backend rmdir /s /q build\primer-backend
 if exist dist\primer-backend rmdir /s /q dist\primer-backend
 %PYTHON% -m PyInstaller packaging\primer-backend.spec --clean --noconfirm
@@ -77,12 +82,18 @@ if not exist dist\primer-backend\primer-backend.exe (
   goto :fail
 )
 
-REM ---- 5. Assemble portable folder --------------------------------------
-echo ==^> [5/7] Assembling portable folder
+REM ---- 6. Assemble portable folder --------------------------------------
+echo ==^> [6/8] Assembling portable folder
 if exist "%PORT%" rmdir /s /q "%PORT%"
 mkdir "%PORT%" || goto :fail
 xcopy /e /i /q /y dist\primer-backend "%PORT%\primer-backend\" >nul
 if errorlevel 1 goto :fail
+set "BLAST_ARCHIVE="
+for /r "%PORT%\primer-backend" %%F in (*win64*.gz) do set "BLAST_ARCHIVE=%%F"
+if not defined BLAST_ARCHIVE (
+  echo ERROR: portable carrier does not contain the Windows BLAST+ archive.
+  goto :fail
+)
 copy /y packaging\portable\run-portable.bat "%PORT%\primer-workbench.bat" >nul || goto :fail
 copy /y packaging\portable\run-portable.sh "%PORT%\run-portable.sh" >nul || goto :fail
 copy /y src-tauri\icons\icon.png "%PORT%\icon.png" >nul || goto :fail
@@ -102,8 +113,8 @@ copy /y src-tauri\icons\icon.ico "%PORT%\icon.ico" >nul || goto :fail
   echo Set PRIMER_DATA_DIR, PRIMER_PORT, or PRIMER_HOST before launch to override it.
 )
 
-REM ---- 6. Smoke test -----------------------------------------------------
-echo ==^> [6/7] Smoke-testing backend
+REM ---- 7. Smoke test -----------------------------------------------------
+echo ==^> [7/8] Smoke-testing backend
 set "PRIMER_DATA_DIR=%TEMP%\primer-workbench-smoke"
 rmdir /s /q "%PRIMER_DATA_DIR%" 2>nul
 start "Primer3 portable smoke test" /b "%PORT%\primer-backend\primer-backend.exe" --no-browser --host 127.0.0.1 --port 18792
@@ -123,8 +134,8 @@ if not defined SMOKE_OK (
   goto :fail
 )
 
-REM ---- 7. ZIP + checksum -------------------------------------------------
-echo ==^> [7/7] Creating ZIP and checksum
+REM ---- 8. ZIP + checksum -------------------------------------------------
+echo ==^> [8/8] Creating ZIP and checksum
 pushd dist\portable
 if exist "%FINAL%" del /q "%FINAL%"
 powershell -NoProfile -Command "Compress-Archive -Path 'primer-workbench' -DestinationPath '%FINAL%' -Force"

@@ -5,10 +5,10 @@
 The current release pipeline supports local, single-user use through the
 Python CLI, a loopback-bound Docker Compose service, and platform-native
 portable artifacts built by GitHub Actions for Linux x86_64, Windows x86_64,
-macOS x86_64, and macOS arm64. It does not claim support for public,
+macOS x86_64. It does not claim support for public,
 multi-tenant, clinical, or diagnostic deployment.
 
-> `v3.0.1` uses the cross-platform matrix and publishes Linux, Windows, and
+> `v3.4.9` uses the cross-platform matrix and publishes Linux, Windows, and
 > macOS artifacts only after every native matrix job and checksum succeeds.
 
 ## Required release gate
@@ -16,6 +16,8 @@ multi-tenant, clinical, or diagnostic deployment.
 Run the following from a clean checkout before creating a release tag:
 
 ```bash
+python -m pip install --upgrade "setuptools>=84.0.0" "wheel>=0.48.0"
+python scripts/prepare_tools.py
 python -m pip install -e ".[dev]"
 python -m pytest tests/ -q
 (cd frontend && npm ci && npm run lint && npm run test:run && npm run build)
@@ -29,7 +31,7 @@ For portable releases, run the platform-native script on its target host:
 
 ```bash
 bash scripts/build-portable.sh          # Linux x86_64
-bash scripts/build-portable-macos.sh    # macOS x86_64 or arm64
+bash scripts/build-portable-macos.sh    # macOS x86_64 (or Intel/Rosetta Python)
 scripts\build-portable-win.bat          # Windows x86_64
 ```
 
@@ -42,9 +44,9 @@ compatibility without testing that target.
 - **Pull request to `main`**: `Quality baseline` runs backend, frontend, Rust,
   and wheel/sdist gates, then reports the stable **PR quality gate** check.
 - **Push to `main` after merge**: the same quality checks run, followed by a
-  four-platform `Portable packages` candidate matrix. Its artifacts and
+  three-platform `Portable packages` candidate matrix. Its artifacts and
   SHA-256 files remain downloadable from the workflow run for 30 days.
-- **Push a `v*` tag**: the verification gate and all four portable jobs must
+- **Push a `v*` tag**: the verification gate and all three portable jobs must
   pass; a separate release job verifies every checksum and publishes all
   portable files to GitHub Releases exactly once.
 - **Manual dispatch**: use **Portable packages** from the Actions tab to build
@@ -56,7 +58,7 @@ See [CI/CD operations](ci-cd.md) for runner, artifact, and release details.
 
 1. Ensure `main` is clean and all release inputs are committed.
 2. Run the release gate above and retain its logs.
-3. Create an annotated `v3.0.1` tag (or the next semantic version).
+3. Create an annotated `v3.4.9` tag (or the next semantic version).
 4. Push `main` and the tag. The tag workflow builds, smoke-tests, checksums,
    and attaches Linux, Windows, and macOS portable artifacts to the GitHub
    Release.
@@ -67,7 +69,7 @@ See [CI/CD operations](ci-cd.md) for runner, artifact, and release details.
 - Compose defaults to a loopback-only host mapping. Keep it that way unless an
   authenticated TLS reverse proxy is in place.
 - Back up the Docker volume or `PRIMER_DATA_DIR` before upgrades. There is no
-  automatic migration/rollback facility in v3.0.1.
+  automatic migration/rollback facility in v3.4.9.
 - `/api/v1/health` is liveness; `/api/v1/ready` is the container readiness
   probe. Monitor both plus process/container restart counts in the surrounding
   platform.

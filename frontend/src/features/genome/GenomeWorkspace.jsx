@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
+import SoftwareStatus from "@/shared/components/feedback/SoftwareStatus"
 import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import {
   useUploadGenome, useGenome, useGenomes, useUploadGenomeSupportingFiles, useRenameGenome,
@@ -29,10 +30,128 @@ function formatNumber(n) {
 
 function Metric({ label, value }) {
   return (
-    <div>
+    <div className="rounded-md border bg-background/70 px-3 py-2.5">
       <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="text-sm font-semibold">{value}</div>
+      <div className="mt-1 whitespace-nowrap font-mono text-sm font-semibold text-foreground">{value}</div>
     </div>
+  )
+}
+
+function InfoRow({ label, children }) {
+  return (
+    <div className="min-w-0 rounded-md border bg-muted/20 px-3 py-2.5">
+      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="mt-1 min-w-0 text-xs font-medium text-foreground">{children}</div>
+    </div>
+  )
+}
+
+const INDEXER_NAMES = {
+  samtools: "samtools",
+  seqkit: "SeqKit",
+  python: "Python",
+}
+
+const INDEXER_VERSION_FALLBACKS = {
+  samtools: "1.x",
+  seqkit: "2.x",
+}
+
+function indexerAttribution(genomeInfo, t) {
+  const key = String(genomeInfo.index_tool || genomeInfo.index_backend || "python").toLowerCase()
+  return {
+    name: INDEXER_NAMES[key] || genomeInfo.index_tool || genomeInfo.index_backend || "FASTA indexer",
+    version: genomeInfo.index_tool_version || INDEXER_VERSION_FALLBACKS[key] || t("genome.versionUnknown"),
+  }
+}
+
+function sequenceIdSummary(seqids, t) {
+  if (!Array.isArray(seqids) || seqids.length === 0) return "—"
+  const visible = seqids.slice(0, 4).map((seqid) => String(seqid)).join(", ")
+  const remaining = seqids.length - Math.min(seqids.length, 4)
+  return remaining > 0 ? visible + " " + t("genome.moreSequenceIds", { count: remaining }) : visible
+}
+
+export function GenomeOverviewCard({ genomeInfo, t }) {
+  const hasAnnotation = Boolean(genomeInfo.has_gff || genomeInfo.has_bed)
+  const isBundled = Boolean(genomeInfo.is_demo_resource || genomeInfo.resource_id)
+  const indexer = indexerAttribution(genomeInfo, t)
+  const uploadType = String(genomeInfo.name || "").toLowerCase().endsWith(".gz")
+    ? t("genome.uploadTypeFastaGzip")
+    : t("genome.uploadTypeFasta")
+
+  return (
+    <Card className="overflow-hidden border-primary/20">
+      <CardHeader className="border-b bg-primary/5 px-5 py-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Dna className="h-4 w-4 shrink-0 text-primary" />
+              {t("genome.overviewTitle")}
+            </CardTitle>
+            <div className="mt-2 truncate font-mono text-sm font-semibold" title={genomeInfo.name}>{genomeInfo.name}</div>
+          </div>
+          <Badge variant="success" className="shrink-0 gap-1">
+            <CheckCircle2 className="h-3 w-3" />
+            {t("genome.indexed")}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4 p-5">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">
+          <Metric label={t("genome.sequences")} value={formatNumber(genomeInfo.sequence_count)} />
+          <Metric label={t("genome.totalBases")} value={formatNumber(genomeInfo.total_length) + " bp"} />
+          <Metric label={t("genome.gcPercent")} value={genomeInfo.gc_percent == null ? "—" : Number(genomeInfo.gc_percent).toFixed(1) + "%"} />
+          <Metric label={t("genome.fileSize")} value={formatBytes(genomeInfo.file_size)} />
+          <Metric label={t("genome.featuresCount")} value={formatNumber(genomeInfo.features_count)} />
+        </div>
+
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <InfoRow label={t("genome.uploadType")}>
+            <span className="rounded border bg-background px-2 py-1 font-mono text-[11px]">{uploadType}</span>
+          </InfoRow>
+          <InfoRow label={t("genome.source")}>
+            {isBundled ? t("genome.sourceBundled") : t("genome.sourceUpload")}
+          </InfoRow>
+          <InfoRow label={t("genome.sequenceIds")}>
+            <span className="block truncate font-mono text-[11px]" title={Array.isArray(genomeInfo.seqids) ? genomeInfo.seqids.join(", ") : ""}>{sequenceIdSummary(genomeInfo.seqids, t)}</span>
+          </InfoRow>
+          <InfoRow label={t("genome.annotationSummary")}>
+            <div className="flex flex-wrap gap-1.5">
+              {genomeInfo.has_gff && <Badge variant="secondary" className="text-[10px]">GFF/GTF</Badge>}
+              {genomeInfo.has_bed && <Badge variant="secondary" className="text-[10px]">BED</Badge>}
+              {genomeInfo.has_fai && <Badge variant="secondary" className="text-[10px]">FAI</Badge>}
+              {!hasAnnotation && !genomeInfo.has_fai && <span className="text-muted-foreground">{t("genome.noAttachedFiles")}</span>}
+            </div>
+          </InfoRow>
+          <InfoRow label={genomeInfo.index_backend ? t("genome.indexSummary") : t("genome.indexStatus")}>
+            {genomeInfo.index_backend ? (
+              <SoftwareStatus
+                compact
+                name={indexer.name}
+                version={indexer.version}
+                status={t("genome.indexed")}
+                details={genomeInfo.index_format || undefined}
+                available
+              />
+            ) : t("genome.indexed")}
+          </InfoRow>
+          <InfoRow label={t("genome.referenceId")}>
+            <span className="block truncate font-mono text-[11px]" title={genomeInfo.genome_id}>{genomeInfo.genome_id}</span>
+          </InfoRow>
+        </div>
+
+        {(genomeInfo.annotation_filename || genomeInfo.fai_filename) && (
+          <div className="rounded-md border border-dashed bg-muted/15 px-3 py-2.5 text-[11px]">
+            <div className="mb-1 font-semibold text-foreground">{t("genome.attachedFiles")}</div>
+            <div className="grid gap-1 text-muted-foreground sm:grid-cols-2">
+              {genomeInfo.annotation_filename && <div className="truncate" title={genomeInfo.annotation_filename}>{t("genome.annotationFile")}: <span className="font-mono text-foreground">{genomeInfo.annotation_filename}</span></div>}
+              {genomeInfo.fai_filename && <div className="truncate" title={genomeInfo.fai_filename}>{t("genome.faiFile")}: <span className="font-mono text-foreground">{genomeInfo.fai_filename}</span></div>}
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 
@@ -488,12 +607,6 @@ export default function GenomeWorkspace() {
                       </Button>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <Metric label={t("genome.sequences")} value={formatNumber(genomeInfo.sequence_count)} />
-                    <Metric label={t("genome.totalBases")} value={formatNumber(genomeInfo.total_length)} />
-                    <Metric label={t("genome.gcPercent")} value={`${(genomeInfo.gc_percent ?? 0).toFixed(1)}%`} />
-                    <Metric label={t("genome.fileSize")} value={formatBytes(genomeInfo.file_size)} />
-                  </div>
 
                   <div className="mt-3 border-t pt-3">
                     <div className="mb-2 text-[11px] font-semibold">{t("genome.supportingFiles")}</div>
@@ -512,19 +625,7 @@ export default function GenomeWorkspace() {
                     {(supportFiles.annotation || supportFiles.fai) && (
                       <p className="mt-2 text-[10px] text-muted-foreground">{t("genome.attachAfterIndex")}</p>
                     )}
-                    {genomeInfo.has_gff || genomeInfo.has_bed || genomeInfo.has_fai ? (
-                      <div className="mt-2 flex flex-wrap gap-1 text-[10px]">
-                        {genomeInfo.has_gff && <Badge variant="secondary">GFF/GTF</Badge>}
-                        {genomeInfo.has_bed && <Badge variant="secondary">BED</Badge>}
-                        {genomeInfo.has_fai && <Badge variant="secondary">FAI</Badge>}
-                      </div>
-                    ) : null}
                   </div>
-                  {genomeInfo.features_count > 0 && (
-                    <div className="mt-2 border-t pt-2 text-[11px] text-muted-foreground">
-                      {t("genome.featuresCount")}: <span className="font-mono font-semibold text-foreground">{formatNumber(genomeInfo.features_count)}</span>
-                    </div>
-                  )}
                 </div>
               )}
 
@@ -569,16 +670,17 @@ export default function GenomeWorkspace() {
         {/* Right column */}
         <div className="space-y-4">
           {genomeInfo?.indexed ? (
+            <GenomeOverviewCard genomeInfo={genomeInfo} t={t} />
+          ) : genomeId ? (
             <Card>
-              <CardContent className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-                <CheckCircle2 className="h-4 w-4 text-success" />
-                {t("genome.indexedReady")}
+              <CardContent className="flex min-h-56 items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                {uploadProgress?.message || t("genome.loading")}
               </CardContent>
             </Card>
-
           ) : (
             <Card>
-              <CardContent className="flex flex-col items-center justify-center py-16 text-center text-sm text-muted-foreground">
+              <CardContent className="flex min-h-56 flex-col items-center justify-center py-16 text-center text-sm text-muted-foreground">
                 <Dna className="mb-3 h-12 w-12 text-muted-foreground/30" />
                 {t("genome.noGenome")}
               </CardContent>
