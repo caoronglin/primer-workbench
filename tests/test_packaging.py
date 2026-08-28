@@ -42,12 +42,18 @@ def test_portable_workflow_has_candidate_and_tag_release_boundaries():
     assert "ilammy/msvc-dev-cmd@v1" in workflow
     assert "Build Windows Primer3 command binaries" in workflow
     assert "actions/upload-artifact@v4" in workflow
-    assert "actions/download-artifact@v4" in workflow
-    assert "merge-multiple: true" in workflow
+    assert "Upload candidate artifact" in workflow
+    assert "prepare_release:" in workflow
+    assert "gh release upload" in workflow
+    assert "actions/download-artifact@v4" not in workflow
+    assert "merge-multiple: true" not in workflow
     assert "actions/cache@v4" in workflow
     assert "blast_platform: linux-x86_64" in workflow
     assert "setuptools>=84.0.0" in workflow
-    assert 'test "$(find . -maxdepth 1 -name \'*.sha256\' -type f | wc -l)" -eq 3' in workflow
+    assert "Verify all release assets were uploaded" in workflow
+    assert "primer-workbench-linux-x86_64.tar.gz.sha256" in workflow
+    assert "primer-workbench-windows-x86_64.zip.sha256" in workflow
+    assert "primer-workbench-macos-x86_64.tar.gz.sha256" in workflow
     assert "softprops/action-gh-release@v2" in workflow
     assert "github.event_name == 'push'" in workflow
 
