@@ -209,6 +209,135 @@ function Stat({ label, value, tone = "text-foreground" }) {
 
 
 const ZOOM_LEVELS = [1, 1.25, 1.5, 2, 2.5, 3]
+const PRIMER_DETAIL_ZOOM_LEVELS = [1, 1.5, 2, 3, 4]
+
+function PrimerDetailMap({ context, contextStart, length, target, mappedPairs, t }) {
+  const [zoom, setZoom] = useState(1)
+  useEffect(() => {
+    setZoom(1)
+  }, [context?.seqid, context?.start, context?.position, mappedPairs])
+  const domain = useMemo(() => {
+    if (!mappedPairs.length || !length) return { start: 0, end: Math.max(1, length) }
+    const positions = mappedPairs.flatMap((item) => [item.leftStart, item.rightStart, item.productEnd])
+    const rawStart = Math.min(...positions)
+    const rawEnd = Math.max(...positions)
+    const span = Math.max(1, rawEnd - rawStart)
+    const padding = Math.max(25, Math.round(span * 0.2))
+    const start = Math.max(0, rawStart - padding)
+    const end = Math.min(length, rawEnd + padding)
+    return { start, end: end > start ? end : Math.min(length, start + 1) }
+  }, [mappedPairs, length])
+  if (!mappedPairs.length || !length) return null
+
+  const width = 1200
+  const left = 190
+  const right = 24
+  const plotWidth = width - left - right
+  const detailTop = 48
+  const rowHeight = 54
+  const axisY = detailTop + mappedPairs.length * rowHeight + 12
+  const height = axisY + 34
+  const mapX = (position) => left + ((Math.max(domain.start, Math.min(domain.end, position)) - domain.start) / Math.max(1, domain.end - domain.start)) * plotWidth
+  const targetInView = target >= domain.start && target <= domain.end
+  const targetX = mapX(target)
+  const zoomedWidth = width * zoom
+  const zoomedHeight = height * zoom
+  const ticks = Array.from({ length: 5 }, (_, index) => domain.start + ((domain.end - domain.start) * index) / 4)
+
+  function changeZoom(direction) {
+    setZoom((current) => {
+      const currentIndex = Math.max(0, PRIMER_DETAIL_ZOOM_LEVELS.indexOf(current))
+      const nextIndex = Math.max(0, Math.min(PRIMER_DETAIL_ZOOM_LEVELS.length - 1, currentIndex + direction))
+      return PRIMER_DETAIL_ZOOM_LEVELS[nextIndex]
+    })
+  }
+
+  return (
+    <div className="rounded-lg border border-primary/20 bg-background/80 p-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-sm font-semibold text-foreground">{t("design.primerDetailTitle")}</div>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t("design.primerDetailHint")}</p>
+          <p className="mt-1 font-mono text-[10px] text-muted-foreground">{t("design.primerDetailRange", { range: formatGenomeRange(context.seqid, contextStart, domain.start, domain.end) })}</p>
+        </div>
+        <div role="group" aria-label={t("design.primerDetailZoom")} className="flex shrink-0 items-center rounded border bg-background/70">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 rounded-r-none p-0"
+            onClick={() => changeZoom(-1)}
+            disabled={zoom <= PRIMER_DETAIL_ZOOM_LEVELS[0]}
+            aria-label={t("design.primerDetailZoomOut")}
+            title={t("design.primerDetailZoomOut")}
+          >
+            <ZoomOut className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 min-w-10 rounded-none border-x px-1 text-[10px] font-mono"
+            onClick={() => setZoom(1)}
+            aria-label={t("design.primerDetailZoomReset")}
+            title={t("design.primerDetailZoomReset")}
+          >
+            {Math.round(zoom * 100)}%
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 rounded-l-none p-0"
+            onClick={() => changeZoom(1)}
+            disabled={zoom >= PRIMER_DETAIL_ZOOM_LEVELS[PRIMER_DETAIL_ZOOM_LEVELS.length - 1]}
+            aria-label={t("design.primerDetailZoomIn")}
+            title={t("design.primerDetailZoomIn")}
+          >
+            <ZoomIn className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+      <div className="mt-3 overflow-x-auto rounded-md border bg-background/80 p-2">
+        <svg data-testid="primer-detail-map" viewBox={"0 0 " + width + " " + height} width={zoomedWidth} height={zoomedHeight} className="block max-w-none" role="img" aria-label={t("design.primerDetailTitle")}>
+          <defs>
+            <marker id="primer-detail-arrow" markerWidth="6" markerHeight="6" markerUnits="userSpaceOnUse" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" className="fill-primary" /></marker>
+            <marker id="primer-detail-arrow-reverse" markerWidth="6" markerHeight="6" markerUnits="userSpaceOnUse" refX="1" refY="3" orient="auto"><path d="M6,0 L0,3 L6,6 z" className="fill-primary" /></marker>
+          </defs>
+          <line x1={left} y1={axisY} x2={width - right} y2={axisY} className="stroke-border" strokeWidth="2" />
+          {targetInView && <>
+            <line x1={targetX} y1="18" x2={targetX} y2={axisY - 8} className="stroke-primary" strokeWidth="2" strokeDasharray="4 3" />
+            <circle cx={targetX} cy="25" r="4" className="fill-primary" />
+            <text x={targetX} y="14" textAnchor="middle" className="fill-primary" fontSize="10" fontWeight="600">{t("design.contextTarget")}</text>
+          </>}
+          {mappedPairs.map((item, index) => {
+            const { pair, leftStart, rightStart, leftEnd, rightEnd, productEnd } = item
+            const y = detailTop + index * rowHeight
+            const rank = pair.rank ?? (index + 1)
+            const leftLabelWidth = Math.max(48, mapX(leftEnd) - mapX(leftStart))
+            const rightLabelWidth = Math.max(48, mapX(rightEnd) - mapX(rightStart))
+            return (
+              <g key={pair.pair_id ?? index} aria-label={t("design.contextHoverPrimer", { rank })}>
+                <line x1={mapX(leftStart)} y1={y} x2={mapX(productEnd)} y2={y} className="stroke-primary/20" strokeWidth="6" strokeLinecap="round" />
+                <line x1={mapX(leftStart)} y1={y - 8} x2={mapX(leftEnd)} y2={y - 8} className="stroke-primary" strokeWidth="4" strokeLinecap="round" markerEnd="url(#primer-detail-arrow)" />
+                <line x1={mapX(rightStart)} y1={y + 8} x2={mapX(rightEnd)} y2={y + 8} className="stroke-primary" strokeWidth="4" strokeLinecap="round" markerStart="url(#primer-detail-arrow-reverse)" />
+                <circle cx={mapX(leftStart)} cy={y} r="4" className="fill-primary" />
+                <circle cx={mapX(productEnd)} cy={y} r="4" className="fill-primary" />
+                <text x="8" y={y + 4} className="fill-foreground" fontSize="11" fontWeight="600">#{rank}</text>
+                <text x={mapX(leftStart)} y={y - 15} className="fill-primary" fontSize="9" fontFamily="monospace" textLength={leftLabelWidth} lengthAdjust="spacingAndGlyphs">{pair.left_seq || "LEFT"}</text>
+                <text x={mapX(rightEnd)} y={y + 24} textAnchor="end" className="fill-primary" fontSize="9" fontFamily="monospace" textLength={rightLabelWidth} lengthAdjust="spacingAndGlyphs">{pair.right_seq || "RIGHT"}</text>
+                <title>{t("design.contextHoverPrimer", { rank }) + " " + formatRange(leftStart, productEnd)}</title>
+              </g>
+            )
+          })}
+          {ticks.map((tick) => (
+            <g key={tick}>
+              <line x1={mapX(tick)} y1={axisY} x2={mapX(tick)} y2={axisY + 6} className="stroke-border" />
+              <text x={mapX(tick)} y={axisY + 20} textAnchor="middle" className="fill-muted-foreground" fontSize="9">{formatNumber(tick)}</text>
+            </g>
+          ))}
+        </svg>
+      </div>
+    </div>
+  )
+}
 
 export default memo(function GenomeContextPanel({ context, features = [], loading = false, genomeName, pairs = [], regions = {}, coordinateOffset = 0, coordinateMode = false }) {
   const t = useT()
@@ -681,6 +810,14 @@ export default memo(function GenomeContextPanel({ context, features = [], loadin
           </div>
 
         </div>
+        <PrimerDetailMap
+          context={context}
+          contextStart={contextStart}
+          length={length}
+          target={target}
+          mappedPairs={mappedPairs}
+          t={t}
+        />
         <HoverTooltip info={pinnedInfo || hoverInfo} />
       </CardContent>
     </Card>
