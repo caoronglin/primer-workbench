@@ -18,6 +18,12 @@ logger = logging.getLogger(__name__)
 VALID_BASES = set("ACGTN")
 CANDIDATE_MULTIPLIER = 100
 MAX_CANDIDATES = 10_000
+# Specificity is deliberately run on a smaller, quality-screened pool. This
+# keeps whole-genome Bowtie/BLAST work bounded without hiding Primer3's raw pool.
+SPECIFICITY_PREFILTER_MIN_PRIMER3_SCORE = 60.0
+SPECIFICITY_PREFILTER_MIN_VALIDATION_SCORE = 60.0
+SPECIFICITY_CANDIDATE_MULTIPLIER = 10
+MAX_SPECIFICITY_CANDIDATES = 200
 
 # Default global args (mirrors analysis.DEFAULT_GLOBAL_ARGS)
 DEFAULT_GLOBAL_ARGS: dict[str, Any] = {
@@ -464,6 +470,91 @@ def _rank_pairs(
     for rank, pair in enumerate(ranked, start=1):
         pair["rank"] = rank
     return ranked
+
+
+def _prefilter_specificity_candidates(
+    pairs: list[dict[str, Any]],
+    requested_count: int,
+    constraints: dict[str, Any] | None = None,
+    prefer_terminal_gc: bool = False,
+    already_ranked: bool = False,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Keep only quality candidates before expensive genome-wide screening.
+
+    Primer3 already applies hard design constraints, but a large candidate pool
+    still contains low-ranking pairs and thermodynamically risky pairs.  This
+    stage removes those candidates, then caps the remaining pool for Bowtie/BLAST.
+    A small fallback can keep the requested result count available when a
+    candidate is only low-scoring; high thermodynamic-risk pairs are never
+    reintroduced, and any shortfall is reported in the audit metadata.
+    """
+    ranked = list(pairs) if already_ranked else (_rank_pairs(list(pairs), prefer_terminal_gc=prefer_terminal_gc, constraints=constraints) if pairs else [])
+    requested = max(1, int(requested_count or 1))
+    screening_cap = min(MAX_SPECIFICITY_CANDIDATES, max(requested, requested * SPECIFICITY_CANDIDATE_MULTIPLIER))
+    eligible: list[dict[str, Any]] = []
+    high_thermo_rejected = 0
+    low_score_rejected = 0
+    high_thermo_ids: set[int] = set()
+
+    for pair in ranked:
+        primer3_score = _as_float(pair.get("primer3_score"), 0.0) or 0.0
+        validation_score = _as_float(pair.get("validation_score"), 0.0) or 0.0
+        reasons: list[str] = []
+        if primer3_score < SPECIFICITY_PREFILTER_MIN_PRIMER3_SCORE:
+            reasons.append("low_primer3_score")
+        if validation_score < SPECIFICITY_PREFILTER_MIN_VALIDATION_SCORE:
+            reasons.append("low_validation_score")
+        thermo_risks = [
+            (pair.get("left_thermo") or {}).get("hairpin_risk"),
+            (pair.get("left_thermo") or {}).get("homodimer_risk"),
+            (pair.get("right_thermo") or {}).get("hairpin_risk"),
+            (pair.get("right_thermo") or {}).get("homodimer_risk"),
+            (pair.get("pair_thermo") or {}).get("heterodimer_risk"),
+            (pair.get("pair_thermo") or {}).get("tm_diff_risk"),
+            (pair.get("pair_thermo") or {}).get("end_stability_left_risk"),
+            (pair.get("pair_thermo") or {}).get("end_stability_right_risk"),
+        ]
+        if "high" in thermo_risks:
+            reasons.append("high_thermodynamic_risk")
+        if any(reason in {"low_primer3_score", "low_validation_score"} for reason in reasons):
+            low_score_rejected += 1
+        if "high_thermodynamic_risk" in reasons:
+            high_thermo_rejected += 1
+            high_thermo_ids.add(id(pair))
+        if not reasons:
+            eligible.append(pair)
+
+    selected = eligible[:screening_cap]
+    selected_ids = {id(pair) for pair in selected}
+    fallback_count = 0
+    minimum_keep = min(len(ranked), requested)
+    if len(selected) < minimum_keep:
+        for pair in ranked:
+            if id(pair) in selected_ids or id(pair) in high_thermo_ids:
+                continue
+            selected.append(pair)
+            selected_ids.add(id(pair))
+            fallback_count += 1
+            if len(selected) >= minimum_keep:
+                break
+
+    metadata = {
+        "method": "primer3_score_and_thermodynamics",
+        "min_primer3_score": SPECIFICITY_PREFILTER_MIN_PRIMER3_SCORE,
+        "min_validation_score": SPECIFICITY_PREFILTER_MIN_VALIDATION_SCORE,
+        "candidate_multiplier": SPECIFICITY_CANDIDATE_MULTIPLIER,
+        "candidate_cap": MAX_SPECIFICITY_CANDIDATES,
+        "input_count": len(ranked),
+        "eligible_count": len(eligible),
+        "selected_count": len(selected),
+        "filtered_count": max(0, len(ranked) - len(selected)),
+        "low_score_rejected_count": low_score_rejected,
+        "high_thermo_rejected_count": high_thermo_rejected,
+        "fallback_count": fallback_count,
+        "fallback_shortfall": max(0, minimum_keep - len(selected)),
+        "screening_cap": screening_cap,
+    }
+    return selected, metadata
 
 
 def _thermo_result_to_dict(result: Any) -> dict[str, Any]:
@@ -1221,6 +1312,23 @@ class DesignService:
         candidate_pool_count = len(pairs)
         if not candidate_pool_count:
             candidate_pool_count = int(result.get("PRIMER_PAIR_NUM_RETURNED", 0) or 0)
+        screening_candidates: list[dict[str, Any]] = []
+        screening_meta: dict[str, Any] = {
+            "method": "primer3_score_and_thermodynamics",
+            "min_primer3_score": SPECIFICITY_PREFILTER_MIN_PRIMER3_SCORE,
+            "min_validation_score": SPECIFICITY_PREFILTER_MIN_VALIDATION_SCORE,
+            "candidate_multiplier": SPECIFICITY_CANDIDATE_MULTIPLIER,
+            "candidate_cap": MAX_SPECIFICITY_CANDIDATES,
+            "input_count": 0,
+            "eligible_count": 0,
+            "selected_count": 0,
+            "filtered_count": 0,
+            "low_score_rejected_count": 0,
+            "high_thermo_rejected_count": 0,
+            "fallback_count": 0,
+            "fallback_shortfall": 0,
+            "screening_cap": 0,
+        }
         bowtie_meta = {
             "status": "skipped",
             "scope": None,
@@ -1240,23 +1348,44 @@ class DesignService:
                 pair["template_name"] = sequence_name
                 pair["terminal_gc_score"] = _terminal_gc_score(pair)
 
-            # Keep the design request fast. Whole-genome specificity is submitted
-            # by the API as a persisted background job after this candidate pool
-            # has been ranked; legacy synchronous 10 KB scoring is opt-in only.
-            bowtie_meta = self._score_with_bowtie(pairs, request_data)
-
-            # Rank the entire candidate pool before truncating it. If an explicit
-            # legacy window score was requested, its evidence participates here.
-            pairs = _rank_pairs(
+            prefer_terminal_gc = bool(request_data.get("prefer_terminal_gc", False))
+            ranked_pairs = _rank_pairs(
                 pairs,
-                prefer_terminal_gc=bool(request_data.get("prefer_terminal_gc", False)),
+                prefer_terminal_gc=prefer_terminal_gc,
                 constraints=global_args,
             )
-            for pair in pairs:
+            for pair in ranked_pairs:
                 pair["candidate_rank"] = pair.get("rank")
-            pairs = pairs[:num_return]
+
+            # Filter weak Primer3/thermodynamic candidates before any expensive
+            # specificity engine runs. The remaining pool is capped for the job.
+            screening_candidates, screening_meta = _prefilter_specificity_candidates(
+                ranked_pairs,
+                num_return,
+                constraints=global_args,
+                prefer_terminal_gc=prefer_terminal_gc,
+                already_ranked=True,
+            )
+
+            # Legacy synchronous 10 KB Bowtie scoring is also restricted to the
+            # quality-screened pool; normal whole-genome checks are queued by API.
+            bowtie_meta = self._score_with_bowtie(screening_candidates, request_data)
+            if bowtie_meta.get("status") == "completed":
+                screening_candidates = _rank_pairs(
+                    screening_candidates,
+                    prefer_terminal_gc=prefer_terminal_gc,
+                    constraints=global_args,
+                )
+            pairs = screening_candidates[:num_return]
             for rank, pair in enumerate(pairs, start=1):
                 pair["rank"] = rank
+
+        screening_response = {
+            "screening_candidate_count": len(screening_candidates),
+            "screening_filtered_count": screening_meta.get("filtered_count", 0),
+            "screening_prefilter": screening_meta,
+            "screening_candidates": screening_candidates,
+        }
 
         if error is not None:
             return {
@@ -1266,6 +1395,7 @@ class DesignService:
                 "requested_pair_count": num_return,
                 "candidate_count": candidate_pool_count,
                 "candidate_multiplier": CANDIDATE_MULTIPLIER,
+                **screening_response,
                 "ranking_method": "multi_factor_validation",
                 "sequence_id": sequence_id,
                 "sequence_name": sequence_name,
@@ -1298,6 +1428,7 @@ class DesignService:
                 "requested_pair_count": num_return,
                 "candidate_count": candidate_pool_count,
                 "candidate_multiplier": CANDIDATE_MULTIPLIER,
+                **screening_response,
                 "ranking_method": "multi_factor_validation",
                 "sequence_id": sequence_id,
                 "sequence_name": sequence_name,
@@ -1329,6 +1460,7 @@ class DesignService:
             "requested_pair_count": num_return,
             "candidate_count": candidate_pool_count,
             "candidate_multiplier": CANDIDATE_MULTIPLIER,
+            **screening_response,
             "ranking_method": "multi_factor_validation",
             "sequence_id": sequence_id,
             "sequence_name": sequence_name,

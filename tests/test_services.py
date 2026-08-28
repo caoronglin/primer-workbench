@@ -246,9 +246,51 @@ class TestDesignService:
         assert result["pair_count"] == 3
         assert result["candidate_count"] == 300
         assert result["candidate_multiplier"] == 100
+        assert result["screening_candidate_count"] == 30
+        assert result["screening_filtered_count"] == 270
+        assert len(result["screening_candidates"]) == 30
+        assert result["screening_prefilter"]["method"] == "primer3_score_and_thermodynamics"
         assert [pair["rank"] for pair in result["pairs"]] == [1, 2, 3]
         assert all(pair["candidate_rank"] <= 300 for pair in result["pairs"])
         assert all("validation_score" in pair for pair in result["pairs"])
+
+    def test_specificity_prefilter_removes_low_scores_and_high_thermo_risk(self):
+        from primer3.web.services.design_service import _prefilter_specificity_candidates
+
+        def pair(pair_id, primer3_score=90.0, thermo="pass"):
+            return {
+                "pair_id": pair_id,
+                "primer3_score": primer3_score,
+                "left_seq": "ACGT" * 5,
+                "right_seq": "TGCA" * 5,
+                "left_tm": 60.0,
+                "right_tm": 60.0,
+                "left_gc": 50.0,
+                "right_gc": 50.0,
+                "product_size": 200,
+                "left_thermo": {"hairpin_risk": thermo, "homodimer_risk": "pass"},
+                "right_thermo": {"hairpin_risk": "pass", "homodimer_risk": "pass"},
+                "pair_thermo": {
+                    "heterodimer_risk": "pass",
+                    "tm_diff_risk": "pass",
+                    "end_stability_left_risk": "pass",
+                    "end_stability_right_risk": "pass",
+                },
+            }
+
+        selected, metadata = _prefilter_specificity_candidates(
+            [pair(0), pair(1, primer3_score=40.0), pair(2, thermo="high")],
+            requested_count=1,
+        )
+
+        assert selected[0]["pair_id"] == 0
+        assert metadata["low_score_rejected_count"] >= 1
+        assert metadata["high_thermo_rejected_count"] >= 1
+        assert metadata["selected_count"] == 1
+
+        high_only, high_only_metadata = _prefilter_specificity_candidates([pair(3, thermo="high")], 1)
+        assert high_only == []
+        assert high_only_metadata["fallback_shortfall"] == 1
 
     def test_design_short_sequence_returns_no_primers_or_error(self, service):
         # A very short sequence shouldn't return primers

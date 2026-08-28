@@ -27,6 +27,17 @@ import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGe
 import { parseFastaRecords, validateSequenceText } from "@/shared/lib/sequence-utils"
 import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/primer3-design-params"
 
+export function getSpecificityCandidates(result) {
+  return Array.isArray(result?.screening_candidates) && result.screening_candidates.length > 0
+    ? result.screening_candidates
+    : (Array.isArray(result?.pairs) ? result.pairs : [])
+}
+
+export function limitRequestedPairs(pairs, result) {
+  if (!Array.isArray(pairs)) return []
+  const requested = Number(result?.requested_pair_count)
+  return Number.isInteger(requested) && requested > 0 ? pairs.slice(0, requested) : pairs
+}
 /**
  * Parse a "min-max" or "min-opt-max" range string into [min, max] or [min, opt, max].
  */
@@ -375,14 +386,16 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   )
   const displayedResult = useMemo(() => {
     if (!result || !specificityResult || !hasSpecificityReports) return result
+    const candidatePairs = getSpecificityCandidates(result)
     const mergedPairs = Array.isArray(specificityResult.results)
-      ? mergeCombinedSpecificityReports(result.pairs, specificityResult)
-      : mergeSpecificityReports(result.pairs, specificityResult)
+      ? mergeCombinedSpecificityReports(candidatePairs, specificityResult)
+      : mergeSpecificityReports(candidatePairs, specificityResult)
+    const visiblePairs = limitRequestedPairs(mergedPairs, result)
     const specificityErrors = specificityResult.errors || {}
     const specificityReportError = Object.values(specificityErrors).filter(Boolean).join("; ")
     return {
       ...result,
-      pairs: mergedPairs,
+      pairs: visiblePairs,
       specificity: specificityResult,
       ...(activeSpecificityForDesign ? {
         specificity_status: specificityJob?.status || result.specificity_status,
@@ -580,27 +593,31 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     const specificityErrors = specificity?.errors || {}
     const specificityReportError = Object.values(specificityErrors).filter(Boolean).join("; ")
     if (specificity) {
-      const mergedPairs = Array.isArray(specificity.results)
-        ? mergeCombinedSpecificityReports(result?.pairs || [], specificity)
-        : mergeSpecificityReports(result?.pairs || [], specificity)
-      setResult((current) => current && current.specificity_job_id === specificityJobId
-        ? {
-            ...current,
-            pairs: mergedPairs,
-            specificity,
-            specificity_status: specificityJob.status,
-            specificity_error: specificityJob.error || specificityReportError || current.specificity_error,
-            specificity_engine: specificity.engine || current.specificity_engine,
-            bowtie_status: bowtie ? specificityJob.status : specificityErrors.bowtie ? "failed" : current.bowtie_status,
-            bowtie_scope: bowtie?.scope || current.bowtie_scope,
-            bowtie_summary: bowtie?.summary || current.bowtie_summary,
-            bowtie_error: specificityJob.error || specificityErrors.bowtie || current.bowtie_error,
-            blast_status: blast ? specificityJob.status : specificityErrors.blast ? "failed" : current.blast_status,
-            blast_scope: blast?.scope || (blast ? "whole_genome" : current.blast_scope),
-            blast_summary: blast?.summary || current.blast_summary,
-            blast_error: specificityJob.error || specificityErrors.blast || current.blast_error,
-          }
-        : current)
+      setResult((current) => {
+        if (!current || current.specificity_job_id !== specificityJobId) return current
+        const candidatePairs = getSpecificityCandidates(current)
+        const mergedPairs = Array.isArray(specificity.results)
+          ? mergeCombinedSpecificityReports(candidatePairs, specificity)
+          : mergeSpecificityReports(candidatePairs, specificity)
+        const visiblePairs = limitRequestedPairs(mergedPairs, current)
+        return {
+          ...current,
+          pairs: visiblePairs,
+          screening_candidates: undefined,
+          specificity,
+          specificity_status: specificityJob.status,
+          specificity_error: specificityJob.error || specificityReportError || current.specificity_error,
+          specificity_engine: specificity.engine || current.specificity_engine,
+          bowtie_status: bowtie ? specificityJob.status : specificityErrors.bowtie ? "failed" : current.bowtie_status,
+          bowtie_scope: bowtie?.scope || current.bowtie_scope,
+          bowtie_summary: bowtie?.summary || current.bowtie_summary,
+          bowtie_error: specificityJob.error || specificityErrors.bowtie || current.bowtie_error,
+          blast_status: blast ? specificityJob.status : specificityErrors.blast ? "failed" : current.blast_status,
+          blast_scope: blast?.scope || (blast ? "whole_genome" : current.blast_scope),
+          blast_summary: blast?.summary || current.blast_summary,
+          blast_error: specificityJob.error || specificityErrors.blast || current.blast_error,
+        }
+      })
     }
     if (["failed", "interrupted", "cancelled"].includes(specificityJob.status)) {
       setStatus({ type: "warning", message: specificityJob.error || t("design.specificityGenomeFailed") })
@@ -608,7 +625,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     } else if (["completed", "succeeded"].includes(specificityJob.status)) {
       setSpecificityJobId(null)
     }
-  }, [specificityJobId, specificityJob, result?.pairs, t])
+  }, [specificityJobId, specificityJob, t])
 
   // Sync initialSequence from app shell
   useEffect(() => {
@@ -813,14 +830,22 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       let enriched = res
       if (res.specificity_job_id) {
         setSpecificityJobId(res.specificity_job_id)
-      } else if (data.screen_specificity && !selectedGenomeId && res.pairs?.length) {
+      } else if (data.screen_specificity && !selectedGenomeId && getSpecificityCandidates(res).length) {
         try {
+          const candidatePairs = getSpecificityCandidates(res)
           const specificity = await specificityMutation.mutateAsync({
             sequence: cleaned,
-            pairs: res.pairs,
+            pairs: candidatePairs,
             maxMismatches: Number(data.specificity_max_mismatches) || 0,
           })
-          enriched = { ...res, specificity, specificity_status: "completed" }
+          const mergedPairs = mergeSpecificityReports(candidatePairs, specificity)
+          enriched = {
+            ...res,
+            pairs: limitRequestedPairs(mergedPairs, res),
+            screening_candidates: undefined,
+            specificity,
+            specificity_status: "completed",
+          }
         } catch (specificityError) {
           setStatus({ type: "warning", message: specificityError.message || String(specificityError) })
         }

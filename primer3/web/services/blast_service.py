@@ -25,6 +25,24 @@ logger = logging.getLogger(__name__)
 
 _BLAST_VERSION = "2.17.0+"
 _EXTRACT_LOCK = threading.Lock()
+_DATABASE_LOCK = threading.Lock()
+
+
+def _database_sidecars(directory: Path) -> set[str]:
+    """Return database sidecar names, excluding the manifest."""
+    return {path.name for path in directory.glob("genome.*") if path.is_file()}
+
+
+def _database_format(directory: Path) -> str | None:
+    """Identify a complete BLAST nucleotide database by its required sidecars."""
+    sidecars = {Path(name).suffix for name in _database_sidecars(directory)}
+    if {".ndb", ".not", ".ntf", ".nto"}.issubset(sidecars):
+        return "v5"
+    if {".nhr", ".nin", ".nsq"}.issubset(sidecars):
+        return "legacy"
+    return None
+
+
 _IUPAC_BASES = {
     "A": frozenset("A"),
     "C": frozenset("C"),
@@ -298,62 +316,139 @@ class BlastService:
 
     def _database(self, fasta_path: Path, genome_dir: Path, makeblastdb: Path, job=None) -> Path:
         database_dir = genome_dir / "blastdb"
-        database_dir.mkdir(parents=True, exist_ok=True)
         prefix = database_dir / "genome"
         manifest_path = database_dir / "manifest.json"
         source_state = {"size": fasta_path.stat().st_size, "mtime_ns": fasta_path.stat().st_mtime_ns}
         makeblastdb_version = self._version(makeblastdb)
-        ready = False
-        try:
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            sidecars = {path.suffix for path in database_dir.glob("genome.*")}
-            legacy_db = {".nhr", ".nin", ".nsq"}.issubset(sidecars)
-            v5_db = {".ndb", ".not", ".ntf", ".nto"}.issubset(sidecars)
-            ready = (
-                manifest.get("source") == source_state
+
+        def is_ready() -> bool:
+            try:
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return False
+            database_format = _database_format(database_dir)
+            manifest_format = manifest.get("format") or database_format
+            manifest_sidecars = set(manifest.get("sidecars") or [])
+            current_sidecars = _database_sidecars(database_dir)
+            sidecars_match = not manifest_sidecars or current_sidecars == manifest_sidecars
+            return bool(
+                database_format
+                and database_format == manifest_format
+                and sidecars_match
+                and manifest.get("source") == source_state
                 and manifest.get("makeblastdb_version") == makeblastdb_version
-                and (legacy_db or v5_db)
             )
-        except (OSError, ValueError):
-            pass
-        if ready:
+
+        if is_ready():
             return prefix
-        _progress(job, stage="blast_database", message="Building BLAST nucleotide database", percent=20)
-        # BLAST stores the database basename inside index metadata. Building
-        # under a temporary directory and renaming individual sidecars changes
-        # that basename and produces a database that blastn cannot open.
-        temp_database_dir = database_dir / ".build"
-        if temp_database_dir.exists():
-            shutil.rmtree(temp_database_dir)
-        temp_database_dir.mkdir(parents=True, exist_ok=True)
-        temp_prefix = temp_database_dir / "genome"
-        command = [str(makeblastdb), "-in", str(fasta_path), "-dbtype", "nucl", "-parse_seqids", "-out", str(temp_prefix)]
-        completed = subprocess.run(command, capture_output=True, text=True, timeout=3600, check=False)
-        if completed.returncode != 0:
-            shutil.rmtree(temp_database_dir, ignore_errors=True)
-            raise ValidationError(f"makeblastdb failed: {(completed.stderr or completed.stdout).strip()[-800:]}")
-        # Remove old sidecars only after the new database has built successfully;
-        # mixed-version sidecars can make blastn report misleading database errors.
-        for sidecar in database_dir.glob("genome.*"):
-            if sidecar != manifest_path:
-                sidecar.unlink(missing_ok=True)
-        for sidecar in temp_database_dir.glob("genome.*"):
-            sidecar.replace(database_dir / sidecar.name)
-        shutil.rmtree(temp_database_dir, ignore_errors=True)
-        manifest = {
-            "source": source_state,
-            "makeblastdb_version": makeblastdb_version,
-            "database_type": "nucl",
-            "parse_seqids": True,
-        }
-        manifest_tmp = manifest_path.with_suffix(".json.tmp")
-        manifest_tmp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        manifest_tmp.replace(manifest_path)
+        with _DATABASE_LOCK:
+            if is_ready():
+                return prefix
+            _progress(job, stage="blast_database", message="Building BLAST nucleotide database", percent=20)
+            # Build a complete database beside the live directory. BLAST v5
+            # sidecars may carry basename metadata, so install the directory as
+            # one atomic unit instead of moving individual files.
+            database_dir.parent.mkdir(parents=True, exist_ok=True)
+            staging_dir = database_dir.parent / f".{database_dir.name}.build"
+            if staging_dir.exists():
+                shutil.rmtree(staging_dir)
+            staging_dir.mkdir(parents=True, exist_ok=True)
+            temp_prefix = staging_dir / "genome"
+            command = [str(makeblastdb), "-in", str(fasta_path), "-dbtype", "nucl", "-parse_seqids", "-out", str(temp_prefix)]
+            try:
+                completed = subprocess.run(command, capture_output=True, text=True, timeout=3600, check=False)
+                if completed.returncode != 0:
+                    raise ValidationError(f"makeblastdb failed: {(completed.stderr or completed.stdout).strip()[-800:]}")
+                database_format = _database_format(staging_dir)
+                if database_format is None:
+                    raise ValidationError("makeblastdb did not produce a usable nucleotide database")
+                manifest = {
+                    "source": source_state,
+                    "makeblastdb_version": makeblastdb_version,
+                    "database_type": "nucl",
+                    "parse_seqids": True,
+                    "format": database_format,
+                    "sidecars": sorted(_database_sidecars(staging_dir)),
+                }
+                (staging_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+                backup_dir = None
+                old_database_moved = False
+                try:
+                    if database_dir.exists():
+                        backup_dir = Path(tempfile.mkdtemp(prefix=".blastdb-old-", dir=str(database_dir.parent)))
+                        backup_dir.rmdir()
+                        os.replace(database_dir, backup_dir)
+                        old_database_moved = True
+                    os.replace(staging_dir, database_dir)
+                except Exception:
+                    if old_database_moved and backup_dir is not None and not database_dir.exists():
+                        os.replace(backup_dir, database_dir)
+                    raise
+                finally:
+                    if backup_dir is not None and backup_dir.exists():
+                        shutil.rmtree(backup_dir, ignore_errors=True)
+            finally:
+                if staging_dir.exists():
+                    shutil.rmtree(staging_dir, ignore_errors=True)
         return prefix
 
+    def index_status(self, genome_id: str) -> dict[str, Any]:
+        """Return whether the reusable BLAST database matches its FASTA."""
+        fasta_path = self._uploads.get_path(genome_id)
+        if fasta_path is None:
+            raise ValidationError(f"Genome file not found: {genome_id}")
+        genome_dir = self._uploads.get_genome_dir(genome_id)
+        if not (genome_dir / "fasta_index.json").exists():
+            return {"status": "missing", "scope": "whole_genome", "error": "FASTA index is not ready."}
+        directory = genome_dir / "blastdb"
+        manifest_path = directory / "manifest.json"
+        source_state = {"size": fasta_path.stat().st_size, "mtime_ns": fasta_path.stat().st_mtime_ns}
+        if not manifest_path.exists():
+            return {"status": "missing", "scope": "whole_genome", "source": source_state}
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"status": "error", "scope": "whole_genome", "error": "BLAST index manifest is unreadable."}
+        if manifest.get("source") != source_state:
+            return {"status": "stale", "scope": "whole_genome", "source": source_state}
+        database_format = _database_format(directory)
+        manifest_format = manifest.get("format") or database_format
+        manifest_sidecars = set(manifest.get("sidecars") or [])
+        current_sidecars = _database_sidecars(directory)
+        if database_format is None or database_format != manifest_format or (manifest_sidecars and current_sidecars != manifest_sidecars):
+            return {"status": "missing", "scope": "whole_genome", "source": source_state}
+        return {
+            "status": "ready",
+            "scope": "whole_genome",
+            "source": source_state,
+            "format": database_format,
+            "database_type": manifest.get("database_type", "nucl"),
+        }
+
+    def prepare_genome_database(self, genome_id: str, job=None) -> dict[str, Any]:
+        """Build or validate the reusable whole-genome BLAST database."""
+        fasta_path = self._uploads.get_path(genome_id)
+        if fasta_path is None:
+            raise ValidationError(f"Genome file not found: {genome_id}")
+        genome_dir = self._uploads.get_genome_dir(genome_id)
+        fasta_index_path = genome_dir / "fasta_index.json"
+        if not fasta_index_path.exists():
+            raise ValidationError(f"Genome {genome_id} is not indexed. Index it first.")
+        blastn, makeblastdb, source = self._resolve_tools()
+        prefix = self._database(fasta_path, genome_dir, makeblastdb, job=job)
+        return {
+            "status": "ready",
+            "engine": "NCBI BLAST+",
+            "scope": "whole_genome",
+            "source": source,
+            "version": self._version(blastn),
+            "prefix": prefix.name,
+            "format": _database_format(genome_dir / "blastdb") or "unknown",
+        }
+
     @staticmethod
-    def _parse_hits(
-        output: str,
+    def _parse_hits(        output: str,
         query_lengths: dict[str, int],
         site_limit: int,
         max_mismatches: int,

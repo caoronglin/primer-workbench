@@ -49,17 +49,24 @@ def design_primers(request: PrimerDesignRequest):
     history_result = dict(result) if isinstance(result, dict) else result
     if isinstance(history_result, dict):
         history_result.pop("raw", None)
+        history_result.pop("screening_candidates", None)
     job = executor.record_terminal(
         "primer_design",
         result=history_result,
-        metadata={**metadata, "pair_count": result.get("pair_count", 0)},
+        metadata={
+            **metadata,
+            "pair_count": result.get("pair_count", 0),
+            "primer3_candidate_count": result.get("candidate_count", 0),
+            "screening_candidate_count": result.get("screening_candidate_count", 0),
+            "screening_prefilter": result.get("screening_prefilter"),
+        },
     )
     try:
         # Coordinate context is retained for target annotations, but design-time
         # specificity is always queued as a persisted whole-genome job. The
         # synchronous 10 KB path remains available only to explicit legacy API
         # clients; non-paired designs do not submit a pair-specificity job.
-        design_pairs = result.get("pairs", [])
+        design_pairs = result.get("screening_candidates") or result.get("pairs", [])
         can_score_pairs = all(pair.get("left_seq") and pair.get("right_seq") for pair in design_pairs)
         if not can_score_pairs:
             specificity = {
@@ -82,6 +89,7 @@ def design_primers(request: PrimerDesignRequest):
                 pairs=design_pairs,
                 max_bowtie_mismatches=request.bowtie_max_mismatches,
                 max_blast_mismatches=request.specificity_max_mismatches,
+                prefilter_metadata=result.get("screening_prefilter"),
             )
         else:
             specificity = queue_automatic_blast(
@@ -90,6 +98,7 @@ def design_primers(request: PrimerDesignRequest):
                 genome_id=request.genome_id,
                 pairs=design_pairs,
                 max_mismatches=request.specificity_max_mismatches,
+                prefilter_metadata=result.get("screening_prefilter"),
             )
     except Exception as exc:
         specificity = {

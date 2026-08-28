@@ -17,6 +17,9 @@ class _FakeDesignService:
             "status": "ok",
             "pair_count": 1,
             "pairs": [{"pair_id": 0, "left_seq": "ACGTACGT", "right_seq": "TGCATGCA"}],
+            "screening_candidates": [{"pair_id": 0, "left_seq": "ACGTACGT", "right_seq": "TGCATGCA"}],
+            "screening_prefilter": {"input_count": 10, "selected_count": 1},
+            "screening_candidate_count": 1,
             "bowtie_status": "completed",
             "bowtie_scope": "10kb_window",
             "bowtie_summary": {"pair_count": 1, "scored_pairs": 1},
@@ -56,6 +59,8 @@ def test_design_queues_combined_whole_genome_specificity_after_legacy_window_res
     assert response.status_code == 200
     body = response.json()
     assert queued["design_job_id"] == "design-job-test"
+    assert queued["pairs"][0]["pair_id"] == 0
+    assert queued["prefilter_metadata"] == {"input_count": 10, "selected_count": 1}
     assert body["specificity_engine"] == "Bowtie 1 + NCBI BLAST+"
     assert body["bowtie_status"] == "pending"
     assert body["blast_status"] == "pending"

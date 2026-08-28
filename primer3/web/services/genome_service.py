@@ -138,6 +138,42 @@ class GenomeService:
     # ------------------------------------------------------------------
     # Genome indexing
     # ------------------------------------------------------------------
+    def _prepare_specificity_indexes(self, file_hash: str, job=None) -> dict[str, dict[str, Any]]:
+        """Prepare reusable whole-genome Bowtie and BLAST indexes after FASTA indexing."""
+        from .blast_service import BlastService
+        from .bowtie_service import BowtieService
+
+        service_specs = {
+            "bowtie": (BowtieService, "Bowtie 1", "prepare_genome_index"),
+            "blast": (BlastService, "NCBI BLAST+", "prepare_genome_database"),
+        }
+        prepared: dict[str, dict[str, Any]] = {}
+        progress_steps = {"bowtie": (78, 86), "blast": (87, 95)}
+        for key, (service_class, label, prepare_method) in service_specs.items():
+            start, end = progress_steps[key]
+            _progress(job, percent=start, message=f"Preparing {label} index...", stage="specificity_index")
+            try:
+                service = service_class(upload_repo=self._uploads)
+                availability = service.availability()
+                if not availability.get("available"):
+                    prepared[key] = {
+                        "status": "unavailable",
+                        "engine": label,
+                        "error": availability.get("error") or f"{label} is unavailable.",
+                    }
+                    continue
+                prepared[key] = getattr(service, prepare_method)(file_hash)
+                _progress(job, percent=end, message=f"{label} index ready", stage="specificity_index")
+            except Exception as exc:
+                logger.warning("Could not prepare %s index for %s: %s", key, file_hash, exc)
+                prepared[key] = {
+                    "status": "error",
+                    "engine": label,
+                    "error": str(exc),
+                }
+        _progress(job, percent=96, message="Specificity indexes prepared", stage="specificity_index")
+        return prepared
+
     def index_genome(self, file_hash: str, job=None) -> dict[str, Any]:
         """Index an uploaded FASTA file."""
         fasta_path = self._uploads.get_path(file_hash)
@@ -163,6 +199,7 @@ class GenomeService:
         )
 
         save_index(index, index_path)
+        specificity_indexes = self._prepare_specificity_indexes(file_hash, job=job)
 
         # Compute GC% for the whole genome - sample first 1MB of each sequence
         total_gc = 0
@@ -206,6 +243,7 @@ class GenomeService:
             "index_fallback_reason": index_meta.get("fallback_reason"),
             "seqids": index.seqids(),
             "features_count": 0,
+            "specificity_indexes": specificity_indexes,
         }
 
         # Feature counts are persisted in metadata; never deserialize a large sidecar here.
@@ -237,6 +275,7 @@ class GenomeService:
             # The persisted metadata is authoritative; avoid loading large feature files on reads.
             info.setdefault("features_count", 0)
             info.setdefault("gc_percent", 0.0)
+            info.setdefault("specificity_indexes", {})
             with self._meta_lock:
                 self._genome_meta[genome_id] = info
             return info
@@ -255,6 +294,7 @@ class GenomeService:
             "has_gff": False,
             "has_bed": False,
             "features_count": 0,
+            "specificity_indexes": {},
         }
 
     def list_genomes(self) -> list[dict[str, Any]]:

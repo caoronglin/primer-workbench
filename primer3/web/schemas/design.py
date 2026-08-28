@@ -241,6 +241,10 @@ class PrimerDesignResponse(BaseModel):
     requested_pair_count: int = 0
     candidate_count: int = 0
     candidate_multiplier: int = 100
+    screening_candidate_count: int = 0
+    screening_filtered_count: int = 0
+    screening_prefilter: dict[str, Any] | None = None
+    screening_candidates: list[PrimerPair] = Field(default_factory=list)
     ranking_method: str | None = None
     raw: dict[str, Any] | None = None
     template_sequence: str | None = None
@@ -258,6 +262,7 @@ class PrimerDesignResponse(BaseModel):
     specificity_engine: str | None = None
     specificity_message: str | None = None
     specificity_error: str | None = None
+    specificity_index_status: dict[str, str] | None = None
     bowtie_status: str | None = None
     bowtie_scope: str | None = None
     bowtie_summary: dict[str, Any] | None = None

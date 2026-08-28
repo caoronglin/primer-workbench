@@ -23,6 +23,10 @@ const genomeInfo = {
   index_tool: "samtools",
   index_tool_version: "1.20",
   index_format: "json",
+  specificity_indexes: {
+    bowtie: { status: "ready", version: "1.3.1" },
+    blast: { status: "ready", version: "2.17.0+" },
+  },
 }
 
 function OverviewCardWithTranslation() {
@@ -75,6 +79,9 @@ describe("GenomeOverviewCard", () => {
     expect(screen.getByText("samtools")).toBeTruthy()
     expect(screen.getByText("1.20")).toBeTruthy()
     expect(screen.getByText(/json/)).toBeTruthy()
+    expect(screen.getByText("特异性索引")).toBeTruthy()
+    expect(screen.getByText("Bowtie: 已就绪 · 1.3.1")).toBeTruthy()
+    expect(screen.getByText("BLAST+: 已就绪 · 2.17.0+")).toBeTruthy()
     expect(screen.getByText("Zm-B73-REFERENCE-NAM-5.0.gff3.gz")).toBeTruthy()
   })
 

@@ -9,9 +9,17 @@ class FakeBlast:
     def __init__(self, available=True):
         self.available_value = available
         self.calls = []
+        self.prepare_calls = []
 
     def availability(self):
         return {"available": self.available_value, "version": "test"}
+
+    def index_status(self, genome_id):
+        return {"status": "ready", "scope": "whole_genome"}
+
+    def prepare_genome_database(self, genome_id, job=None):
+        self.prepare_calls.append(genome_id)
+        return {"status": "ready", "engine": "NCBI BLAST+"}
 
     def check_genome(self, **kwargs):
         self.calls.append(kwargs)
@@ -42,9 +50,25 @@ def test_automatic_blast_is_queued_for_selected_genome(monkeypatch):
 
     assert result["specificity_job_id"] == "blast-job-1"
     assert result["specificity_status"] == "pending"
+    assert result["specificity_index_status"] == {"blast": "ready"}
     assert executor.calls[0][0] == "specificity_check"
     assert executor.calls[0][2]["metadata"]["parent_design_job_id"] == "design-job-1"
     assert executor.calls[0][2]["params"]["max_mismatches"] == 2
+
+
+def test_standalone_blast_worker_prepares_database(monkeypatch):
+    blast = FakeBlast()
+    monkeypatch.setattr(workflow, "get_blast_service", lambda: blast)
+
+    result = workflow._run_blast_specificity(
+        genome_id="a" * 64,
+        pairs=[{"left_sequence": "ACGT", "right_sequence": "TGCA"}],
+        params={},
+    )
+
+    assert result["engine"] == "NCBI BLAST+"
+    assert blast.prepare_calls == ["a" * 64]
+    assert len(blast.calls) == 1
 
 
 def test_automatic_blast_reports_unavailable_without_queuing(monkeypatch):
@@ -67,9 +91,17 @@ class FakeBowtie:
     def __init__(self, available=True):
         self.available_value = available
         self.calls = []
+        self.prepare_calls = []
 
     def availability(self):
         return {"available": self.available_value, "version": "1.3.1"}
+
+    def index_status(self, genome_id):
+        return {"status": "ready", "scope": "whole_genome"}
+
+    def prepare_genome_index(self, genome_id, job=None):
+        self.prepare_calls.append(genome_id)
+        return {"status": "ready", "engine": "Bowtie 1"}
 
     def check_genome(self, **kwargs):
         self.calls.append(kwargs)
@@ -99,10 +131,26 @@ def test_automatic_bowtie_is_queued_for_selected_genome(monkeypatch):
 
     assert result["specificity_engine"] == "Bowtie 1"
     assert result["specificity_status"] == "pending"
+    assert result["specificity_index_status"] == {"bowtie": "ready"}
     assert executor.calls[0][2]["params"]["max_mismatches"] == 3
     assert executor.calls[0][2]["pairs"][0]["pair_id"] == 4
     assert executor.calls[0][2]["pairs"][0]["genome_seqid"] == "chr1"
     assert executor.calls[0][2]["pairs"][0]["left_genomic_start"] == 101
+
+
+def test_standalone_bowtie_worker_prepares_index(monkeypatch):
+    bowtie = FakeBowtie()
+    monkeypatch.setattr(workflow, "get_bowtie_service", lambda: bowtie)
+
+    result = workflow._run_bowtie_specificity(
+        genome_id="c" * 64,
+        pairs=[{"left_sequence": "ACGT", "right_sequence": "TGCA"}],
+        params={},
+    )
+
+    assert result["engine"] == "Bowtie 1"
+    assert bowtie.prepare_calls == ["c" * 64]
+    assert len(bowtie.calls) == 1
 
 
 def test_automatic_bowtie_reports_unavailable_without_queuing(monkeypatch):
@@ -156,6 +204,11 @@ def test_automatic_specificity_queues_bowtie_and_blast_together(monkeypatch):
     assert kwargs["engines"] == ["bowtie", "blast"]
     assert kwargs["bowtie_params"]["max_mismatches"] == 3
     assert kwargs["blast_params"]["max_mismatches"] == 2
+    assert kwargs["metadata"]["index_preparation"] == "before_scan"
+    assert kwargs["metadata"]["index_status"] == {
+        "bowtie": {"status": "ready", "scope": "whole_genome"},
+        "blast": {"status": "ready", "scope": "whole_genome"},
+    }
     assert kwargs["pairs"][0]["expected_target"] == {
         "seqid": "chr1", "left_start": 101, "right_end": 220, "product_size": 120,
     }
@@ -182,6 +235,8 @@ def test_automatic_specificity_keeps_blast_result_when_bowtie_fails(monkeypatch)
 
     assert [item["engine"] for item in result["results"]] == ["NCBI BLAST+"]
     assert result["errors"] == {"bowtie": "bowtie test failure"}
+    assert bowtie.prepare_calls == ["f" * 64]
+    assert blast.prepare_calls == ["f" * 64]
     assert len(blast.calls) == 1
 
 
@@ -202,5 +257,7 @@ def test_automatic_specificity_runs_available_engines_and_keeps_partial_results(
     assert [item["engine"] for item in result["results"]] == ["Bowtie 1", "NCBI BLAST+"]
     assert result["engines"] == ["Bowtie 1", "NCBI BLAST+"]
     assert result["errors"] == {}
+    assert bowtie.prepare_calls == ["f" * 64]
+    assert blast.prepare_calls == ["f" * 64]
     assert len(bowtie.calls) == 1
     assert len(blast.calls) == 1

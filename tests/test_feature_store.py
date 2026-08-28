@@ -70,3 +70,55 @@ def test_partition_writer_bounds_open_handles(tmp_path):
     assert manifest["feature_count"] == 300
     assert load_feature_partition(partition_dir, "scaf_0")[0]["feature_id"] == "0"
     assert load_feature_partition(partition_dir, "scaf_299")[0]["feature_id"] == "299"
+
+
+def test_genome_index_prepares_specificity_indexes(monkeypatch, tmp_path):
+    from primer3.web.services import blast_service, bowtie_service, genome_service
+
+    fasta_path = tmp_path / "reference.fa"
+    fasta_path.write_text(">chr1\n" + "ACGT" * 100, encoding="ascii")
+    genome_dir = tmp_path / "genome"
+    genome_dir.mkdir()
+
+    class Uploads:
+        storage = SimpleNamespace(uploads_dir=tmp_path)
+
+        def get_path(self, _genome_id):
+            return fasta_path
+
+        def get_genome_dir(self, _genome_id):
+            return genome_dir
+
+    class FakeBowtie:
+        def __init__(self, upload_repo=None):
+            pass
+
+        def availability(self):
+            return {"available": True}
+
+        def prepare_genome_index(self, genome_id):
+            return {"status": "ready", "engine": "Bowtie 1", "version": "1.3.1"}
+
+    class FakeBlast:
+        def __init__(self, upload_repo=None):
+            pass
+
+        def availability(self):
+            return {"available": True}
+
+        def prepare_genome_database(self, genome_id):
+            return {"status": "ready", "engine": "NCBI BLAST+", "version": "2.17.0+"}
+
+    monkeypatch.setattr(genome_service, "get_settings", lambda: SimpleNamespace(
+        fasta_indexer="python", samtools_bin=None, seqkit_bin=None,
+    ))
+    monkeypatch.setattr(bowtie_service, "BowtieService", FakeBowtie)
+    monkeypatch.setattr(blast_service, "BlastService", FakeBlast)
+
+    info = GenomeService(upload_repo=Uploads()).index_genome("genome-1")
+
+    assert info["indexed"] is True
+    assert info["specificity_indexes"] == {
+        "bowtie": {"status": "ready", "engine": "Bowtie 1", "version": "1.3.1"},
+        "blast": {"status": "ready", "engine": "NCBI BLAST+", "version": "2.17.0+"},
+    }

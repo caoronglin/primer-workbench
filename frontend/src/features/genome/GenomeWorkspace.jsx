@@ -79,6 +79,11 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
   const uploadType = String(genomeInfo.name || "").toLowerCase().endsWith(".gz")
     ? t("genome.uploadTypeFastaGzip")
     : t("genome.uploadTypeFasta")
+  const specificityIndexes = genomeInfo.specificity_indexes || {}
+  const specificityIndexItems = [
+    { key: "bowtie", label: t("genome.bowtieIndex") },
+    { key: "blast", label: t("genome.blastIndex") },
+  ]
 
   return (
     <Card className="overflow-hidden border-primary/20">
@@ -135,6 +140,17 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
                 available
               />
             ) : t("genome.indexed")}
+          </InfoRow>
+          <InfoRow label={t("genome.specificityIndexes")}>
+            <div className="flex flex-wrap gap-1.5">
+              {specificityIndexItems.map(({ key, label }) => {
+                const status = specificityIndexes[key]?.status || "not_prepared"
+                const statusKey = status === "ready" ? "genome.indexReady" : status === "unavailable" ? "genome.indexUnavailable" : status === "error" ? "genome.indexError" : "genome.indexNotPrepared"
+                const variant = status === "ready" ? "success" : status === "error" ? "destructive" : status === "unavailable" ? "warning" : "outline"
+                const version = specificityIndexes[key]?.version
+                return <Badge key={key} variant={variant} className="gap-1 text-[10px]" title={version || undefined}>{label}: {t(statusKey)}{version ? ` · ${version}` : ""}</Badge>
+              })}
+            </div>
           </InfoRow>
           <InfoRow label={t("genome.referenceId")}>
             <span className="block truncate font-mono text-[11px]" title={genomeInfo.genome_id}>{genomeInfo.genome_id}</span>

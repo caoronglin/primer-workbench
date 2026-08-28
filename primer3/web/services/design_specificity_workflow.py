@@ -7,6 +7,28 @@ from .blast_service import get_blast_service
 from .bowtie_service import get_bowtie_service
 
 
+def _index_status(service: Any, genome_id: str) -> dict[str, Any]:
+    """Read index readiness without building; workers still revalidate before scanning."""
+    try:
+        return service.index_status(genome_id)
+    except Exception as exc:
+        return {"status": "unknown", "error": str(exc)}
+
+
+def _run_blast_specificity(*, genome_id: str, pairs: list[dict[str, Any]], params: dict[str, Any], job=None) -> dict[str, Any]:
+    """Prepare the reusable BLAST database before running a queued scan."""
+    service = get_blast_service()
+    service.prepare_genome_database(genome_id, job=job)
+    return service.check_genome(genome_id=genome_id, pairs=pairs, params=params, job=job)
+
+
+def _run_bowtie_specificity(*, genome_id: str, pairs: list[dict[str, Any]], params: dict[str, Any], job=None) -> dict[str, Any]:
+    """Prepare the reusable Bowtie index before running a queued scan."""
+    service = get_bowtie_service()
+    service.prepare_genome_index(genome_id, job=job)
+    return service.check_genome(genome_id=genome_id, pairs=pairs, params=params, job=job)
+
+
 def queue_automatic_blast(
     *,
     executor: Any,
@@ -14,6 +36,7 @@ def queue_automatic_blast(
     genome_id: str | None,
     pairs: list[dict[str, Any]],
     max_mismatches: int = 0,
+    prefilter_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Queue genome-wide BLAST for a successful design when a genome is selected.
 
@@ -40,8 +63,10 @@ def queue_automatic_blast(
             "specificity_error": availability.get("error") or "Local NCBI BLAST+ is unavailable.",
             "blast_status": "unavailable",
             "blast_error": availability.get("error") or "Local NCBI BLAST+ is unavailable.",
+            "specificity_index_status": {"blast": "unavailable"},
         }
 
+    index_state = _index_status(blast, genome_id)
     normalized_pairs = [
         {
             "left_sequence": pair.get("left_seq") or pair.get("left_sequence") or "",
@@ -51,10 +76,14 @@ def queue_automatic_blast(
     ]
     job = executor.submit(
         "specificity_check",
-        blast.check_genome,
+        _run_blast_specificity,
         metadata={
             "genome_id": genome_id,
             "pair_count": len(normalized_pairs),
+            "primer3_candidate_count": (prefilter_metadata or {}).get("input_count"),
+            "screening_prefilter": prefilter_metadata,
+            "index_preparation": "before_scan",
+            "index_status": {"blast": index_state},
             "engine": "NCBI BLAST+",
             "automatic": True,
             "parent_design_job_id": design_job_id,
@@ -71,10 +100,11 @@ def queue_automatic_blast(
         "specificity_job_id": job.job_id,
         "specificity_status": job.status or "queued",
         "specificity_engine": "NCBI BLAST+",
-        "specificity_message": "Whole-genome BLAST specificity verification queued.",
+        "specificity_message": "Whole-genome BLAST specificity verification queued; the reusable database will be checked first.",
         "blast_status": job.status or "queued",
+        "specificity_index_status": {"blast": index_state.get("status", "unknown")},
         "blast_scope": "whole_genome",
-        "blast_message": "Whole-genome BLAST specificity verification queued.",
+        "blast_message": "Whole-genome BLAST specificity verification queued; the reusable database will be checked first.",
     }
 
 
@@ -85,6 +115,7 @@ def queue_automatic_bowtie(
     genome_id: str | None,
     pairs: list[dict[str, Any]],
     max_mismatches: int = 2,
+    prefilter_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Queue Bowtie 1 whole-genome specificity when local scoring was skipped."""
     if not genome_id:
@@ -109,8 +140,10 @@ def queue_automatic_bowtie(
             "specificity_error": availability.get("error") or "Bowtie 1 is unavailable.",
             "bowtie_status": "unavailable",
             "bowtie_error": availability.get("error") or "Bowtie 1 is unavailable.",
+            "specificity_index_status": {"bowtie": "unavailable"},
         }
 
+    index_state = _index_status(bowtie, genome_id)
     normalized_pairs = []
     for index, pair in enumerate(pairs):
         normalized = {
@@ -126,10 +159,14 @@ def queue_automatic_bowtie(
         normalized_pairs.append(normalized)
     job = executor.submit(
         "specificity_check",
-        bowtie.check_genome,
+        _run_bowtie_specificity,
         metadata={
             "genome_id": genome_id,
             "pair_count": len(normalized_pairs),
+            "primer3_candidate_count": (prefilter_metadata or {}).get("input_count"),
+            "screening_prefilter": prefilter_metadata,
+            "index_preparation": "before_scan",
+            "index_status": {"bowtie": index_state},
             "engine": "Bowtie 1",
             "automatic": True,
             "parent_design_job_id": design_job_id,
@@ -145,10 +182,11 @@ def queue_automatic_bowtie(
         "specificity_job_id": job.job_id,
         "specificity_status": job.status or "queued",
         "specificity_engine": "Bowtie 1",
-        "specificity_message": "Whole-genome Bowtie specificity verification queued.",
+        "specificity_message": "Whole-genome Bowtie specificity verification queued; the reusable index will be checked first.",
         "bowtie_status": job.status or "queued",
+        "specificity_index_status": {"bowtie": index_state.get("status", "unknown")},
         "bowtie_scope": "whole_genome",
-        "bowtie_message": "Whole-genome Bowtie specificity verification queued.",
+        "bowtie_message": "Whole-genome Bowtie specificity verification queued; the reusable index will be checked first.",
     }
 
 
@@ -210,7 +248,9 @@ def _run_combined_specificity(
         try:
             if job is not None and hasattr(job, "cancellation_token"):
                 job.cancellation_token.check()
-            bowtie_result = get_bowtie_service().check_genome(
+            bowtie_service = get_bowtie_service()
+            bowtie_service.prepare_genome_index(genome_id, job=job)
+            bowtie_result = bowtie_service.check_genome(
                 genome_id=genome_id, pairs=pairs, params=bowtie_params, job=job,
             )
             results.append(bowtie_result)
@@ -221,7 +261,9 @@ def _run_combined_specificity(
         try:
             if job is not None and hasattr(job, "cancellation_token"):
                 job.cancellation_token.check()
-            blast_result = get_blast_service().check_genome(
+            blast_service = get_blast_service()
+            blast_service.prepare_genome_database(genome_id, job=job)
+            blast_result = blast_service.check_genome(
                 genome_id=genome_id, pairs=pairs, params=blast_params, job=job,
             )
             results.append(blast_result)
@@ -250,6 +292,7 @@ def queue_automatic_specificity(
     pairs: list[dict[str, Any]],
     max_bowtie_mismatches: int = 2,
     max_blast_mismatches: int = 0,
+    prefilter_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Queue Bowtie and BLAST together for silent whole-genome verification."""
     if not genome_id:
@@ -273,6 +316,7 @@ def queue_automatic_specificity(
     }
     available_engines = []
     unavailable = {}
+    index_states: dict[str, dict[str, Any]] = {}
     for key, (service, _label, default_error) in services.items():
         try:
             availability = service.availability()
@@ -280,8 +324,10 @@ def queue_automatic_specificity(
             availability = {"available": False, "error": str(exc)}
         if availability.get("available"):
             available_engines.append(key)
+            index_states[key] = _index_status(service, genome_id)
         else:
             unavailable[key] = availability.get("error") or default_error
+            index_states[key] = {"status": "unavailable", "error": unavailable[key]}
 
     if not available_engines:
         return {
@@ -293,6 +339,7 @@ def queue_automatic_specificity(
             "blast_status": "unavailable",
             "bowtie_error": unavailable.get("bowtie"),
             "blast_error": unavailable.get("blast"),
+            "specificity_index_status": {key: state.get("status", "unknown") for key, state in index_states.items()},
         }
 
     normalized_pairs = _normalise_combined_pairs(pairs)
@@ -304,6 +351,10 @@ def queue_automatic_specificity(
         metadata={
             "genome_id": genome_id,
             "pair_count": len(normalized_pairs),
+            "primer3_candidate_count": (prefilter_metadata or {}).get("input_count"),
+            "screening_prefilter": prefilter_metadata,
+            "index_preparation": "before_scan",
+            "index_status": index_states,
             "engine": label_text,
             "engines": [labels[key] for key in available_engines],
             "automatic": True,
@@ -324,8 +375,9 @@ def queue_automatic_specificity(
         "specificity_job_id": job.job_id,
         "specificity_job_ids": [{"job_id": job.job_id, "engine": label_text}],
         "specificity_status": status,
+        "specificity_index_status": {key: state.get("status", "unknown") for key, state in index_states.items()},
         "specificity_engine": label_text,
-        "specificity_message": "Whole-genome Bowtie and BLAST verification queued; candidates will be ranked after both reports finish.",
+        "specificity_message": "Whole-genome Bowtie and BLAST verification queued; reusable indexes will be checked before both scans.",
         "bowtie_status": status if "bowtie" in available_engines else "unavailable",
         "bowtie_scope": "whole_genome" if "bowtie" in available_engines else None,
         "bowtie_message": "Whole-genome Bowtie verification queued for background ranking." if "bowtie" in available_engines else None,

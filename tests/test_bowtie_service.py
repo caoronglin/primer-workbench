@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from primer3.web.errors import ValidationError
@@ -100,3 +102,14 @@ def test_sam_parser_keeps_only_full_length_mapped_reads():
     assert len(parsed["q1"]) == 1
     assert parsed["q1"][0]["start"] == 10
     assert parsed["q1"][0]["end"] == 14
+
+
+def test_index_ready_accepts_large_ebwtl_sidecars(tmp_path):
+    prefix = tmp_path / "genome"
+    manifest = tmp_path / "manifest.json"
+    source = {"size": 12, "mtime_ns": 34}
+    manifest.write_text(json.dumps({"source": source}), encoding="utf-8")
+    for suffix in ("1", "2", "3", "4", "rev.1", "rev.2"):
+        (tmp_path / f"genome.{suffix}.ebwtl").write_bytes(b"index")
+
+    assert BowtieService._index_ready(tmp_path, prefix, manifest, source) is True

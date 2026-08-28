@@ -196,14 +196,72 @@ class BowtieService:
                 "error": str(exc),
             }
 
+    def index_status(self, genome_id: str) -> dict[str, Any]:
+        """Return whether the reusable whole-genome index matches its FASTA."""
+        fasta_path, genome_dir, _index = self._load_genome(genome_id)
+        directory = genome_dir / "bowtie_index"
+        manifest = directory / "manifest.json"
+        source = _source_state(fasta_path)
+        if not manifest.exists():
+            return {"status": "missing", "scope": "whole_genome", "source": source}
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"status": "error", "scope": "whole_genome", "error": "Bowtie index manifest is unreadable."}
+        if data.get("source") != source:
+            return {"status": "stale", "scope": "whole_genome", "source": source}
+        if not self._index_ready(directory, directory / "genome", manifest, source):
+            return {"status": "missing", "scope": "whole_genome", "source": source}
+        suffixes = ("1", "2", "3", "4", "rev.1", "rev.2")
+        detected_format = next(
+            (extension.lstrip(".") for extension in (".ebwt", ".ebwtl")
+             if all((directory / f"genome.{suffix}{extension}").is_file() for suffix in suffixes)),
+            "ebwt",
+        )
+        return {
+            "status": "ready",
+            "scope": "whole_genome",
+            "source": source,
+            "format": data.get("format") or detected_format,
+        }
+
+    def prepare_genome_index(self, genome_id: str, job=None) -> dict[str, Any]:
+        """Build or validate the reusable whole-genome Bowtie index."""
+        fasta_path, genome_dir, _index = self._load_genome(genome_id)
+        bowtie, builder, source = self._resolve_tools()
+        prefix = self._build_index(
+            fasta_path,
+            genome_dir / "bowtie_index",
+            builder,
+            job=job,
+            label="whole-genome Bowtie index",
+        )
+        index_state = self.index_status(genome_id)
+        return {
+            "status": "ready",
+            "engine": "Bowtie 1",
+            "scope": "whole_genome",
+            "source": source,
+            "version": self._version(bowtie),
+            "prefix": prefix.name,
+            "format": index_state.get("format", "ebwt"),
+        }
+
     @staticmethod
     def _index_ready(directory: Path, prefix: Path, manifest: Path, source: dict[str, int]) -> bool:
         try:
             data = json.loads(manifest.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return False
-        required = [f"{prefix.name}.{suffix}.ebwt" for suffix in ("1", "2", "3", "4")] + [f"{prefix.name}.rev.{suffix}.ebwt" for suffix in ("1", "2")]
-        return data.get("source") == source and all((directory / name).is_file() for name in required)
+        if data.get("source") != source:
+            return False
+        suffixes = ("1", "2", "3", "4", "rev.1", "rev.2")
+        # Bowtie 1 emits .ebwtl sidecars for large references and .ebwt for
+        # smaller references. The basename remains the same for bowtie.
+        return any(
+            all((directory / f"{prefix.name}.{suffix}{extension}").is_file() for suffix in suffixes)
+            for extension in (".ebwt", ".ebwtl")
+        )
 
     def _build_index(self, fasta_path: Path, directory: Path, builder: Path, *, job=None, label="Bowtie index") -> Path:
         directory.mkdir(parents=True, exist_ok=True)
@@ -230,15 +288,21 @@ class BowtieService:
                 if completed.returncode != 0:
                     detail = (completed.stderr or completed.stdout).strip()[-800:]
                     raise ValidationError(f"bowtie-build failed: {detail}")
-                sidecars = list(build_dir.glob("genome.*.ebwt"))
-                required_names = {f"genome.{suffix}.ebwt" for suffix in ("1", "2", "3", "4")} | {f"genome.rev.{suffix}.ebwt" for suffix in ("1", "2")}
-                if not required_names.issubset({sidecar.name for sidecar in sidecars}):
-                    raise ValidationError("bowtie-build did not produce a usable forward/reverse .ebwt index")
-                for old in directory.glob("genome.*.ebwt"):
+                sidecars = list(build_dir.glob("genome.*.ebwt*"))
+                suffixes = ("1", "2", "3", "4", "rev.1", "rev.2")
+                variants = {
+                    extension: {f"genome.{suffix}{extension}" for suffix in suffixes}
+                    for extension in (".ebwt", ".ebwtl")
+                }
+                sidecar_names = {sidecar.name for sidecar in sidecars}
+                variant = next((extension for extension, required in variants.items() if required.issubset(sidecar_names)), None)
+                if variant is None:
+                    raise ValidationError("bowtie-build did not produce a usable forward/reverse .ebwt/.ebwtl index")
+                for old in directory.glob("genome.*.ebwt*"):
                     old.unlink(missing_ok=True)
                 for sidecar in sidecars:
                     sidecar.replace(directory / sidecar.name)
-                manifest.write_text(json.dumps({"source": source}, indent=2), encoding="utf-8")
+                manifest.write_text(json.dumps({"source": source, "format": variant.lstrip(".")}, indent=2), encoding="utf-8")
             finally:
                 shutil.rmtree(build_dir, ignore_errors=True)
         return prefix

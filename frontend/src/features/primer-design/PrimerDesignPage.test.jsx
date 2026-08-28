@@ -10,6 +10,8 @@ import {
   mergeCombinedSpecificityReports,
   resolveCoordinateSelection,
   getDesignProgressState,
+  getSpecificityCandidates,
+  limitRequestedPairs,
   DESIGN_RESULT_STORAGE_KEY,
 } from "./PrimerDesignPage"
 
@@ -73,6 +75,19 @@ describe("PrimerDesignPage full global parameter registry", () => {
     })
     expect(normalizeDesignResultState("corrupted")).toEqual({ result: null, specificityJobId: null })
   })
+  it("uses the screened pool for specificity and limits the final display", () => {
+    const result = {
+      requested_pair_count: 2,
+      pairs: [{ pair_id: 0 }],
+      screening_candidates: [{ pair_id: 0 }, { pair_id: 1 }, { pair_id: 2 }],
+    }
+
+    const candidates = getSpecificityCandidates(result)
+    expect(candidates).toHaveLength(3)
+    expect(limitRequestedPairs(candidates, result).map((pair) => pair.pair_id)).toEqual([0, 1])
+    expect(getSpecificityCandidates({ pairs: [{ pair_id: 9 }] })).toEqual([{ pair_id: 9 }])
+  })
+
   it("merges asynchronous Bowtie reports back into matching candidate pairs", () => {
     const pairs = [{ pair_id: 4, left_seq: "ACGT" }, { pair_id: 9, left_seq: "TGCA" }]
     const merged = mergeBowtieReports(pairs, {
