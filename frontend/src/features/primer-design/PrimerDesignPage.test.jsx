@@ -11,6 +11,7 @@ import {
   resolveCoordinateSelection,
   getDesignProgressState,
   getSpecificityCandidates,
+  prioritizeDiversePairs,
   limitRequestedPairs,
   DESIGN_RESULT_STORAGE_KEY,
 } from "./PrimerDesignPage"
@@ -86,6 +87,14 @@ describe("PrimerDesignPage full global parameter registry", () => {
     expect(candidates).toHaveLength(3)
     expect(limitRequestedPairs(candidates, result).map((pair) => pair.pair_id)).toEqual([0, 1])
     expect(getSpecificityCandidates({ pairs: [{ pair_id: 9 }] })).toEqual([{ pair_id: 9 }])
+  })
+
+  it("puts pairs reusing one primer after independent pairs", () => {
+    expect(prioritizeDiversePairs([
+      { pair_id: 0, left_seq: "ACGT", right_seq: "TGCA" },
+      { pair_id: 1, left_seq: "CGTA", right_seq: "TGCA" },
+      { pair_id: 2, left_seq: "GATC", right_seq: "CATG" },
+    ]).map((pair) => pair.pair_id)).toEqual([0, 2, 1])
   })
 
   it("merges asynchronous Bowtie reports back into matching candidate pairs", () => {

@@ -107,6 +107,9 @@ def test_coordinate_interval_schema_requires_ordered_bounds_and_target_containme
         PrimerDesignRequest(sequence="ACGT" * 100, coordinate_start=40)
     with pytest.raises(ValueError, match="start <= end"):
         PrimerDesignRequest(sequence="ACGT" * 100, coordinate_start=60, coordinate_end=40)
+    with pytest.raises(ValueError, match="cap must be >= num_return"):
+        PrimerDesignRequest(sequence="ACGT" * 100, num_return=3, specificity_candidate_cap=2)
+
     with pytest.raises(ValueError, match="fall inside"):
         PrimerDesignRequest(sequence="ACGT" * 100, coordinate_position=70, coordinate_start=40, coordinate_end=60)
 

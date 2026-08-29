@@ -33,10 +33,32 @@ export function getSpecificityCandidates(result) {
     : (Array.isArray(result?.pairs) ? result.pairs : [])
 }
 
+export function prioritizeDiversePairs(pairs) {
+  if (!Array.isArray(pairs)) return []
+  const usedLeft = new Set()
+  const usedRight = new Set()
+  const diverse = []
+  const repeated = []
+  pairs.forEach((pair) => {
+    const left = String(pair?.left_seq || "").replace(/\s+/g, "").toUpperCase()
+    const right = String(pair?.right_seq || "").replace(/\s+/g, "").toUpperCase()
+    const sharesPrimer = (left && usedLeft.has(left)) || (right && usedRight.has(right))
+    if (sharesPrimer) {
+      repeated.push(pair)
+      return
+    }
+    diverse.push(pair)
+    if (left) usedLeft.add(left)
+    if (right) usedRight.add(right)
+  })
+  return [...diverse, ...repeated]
+}
+
 export function limitRequestedPairs(pairs, result) {
   if (!Array.isArray(pairs)) return []
+  const ordered = prioritizeDiversePairs(pairs)
   const requested = Number(result?.requested_pair_count)
-  return Number.isInteger(requested) && requested > 0 ? pairs.slice(0, requested) : pairs
+  return Number.isInteger(requested) && requested > 0 ? ordered.slice(0, requested) : ordered
 }
 /**
  * Parse a "min-max" or "min-opt-max" range string into [min, max] or [min, opt, max].
@@ -198,7 +220,8 @@ const DESIGN_DRAFT_DEFAULTS = {
   coordinate_upstream: 500, coordinate_downstream: 500, task_mode: "pick_pcr_primers", primer_type: "pair",
   num_return: 3, primer_size: "18-20-27", primer_tm: "56-60-64", primer_gc: "30-70", product_size: "80-400",
   included_regions: "", target_regions: "", excluded_regions: "", auto_optimize: false, explain_results: false,
-  screen_specificity: false, specificity_max_mismatches: 0, boundary_protection: false, prefer_terminal_gc: false, global_args: {},
+  screen_specificity: false, specificity_max_mismatches: 0, specificity_prefilter_min_primer3_score: 60, specificity_prefilter_min_validation_score: 60,
+  specificity_candidate_multiplier: 10, specificity_candidate_cap: 200, boundary_protection: false, prefer_terminal_gc: false, global_args: {},
 }
 
 function parseCoordinateInteger(value) {
@@ -817,6 +840,10 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       },
       screen_specificity: !!data.screen_specificity,
       specificity_max_mismatches: Number(data.specificity_max_mismatches) || 0,
+      specificity_prefilter_min_primer3_score: Number.isFinite(Number(data.specificity_prefilter_min_primer3_score)) ? Number(data.specificity_prefilter_min_primer3_score) : 60,
+      specificity_prefilter_min_validation_score: Number.isFinite(Number(data.specificity_prefilter_min_validation_score)) ? Number(data.specificity_prefilter_min_validation_score) : 60,
+      specificity_candidate_multiplier: Number.isFinite(Number(data.specificity_candidate_multiplier)) ? Number(data.specificity_candidate_multiplier) : 10,
+      specificity_candidate_cap: Number.isFinite(Number(data.specificity_candidate_cap)) ? Number(data.specificity_candidate_cap) : 200,
       bowtie_enabled: true,
       bowtie_window_scoring: false,
       bowtie_max_mismatches: Number.isFinite(Number(data.specificity_max_mismatches)) ? Math.min(3, Math.max(0, Number(data.specificity_max_mismatches))) : 2,
@@ -1236,7 +1263,32 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                       render={({ field }) => <Switch checked={Boolean(selectedGenome?.indexed) || !!field.value} disabled={Boolean(selectedGenome?.indexed)} onCheckedChange={field.onChange} />}
                     />
                     {(watch("screen_specificity") || selectedGenome?.indexed) && (
-                      <Input type="number" min={0} max={5} {...register("specificity_max_mismatches")} aria-label={t("design.maxMismatches")} />
+                      <>
+                        <Input type="number" min={0} max={5} {...register("specificity_max_mismatches")} aria-label={t("design.maxMismatches")} />
+                        <details className="group rounded-md border border-primary/15 bg-primary/5 text-[11px] leading-relaxed">
+                          <summary className="flex cursor-pointer list-none items-center gap-2 px-2.5 py-2 marker:hidden [&::-webkit-details-marker]:hidden">
+                            <span className="font-semibold text-foreground">{t("design.screeningPolicy")}</span>
+                            <ChevronDown className="ml-auto h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+                          </summary>
+                          <div className="space-y-2 border-t border-primary/10 px-2.5 pb-2.5 pt-2">
+                            <p className="text-[10px] text-muted-foreground">{t("design.screeningPolicyHint")}</p>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              <FormField label={t("design.minPrimer3ScreenScore")}>
+                                <Input type="number" min={0} max={100} step={1} {...register("specificity_prefilter_min_primer3_score")} />
+                              </FormField>
+                              <FormField label={t("design.minValidationScreenScore")}>
+                                <Input type="number" min={0} max={100} step={1} {...register("specificity_prefilter_min_validation_score")} />
+                              </FormField>
+                              <FormField label={t("design.specificityCandidateMultiplier")}>
+                                <Input type="number" min={1} max={20} step={1} {...register("specificity_candidate_multiplier")} />
+                              </FormField>
+                              <FormField label={t("design.specificityCandidateCap")}>
+                                <Input type="number" min={Math.max(1, Number(watch("num_return")) || 1)} max={200} step={1} {...register("specificity_candidate_cap")} />
+                              </FormField>
+                            </div>
+                          </div>
+                        </details>
+                      </>
                     )}
                     {selectedGenome?.indexed && <div className="text-[10px] text-muted-foreground">{t("design.autoBlastHint")}</div>}
                   </div>

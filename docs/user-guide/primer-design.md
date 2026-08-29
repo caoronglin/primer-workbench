@@ -60,7 +60,8 @@ Each primer pair shows:
 - **Product size**: Expected PCR amplicon length
 - **Pair penalty**: Lower is better (0 = perfect match to Primer3 targets)
 - **Mismatch evidence**: Template and whole-genome mismatch fields remain available in exported/audit data; the design cards keep this backend evidence out of the primary result display
-- **Returned candidates**: Number of pairs controls final output. The backend generates and validates 100× that count (for example, 300 candidates for 3 requested pairs), then returns only the highest-scoring pairs; Candidate rank records the original pool rank
+- **Returned candidates**: Number of pairs controls final output. The backend generates 100× that count (for example, 300 candidates for 3 requested pairs), ranks the broad pool, and returns only the highest-scoring pairs; Candidate rank records the original pool rank
+- **Specificity prefilter**: Before a whole-genome Bowtie/BLAST job, candidates below the Primer3 score or composite validation threshold, or with high thermodynamic risk, are removed. The default thresholds are 60/60, with at most 10 candidates per requested pair and 200 candidates total. Pairs reusing an identical left or right oligo are placed after sequence-diverse pairs. The collapsible specificity-policy panel lets advanced users tune these limits; the final display count remains unchanged
 - **Thermo reports**: ΔG values for hairpin, homodimer, heterodimer
   - ΔG < -6 kcal/mol: High risk (red)
   - ΔG < -3 kcal/mol: Warning (yellow)

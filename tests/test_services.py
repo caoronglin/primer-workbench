@@ -257,10 +257,11 @@ class TestDesignService:
     def test_specificity_prefilter_removes_low_scores_and_high_thermo_risk(self):
         from primer3.web.services.design_service import _prefilter_specificity_candidates
 
-        def pair(pair_id, primer3_score=90.0, thermo="pass"):
+        def pair(pair_id, primer3_score=90.0, thermo="pass", validation_score=90.0):
             return {
                 "pair_id": pair_id,
                 "primer3_score": primer3_score,
+                "validation_score": validation_score,
                 "left_seq": "ACGT" * 5,
                 "right_seq": "TGCA" * 5,
                 "left_tm": 60.0,
@@ -291,6 +292,30 @@ class TestDesignService:
         high_only, high_only_metadata = _prefilter_specificity_candidates([pair(3, thermo="high")], 1)
         assert high_only == []
         assert high_only_metadata["fallback_shortfall"] == 1
+
+        selected, configured = _prefilter_specificity_candidates(
+            [pair(4), pair(5, primer3_score=70.0)],
+            requested_count=1,
+            min_primer3_score=80.0,
+            min_validation_score=80.0,
+            candidate_multiplier=1,
+            candidate_cap=1,
+        )
+        assert [item["pair_id"] for item in selected] == [4]
+        assert configured["min_primer3_score"] == 80.0
+        assert configured["min_validation_score"] == 80.0
+        assert configured["candidate_multiplier"] == 1
+        assert configured["screening_cap"] == 1
+
+        reused = pair(6)
+        repeated = pair(7)
+        independent = pair(8)
+        independent["left_seq"] = "GATC" * 5
+        independent["right_seq"] = "CAGT" * 5
+        ordered, _ = _prefilter_specificity_candidates(
+            [reused, repeated, independent], requested_count=2, candidate_multiplier=1, candidate_cap=2
+        )
+        assert [item["pair_id"] for item in ordered] == [8, 6]
 
     def test_design_short_sequence_returns_no_primers_or_error(self, service):
         # A very short sequence shouldn't return primers
@@ -361,7 +386,12 @@ class TestDesignService:
     def test_design_request_defaults_to_three_pairs(self):
         from primer3.web.schemas.design import PrimerDesignRequest
 
-        assert PrimerDesignRequest(sequence="ACGT" * 10).num_return == 3
+        request = PrimerDesignRequest(sequence="ACGT" * 10)
+        assert request.num_return == 3
+        assert request.specificity_prefilter_min_primer3_score == 60.0
+        assert request.specificity_prefilter_min_validation_score == 60.0
+        assert request.specificity_candidate_multiplier == 10
+        assert request.specificity_candidate_cap == 200
 
     def test_quality_score_includes_mismatch_rate(self):
         from primer3.web.services.quality_service import QualityService

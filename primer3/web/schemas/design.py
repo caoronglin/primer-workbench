@@ -58,6 +58,22 @@ class PrimerDesignRequest(BaseModel):
     explain_results: bool = Field(default=False, description="Keep Primer3 rejection explanations")
     screen_specificity: bool = False
     specificity_max_mismatches: int = Field(default=0, ge=0, le=5)
+    specificity_prefilter_min_primer3_score: float = Field(
+        default=60.0, ge=0.0, le=100.0,
+        description="Minimum Primer3 quality score before whole-genome specificity screening",
+    )
+    specificity_prefilter_min_validation_score: float = Field(
+        default=60.0, ge=0.0, le=100.0,
+        description="Minimum composite validation score before whole-genome specificity screening",
+    )
+    specificity_candidate_multiplier: int = Field(
+        default=10, ge=1, le=20,
+        description="Maximum specificity candidates per requested pair before the absolute cap",
+    )
+    specificity_candidate_cap: int = Field(
+        default=200, ge=1, le=200,
+        description="Absolute maximum candidate pairs sent to Bowtie or BLAST",
+    )
     bowtie_enabled: bool = Field(default=True, description="Use Bowtie 1 and BLAST for automatic whole-genome specificity verification when an indexed genome is selected")
     bowtie_window_scoring: bool = Field(default=False, description="Opt in to legacy synchronous 10 KB Bowtie scoring; automatic design verification stays whole-genome")
     bowtie_max_mismatches: int = Field(default=2, ge=0, le=3, description="Bowtie 1 -v mismatch limit")
@@ -98,6 +114,8 @@ class PrimerDesignRequest(BaseModel):
         for low, high in self.product_size_ranges:
             if low < 1 or high < low:
                 raise ValueError("product size ranges require 1 <= min <= max")
+        if self.specificity_candidate_cap < self.num_return:
+            raise ValueError("specificity candidate cap must be >= num_return")
         # Primer3 receives a cleaned DNA template; region bounds must be checked
         # against that same coordinate space, not raw FASTA/header/whitespace.
         cleaned = "".join(ch for ch in self.sequence.upper() if ch in "ACGTN")

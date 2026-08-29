@@ -117,6 +117,33 @@ def _terminal_gc_score(pair: dict[str, Any]) -> int:
     return score
 
 
+def _prioritize_diverse_candidates(pairs: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+    """Put candidates with previously unused primer sequences first.
+
+    Primer3 often returns one-base-shifted pairs that reuse the same left or
+    right oligo. They are valid alternatives but add little experimental value
+    and waste genome-wide screening work. Keep them for workload fallback while
+    ensuring the first requested results are as sequence-diverse as possible.
+    """
+    used_left: set[str] = set()
+    used_right: set[str] = set()
+    diverse: list[dict[str, Any]] = []
+    repeated: list[dict[str, Any]] = []
+    for pair in pairs:
+        left = clean_sequence(pair.get("left_seq") or "")
+        right = clean_sequence(pair.get("right_seq") or "")
+        shares_primer = (bool(left) and left in used_left) or (bool(right) and right in used_right)
+        if shares_primer:
+            repeated.append(pair)
+            continue
+        diverse.append(pair)
+        if left:
+            used_left.add(left)
+        if right:
+            used_right.add(right)
+    return diverse + repeated, len(repeated)
+
+
 def _bowtie_target_score(bowtie: dict[str, Any]) -> float:
     """Convert target-locus evidence into a supplementary validation component.
 
@@ -202,6 +229,39 @@ def _as_float(value: Any, default: float | None = None) -> float | None:
 
 def _clamp_score(value: float) -> float:
     return max(0.0, min(100.0, float(value)))
+
+
+def _normalise_specificity_prefilter_options(
+    requested_count: int,
+    min_primer3_score: Any = SPECIFICITY_PREFILTER_MIN_PRIMER3_SCORE,
+    min_validation_score: Any = SPECIFICITY_PREFILTER_MIN_VALIDATION_SCORE,
+    candidate_multiplier: Any = SPECIFICITY_CANDIDATE_MULTIPLIER,
+    candidate_cap: Any = MAX_SPECIFICITY_CANDIDATES,
+) -> dict[str, float | int]:
+    """Normalize user-controlled screening settings with safe bounded defaults."""
+    requested = max(1, int(requested_count or 1))
+    primer3_threshold = _as_float(min_primer3_score)
+    validation_threshold = _as_float(min_validation_score)
+    primer3_threshold = _clamp_score(
+        primer3_threshold if primer3_threshold is not None else SPECIFICITY_PREFILTER_MIN_PRIMER3_SCORE
+    )
+    validation_threshold = _clamp_score(
+        validation_threshold if validation_threshold is not None else SPECIFICITY_PREFILTER_MIN_VALIDATION_SCORE
+    )
+    try:
+        multiplier = max(1, min(20, int(candidate_multiplier)))
+    except (TypeError, ValueError):
+        multiplier = SPECIFICITY_CANDIDATE_MULTIPLIER
+    try:
+        cap = max(1, min(MAX_SPECIFICITY_CANDIDATES, int(candidate_cap)))
+    except (TypeError, ValueError):
+        cap = MAX_SPECIFICITY_CANDIDATES
+    return {
+        "min_primer3_score": primer3_threshold,
+        "min_validation_score": validation_threshold,
+        "candidate_multiplier": multiplier,
+        "candidate_cap": max(cap, requested),
+    }
 
 
 def _range_score(value: Any, low: Any, optimum: Any, high: Any) -> float:
@@ -478,6 +538,10 @@ def _prefilter_specificity_candidates(
     constraints: dict[str, Any] | None = None,
     prefer_terminal_gc: bool = False,
     already_ranked: bool = False,
+    min_primer3_score: float = SPECIFICITY_PREFILTER_MIN_PRIMER3_SCORE,
+    min_validation_score: float = SPECIFICITY_PREFILTER_MIN_VALIDATION_SCORE,
+    candidate_multiplier: int = SPECIFICITY_CANDIDATE_MULTIPLIER,
+    candidate_cap: int = MAX_SPECIFICITY_CANDIDATES,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Keep only quality candidates before expensive genome-wide screening.
 
@@ -489,8 +553,19 @@ def _prefilter_specificity_candidates(
     reintroduced, and any shortfall is reported in the audit metadata.
     """
     ranked = list(pairs) if already_ranked else (_rank_pairs(list(pairs), prefer_terminal_gc=prefer_terminal_gc, constraints=constraints) if pairs else [])
+    options = _normalise_specificity_prefilter_options(
+        requested_count,
+        min_primer3_score=min_primer3_score,
+        min_validation_score=min_validation_score,
+        candidate_multiplier=candidate_multiplier,
+        candidate_cap=candidate_cap,
+    )
     requested = max(1, int(requested_count or 1))
-    screening_cap = min(MAX_SPECIFICITY_CANDIDATES, max(requested, requested * SPECIFICITY_CANDIDATE_MULTIPLIER))
+    min_primer3_score = float(options["min_primer3_score"])
+    min_validation_score = float(options["min_validation_score"])
+    candidate_multiplier = int(options["candidate_multiplier"])
+    candidate_cap = int(options["candidate_cap"])
+    screening_cap = min(candidate_cap, max(requested, requested * candidate_multiplier))
     eligible: list[dict[str, Any]] = []
     high_thermo_rejected = 0
     low_score_rejected = 0
@@ -500,9 +575,9 @@ def _prefilter_specificity_candidates(
         primer3_score = _as_float(pair.get("primer3_score"), 0.0) or 0.0
         validation_score = _as_float(pair.get("validation_score"), 0.0) or 0.0
         reasons: list[str] = []
-        if primer3_score < SPECIFICITY_PREFILTER_MIN_PRIMER3_SCORE:
+        if primer3_score < min_primer3_score:
             reasons.append("low_primer3_score")
-        if validation_score < SPECIFICITY_PREFILTER_MIN_VALIDATION_SCORE:
+        if validation_score < min_validation_score:
             reasons.append("low_validation_score")
         thermo_risks = [
             (pair.get("left_thermo") or {}).get("hairpin_risk"),
@@ -524,7 +599,8 @@ def _prefilter_specificity_candidates(
         if not reasons:
             eligible.append(pair)
 
-    selected = eligible[:screening_cap]
+    ordered_eligible, redundant_count = _prioritize_diverse_candidates(eligible)
+    selected = ordered_eligible[:screening_cap]
     selected_ids = {id(pair) for pair in selected}
     fallback_count = 0
     minimum_keep = min(len(ranked), requested)
@@ -540,10 +616,10 @@ def _prefilter_specificity_candidates(
 
     metadata = {
         "method": "primer3_score_and_thermodynamics",
-        "min_primer3_score": SPECIFICITY_PREFILTER_MIN_PRIMER3_SCORE,
-        "min_validation_score": SPECIFICITY_PREFILTER_MIN_VALIDATION_SCORE,
-        "candidate_multiplier": SPECIFICITY_CANDIDATE_MULTIPLIER,
-        "candidate_cap": MAX_SPECIFICITY_CANDIDATES,
+        "min_primer3_score": min_primer3_score,
+        "min_validation_score": min_validation_score,
+        "candidate_multiplier": candidate_multiplier,
+        "candidate_cap": candidate_cap,
         "input_count": len(ranked),
         "eligible_count": len(eligible),
         "selected_count": len(selected),
@@ -552,6 +628,8 @@ def _prefilter_specificity_candidates(
         "high_thermo_rejected_count": high_thermo_rejected,
         "fallback_count": fallback_count,
         "fallback_shortfall": max(0, minimum_keep - len(selected)),
+        "diverse_count": max(0, len(eligible) - redundant_count),
+        "repeated_primer_count": redundant_count,
         "screening_cap": screening_cap,
     }
     return selected, metadata
@@ -1187,6 +1265,19 @@ class DesignService:
         # 100x pool so the service can select the best candidates after validation.
         num_return = int(request_data.get("num_return", 3))
         candidate_count = min(num_return * CANDIDATE_MULTIPLIER, MAX_CANDIDATES)
+        prefilter_options = _normalise_specificity_prefilter_options(
+            num_return,
+            min_primer3_score=request_data.get(
+                "specificity_prefilter_min_primer3_score", SPECIFICITY_PREFILTER_MIN_PRIMER3_SCORE
+            ),
+            min_validation_score=request_data.get(
+                "specificity_prefilter_min_validation_score", SPECIFICITY_PREFILTER_MIN_VALIDATION_SCORE
+            ),
+            candidate_multiplier=request_data.get(
+                "specificity_candidate_multiplier", SPECIFICITY_CANDIDATE_MULTIPLIER
+            ),
+            candidate_cap=request_data.get("specificity_candidate_cap", MAX_SPECIFICITY_CANDIDATES),
+        )
         global_args["PRIMER_NUM_RETURN"] = candidate_count
         global_args["PRIMER_MIN_SIZE"] = int(request_data.get("primer_size_min", global_args.get("PRIMER_MIN_SIZE", 18)))
         global_args["PRIMER_OPT_SIZE"] = int(request_data.get("primer_size_opt", global_args.get("PRIMER_OPT_SIZE", 20)))
@@ -1315,10 +1406,10 @@ class DesignService:
         screening_candidates: list[dict[str, Any]] = []
         screening_meta: dict[str, Any] = {
             "method": "primer3_score_and_thermodynamics",
-            "min_primer3_score": SPECIFICITY_PREFILTER_MIN_PRIMER3_SCORE,
-            "min_validation_score": SPECIFICITY_PREFILTER_MIN_VALIDATION_SCORE,
-            "candidate_multiplier": SPECIFICITY_CANDIDATE_MULTIPLIER,
-            "candidate_cap": MAX_SPECIFICITY_CANDIDATES,
+            "min_primer3_score": prefilter_options["min_primer3_score"],
+            "min_validation_score": prefilter_options["min_validation_score"],
+            "candidate_multiplier": prefilter_options["candidate_multiplier"],
+            "candidate_cap": prefilter_options["candidate_cap"],
             "input_count": 0,
             "eligible_count": 0,
             "selected_count": 0,
@@ -1327,6 +1418,8 @@ class DesignService:
             "high_thermo_rejected_count": 0,
             "fallback_count": 0,
             "fallback_shortfall": 0,
+            "diverse_count": 0,
+            "repeated_primer_count": 0,
             "screening_cap": 0,
         }
         bowtie_meta = {
@@ -1365,6 +1458,10 @@ class DesignService:
                 constraints=global_args,
                 prefer_terminal_gc=prefer_terminal_gc,
                 already_ranked=True,
+                min_primer3_score=prefilter_options["min_primer3_score"],
+                min_validation_score=prefilter_options["min_validation_score"],
+                candidate_multiplier=prefilter_options["candidate_multiplier"],
+                candidate_cap=prefilter_options["candidate_cap"],
             )
 
             # Legacy synchronous 10 KB Bowtie scoring is also restricted to the
