@@ -13,7 +13,7 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
     <aside
       data-sidebar="true"
       className={cn(
-        "flex h-full flex-col border-r bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] transition-all",
+        "flex h-full flex-col border-r bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] transition-[width]",
         collapsed ? "w-14" : "w-56",
       )}
     >
@@ -27,7 +27,7 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
             </span>
             <span className="text-sm font-semibold leading-tight">
               Primer3
-              <span className="block text-[11px] font-normal text-muted-foreground">
+              <span className="block text-xs font-normal text-[var(--sidebar-muted)]">
                 {language === "zh" ? "引物工作台" : "Workbench"}
               </span>
             </span>
@@ -65,8 +65,8 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
         </ul>
       </nav>
 
-      <div className={cn("border-t p-2 text-[11px] text-muted-foreground", collapsed && "text-center")}>
-        {collapsed ? "V3.4.9" : "Primer3 Web · 3.4.9"}
+      <div className={cn("border-t p-2 text-xs font-medium text-[var(--sidebar-muted)]", collapsed && "text-center")}>
+        {collapsed ? "V3.6.0" : "Primer3 Web · 3.6.0"}
       </div>
     </aside>
   )

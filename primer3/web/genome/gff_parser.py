@@ -1,18 +1,17 @@
 """GFF3/GTF and BED annotation parsers."""
 from __future__ import annotations
 
-import csv
 import logging
 from collections import defaultdict
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator
 
 logger = logging.getLogger(__name__)
 
 
 def parse_gff3(file_path: Path) -> Iterator[dict]:
     """Parse a GFF3 file, yielding feature dicts."""
-    with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+    with open(file_path, encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.rstrip("\n\r")
             if not line or line.startswith("#"):
@@ -36,17 +35,21 @@ def parse_gff3(file_path: Path) -> Iterator[dict]:
                     key, val = attr.split("=", 1)
                     attrs[key.strip()] = val.strip()
 
-            feature_id = attrs.get("ID", attrs.get("Name", f"{seqid}:{feature_type}:{start_pos}-{end_pos}"))
+            stable_feature_id = f"{attrs.get('gene_id', attrs.get('gene', ''))}:{attrs.get('transcript_id', attrs.get('transcript', ''))}:{feature_type}:{start_pos}-{end_pos}".strip(':')
+            feature_id = attrs.get("ID", attrs.get("Name", stable_feature_id))
+            if not feature_id:
+                feature_id = f"{seqid}:{feature_type}:{start_pos}-{end_pos}"
 
             yield {
                 "feature_id": feature_id,
+                "stable_feature_id": stable_feature_id or feature_id,
                 "seqid": seqid,
                 "source": source or "gff",
                 "type": feature_type,
                 "start": start_pos,
                 "end": end_pos,
                 "score": score if score != "." else None,
-                "strand": strand if strand in "+-" else ".",
+                "strand": strand if strand in ("+", "-") else ".",
                 "phase": phase if phase != "." else None,
                 "attributes": attrs,
             }
@@ -54,7 +57,7 @@ def parse_gff3(file_path: Path) -> Iterator[dict]:
 
 def parse_gtf(file_path: Path) -> Iterator[dict]:
     """Parse a GTF file, yielding feature dicts."""
-    with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+    with open(file_path, encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.rstrip("\n\r")
             if not line or line.startswith("#"):
@@ -80,7 +83,9 @@ def parse_gtf(file_path: Path) -> Iterator[dict]:
                     val = val.strip().strip('"')
                     attrs[key.strip()] = val
 
-            feature_id = attrs.get("gene_id", attrs.get("transcript_id", f"{seqid}:{feature_type}:{start_pos}"))
+            feature_id = f"{attrs.get('gene_id', '')}:{attrs.get('transcript_id', '')}:{feature_type}:{start_pos}-{end_pos}".strip(':')
+            if not feature_id:
+                feature_id = f"{seqid}:{feature_type}:{start_pos}-{end_pos}"
 
             yield {
                 "feature_id": feature_id,
@@ -90,7 +95,7 @@ def parse_gtf(file_path: Path) -> Iterator[dict]:
                 "start": start_pos,
                 "end": end_pos,
                 "score": score if score != "." else None,
-                "strand": strand if strand in "+-" else ".",
+                "strand": strand if strand in ("+", "-") else ".",
                 "phase": phase if phase != "." else None,
                 "attributes": attrs,
             }
@@ -98,7 +103,7 @@ def parse_gtf(file_path: Path) -> Iterator[dict]:
 
 def parse_bed(file_path: Path) -> Iterator[dict]:
     """Parse a BED file (up to BED12), yielding feature dicts."""
-    with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+    with open(file_path, encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.rstrip("\n\r")
             if not line or line.startswith("#") or line.startswith("track") or line.startswith("browser"):
@@ -155,7 +160,7 @@ def parse_annotation_file(file_path: Path, format_hint: str | None = None) -> li
         fmt = "bed"
     else:
         # Auto-detect by peeking
-        with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+        with open(file_path, encoding="utf-8", errors="replace") as f:
             first = ""
             for line in f:
                 if not line.startswith("#"):

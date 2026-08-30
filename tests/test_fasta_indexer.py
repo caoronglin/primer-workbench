@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from primer3.web.errors import ValidationError
 from primer3.web.genome import (
     fasta_indexer,
     index_fasta_with_backend,
@@ -36,6 +37,13 @@ def test_python_index_persists_metadata_and_region_boundaries(tmp_path):
     assert index_source_matches(loaded, fasta)
     fasta.write_text(fasta.read_text(encoding="ascii") + "A", encoding="ascii")
     assert not index_source_matches(loaded, fasta)
+
+
+def test_duplicate_fasta_identifiers_are_rejected(tmp_path):
+    fasta = tmp_path / "duplicate.fa"
+    fasta.write_text(">chr1\nAAAA\n>chr1\nTTTT\n", encoding="ascii")
+    with pytest.raises(ValidationError, match="Duplicate FASTA"):
+        index_fasta_with_backend(fasta, backend="python")
 
 
 def test_tool_version_parsing(monkeypatch):

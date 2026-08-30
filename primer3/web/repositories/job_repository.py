@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..workers.executor import JobExecutor, get_executor, Job
+from ..workers.executor import Job, JobExecutor, get_executor
 
 
 class JobRepository:
@@ -30,8 +30,13 @@ class JobRepository:
         limit: int = 50,
         owner_id: str | None = None,
     ) -> list[dict[str, Any]]:
-        """List jobs with optional filters and owner isolation."""
-        return self.executor.list_jobs(job_type=job_type, status=status, limit=limit, owner_id=owner_id)
+        """List bounded, compact history summaries."""
+        return self.executor.list_jobs(
+            job_type=job_type,
+            status=status,
+            limit=limit,
+            owner_id=owner_id,
+        )
 
     def cancel(self, job_id: str, owner_id: str | None = None) -> bool:
         """Cancel an owned job. Returns False when it is not visible."""

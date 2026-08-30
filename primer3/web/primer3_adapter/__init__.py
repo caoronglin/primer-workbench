@@ -111,7 +111,7 @@ class BindingsRunner(Primer3Runner):
         self,
         mv_conc=50.0,
         dv_conc=1.5,
-        dntp_conc=0.6,
+        dntp_conc=None,
         dna_conc=50.0,
         dmso_conc=0.0,
         dmso_fact=0.6,
@@ -133,6 +133,8 @@ class BindingsRunner(Primer3Runner):
         magnesium, dNTP, solvent, nearest-neighbor, and salt-model settings.
         """
         salt_method = salt_correction_method or salt_corrections_method
+        if dntp_conc is None:
+            dntp_conc = 0.6 if os.getenv("PRIMER_LEGACY_DNTP") == "1" else 0.25
         args = {
             "mv_conc": mv_conc,
             "dv_conc": dv_conc,

@@ -101,11 +101,11 @@ describe("PrimerDesignPage full global parameter registry", () => {
     const pairs = [{ pair_id: 4, left_seq: "ACGT" }, { pair_id: 9, left_seq: "TGCA" }]
     const merged = mergeBowtieReports(pairs, {
       scope: "whole_genome",
-      reports: [{ pair_index: 9, left_score: 55 }, { pair_index: 4, left_score: 100 }],
+      reports: [{ pair_id: 9, left_score: 55 }, { pair_id: 4, left_score: 100 }],
     })
 
-    expect(merged[0].bowtie).toMatchObject({ scope: "whole_genome", pair_index: 4, left_score: 100 })
-    expect(merged[1].bowtie).toMatchObject({ scope: "whole_genome", pair_index: 9, left_score: 55 })
+    expect(merged[0].bowtie).toMatchObject({ scope: "whole_genome", pair_id: 4, left_score: 100 })
+    expect(merged[1].bowtie).toMatchObject({ scope: "whole_genome", pair_id: 9, left_score: 55 })
   })
 
   it("reranks candidates when whole-genome specificity reports arrive", () => {
@@ -121,8 +121,8 @@ describe("PrimerDesignPage full global parameter registry", () => {
       {
         engine: "NCBI BLAST+",
         reports: [
-          { pair_index: 0, left_hits: [{}, {}, {}], right_hits: [{}, {}, {}], amplicons: [{}, {}, {}], specific: false },
-          { pair_index: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true },
+          { pair_id: 0, left_hits: [{}, {}, {}], right_hits: [{}, {}, {}], amplicons: [{}, {}, {}], specific: false },
+          { pair_id: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true },
         ],
       },
     )
@@ -130,6 +130,7 @@ describe("PrimerDesignPage full global parameter registry", () => {
     expect(merged.map((pair) => pair.pair_id)).toEqual([1, 0])
     expect(merged[0].validation.components.specificity).toBe(100)
     expect(merged[1].validation.components.specificity).toBe(50)
+    expect(merged[1].validation_status).toBe("fail")
     expect(merged[0].specificity.source).toBe("NCBI BLAST+")
   })
 
@@ -150,15 +151,15 @@ describe("PrimerDesignPage full global parameter registry", () => {
             engine: "Bowtie 1",
             scope: "whole_genome",
             reports: [
-              { pair_index: 0, pair_score: 25, target_status: "off_target_only" },
-              { pair_index: 1, pair_score: 100, target_status: "on_target" },
+              { pair_id: 0, pair_score: 25, target_status: "off_target_only" },
+              { pair_id: 1, pair_score: 100, target_status: "on_target" },
             ],
           },
           {
             engine: "NCBI BLAST+",
             reports: [
-              { pair_index: 0, left_hits: [{}, {}], right_hits: [{}], amplicons: [{}, {}], specific: false },
-              { pair_index: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true },
+              { pair_id: 0, left_hits: [{}, {}], right_hits: [{}], amplicons: [{}, {}], specific: false },
+              { pair_id: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true },
             ],
           },
         ],
@@ -168,7 +169,7 @@ describe("PrimerDesignPage full global parameter registry", () => {
     expect(merged.map((pair) => pair.pair_id)).toEqual([1, 0])
     expect(merged[0].bowtie).toMatchObject({ scope: "whole_genome", pair_score: 100 })
     expect(merged[0].specificity.source).toBe("NCBI BLAST+")
-    expect(merged[0].validation.components.specificity).toBe(100)
+    expect(merged[0].validation.components.specificity).toBe(50)
     expect(merged[0].validation.components.bowtie).toBe(100)
   })
 

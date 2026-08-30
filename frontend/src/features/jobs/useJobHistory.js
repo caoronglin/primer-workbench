@@ -45,6 +45,15 @@ export function normalizeJobListResponse(payload) {
   return []
 }
 
+export function useJobDetails(jobId, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: ["jobs", jobId],
+    queryFn: ({ signal }) => apiClient.get("/api/v1/jobs/" + encodeURIComponent(jobId), { signal }),
+    enabled: Boolean(jobId) && enabled,
+    staleTime: 30_000,
+  })
+}
+
 export function useJobHistory({ status = "", jobType = "", limit = 50 } = {}) {
   const query = useQuery({
     queryKey: [...JOB_HISTORY_QUERY_KEY, { status, jobType, limit }],

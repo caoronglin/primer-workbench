@@ -6,6 +6,7 @@ The package __init__ re-exports create_app and main for backward compatibility.
 """
 from .app import create_app
 
+
 # Import main CLI entry point
 def main():
     """CLI entry point - delegates to the new app."""
@@ -14,6 +15,7 @@ def main():
     import sys
     import webbrowser
     from pathlib import Path
+
     import uvicorn
 
     parser = argparse.ArgumentParser(description='Start Primer3 local Web UI')
@@ -31,7 +33,7 @@ def main():
         os.environ['PRIMER_DATA_DIR'] = str(base / 'primer-data')
 
     url = f'http://{args.host}:{args.port}'
-    print(f'Primer3 Web Workbench 3.4.9: {url}')
+    print(f'Primer3 Web Workbench 3.6.0: {url}')
     print(f'Data directory: {os.environ["PRIMER_DATA_DIR"]}')
     if not args.no_browser:
         try:

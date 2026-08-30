@@ -15,7 +15,7 @@ async def engine_info():
 
     info = {
         "name": "primer-web",
-        "version": "3.4.9",
+        "version": "3.6.0",
         "bindings_available": False,
         "subprocess_available": False,
         "default_engine": "bindings",
@@ -25,8 +25,11 @@ async def engine_info():
 
     try:
         import primer3 as _primer3
-        import primer3.bindings as _b
-        import primer3.thermoanalysis as _t
+        import primer3.bindings as _bindings
+        import primer3.thermoanalysis as _thermoanalysis
+
+        # Loading both modules is the compatibility check, not an unused import.
+        _ = _bindings, _thermoanalysis
         info["primer3_py_version"] = getattr(_primer3, "__version__", info["primer3_py_version"])
         info["bindings_available"] = True
     except ImportError:

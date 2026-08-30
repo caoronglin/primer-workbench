@@ -2,8 +2,9 @@
 
 import asyncio
 import json
+from typing import Annotated
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import StreamingResponse
 
 from ...errors import NotFoundError
@@ -29,10 +30,26 @@ async def get_job(request: Request, job_id: str):
 
 
 @router.get("/jobs")
-async def list_jobs(request: Request, job_type: str | None = None, status: str | None = None, limit: int = 50):
-    """List recent jobs."""
+async def list_jobs(
+    request: Request,
+    job_type: str | None = None,
+    status: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+):
+    """List recent owned jobs as compact summaries by default.
+
+    Full result/metadata payloads remain available only through
+    ``GET /jobs/{job_id}``.
+    """
     repo = get_job_repository()
-    return {"jobs": repo.list(job_type=job_type, status=status, limit=limit, owner_id=getattr(request.state, "job_owner", None))}
+    return {
+        "jobs": repo.list(
+            job_type=job_type,
+            status=status,
+            limit=limit,
+            owner_id=getattr(request.state, "job_owner", None),
+        )
+    }
 
 
 @router.post("/jobs/{job_id}/cancel")
@@ -95,7 +112,7 @@ async def job_events(request: Request, job_id: str):
                 try:
                     progress = await asyncio.wait_for(queue.get(), timeout=1.0)
                     yield encode("progress", progress)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     yield ": keepalive\n\n"
                 state = job.to_dict()
                 if state["status"] in terminal:

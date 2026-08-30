@@ -8,11 +8,15 @@ from typing import Any
 from ..errors import InvalidSequenceError, Primer3Error, ValidationError
 from ..primer3_adapter import get_runner
 from ..repositories.preset_repository import PresetRepository, get_preset_repository
+from ..schemas.design import VALIDATION_STATUSES as _VALIDATION_STATUSES
 from .bowtie_service import MAX_SYNC_PAIRS, get_bowtie_service
 from .sequence_service import reverse_complement
 from .thermo_service import THERMO_THRESHOLDS as PRIMER3_THERMO_THRESHOLDS
 
 logger = logging.getLogger(__name__)
+
+# Re-export the response status contract for service-level callers.
+VALIDATION_STATUSES = _VALIDATION_STATUSES
 
 # Valid DNA bases (uppercase)
 VALID_BASES = set("ACGTN")
@@ -144,7 +148,7 @@ def _prioritize_diverse_candidates(pairs: list[dict[str, Any]]) -> tuple[list[di
     return diverse + repeated, len(repeated)
 
 
-def _bowtie_target_score(bowtie: dict[str, Any]) -> float:
+def _bowtie_target_score(bowtie: dict[str, Any]) -> float | None:
     """Convert target-locus evidence into a supplementary validation component.
 
     The fixed Bowtie pair score remains unchanged; this component only makes
@@ -159,15 +163,19 @@ def _bowtie_target_score(bowtie: dict[str, Any]) -> float:
         return 20.0
     if target_status == "expected_size_match":
         return 80.0
-    return 50.0
+    return None
 
 
-def _specificity_evidence_score(specificity: dict[str, Any]) -> float:
+def _specificity_evidence_score(specificity: dict[str, Any]) -> float | None:
     """Score complete, unique amplicon evidence for the validation layer."""
+    status = specificity.get("status")
+    if status in {"not_screened", "unavailable", "failed", "error", "missing", "skipped"}:
+        return None
     left_matches = int(specificity.get("left_match_count", 0) or 0)
     right_matches = int(specificity.get("right_match_count", 0) or 0)
     product_count = int(specificity.get("product_count", 0) or 0)
-    status = specificity.get("status")
+    if status is None and not any((left_matches, right_matches, product_count, specificity.get("specific"))):
+        return None
     if status == "pass" and product_count > 0 and left_matches <= 1 and right_matches <= 1 and product_count <= 1:
         return 100.0
     if status == "pass" and product_count > 0:
@@ -320,6 +328,40 @@ def _end_stability_score(dg: Any) -> float:
     return 0.0
 
 
+VALIDATION_WEIGHTS_WITH_BOWTIE: dict[str, float] = {
+    "primer3": 0.20,
+    "template_match": 0.15,
+    "tm": 0.13,
+    "gc": 0.08,
+    "product_size": 0.08,
+    "thermodynamics": 0.12,
+    "sequence_complexity": 0.03,
+    "terminal_gc": 0.02,
+    "specificity": 0.07,
+    "bowtie": 0.12,
+}
+VALIDATION_WEIGHTS_WITHOUT_BOWTIE: dict[str, float] = {
+    "primer3": 0.23,
+    "template_match": 0.18,
+    "tm": 0.14,
+    "gc": 0.09,
+    "product_size": 0.09,
+    "thermodynamics": 0.14,
+    "sequence_complexity": 0.03,
+    "terminal_gc": 0.02,
+    "specificity": 0.08,
+}
+
+
+def _weighted_component_score(components: dict[str, float | None], weights: dict[str, float]) -> float:
+    """Return a weighted score after dropping unavailable components."""
+    available = [(components[name], weight) for name, weight in weights.items() if components.get(name) is not None]
+    total_weight = sum(weight for _, weight in available)
+    if not total_weight:
+        return 0.0
+    return sum(float(value) * weight for value, weight in available) / total_weight
+
+
 def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] | None = None) -> dict[str, Any]:
     """Score one candidate across Primer3, sequence, thermo, and specificity checks."""
     constraints = constraints or {}
@@ -392,20 +434,27 @@ def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] |
     complexity_score = sum(complexity_scores) / len(complexity_scores) if complexity_scores else 50.0
     terminal_score = _terminal_gc_score(pair) / 4.0 * 100.0 if any(sequences) else 50.0
 
-    # Specificity is optional. Local template/Bowtie evidence is scored now;
-    # whole-genome verification can arrive later through a background job.
-    specificity_score = 50.0
+    # Specificity is optional. No evidence is represented as None, never as a
+    # medium-confidence score. Whole-genome verification may arrive later.
+    specificity_score: float | None = None
     specificity = pair.get("specificity")
-    if isinstance(specificity, dict):
-        specificity_score = _specificity_evidence_score(specificity)
+    genome_score = _specificity_evidence_score(specificity) if isinstance(specificity, dict) else None
 
     bowtie = pair.get("bowtie")
     bowtie_score = 50.0
+    bowtie_target_score = _bowtie_target_score(bowtie) if isinstance(bowtie, dict) else None
     if isinstance(bowtie, dict):
         bowtie_score = _as_float(bowtie.get("pair_score"), 0.0) or 0.0
-        specificity_score = _bowtie_target_score(bowtie)
+    evidence_scores = [score for score in (genome_score, bowtie_target_score) if score is not None]
+    specificity_score = min(evidence_scores) if evidence_scores else None
+    specificity_evidence_missing = (isinstance(specificity, dict) and genome_score is None) or (isinstance(bowtie, dict) and bowtie_target_score is None)
+    specificity_conflict = (
+        genome_score is not None
+        and bowtie_target_score is not None
+        and abs(genome_score - bowtie_target_score) >= 30.0
+    )
 
-    components = {
+    components: dict[str, float | None] = {
         "primer3": round(_clamp_score(primer3_score), 2),
         "template_match": round(mismatch_score, 2),
         "tm": round(tm_score, 2),
@@ -414,46 +463,40 @@ def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] |
         "thermodynamics": round(thermo_score, 2),
         "sequence_complexity": round(complexity_score, 2),
         "terminal_gc": round(terminal_score, 2),
-        "specificity": round(specificity_score, 2),
+        "specificity": round(specificity_score, 2) if specificity_score is not None else None,
     }
+    weights = VALIDATION_WEIGHTS_WITH_BOWTIE if isinstance(bowtie, dict) else VALIDATION_WEIGHTS_WITHOUT_BOWTIE
     if isinstance(bowtie, dict):
         components["bowtie"] = round(_clamp_score(bowtie_score), 2)
-        validation_score = (
-            components["primer3"] * 0.20
-            + components["template_match"] * 0.15
-            + components["tm"] * 0.13
-            + components["gc"] * 0.08
-            + components["product_size"] * 0.08
-            + components["thermodynamics"] * 0.12
-            + components["sequence_complexity"] * 0.03
-            + components["terminal_gc"] * 0.02
-            + components["specificity"] * 0.07
-            + components["bowtie"] * 0.12
-        )
-    else:
-        validation_score = (
-            components["primer3"] * 0.23
-            + components["template_match"] * 0.18
-            + components["tm"] * 0.14
-            + components["gc"] * 0.09
-            + components["product_size"] * 0.09
-            + components["thermodynamics"] * 0.14
-            + components["sequence_complexity"] * 0.03
-            + components["terminal_gc"] * 0.02
-            + components["specificity"] * 0.08
-        )
+    validation_score = _weighted_component_score(components, weights)
+
     risks = [
         left_thermo.get("hairpin_risk"), left_thermo.get("homodimer_risk"),
         right_thermo.get("hairpin_risk"), right_thermo.get("homodimer_risk"),
         pair_thermo.get("heterodimer_risk"), pair_thermo.get("tm_diff_risk"),
     ]
-    if "high" in risks or validation_score < 45.0:
+    hard_fail_reasons: list[str] = []
+    product_count = int((specificity or {}).get("product_count", 0) or 0) if isinstance(specificity, dict) else 0
+    if product_count > 1:
+        hard_fail_reasons.append("product_count_gt_one")
+    if isinstance(bowtie, dict) and bowtie.get("target_status") == "off_target_only":
+        hard_fail_reasons.append("off_target_only")
+    if "high" in risks:
+        hard_fail_reasons.append("high_risk")
+    hard_fail = bool(hard_fail_reasons)
+    missing_component = any(value is None for value in components.values()) or specificity_evidence_missing
+    if hard_fail:
+        status = "fail"
+    elif missing_component:
+        status = "not_screened"
+    elif validation_score < 45.0:
         status = "fail"
     elif "warning" in risks or validation_score < 70.0:
         status = "warning"
     else:
         status = "pass"
     pair["primer3_score"] = round(_clamp_score(primer3_score), 2)
+    pair["specificity_conflict"] = specificity_conflict
     pair["validation_score"] = round(validation_score, 2)
     pair["validation_status"] = status
     pair["validation"] = {
@@ -464,6 +507,15 @@ def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] |
             "mismatch_count": pair.get("mismatch_count", 0),
             "mismatch_rate": pair.get("mismatch_rate", 0.0),
             "thermo_risks": risks,
+            "hard_fail": hard_fail,
+            "hard_fail_reasons": hard_fail_reasons,
+            "specificity_evidence": {
+                "genome_score": genome_score,
+                "bowtie_score": bowtie_target_score,
+                "score": specificity_score,
+                "missing": specificity_evidence_missing,
+                "conflict": specificity_conflict,
+            },
         },
     }
     return pair
@@ -1177,9 +1229,13 @@ class DesignService:
                     "site_limit": request_data.get("bowtie_site_limit", 100),
                 },
             )
-            reports = {int(report.get("pair_index", index)): report for index, report in enumerate(result.get("reports", []))}
+            reports = {
+                str(report.get("pair_id", report.get("pair_index", index))): report
+                for index, report in enumerate(result.get("reports", []))
+            }
             for index, pair in enumerate(pairs):
-                report = reports.get(int(pair.get("pair_id", index)))
+                pair_id = pair.get("pair_id", index)
+                report = reports.get(str(pair_id))
                 if report is None:
                     continue
                 pair["bowtie"] = {

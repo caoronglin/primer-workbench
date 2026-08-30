@@ -23,6 +23,9 @@ class PromoterRegion:
     upstream_bp: int
     downstream_bp: int
     sequence: str = ""
+    actual_upstream: int | None = None
+    actual_downstream: int | None = None
+    truncated: bool = False
 
     @property
     def length(self) -> int:
@@ -56,6 +59,7 @@ def compute_promoter_region(
         p_start = cds_start - upstream
         p_end = cds_start + downstream - 1
 
+    requested_start, requested_end = p_start, p_end
     # Clamp to valid coordinates
     if seq_length is not None:
         p_start = max(1, p_start)
@@ -70,6 +74,12 @@ def compute_promoter_region(
             f"Check that CDS coordinates and upstream/downstream ranges are valid."
         )
 
+    if strand == "-":
+        actual_upstream = max(0, p_end - cds_end)
+        actual_downstream = max(0, cds_end - p_start + 1)
+    else:
+        actual_upstream = max(0, cds_start - p_start)
+        actual_downstream = max(0, p_end - cds_start + 1)
     return PromoterRegion(
         genome_id="",
         seqid=seqid,
@@ -78,8 +88,11 @@ def compute_promoter_region(
         strand=strand,
         cds_start=cds_start,
         cds_end=cds_end,
-        upstream_bp=upstream,
-        downstream_bp=downstream,
+        upstream_bp=actual_upstream,
+        downstream_bp=actual_downstream,
+        actual_upstream=actual_upstream,
+        actual_downstream=actual_downstream,
+        truncated=(requested_start != p_start or requested_end != p_end),
     )
 
 

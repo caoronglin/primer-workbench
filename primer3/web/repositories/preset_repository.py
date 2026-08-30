@@ -8,7 +8,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from ..errors import NotFoundError, ValidationError, AppError
+from ..errors import NotFoundError, ValidationError
 from ..settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -183,6 +183,42 @@ BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
 }
 
 
+_CHEMISTRY_GLOBAL_ARGS = {
+    "PRIMER_SALT_MONOVALENT": 50.0,
+    "PRIMER_SALT_DIVALENT": 1.5,
+    "PRIMER_DNTP_CONC": 0.25,
+    "PRIMER_DNA_CONC": 50.0,
+}
+
+# Keep chemistry conditions explicit on every built-in preset so API consumers
+# do not accidentally inherit a different Primer3 runtime default.
+for _preset in BUILTIN_PRESETS.values():
+    _preset["global_args"] = {**_CHEMISTRY_GLOBAL_ARGS, **_preset["global_args"]}
+
+BUILTIN_PRESETS["promoter"] = {
+    "id": "promoter",
+    "name": "启动子区域扩增",
+    "name_en": "Promoter-region amplification",
+    "description": "用于转录起始位点附近的启动子区域扩增。",
+    "description_en": "For amplification around a transcription start site.",
+    "template_type": "基因组启动子区域",
+    "builtin": True,
+    "global_args": {
+        **_CHEMISTRY_GLOBAL_ARGS,
+        "PRIMER_NUM_RETURN": 3,
+        "PRIMER_PRODUCT_SIZE_RANGE": [[150, 800]],
+        "PRIMER_OPT_SIZE": 22,
+        "PRIMER_MIN_SIZE": 18,
+        "PRIMER_MAX_SIZE": 28,
+        "PRIMER_OPT_TM": 60.0,
+        "PRIMER_MIN_TM": 57.0,
+        "PRIMER_MAX_TM": 63.0,
+        "PRIMER_MIN_GC": 30.0,
+        "PRIMER_MAX_GC": 70.0,
+    },
+}
+
+
 class PresetRepository:
     """Manages design presets with built-in defaults and user-defined custom presets.
 
@@ -204,7 +240,7 @@ class PresetRepository:
     def _load(self) -> None:
         if self._presets_file.exists():
             try:
-                with open(self._presets_file, "r", encoding="utf-8") as f:
+                with open(self._presets_file, encoding="utf-8") as f:
                     data = json.load(f)
                 if isinstance(data, dict):
                     self._custom_presets = data.get("custom_presets", {})

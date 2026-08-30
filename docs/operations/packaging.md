@@ -115,7 +115,7 @@ Linux Tauri bundle is intentionally **not claimed as verified here**.
 
 ```bash
 # Build image
-docker build -t primer-workbench:3.4.9 .
+docker build -t primer-workbench:3.6.0 .
 
 # Run with docker compose
 docker compose up -d
@@ -134,7 +134,7 @@ The Dockerfile uses three stages:
 services:
   primer-web:
     build: .
-    image: primer-workbench:3.4.9
+    image: primer-workbench:3.6.0
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

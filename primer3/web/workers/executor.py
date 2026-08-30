@@ -1,19 +1,22 @@
 """Bounded, resource-aware job scheduler with progress tracking and cancellation."""
 from __future__ import annotations
 
+import gzip
 import json
 import logging
 import os
+import re
 import tempfile
 import threading
 import uuid
 from collections import deque
+from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timedelta
 from time import monotonic
-from typing import Any, Callable
+from typing import Any
 
 from ..errors import AppError, JobQueueFullError
 from ..job_owner import current_job_owner
@@ -21,6 +24,28 @@ from ..settings import get_settings
 from ..storage import get_jobs_dir
 
 logger = logging.getLogger(__name__)
+
+
+def _normalize_persisted_validation_status(value: Any) -> Any:
+    """Normalize legacy primer validation statuses without changing other job data."""
+    if isinstance(value, list):
+        return [_normalize_persisted_validation_status(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+
+    normalized = {key: _normalize_persisted_validation_status(item) for key, item in value.items()}
+    status = normalized.get("validation_status")
+    is_pair = "pair_id" in normalized and ("left_seq" in normalized or "left_sequence" in normalized)
+    if is_pair and (status is None or status == "unknown"):
+        # A legacy result without the explicit status has no trustworthy
+        # screening state. Normalize it conservatively rather than allowing an
+        # old nested pass value to survive the new contract.
+        normalized["validation_status"] = "not_screened"
+        validation = normalized.get("validation")
+        if isinstance(validation, dict):
+            normalized["validation"] = {**validation, "status": "not_screened"}
+    return normalized
+
 
 _TERMINAL_STATUSES = frozenset({"completed", "failed", "cancelled", "interrupted"})
 _RESOURCE_BY_JOB_TYPE = {
@@ -32,6 +57,48 @@ _RESOURCE_BY_JOB_TYPE = {
     "genome_resource_install": "io",
     "annotation_upload": "io",
 }
+
+# Terminal history records keep a compact envelope and archive large result
+# payloads separately. This prevents history lists from loading complete
+# batch/design JSON while preserving full detail for GET and export.
+_HISTORY_FORMAT_VERSION = 2
+_RESULT_ARCHIVE_SUFFIX = ".result.json.gz"
+_SUMMARY_SCALAR_KEYS = (
+    "pair_count", "candidate_count", "screening_candidate_count",
+    "total_rows", "successful_rows", "failed_rows",
+    "on_target_amplicons", "off_target_amplicons",
+    "specificity_status", "validation_status", "status",
+)
+
+
+def _history_summary(result: Any) -> dict[str, Any]:
+    """Return a safe, bounded description of an arbitrary job result."""
+    if result is None:
+        return {}
+    if isinstance(result, list):
+        return {"kind": "list", "item_count": len(result)}
+    if not isinstance(result, dict):
+        return {"kind": type(result).__name__}
+
+    summary: dict[str, Any] = {"kind": "object"}
+    for key in _SUMMARY_SCALAR_KEYS:
+        value = result.get(key)
+        if isinstance(value, (str, int, float, bool)) and len(str(value)) <= 120:
+            summary[key] = value
+    for key, label in (("pairs", "pair_count"), ("rows", "row_count"), ("reports", "report_count"), ("results", "result_count")):
+        value = result.get(key)
+        if isinstance(value, list):
+            summary.setdefault(label, len(value))
+    return summary
+
+
+def _history_label(job_type: str, metadata: dict[str, Any]) -> str:
+    """Choose a concise non-sequence label for history lists."""
+    for key in ("history_label", "filename", "genome_name", "sequence_id"):
+        value = metadata.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()[:120]
+    return job_type.replace("_", " ")
 
 
 class CancellationToken:
@@ -136,10 +203,13 @@ class Job:
         self.job_type = job_type
         self.status = "pending"
         self.progress = ProgressReporter(job_id)
-        self.created_at = datetime.now(timezone.utc)
+        self.created_at = datetime.now(UTC)
         self.started_at: datetime | None = None
         self.completed_at: datetime | None = None
         self.result: Any = None
+        self.result_summary: dict[str, Any] = {}
+        self.result_storage: dict[str, Any] | None = None
+        self._result_loader: Callable[[], Any] | None = None
         self.error: str | None = None
         self.metadata: dict = metadata or {}
         self.resource_class = resource_class
@@ -151,8 +221,8 @@ class Job:
         self._persist_lock = threading.Lock()
         self._progress_persist_lock = threading.Lock()
         self._last_progress_persist = 0.0
-        self._persist_hook: Callable[["Job", dict], None] | None = None
-        self._cancel_hook: Callable[["Job"], None] | None = None
+        self._persist_hook: Callable[[Job, dict], None] | None = None
+        self._cancel_hook: Callable[[Job], None] | None = None
 
         # Wire progress to subscribers and the executor's throttled persistence hook.
         self.progress._on_update = self._on_progress
@@ -196,7 +266,7 @@ class Job:
             queued = self.status in {"pending", "queued"}
             if queued:
                 self.status = "cancelled"
-                self.completed_at = datetime.now(timezone.utc)
+                self.completed_at = datetime.now(UTC)
             future = self._future
             cancel_hook = self._cancel_hook
         if queued:
@@ -212,8 +282,55 @@ class Job:
                 logger.debug("Failed to remove cancelled job %s from queue", self.job_id, exc_info=True)
         return True
 
-    def to_dict(self) -> dict:
+    def get_result(self) -> Any:
+        """Load an archived result only when a caller explicitly needs detail."""
         with self._lock:
+            loader = self._result_loader
+            result = self.result
+        if loader is None:
+            return result
+        loaded = loader()
+        with self._lock:
+            self.result = loaded
+            self._result_loader = None
+            return self.result
+
+    def restore_result_archive(self, storage: dict[str, Any], loader: Callable[[], Any]):
+        """Attach a lazy loader for a compressed result restored from disk."""
+        with self._lock:
+            self.result_storage = dict(storage)
+            self.result_summary = dict(storage.get("summary") or {})
+            self._result_loader = loader
+            self.result = None
+
+    def to_summary(self) -> dict:
+        """Return the bounded list projection used by the history page."""
+        with self._lock:
+            metadata = dict(self.metadata)
+            summary = dict(self.result_summary) or _history_summary(self.result)
+            storage = dict(self.result_storage) if self.result_storage else None
+            return {
+                "job_id": self.job_id,
+                "job_type": self.job_type,
+                "label": _history_label(self.job_type, metadata),
+                "status": self.status,
+                "progress": self.progress.to_dict(),
+                "created_at": self.created_at.isoformat(),
+                "started_at": self.started_at.isoformat() if self.started_at else None,
+                "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+                "summary": summary,
+                "has_result": self.result is not None or self._result_loader is not None,
+                "has_error": bool(self.error),
+                "has_metadata": bool(metadata),
+                "result_storage": storage,
+                "resource_class": self.resource_class,
+                "queue_position": self.queue_position,
+            }
+
+    def to_persistence_dict(self) -> dict:
+        """Return a disk snapshot without triggering an archived-result load."""
+        with self._lock:
+            summary = dict(self.result_summary) or _history_summary(self.result)
             return {
                 "job_id": self.job_id,
                 "job_type": self.job_type,
@@ -222,7 +339,32 @@ class Job:
                 "created_at": self.created_at.isoformat(),
                 "started_at": self.started_at.isoformat() if self.started_at else None,
                 "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+                # Do not call get_result(): a restored sidecar must remain lazy
+                # during unrelated persistence (for example restart recovery).
                 "result": self.result,
+                "result_summary": summary,
+                "result_storage": dict(self.result_storage) if self.result_storage else None,
+                "error": self.error,
+                "metadata": dict(self.metadata),
+                "resource_class": self.resource_class,
+                "queue_position": self.queue_position,
+            }
+
+    def to_dict(self, include_result: bool = True) -> dict:
+        result = self.get_result() if include_result else None
+        with self._lock:
+            summary = dict(self.result_summary) or _history_summary(self.result)
+            return {
+                "job_id": self.job_id,
+                "job_type": self.job_type,
+                "status": self.status,
+                "progress": self.progress.to_dict(),
+                "created_at": self.created_at.isoformat(),
+                "started_at": self.started_at.isoformat() if self.started_at else None,
+                "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+                "result": result,
+                "result_summary": summary,
+                "result_storage": dict(self.result_storage) if self.result_storage else None,
                 "error": self.error,
                 "metadata": dict(self.metadata),
                 "resource_class": self.resource_class,
@@ -319,6 +461,10 @@ class JobExecutor:
             if progress_persist_interval is None
             else float(progress_persist_interval)
         )
+        self._job_ttl_hours = int(settings.job_ttl_hours)
+        self._history_max_records = int(settings.job_history_max_records)
+        self._history_inline_result_bytes = int(settings.job_history_inline_result_bytes)
+        self._history_cleanup_lock = threading.Lock()
         if self._max_workers < 1:
             raise ValueError("max_workers must be at least 1")
         if self._queue_size < 0:
@@ -352,6 +498,7 @@ class JobExecutor:
         self._jobs_dir = get_jobs_dir()
         self._jobs_dir.mkdir(parents=True, exist_ok=True)
         self._workers: list[threading.Thread] = []
+        self._cleanup_persisted_history()
         self._load_persisted_jobs()
         for index in range(self._max_workers):
             worker = threading.Thread(
@@ -374,6 +521,96 @@ class JobExecutor:
         job._persist_hook = self._persist_progress
         job._cancel_hook = self._cancel_pending
         return job
+
+    def _result_archive_path(self, job_id: str):
+        return self._jobs_dir / f"{job_id}{_RESULT_ARCHIVE_SUFFIX}"
+
+    def _remove_persisted_job_files(self, job_id: str):
+        (self._jobs_dir / f"{job_id}.json").unlink(missing_ok=True)
+        self._result_archive_path(job_id).unlink(missing_ok=True)
+
+    def _write_result_archive(self, job_id: str, payload: bytes) -> int:
+        """Atomically write a compressed immutable result sidecar."""
+        destination = self._result_archive_path(job_id)
+        fd, tmp_name = tempfile.mkstemp(prefix=f".{job_id}.", suffix=".gz.tmp", dir=self._jobs_dir)
+        try:
+            with os.fdopen(fd, "wb") as raw:
+                with gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as archive:
+                    archive.write(payload)
+                raw.flush()
+                os.fsync(raw.fileno())
+            os.replace(tmp_name, destination)
+            return destination.stat().st_size
+        finally:
+            try:
+                os.unlink(tmp_name)
+            except FileNotFoundError:
+                pass
+
+    def _read_result_archive(self, job_id: str) -> Any:
+        with gzip.open(self._result_archive_path(job_id), "rt", encoding="utf-8") as handle:
+            return _normalize_persisted_validation_status(json.load(handle))
+
+    def _history_header(self, job_file) -> tuple[datetime, str] | None:
+        """Read just the stable JSON envelope header, never a large result blob."""
+        with job_file.open(encoding="utf-8") as handle:
+            prefix = handle.read(16 * 1024)
+        values = {}
+        for key in ("job_id", "status", "completed_at", "created_at"):
+            match = re.search(rf'"{key}"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)"', prefix)
+            if match:
+                values[key] = bytes(match.group(1), "utf-8").decode("unicode_escape")
+        if values.get("status") not in _TERMINAL_STATUSES:
+            return None
+        job_id = values.get("job_id")
+        # Legacy snapshots without a terminal timestamp are retained
+        # conservatively: their creation time is not proof that the recorded
+        # payload is safe to prune. New terminal envelopes always include it.
+        stamp = values.get("completed_at")
+        if not job_id or not stamp:
+            return None
+        completed_at = datetime.fromisoformat(stamp)
+        if completed_at.tzinfo is None:
+            completed_at = completed_at.replace(tzinfo=UTC)
+        return completed_at, job_id
+
+    def cleanup_expired(self, now: datetime | None = None) -> int:
+        """Remove only terminal envelopes past the configured retention policy."""
+        now = now or datetime.now(UTC)
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=UTC)
+        ttl = getattr(self, "_job_ttl_hours", 0)
+        max_records = getattr(self, "_history_max_records", 0)
+        terminal: list[tuple[datetime, str]] = []
+        expired: set[str] = set()
+        with getattr(self, "_history_cleanup_lock", nullcontext()):
+            for job_file in self._jobs_dir.glob("*.json"):
+                try:
+                    header = self._history_header(job_file)
+                    if header is None:
+                        continue
+                    completed_at, job_id = header
+                    terminal.append((completed_at, job_id))
+                    if ttl > 0 and completed_at < now - timedelta(hours=ttl):
+                        expired.add(job_id)
+                except Exception:
+                    logger.warning("Skipping unreadable job history file %s during cleanup", job_file, exc_info=True)
+
+            retained = sorted((item for item in terminal if item[1] not in expired), key=lambda item: item[0])
+            if max_records > 0 and len(retained) > max_records:
+                expired.update(job_id for _stamp, job_id in retained[: len(retained) - max_records])
+
+            for job_id in expired:
+                self._remove_persisted_job_files(job_id)
+                with self._lock:
+                    self._jobs.pop(job_id, None)
+        if expired:
+            logger.info("Pruned %s terminal job history record(s)", len(expired))
+        return len(expired)
+
+    def _cleanup_persisted_history(self):
+        """Startup alias retained for a descriptive executor lifecycle."""
+        return self.cleanup_expired()
 
     def _load_persisted_jobs(self):
         """Load persisted jobs and make unfinished work visible after restart."""
@@ -399,14 +636,24 @@ class JobExecutor:
                     if data.get("completed_at"):
                         job.completed_at = datetime.fromisoformat(data["completed_at"])
                     job.progress.restore(data.get("progress"))
-                    job.result = data.get("result")
+                    storage = data.get("result_storage")
+                    summary = data.get("result_summary")
+                    if isinstance(storage, dict) and storage.get("mode") == "gzip_json":
+                        job.result = None
+                        job.result_summary = dict(summary or storage.get("summary") or {})
+                        job.result_storage = dict(storage)
+                        job._result_loader = lambda stored_job_id=job_id: self._read_result_archive(stored_job_id)
+                    else:
+                        job.result = _normalize_persisted_validation_status(data.get("result"))
+                        job.result_summary = dict(summary or _history_summary(job.result))
+                        job.result_storage = dict(storage) if isinstance(storage, dict) else None
                     job.error = data.get("error")
                     job.queue_position = None
                 if original_status in recoverable_statuses:
                     with job._lock:
                         job.status = "interrupted"
                         job.error = "The server restarted before this job completed."
-                        job.completed_at = datetime.now(timezone.utc)
+                        job.completed_at = datetime.now(UTC)
                         job.metadata = {
                             **job.metadata,
                             "recovery": "process_restarted",
@@ -442,7 +689,7 @@ class JobExecutor:
                 return False
             job._token.cancel()
             job.status = "cancelled"
-            job.completed_at = datetime.now(timezone.utc)
+            job.completed_at = datetime.now(UTC)
             job.queue_position = None
         return True
 
@@ -527,7 +774,7 @@ class JobExecutor:
                 should_run = False
             else:
                 job.status = "running"
-                job.started_at = datetime.now(timezone.utc)
+                job.started_at = datetime.now(UTC)
                 should_run = True
         if should_run:
             self._persist(job)
@@ -546,12 +793,12 @@ class JobExecutor:
                 return False
             if job.cancellation_token.cancelled:
                 job.status = "cancelled"
-                job.completed_at = datetime.now(timezone.utc)
+                job.completed_at = datetime.now(UTC)
                 completed = False
             else:
                 job.status = "completed"
                 job.result = result
-                job.completed_at = datetime.now(timezone.utc)
+                job.completed_at = datetime.now(UTC)
                 completed = True
             job.queue_position = None
         if completed:
@@ -569,7 +816,7 @@ class JobExecutor:
                 job.status = "failed"
                 job.error = str(error)
                 cancelled = False
-            job.completed_at = datetime.now(timezone.utc)
+            job.completed_at = datetime.now(UTC)
             job.queue_position = None
         return not cancelled
 
@@ -578,7 +825,7 @@ class JobExecutor:
             if job.status in _TERMINAL_STATUSES:
                 return False
             job.status = "cancelled"
-            job.completed_at = datetime.now(timezone.utc)
+            job.completed_at = datetime.now(UTC)
             job.queue_position = None
         return True
 
@@ -688,7 +935,7 @@ class JobExecutor:
         """Persist a synchronously completed operation in the job history."""
         if status not in _TERMINAL_STATUSES:
             raise ValueError(f"Unsupported terminal job status: {status}")
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         job_metadata = dict(metadata or {})
         owner_id = current_job_owner()
         if owner_id:
@@ -729,6 +976,7 @@ class JobExecutor:
         status: str | None = None,
         limit: int = 50,
         owner_id: str | None = None,
+        include_details: bool = False,
     ) -> list[dict]:
         if limit <= 0:
             return []
@@ -745,7 +993,7 @@ class JobExecutor:
                 )
             if not matches:
                 continue
-            result.append(job.to_dict())
+            result.append(job.to_dict() if include_details else job.to_summary())
             if len(result) >= limit:
                 break
         return result
@@ -785,29 +1033,63 @@ class JobExecutor:
         return cancelled
 
     def _persist_progress(self, job: Job, data: dict):
-        """Persist progress at a bounded rate while keeping SSE updates live."""
+        """Persist active progress at a bounded rate while keeping SSE live."""
+        with job._lock:
+            if job.status in _TERMINAL_STATUSES:
+                # The caller persists the terminal envelope immediately after
+                # this notification; do not rewrite an immutable archive twice.
+                return
         now = monotonic()
-        try:
-            force = float(data.get("percent", 0) or 0) >= 100
-        except (TypeError, ValueError):
-            force = False
         with job._progress_persist_lock:
             if (
-                not force
-                and self._progress_persist_interval > 0
+                self._progress_persist_interval > 0
                 and now - job._last_progress_persist < self._progress_persist_interval
             ):
                 return
             job._last_progress_persist = now
         self._persist(job)
 
+    def _persistence_snapshot(self, job: Job) -> dict[str, Any]:
+        """Build a small mutable envelope and archive an oversized result once."""
+        snapshot_method = getattr(job, "to_persistence_dict", None)
+        snapshot = snapshot_method() if snapshot_method is not None else job.to_dict()
+        snapshot["history_format"] = _HISTORY_FORMAT_VERSION
+        result = snapshot.get("result")
+        if result is None:
+            return snapshot
+
+        encoded_result = json.dumps(result, default=str, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        summary = _history_summary(result)
+        inline_limit = getattr(self, "_history_inline_result_bytes", 64 * 1024)
+        if len(encoded_result) <= inline_limit:
+            self._result_archive_path(job.job_id).unlink(missing_ok=True)
+            storage = {"mode": "inline", "bytes": len(encoded_result), "summary": summary}
+        else:
+            compressed_bytes = self._write_result_archive(job.job_id, encoded_result)
+            storage = {
+                "mode": "gzip_json",
+                "bytes": len(encoded_result),
+                "compressed_bytes": compressed_bytes,
+                "summary": summary,
+            }
+            snapshot["result"] = None
+        if hasattr(job, "result_summary"):
+            job.result_summary = dict(summary)
+        if hasattr(job, "result_storage"):
+            job.result_storage = dict(storage)
+        snapshot["result_summary"] = summary
+        snapshot["result_storage"] = storage
+        return snapshot
+
     def _persist(self, job: Job):
-        """Persist job metadata atomically and serialize writers per job."""
+        """Persist a compact job envelope atomically and serialize writers per job."""
+        persisted = False
         try:
             persist_lock = getattr(job, "_persist_lock", None)
             context = persist_lock if persist_lock is not None else nullcontext()
             with context:
                 path = self._jobs_dir / f"{job.job_id}.json"
+                snapshot = self._persistence_snapshot(job)
                 fd, tmp_name = tempfile.mkstemp(
                     dir=self._jobs_dir,
                     prefix=f".{job.job_id}.",
@@ -815,10 +1097,11 @@ class JobExecutor:
                 )
                 try:
                     with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                        json.dump(job.to_dict(), handle, default=str)
+                        json.dump(snapshot, handle, default=str, ensure_ascii=False)
                         handle.flush()
                         os.fsync(handle.fileno())
                     os.replace(tmp_name, path)
+                    persisted = True
                 finally:
                     try:
                         os.unlink(tmp_name)
@@ -826,6 +1109,12 @@ class JobExecutor:
                         pass
         except Exception:
             logger.warning("Failed to persist job %s", job.job_id, exc_info=True)
+
+        if persisted and getattr(job, "status", None) in _TERMINAL_STATUSES and hasattr(self, "_history_cleanup_lock"):
+            try:
+                self.cleanup_expired()
+            except Exception:
+                logger.warning("Failed to clean terminal job history", exc_info=True)
 
     def _interrupt_pending_jobs(self):
         """Terminalize queued work when a non-waiting shutdown stops workers."""
@@ -842,7 +1131,7 @@ class JobExecutor:
                 if job.status not in _TERMINAL_STATUSES:
                     job.status = "interrupted"
                     job.error = "The server shut down before this job started."
-                    job.completed_at = datetime.now(timezone.utc)
+                    job.completed_at = datetime.now(UTC)
                     job.queue_position = None
                 future = job._future
             self._persist(job)

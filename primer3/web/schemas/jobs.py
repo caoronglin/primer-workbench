@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 
-class JobStatus(str, Enum):
+class JobStatus(StrEnum):
     PENDING = "pending"
     QUEUED = "queued"
     RUNNING = "running"
@@ -18,9 +18,12 @@ class JobStatus(str, Enum):
     INTERRUPTED = "interrupted"
 
 
-class JobType(str, Enum):
+class JobType(StrEnum):
     GENOME_UPLOAD = "genome_upload"
     GENOME_RESOURCE_INSTALL = "genome_resource_install"
+    GENOME_SCAN_CDS = "genome_scan_cds"
+    PRIMER_DESIGN = "primer_design"
+    ANNOTATION_UPLOAD = "annotation_upload"
     SPECIFICITY_CHECK = "specificity_check"
     BATCH_DESIGN = "batch_design"
     PROMOTER_DESIGN = "promoter_design"
@@ -48,6 +51,25 @@ class JobInfo(BaseModel):
     result: Any = None
     error: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+    resource_class: str = "cpu"
+    queue_position: int | None = None
+
+
+class JobHistorySummary(BaseModel):
+    """Bounded projection returned by the default history-list endpoint."""
+    job_id: str
+    job_type: str
+    label: str
+    status: JobStatus
+    progress: JobProgress = Field(default_factory=JobProgress)
+    created_at: datetime
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+    summary: dict[str, Any] = Field(default_factory=dict)
+    has_result: bool = False
+    has_error: bool = False
+    has_metadata: bool = False
+    result_storage: dict[str, Any] | None = None
     resource_class: str = "cpu"
     queue_position: int | None = None
 

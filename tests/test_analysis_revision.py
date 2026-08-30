@@ -9,7 +9,7 @@ from primer3.web.schemas.thermo import ThermoRequest
 from primer3.web.services.blast_service import BlastService
 from primer3.web.services.quality_service import QualityService
 from primer3.web.services.specificity_service import SpecificityService, _find_binding_sites
-from primer3.web.services.thermo_service import ThermoService, _thermo_to_dict
+from primer3.web.services.thermo_service import ThermoService, _structure_severity, _thermo_to_dict
 
 
 class CaptureThermoRunner:
@@ -57,12 +57,12 @@ def test_thermo_defaults_and_metadata_forward_all_reaction_conditions(monkeypatc
     conditions = result["thermo_parameters"]["conditions"]
     assert conditions["mv_conc_mM"] == 42.0
     assert conditions["dv_conc_mM"] == 1.5
-    assert conditions["dntp_conc_mM"] == 0.6
+    assert conditions["dntp_conc_mM"] == 0.25
     assert conditions["dmso_factor"] == 0.6
     tm_call = next(kwargs for operation, kwargs in runner.calls if operation == "tm")
     assert tm_call["mv_conc"] == 42.0
     assert tm_call["dv_conc"] == 1.5
-    assert tm_call["dntp_conc"] == 0.6
+    assert tm_call["dntp_conc"] == 0.25
     assert tm_call["tm_method"] == "breslauer"
     assert tm_call["salt_corrections_method"] == "owczarzy"
 
@@ -84,6 +84,25 @@ def test_thermo_pair_reports_directional_end_stability(monkeypatch):
     assert result["end_stability_risk"] == "warning"
     orientations = [kwargs for operation, kwargs in runner.calls if operation == "end_stability"]
     assert len(orientations) == 2
+
+
+@pytest.mark.parametrize(
+    ("kind", "dg", "expected"),
+    [("hairpin", -2.0, "warning"), ("homodimer", -5.0, "high"), ("heterodimer", -10.0, "high")],
+)
+def test_structure_severity_uses_type_specific_dg_cutoffs(kind, dg, expected):
+    assert _structure_severity(kind, {"risk": "pass", "structure_found": True, "dg_kcal_per_mol": dg}) == expected
+
+
+def test_product_tm_difference_warns_above_29c():
+    result = ThermoService(cache_size=4).analyze_pair(
+        "ACGTACGTACGTACGTACGT",
+        "TGCATGCATGCATGCATGCA",
+        product_sequence="GC" * 50,
+    )
+    assert result["product_tm"] is not None
+    assert result["primer_product_tm_difference"] > 29
+    assert result["primer_product_tm_difference_risk"] == "warning"
 
 
 @pytest.mark.parametrize(
@@ -110,7 +129,7 @@ def test_thermo_rejects_ambiguous_bases_without_silent_inference(monkeypatch):
 def test_thermo_request_has_correct_primer3_defaults_and_alias():
     request = ThermoRequest(sequence="ACGTACGT")
     assert request.dv_conc == 1.5
-    assert request.dntp_conc == 0.6
+    assert request.dntp_conc == 0.25
     assert request.salt_corrections_method == "santalucia"
     alias_request = ThermoRequest(sequence="ACGTACGT", salt_correction_method="owczarzy")
     assert alias_request.salt_corrections_method == "owczarzy"

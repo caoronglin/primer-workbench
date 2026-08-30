@@ -7,7 +7,7 @@ browser — everything runs locally on your machine, no data leaves your compute
 > The supported release artifact is built from `frontend/dist` and copied into
 > `primer3/web_assets`; screenshots are intentionally not treated as a build input.
 >
-> **Security boundary:** v3.4.9 is a local-first, single-user application. Keep
+> **Security boundary:** v3.6.0 is a local-first, single-user application. Keep
 > it on `127.0.0.1`. A public or shared-network deployment requires an
 > authenticated TLS reverse proxy and request-rate/concurrency limits.
 
@@ -145,7 +145,7 @@ See [Bowtie 1 primer specificity: literature and cases](docs/bowtie-primer-speci
 
 ### History, restart recovery, and data safety
 
-Jobs are stored as JSON under `PRIMER_DATA_DIR/jobs`. Interactive designs, batch design, genome indexing, CDS scans, and specificity scans share this history. Closing the browser does not cancel Host work. On process restart, jobs that were `pending`, `queued`, or running are marked `interrupted` with a recovery note rather than being resumed unsafely or reported as successful.
+Jobs are stored under `PRIMER_DATA_DIR/jobs`. Interactive designs, batch design, genome indexing, CDS scans, and specificity scans share this history. List requests use a bounded summary projection; oversized terminal results are kept in adjacent gzip JSON sidecars and loaded only for the selected record or export. Closing the browser does not cancel Host work. On process restart, jobs that were `pending`, `queued`, or running are marked `interrupted` with a recovery note rather than being resumed unsafely or reported as successful. Terminal records are pruned after `PRIMER_JOB_TTL_HOURS` (default 168) and the retained terminal record cap (default 500) is enforced as records complete; set either retention value to `0` to disable that specific limit. Legacy records without a trustworthy terminal timestamp are retained conservatively.
 
 The application is local-first and single-user. Keep the server bound to `127.0.0.1`; records can contain sequences and design parameters, so protect the data directory.
 
@@ -206,9 +206,14 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 | `PRIMER_JOB_IO_WORKERS`  | `2`                | Concurrent genome/upload I/O jobs          |
 | `PRIMER_JOB_EXTERNAL_WORKERS` | `2`           | Concurrent Bowtie/BLAST jobs              |
 | `PRIMER_JOB_PROGRESS_PERSIST_INTERVAL` | `0.25` | Minimum seconds between progress snapshots |
+| `PRIMER_JOB_TTL_HOURS` | `168` | Terminal history retention period; `0` disables TTL pruning |
+| `PRIMER_JOB_HISTORY_MAX_RECORDS` | `500` | Maximum retained terminal records; `0` disables the cap |
+| `PRIMER_JOB_HISTORY_INLINE_RESULT_BYTES` | `65536` | Result size threshold before gzip sidecar archival |
 | `PRIMER3_CORE_PATH`      | (auto-detect)      | Path to `primer3_core` binary              |
 | `PRIMER_BOWTIE_BIN`      | (auto-detect)      | Optional path to Bowtie 1 executable       |
 | `PRIMER_BOWTIE_BUILD`    | (auto-detect)      | Optional path to `bowtie-build` executable |
+| `PRIMER_BOWTIE_BUILD_TIMEOUT_SECONDS` | `14400` | Finite seconds allowed for reusable Bowtie index construction; raise for expected large references |
+| `PRIMER_BOWTIE_BUILD_THREADS` | `4` | Threads inside one serialized `bowtie-build` process (1–16; capped by host CPU count) |
 | `PRIMER_FASTA_INDEXER`   | `auto`             | `samtools` → `seqkit` → Python fallback   |
 | `PRIMER_SAMTOOLS_BIN`    | (auto-detect)      | Optional path to bundled/system `samtools` |
 | `PRIMER_SEQKIT_BIN`      | (auto-detect)      | Optional path to bundled/system `seqkit`   |
@@ -216,6 +221,8 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 | `PRIMER_MAKEBLASTDB_BIN` | (auto-detect)      | Optional path to `makeblastdb` executable  |
 | `PRIMER_OPEN_BROWSER`    | `true`             | Open browser on startup                    |
 | `PRIMER_THERMO_CACHE`    | `10000`            | Thermodynamic calculation cache size       |
+
+`PRIMER_BOWTIE_BUILD_TIMEOUT_SECONDS` applies only to reusable whole-genome or window index construction, not a completed-index search. Keep it finite and coordinate it with process-manager and job-runner limits. `PRIMER_BOWTIE_BUILD_THREADS` accelerates a single serialized first-time builder; it does not launch competing builders for the same genome and does not change completed-index search options. Its default is 4 (bounded by the host CPU count); set it to `1` when memory headroom is limited. The setting affects a newly built or deliberately rebuilt index only—an already published index is reused immediately and is not rebuilt merely because the thread setting changes. Under the current blocking external-tool implementation, a cancellation request during an active index build is recorded but takes effect after the child process returns.
 
 ---
 

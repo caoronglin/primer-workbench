@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 import threading
 from typing import Any
 
@@ -17,7 +18,7 @@ logger = logging.getLogger(__name__)
 THERMO_DEFAULTS: dict[str, Any] = {
     "mv_conc": 50.0,
     "dv_conc": 1.5,
-    "dntp_conc": 0.6,
+    "dntp_conc": 0.6 if os.getenv("PRIMER_LEGACY_DNTP") == "1" else 0.25,
     "dna_conc": 50.0,
     "temp_c": 37.0,
     "dmso_conc": 0.0,
@@ -34,7 +35,11 @@ THERMO_DEFAULTS: dict[str, Any] = {
 # (10 C below its default 57 C minimum primer Tm).  The warning band is an
 # explicit UI screening band; it is not presented as a probability of failure.
 THERMO_THRESHOLDS = {
-    "max_tm_difference_c": 2.0,
+    "preferred_tm_difference_c": 2.0,
+    "warning_tm_difference_c": 5.0,
+    # A pair becomes high risk only above the literature-aligned 10 °C bound.
+    "max_tm_difference_c": 10.0,
+    "max_primer_product_tm_difference_c": 29.0,
     "warning_structure_tm_c": 42.0,
     "max_structure_tm_c": 47.0,
     "warning_end_stability_kcal_per_mol": 7.0,
@@ -42,6 +47,10 @@ THERMO_THRESHOLDS = {
     # Kept as supplementary dG thresholds for backwards-compatible exports.
     "warning_dg_kcal_per_mol": -3.0,
     "fail_dg_kcal_per_mol": -6.0,
+    # Type-specific dG cutoffs used only for the explicit severity field.
+    "hairpin_warning_dg_kcal_per_mol": -2.0,
+    "homodimer_high_dg_kcal_per_mol": -5.0,
+    "heterodimer_high_dg_kcal_per_mol": -10.0,
 }
 
 _VALID_THERMO_BASES = set("ACGT")
@@ -108,6 +117,23 @@ def _thermo_to_dict(result: Any) -> dict[str, Any]:
         "dg_risk": _dg_risk(dg_kcal),
         "threshold_tm_c": THERMO_THRESHOLDS["max_structure_tm_c"],
     }
+
+
+def _structure_severity(structure_type: str, report: dict[str, Any]) -> str:
+    """Return the UI severity using type-specific dG and structural-Tm evidence."""
+    risk = report.get("risk", "unknown")
+    if risk == "high":
+        return "high"
+    if not report.get("structure_found"):
+        return "ok" if risk == "pass" else "unknown"
+    dg = _finite_number(report.get("dg_kcal_per_mol"))
+    if structure_type == "hairpin" and dg is not None and dg <= THERMO_THRESHOLDS["hairpin_warning_dg_kcal_per_mol"]:
+        return "warning"
+    if structure_type == "homodimer" and dg is not None and dg <= THERMO_THRESHOLDS["homodimer_high_dg_kcal_per_mol"]:
+        return "high"
+    if structure_type == "heterodimer" and dg is not None and dg <= THERMO_THRESHOLDS["heterodimer_high_dg_kcal_per_mol"]:
+        return "high"
+    return "warning" if risk == "warning" else "ok"
 
 
 def _clean_sequence(seq: str) -> str:
@@ -287,6 +313,8 @@ class ThermoService:
             homodimer = {"structure_found": False, "tm": None, "dg_kcal_per_mol": None, "risk": "unknown", "dg_risk": "unknown"}
             warnings.append("Homodimer calculation was unavailable.")
 
+        hairpin["severity"] = _structure_severity("hairpin", hairpin)
+        homodimer["severity"] = _structure_severity("homodimer", homodimer)
         for label, report in (("Hairpin", hairpin), ("Homodimer", homodimer)):
             risk = report.get("risk", "unknown")
             if risk == "high":
@@ -314,7 +342,9 @@ class ThermoService:
             "homodimer_structure_found": homodimer.get("structure_found", False),
             "homodimer_dg_risk": homodimer.get("dg_risk", "unknown"),
             "hairpin_risk": hairpin.get("risk", "unknown"),
+            "hairpin_severity": hairpin.get("severity", "unknown"),
             "homodimer_risk": homodimer.get("risk", "unknown"),
+            "homodimer_severity": homodimer.get("severity", "unknown"),
             "hairpin": hairpin,
             "homodimer": homodimer,
             "warnings": warnings,
@@ -324,8 +354,8 @@ class ThermoService:
         self._put_cached(key, result)
         return result
 
-    def analyze_pair(self, left_seq: str, right_seq: str, **params) -> dict[str, Any]:
-        """Analyze both primers, heterodimer, 3′ end stability, and Tm delta."""
+    def analyze_pair(self, left_seq: str, right_seq: str, product_sequence: str | None = None, **params) -> dict[str, Any]:
+        """Analyze both primers, optional product Tm, and structural risks."""
         conditions = _normalise_params(params)
         left = self.analyze_single(left_seq, **conditions)
         right = self.analyze_single(right_seq, **conditions)
@@ -350,6 +380,7 @@ class ThermoService:
                     warnings.append("Heterodimer calculation was unavailable.")
                 self._put_pair_cached(key, heterodimer)
 
+        heterodimer["severity"] = _structure_severity("heterodimer", heterodimer)
         heterodimer_dg = heterodimer.get("dg_kcal_per_mol")
         heterodimer_tm = heterodimer.get("tm")
         heterodimer_risk = heterodimer.get("risk", "unknown")
@@ -362,14 +393,35 @@ class ThermoService:
         tm_diff_risk = "unknown"
         if left.get("tm") is not None and right.get("tm") is not None:
             tm_diff = round(abs(float(left["tm"]) - float(right["tm"])), 3)
-            if tm_diff <= THERMO_THRESHOLDS["max_tm_difference_c"]:
+            if tm_diff <= THERMO_THRESHOLDS["preferred_tm_difference_c"]:
                 tm_diff_risk = "pass"
-            elif tm_diff <= THERMO_THRESHOLDS["max_tm_difference_c"] + 3.0:
+            elif tm_diff <= THERMO_THRESHOLDS["max_tm_difference_c"]:
                 tm_diff_risk = "warning"
                 warnings.append(f"Tm difference {tm_diff:.2f}°C exceeds the preferred 2°C range.")
             else:
                 tm_diff_risk = "high"
                 warnings.append(f"Tm difference {tm_diff:.2f}°C is large for a shared annealing program.")
+
+        product_tm = None
+        primer_product_tm_difference = None
+        primer_product_tm_difference_risk = "not_provided"
+        product = _clean_sequence(product_sequence or "")
+        if product:
+            if len(product) >= 4 and not (set(product) - _VALID_THERMO_BASES):
+                try:
+                    product_tm = _finite_number(get_runner().calc_tm(product, **conditions))
+                except Exception as exc:
+                    logger.warning("calc_tm failed for product: %s", exc)
+                if product_tm is not None and left.get("tm") is not None and right.get("tm") is not None:
+                    primer_product_tm_difference = round(max(abs(product_tm - float(left["tm"])), abs(product_tm - float(right["tm"]))), 3)
+                    if primer_product_tm_difference > THERMO_THRESHOLDS["max_primer_product_tm_difference_c"]:
+                        primer_product_tm_difference_risk = "warning"
+                        warnings.append(f"Primer-product Tm difference {primer_product_tm_difference:.2f}°C exceeds 29°C; redesign is recommended.")
+                    else:
+                        primer_product_tm_difference_risk = "pass"
+            else:
+                primer_product_tm_difference_risk = "invalid_product"
+                warnings.append("Product sequence must contain at least four unambiguous A/C/G/T bases for Tm comparison.")
 
         empty_end = {"structure_found": False, "tm": None, "dg_kcal_per_mol": None, "risk": "unknown", "dg_risk": "unknown"}
         end_left = dict(empty_end)
@@ -429,8 +481,12 @@ class ThermoService:
             "heterodimer_tm": heterodimer_tm,
             "heterodimer_structure_found": heterodimer.get("structure_found", False),
             "heterodimer_risk": heterodimer_risk,
+            "heterodimer_severity": heterodimer.get("severity", "unknown"),
             "tm_diff": tm_diff,
             "tm_diff_risk": tm_diff_risk,
+            "product_tm": product_tm,
+            "primer_product_tm_difference": primer_product_tm_difference,
+            "primer_product_tm_difference_risk": primer_product_tm_difference_risk,
             # Existing negative dG fields are retained for compatibility.
             "end_stability_left": end_left_dg,
             "end_stability_right": end_right_dg,

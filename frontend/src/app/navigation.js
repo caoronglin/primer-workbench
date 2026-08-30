@@ -1,6 +1,7 @@
 import {
   Activity,
   BadgeCheck,
+  Clock3,
   Database,
   Map,
   Search,
@@ -58,6 +59,13 @@ export const NAV_ITEMS = [
     labelEn: "Thermo Check",
     icon: Activity,
     path: "#/thermo",
+  },
+  {
+    id: "jobs",
+    labelZh: "任务历史",
+    labelEn: "Job History",
+    icon: Clock3,
+    path: "#/jobs",
   },
 ]
 

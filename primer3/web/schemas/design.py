@@ -5,6 +5,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field, model_validator
 
+VALIDATION_STATUSES = ("pass", "warning", "fail", "not_screened")
+
 
 class SequenceRegion(BaseModel):
     """A region within a sequence (start, length)."""
@@ -57,7 +59,7 @@ class PrimerDesignRequest(BaseModel):
     prefer_terminal_gc: bool = Field(default=False, description="Prefer C/G at both 5′ and 3′ ends of each primer")
     explain_results: bool = Field(default=False, description="Keep Primer3 rejection explanations")
     screen_specificity: bool = False
-    specificity_max_mismatches: int = Field(default=0, ge=0, le=5)
+    specificity_max_mismatches: int = Field(default=2, ge=0, le=5)
     specificity_prefilter_min_primer3_score: float = Field(
         default=60.0, ge=0.0, le=100.0,
         description="Minimum Primer3 quality score before whole-genome specificity screening",
@@ -220,7 +222,7 @@ class PrimerPair(BaseModel):
     quality_score: float = 0.0
     primer3_score: float = 0.0
     validation_score: float = 0.0
-    validation_status: str = "unknown"
+    validation_status: str = "not_screened"
     validation: dict[str, Any] = Field(default_factory=dict)
     candidate_rank: int | None = None
     left_mismatch_count: int = 0
@@ -240,6 +242,17 @@ class PrimerPair(BaseModel):
     boundary_passes: bool | None = None
     bowtie: dict[str, Any] | None = None
     specificity: dict[str, Any] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_validation_status(cls, values):
+        """Map legacy null/missing/unknown status to the explicit not-screened state."""
+        if isinstance(values, dict):
+            values = dict(values)
+            status = values.get("validation_status")
+            if status is None or status == "unknown":
+                values["validation_status"] = "not_screened"
+        return values
 
 
 class DesignMetrics(BaseModel):

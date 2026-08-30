@@ -69,10 +69,11 @@ def queue_automatic_blast(
     index_state = _index_status(blast, genome_id)
     normalized_pairs = [
         {
+            "pair_id": pair.get("pair_id", index),
             "left_sequence": pair.get("left_seq") or pair.get("left_sequence") or "",
             "right_sequence": pair.get("right_seq") or pair.get("right_sequence") or "",
         }
-        for pair in pairs
+        for index, pair in enumerate(pairs)
     ]
     job = executor.submit(
         "specificity_check",

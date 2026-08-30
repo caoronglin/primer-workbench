@@ -55,6 +55,79 @@ def _gc_percent(seq: str) -> float:
     return round(gc / len(seq_u) * 100, 2)
 
 
+def _annotation_values(feature: dict[str, Any], *keys: str) -> set[str]:
+    """Return normalized annotation values without assuming GFF or GTF syntax."""
+    attrs = feature.get("attributes") or {}
+    values = {str(feature.get("feature_id") or ""), str(feature.get("stable_feature_id") or "")}
+    for key in keys:
+        raw = attrs.get(key)
+        if raw:
+            values.update(part.strip() for part in str(raw).split(",") if part.strip())
+    return {value for value in values if value}
+
+
+def _transcript_id(feature: dict[str, Any]) -> str | None:
+    attrs = feature.get("attributes") or {}
+    return next((str(attrs[key]) for key in ("transcript_id", "transcript", "ID", "Parent") if attrs.get(key)), None)
+
+
+def _is_mane(feature: dict[str, Any]) -> bool:
+    attrs = feature.get("attributes") or {}
+    return any("mane" in str(value).lower() for key, value in attrs.items() if key.lower() in {"tag", "mane", "mane_select", "mane_plus_clinical"})
+
+
+def _select_promoter_feature(features: list[dict[str, Any]], feature_id: str) -> tuple[dict[str, Any] | None, str | None]:
+    """Resolve a gene/feature request to MANE, then longest-CDS transcript.
+
+    A unique direct feature remains compatible with legacy annotation IDs. For a
+    gene with multiple transcripts, MANE-tagged mRNA wins; otherwise total CDS
+    span wins, with source order as the final deterministic tie-breaker.
+    """
+    direct = [
+        feature for feature in features
+        if feature_id in _annotation_values(feature, "ID", "Name", "gene_id", "gene", "Parent", "transcript_id", "transcript")
+    ]
+    if not direct:
+        return None, None
+    anchors = set().union(*(_annotation_values(feature, "ID", "Name", "gene_id", "gene") for feature in direct))
+    transcript_features = [
+        feature for feature in features
+        if str(feature.get("type", "")).lower() in {"mrna", "transcript"}
+        and anchors.intersection(_annotation_values(feature, "Parent", "gene_id", "gene", "ID", "transcript_id"))
+    ]
+    if not transcript_features:
+        selected = direct[0]
+        return selected, _transcript_id(selected)
+
+    ranked: list[tuple[bool, int, int, dict[str, Any], str]] = []
+    for order, transcript in enumerate(transcript_features):
+        transcript_id = _transcript_id(transcript)
+        if not transcript_id:
+            continue
+        cds_parts = [
+            feature for feature in features
+            if str(feature.get("type", "")).lower() == "cds"
+            and transcript_id in _annotation_values(feature, "Parent", "transcript_id", "transcript")
+        ]
+        cds_length = sum(max(0, int(part.get("end", 0)) - int(part.get("start", 0)) + 1) for part in cds_parts)
+        ranked.append((_is_mane(transcript), cds_length, -order, transcript, transcript_id))
+    if not ranked:
+        selected = direct[0]
+        return selected, _transcript_id(selected)
+    _mane, _length, _order, transcript, transcript_id = max(ranked, key=lambda item: item[:3])
+    cds_parts = [
+        feature for feature in features
+        if str(feature.get("type", "")).lower() == "cds"
+        and transcript_id in _annotation_values(feature, "Parent", "transcript_id", "transcript")
+    ]
+    if not cds_parts:
+        return transcript, transcript_id
+    selected = dict(transcript)
+    selected["start"] = min(int(part["start"]) for part in cds_parts)
+    selected["end"] = max(int(part["end"]) for part in cds_parts)
+    return selected, transcript_id
+
+
 class GenomeService:
     """Handles genome upload, indexing, CDS scanning, and promoter primer design."""
 
@@ -682,15 +755,12 @@ class GenomeService:
             raise ValidationError("genome_id is required")
 
         index, fasta_path = self._load_index(genome_id)
+        transcript_id: str | None = None
 
-        # If feature_id given, look up CDS feature
+        # If feature_id given, resolve a transcript/CDS deterministically
         if feature_id:
             features = self._load_annotation_features(genome_id)
-            feat = None
-            for f in features:
-                if f.get("feature_id") == feature_id:
-                    feat = f
-                    break
+            feat, transcript_id = _select_promoter_feature(features, feature_id)
             if feat is None:
                 raise NotFoundError("Feature", feature_id)
             seqid = feat.get("seqid", seqid)
@@ -754,15 +824,21 @@ class GenomeService:
                 "end": region.end,
                 "strand": strand,
                 "length": region.length,
-                "upstream": upstream,
-                "downstream": downstream,
+                "upstream": region.upstream_bp,
+                "downstream": region.downstream_bp,
+                "actual_upstream": region.actual_upstream,
+                "actual_downstream": region.actual_downstream,
+                "truncated": region.truncated,
                 "sequence": seq_str,
                 "gc_percent": _gc_percent(seq_str),
             },
             "pair_count": len(pairs),
             "pairs": pairs,
             "raw": result,
-            "cds": {"start": cds_start, "end": cds_end, "strand": strand, "feature_id": feature_id},
+            "cds": {
+                "start": cds_start, "end": cds_end, "strand": strand,
+                "feature_id": feature_id, "transcript_id": transcript_id,
+            },
         }
 
     def read_sequence_region(self, genome_id: str, seqid: str, start: int, end: int) -> str:

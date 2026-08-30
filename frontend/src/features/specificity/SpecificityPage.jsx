@@ -555,7 +555,7 @@ export default function SpecificityPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Search className="h-4 w-4 text-accent" />
+              <Search className="h-4 w-4 text-primary" />
               {t("spec.blastTitle")}
               <SoftwareStatus compact className="ml-auto" name="NCBI BLAST+" version={blastAvailability.data?.version || "2.17.0+"} available={blastAvailability.isLoading ? null : blastAvailability.data?.available === true} />
             </CardTitle>

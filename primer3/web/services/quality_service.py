@@ -341,6 +341,7 @@ class QualityService:
         right_gc: float | None = None,
         mismatch_rate: float = 0.0,
         product_size: float | None = None,
+        product_sequence: str | None = None,
         assay_type: str = "qpcr",
         efficiency_percent: float | None = None,
         standard_curve_r2: float | None = None,
@@ -370,7 +371,7 @@ class QualityService:
                 f"Thermodynamic quality review requires unambiguous A/C/G/T bases; unsupported base(s): {invalid}"
             )
 
-        thermo = self._thermo.analyze_pair(left, right, **thermo_params)
+        thermo = self._thermo.analyze_pair(left, right, product_sequence=product_sequence, **thermo_params)
         l_tm = _optional_float(left_tm) if left_tm is not None else _optional_float(thermo.get("left", {}).get("tm"))
         r_tm = _optional_float(right_tm) if right_tm is not None else _optional_float(thermo.get("right", {}).get("tm"))
         l_gc = _optional_float(left_gc) if left_gc is not None else _gc_pct(left)

@@ -44,11 +44,12 @@ def test_automatic_blast_is_queued_for_selected_genome(monkeypatch):
         executor=executor,
         design_job_id="design-job-1",
         genome_id="a" * 64,
-        pairs=[{"left_seq": "ACGT", "right_seq": "TGCA"}],
+        pairs=[{"pair_id": "candidate-3", "left_seq": "ACGT", "right_seq": "TGCA"}],
         max_mismatches=2,
     )
 
     assert result["specificity_job_id"] == "blast-job-1"
+    assert executor.calls[0][2]["pairs"][0]["pair_id"] == "candidate-3"
     assert result["specificity_status"] == "pending"
     assert result["specificity_index_status"] == {"blast": "ready"}
     assert executor.calls[0][0] == "specificity_check"

@@ -73,12 +73,16 @@ Path(sys.argv[sys.argv.index("-out") + 1]).write_text("", encoding="utf-8")
 
     result = service.check_genome(
         "genome-1",
-        [{"left_sequence": "ACGTACGT", "right_sequence": "TGCATGCA"}],
+        [{"pair_id": "candidate-7", "left_sequence": "ACGTACGT", "right_sequence": "TGCATGCA"}],
         params={"word_size": 4},
     )
 
     assert result["engine"] == "NCBI BLAST+"
     assert len(result["reports"]) == 1
+    assert result["reports"][0]["pair_id"] == "candidate-7"
+    # Keep the positional field for pre-v3.5 clients while the stable key is
+    # used by new consumers.
+    assert result["reports"][0]["pair_index"] == 0
     assert service.index_status("genome-1")["status"] == "ready"
     assert service.index_status("genome-1")["format"] == "v5"
     stale_sidecar = genome_dir / "blastdb" / "genome.stale"
@@ -87,3 +91,35 @@ Path(sys.argv[sys.argv.index("-out") + 1]).write_text("", encoding="utf-8")
     stale_sidecar.unlink()
     assert (genome_dir / "blastdb" / "blastn-opened-final-database").exists()
     assert not (genome_dir / "blastdb" / ".build").exists()
+
+
+def test_blast_hit_exposes_uncalibrated_binding_risk():
+    class Runner:
+        def calc_heterodimer(self, _primer, _target):
+            return {"dg": -10_000.0}
+
+    output = "\t".join([
+        "q1", "chr1", "10", "19", "10", "0", "0", "1", "10",
+        "20", "1e-5", "plus", "100", "AACCGGTTAA", "AACCGGTTAA",
+    ])
+    parsed = BlastService._parse_hits(
+        output, {"q1": 10}, site_limit=10, max_mismatches=2, hybridization_runner=Runner()
+    )
+    risk = parsed["q1"][0]["binding_risk"]
+    assert risk["extendable"] is True
+    assert risk["pentamer_dg_kcal_per_mol"] == -10.0
+    assert risk["calibrated"] is False
+
+
+def test_blast_parser_keeps_independent_gap_budget_and_tracks_real_overflow():
+    accepted = "\t".join([
+        "q1", "chr1", "10", "19", "10", "2", "1", "1", "10",
+        "20", "1e-5", "plus", "100", "AACCGGTTAA", "AACCGGTTAA",
+    ])
+    rejected = accepted.replace("\t2\t1\t", "\t2\t2\t", 1)
+    at_limit = BlastService._parse_hits(accepted, {"q1": 10}, site_limit=1, max_mismatches=2, max_gaps=1)
+    assert len(at_limit["q1"]) == 1
+    assert at_limit["q1"].truncated is False
+    overflow = BlastService._parse_hits("\n".join([accepted, accepted, rejected]), {"q1": 10}, site_limit=1, max_mismatches=2, max_gaps=1)
+    assert len(overflow["q1"]) == 1
+    assert overflow["q1"].truncated is True

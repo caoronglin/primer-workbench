@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "description": "Measured by the Python fake runner emulating current Bowtie search/pairing semantics. Update only after review.",
+  "engine": "python-fake-bowtie",
+  "ground_truth_version": 3,
+  "metrics": {
+    "case_count": 22,
+    "positive_cases": 7,
+    "negative_cases": 15,
+    "recall": 1,
+    "precision": 0.466667,
+    "f1": 0.636364,
+    "accuracy": 0.636364,
+    "mae": 0.363636,
+    "true_positive": 7,
+    "false_positive": 8,
+    "true_negative": 7,
+    "false_negative": 0
+  },
+  "category_metrics": {
+    "five_prime_mismatch": {
+      "false_positive_rate": 0.666667
+    },
+    "three_prime_terminal_mismatch": {
+      "false_positive_rate": 1
+    },
+    "indel": {
+      "false_negative_rate": 0
+    },
+    "tandem_repeat": {
+      "false_negative_rate": 0
+    },
+    "cross_chromosome": {
+      "false_positive_rate": 0
+    },
+    "long_product": {
+      "false_positive_rate": 1
+    }
+  },
+  "notes": [
+    "These are a baseline, not a quality claim.",
+    "External Bowtie/BLAST are optional; benchmark remains runnable with the fake runner."
+  ]
+}

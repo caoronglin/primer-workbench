@@ -102,7 +102,7 @@ export default function App() {
         {sidebarOpen && (
           <button
             type="button"
-            className="fixed inset-0 z-20 bg-slate-950/20 backdrop-blur-[1px] md:hidden"
+            className="fixed inset-0 z-20 bg-[var(--overlay)] backdrop-blur-[1px] md:hidden"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation"
           />
@@ -148,7 +148,7 @@ function StatusBar({ engineInfo, bowtieAvailability, blastAvailability }) {
   const bowtieStatus = bowtieAvailability?.isLoading ? t("software.checking") : (bowtieReady ? t("software.available") : t("software.unavailable"))
   const blastStatus = blastAvailability?.isLoading ? t("software.checking") : (blastReady ? t("software.available") : t("software.unavailable"))
   return (
-    <footer className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 border-t bg-surface px-4 py-1.5 text-[11px] text-muted-foreground">
+    <footer className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 border-t bg-surface px-4 py-1.5 text-xs text-foreground/80">
       <span className="inline-flex items-center gap-1.5">
         <span className={engineInfo ? "h-1.5 w-1.5 rounded-full bg-success" : "h-1.5 w-1.5 rounded-full bg-muted-foreground/50"} />
         {engineInfo ? t("status.ready") : t("status.disconnected")}
@@ -158,10 +158,11 @@ function StatusBar({ engineInfo, bowtieAvailability, blastAvailability }) {
         <SoftwareStatus compact name="primer3-py" version={pyVersion} status={pyStatus} available={pyAvailable} />
         <SoftwareStatus compact name="Bowtie 1" version={bowtieAvailability?.data?.version || "1.3.1"} status={bowtieStatus} available={bowtieState} />
         <SoftwareStatus compact name="NCBI BLAST+" version={blastAvailability?.data?.version || "2.17.0+"} status={blastStatus} available={blastState} />
-        <SoftwareStatus compact name="Primer3 Web" version="3.4.9" status={t("software.available")} available />
+        <SoftwareStatus compact name="Primer3 Web" version="3.6.0" status={t("software.available")} available />
       </div>
-      <a className="ml-auto text-accent underline-offset-2 hover:underline" href="/static/guide.html">{t("nav.usage")}</a>
-      <a className="text-accent underline-offset-2 hover:underline" href="#/jobs">{t("nav.jobs")}</a>
+      <div className="ml-auto flex items-center gap-1">
+        <a className="rounded px-2 py-1 font-semibold text-primary underline-offset-2 hover:bg-accent hover:text-accent-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" href="#/jobs">{t("nav.jobs")}</a>
+      </div>
     </footer>
   )
 }

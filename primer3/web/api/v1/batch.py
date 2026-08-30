@@ -208,7 +208,7 @@ def quality_analyze(body: dict):
     optional = {
         key: body[key]
         for key in (
-            "left_tm", "right_tm", "left_gc", "right_gc", "product_size", "assay_type",
+            "left_tm", "right_tm", "left_gc", "right_gc", "product_size", "product_sequence", "assay_type",
             "efficiency_percent", "efficiency", "standard_curve_r2", "r2",
             "ntc_clean", "melt_curve_single_peak", "no_rt_control",
         )

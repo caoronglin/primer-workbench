@@ -414,12 +414,14 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       ? mergeCombinedSpecificityReports(candidatePairs, specificityResult)
       : mergeSpecificityReports(candidatePairs, specificityResult)
     const visiblePairs = limitRequestedPairs(mergedPairs, result)
+    const specificityReportWarning = mergedPairs.reportWarning || result.specificity_report_warning || null
     const specificityErrors = specificityResult.errors || {}
     const specificityReportError = Object.values(specificityErrors).filter(Boolean).join("; ")
     return {
       ...result,
       pairs: visiblePairs,
       specificity: specificityResult,
+      specificity_report_warning: specificityReportWarning,
       ...(activeSpecificityForDesign ? {
         specificity_status: specificityJob?.status || result.specificity_status,
         specificity_error: specificityJob?.error || specificityReportError || result.specificity_error,
@@ -552,15 +554,15 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   })
 
   const coordinateFeatures = useMemo(() => (contextFeatureData?.items || []).map((feature, index) => {
-    const source = String(feature.source || "").toLowerCase()
     const type = String(feature.type || "").toLowerCase()
-    const oneBased = feature.annotation_format === "gff" || ["gff", "gff3", "gtf"].includes(source) || source === "orf"
+    // Annotation parsers normalize every public feature to 1-based inclusive
+    // coordinates. Convert once here to the 0-based context viewport.
     const rawStart = Number(feature.start) || 0
     const rawEnd = Number(feature.end) || rawStart + 1
     const contextStart = Number(contextData?.start) || 0
     return {
       ...feature,
-      start: rawStart - (oneBased ? 1 : 0) - contextStart,
+      start: rawStart - 1 - contextStart,
       end: rawEnd - contextStart,
       label: feature.feature_id || feature.attributes?.Name || feature.attributes?.gene || feature.attributes?.transcript_id || feature.type || "feature",
       feature_id: feature.feature_id || "context-feature-" + index,
@@ -623,11 +625,13 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           ? mergeCombinedSpecificityReports(candidatePairs, specificity)
           : mergeSpecificityReports(candidatePairs, specificity)
         const visiblePairs = limitRequestedPairs(mergedPairs, current)
+        const specificityReportWarning = mergedPairs.reportWarning || current.specificity_report_warning || null
         return {
           ...current,
           pairs: visiblePairs,
           screening_candidates: undefined,
           specificity,
+          specificity_report_warning: specificityReportWarning,
           specificity_status: specificityJob.status,
           specificity_error: specificityJob.error || specificityReportError || current.specificity_error,
           specificity_engine: specificity.engine || current.specificity_engine,
@@ -871,6 +875,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
             pairs: limitRequestedPairs(mergedPairs, res),
             screening_candidates: undefined,
             specificity,
+            specificity_report_warning: mergedPairs.reportWarning || null,
             specificity_status: "completed",
           }
         } catch (specificityError) {
@@ -953,15 +958,13 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       })
       .filter((feature) => !coordinateSeqid || feature.seqid === coordinateSeqid)
       .map((feature, index) => {
-        const source = String(feature.source || "").toLowerCase()
-        const type = String(feature.type || "").toLowerCase()
-        const gff = feature.annotation_format === "gff" || ["gff", "gff3", "gtf"].includes(source)
-        const oneBased = gff || source === "orf" || type === "cds"
+        // Public genome feature coordinates are normalized to 1-based
+        // inclusive values by the parser; convert once for this viewport.
         const rawStart = Number(feature.start) || 0
         const rawEnd = Number(feature.end) || rawStart + 1
         return {
           ...feature,
-          start: rawStart - (oneBased ? 1 : 0) - coordinateOffset,
+          start: rawStart - 1 - coordinateOffset,
           end: rawEnd - coordinateOffset,
           label: feature.feature_id || feature.attributes?.Name || feature.attributes?.gene || feature.type || "CDS",
           feature_id: feature.feature_id || "feature-" + index,

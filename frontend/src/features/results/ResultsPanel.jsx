@@ -1,4 +1,5 @@
 import { memo, useEffect, useState, useMemo } from "react"
+import { useFlipList } from "@/shared/hooks/useFlipList"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -153,6 +154,14 @@ function MismatchEvidence({ pair, t }) {
   )
 }
 
+function bindingRiskValue(hit, t) {
+  const risk = hit?.binding_risk
+  if (!risk) return null
+  const extendable = risk.extendable === true ? t("spec.dgExtendable") : risk.extendable === false ? t("spec.dgNotExtendable") : "—"
+  const dg = risk.pentamer_dg_kcal_per_mol == null ? "—" : `${Number(risk.pentamer_dg_kcal_per_mol).toFixed(2)} kcal/mol`
+  return `${extendable} · 3′ ΔG ${dg} · ${t("spec.dgUncalibrated")}`
+}
+
 function BowtieEvidence({ evidence, t }) {
   const left = evidence.left || {}
   const right = evidence.right || {}
@@ -186,6 +195,11 @@ function BowtieEvidence({ evidence, t }) {
       <div className="mt-1 text-[11px] text-muted-foreground">
         {t("spec.blastAmplicons")}: {amplicons} · {t("design.bowtieOffTarget")}: {offTargetAmplicons} · {t("design.bowtieTargetStatus")}: {statusLabel}
       </div>
+      {(bindingRiskValue(left.best_hit, t) || bindingRiskValue(right.best_hit, t)) && (
+        <div className="mt-1 text-[11px] text-muted-foreground">
+          3′ ΔG: {bindingRiskValue(left.best_hit, t) || "—"} / {bindingRiskValue(right.best_hit, t) || "—"}
+        </div>
+      )}
     </div>
   )
 }
@@ -231,11 +245,40 @@ function BlastEvidence({ evidence, t }) {
             {bindingSites.slice(0, 8).map((hit, index) => (
               <div key={`${hit.primer}-${hit.seqid}-${hit.start}-${hit.end}-${index}`}>
                 {hit.primer}: {hit.seqid}:{hit.start}..{hit.end} · {t("quality.mismatchCount")} {hit.mismatches ?? "—"} · {t("spec.blastCoverage")} {coverageValue(hit.query_coverage)}
+                {bindingRiskValue(hit, t) ? ` · ${bindingRiskValue(hit, t)}` : ""}
               </div>
             ))}
           </div>
         </details>
       )}
+    </div>
+  )
+}
+
+const HARD_FAIL_REASON_KEYS = {
+  product_count_gt_one: "design.hardFailProductCount",
+  off_target_only: "design.hardFailOffTargetOnly",
+  high_risk: "design.hardFailHighRisk",
+}
+
+function ValidationAudit({ pair, t }) {
+  const reasons = Array.isArray(pair.validation?.checks?.hard_fail_reasons)
+    ? pair.validation.checks.hard_fail_reasons
+    : []
+  const conflict = pair.specificity_conflict === true || pair.validation?.checks?.specificity_evidence?.conflict === true
+  const notScreened = pair.validation_status === "not_screened"
+  if (!notScreened && reasons.length === 0 && !conflict) return null
+  return (
+    <div
+      data-validation-status={pair.validation_status || ""}
+      className="rounded-md border border-warning/30 bg-warning/5 p-2 text-[11px] text-muted-foreground"
+    >
+      <div className="font-semibold text-foreground">{t("design.validationAudit")}</div>
+      {notScreened && <div>{t("design.validationNotScreened")}</div>}
+      {reasons.map((reason) => (
+        <div key={reason}>{HARD_FAIL_REASON_KEYS[reason] ? t(HARD_FAIL_REASON_KEYS[reason]) : reason}</div>
+      ))}
+      {conflict && <div>{t("design.specificityConflict")}</div>}
     </div>
   )
 }
@@ -493,7 +536,7 @@ function ExportDropdown({ result, pairs, jobId, templateSequence }) {
 /**
  * A single primer pair card.
  */
-const PrimerPairCard = memo(function PrimerPairCard({ pair, index }) {
+const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef }) {
   const t = useT()
   const [expanded, setExpanded] = useState(true)
   const [copied, setCopied] = useState(false)
@@ -522,7 +565,7 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index }) {
   }
 
   return (
-    <div className={cn("rounded-lg border p-3", qConfig.bg)}>
+    <div ref={cardRef} className={cn("rounded-lg border p-3", qConfig.bg)}>
       <div className="flex items-start gap-3">
         <div className="mt-0.5 shrink-0">
           <QualityIcon className={cn("h-5 w-5", qConfig.iconColor)} />
@@ -536,18 +579,18 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index }) {
             <span className="text-xs text-muted-foreground">
               {pair.product_size} {t("common.bp")}
             </span>
-            <Badge variant="outline" className="text-[10px]">
+            <Badge variant="outline" className="text-[10px]" title={t("design.designScoreHint")}>
               {t("quality.designScore")}: {pair.quality_score != null ? Number(pair.quality_score).toFixed(1) : "—"}
             </Badge>
-            <Badge variant={pair.validation_status === "pass" ? "success" : pair.validation_status === "warning" ? "warning" : "outline"} className="text-[10px]">
+            <Badge data-status={pair.validation_status || "not_screened"} variant={pair.validation_status === "pass" ? "success" : pair.validation_status === "warning" ? "warning" : "outline"} className="validation-badge text-[10px]" title={t("design.validationScoreHint")}>
               {t("design.validationScore")}: {pair.validation_score != null ? Number(pair.validation_score).toFixed(1) : "—"}
             </Badge>
             {pair.candidate_rank != null && (
               <span className="text-[10px] text-muted-foreground">{t("design.candidateRank")} #{pair.candidate_rank}</span>
             )}
             <span className="ml-auto flex items-center gap-1">
-              <span className="text-xs text-muted-foreground">
-                penalty {pair.pair_penalty != null ? Number(pair.pair_penalty).toFixed(2) : "—"}
+              <span className="text-xs text-muted-foreground" title={t("design.penaltyHint")}>
+                {t("pair.penalty")} {pair.pair_penalty != null ? Number(pair.pair_penalty).toFixed(2) : "—"}
               </span>
               <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={copyPair} title={t("pair.copyPair")}>
                 {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
@@ -604,6 +647,7 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index }) {
             )}
           </div>
 
+          <ValidationAudit pair={pair} t={t} />
           <PrimerEvidence pair={pair} t={t} />
 
           {/* Expanded thermo details */}
@@ -677,13 +721,19 @@ export default memo(function ResultsPanel({ result, isLoading, isSpecificityPend
   const t = useT()
   const { language } = useI18n()
   const [page, setPage] = useState(0)
+  const [sortBy, setSortBy] = useState("validation")
 
   const pairs = useMemo(() => result?.pairs || [], [result?.pairs])
-  const totalPages = Math.max(1, Math.ceil(pairs.length / PAGE_SIZE))
+  const sortedPairs = useMemo(() => {
+    const value = (pair) => sortBy === "penalty" ? Number(pair.pair_penalty ?? Infinity) : -Number(pair.validation_score ?? -Infinity)
+    return pairs.map((pair, index) => ({ pair, index })).sort((a, b) => value(a.pair) - value(b.pair) || a.index - b.index).map(({ pair }) => pair)
+  }, [pairs, sortBy])
+  const totalPages = Math.max(1, Math.ceil(sortedPairs.length / PAGE_SIZE))
   const pagedPairs = useMemo(() => {
     const start = page * PAGE_SIZE
-    return pairs.slice(start, start + PAGE_SIZE)
-  }, [pairs, page])
+    return sortedPairs.slice(start, start + PAGE_SIZE)
+  }, [sortedPairs, page])
+  const flipRef = useFlipList(useMemo(() => pagedPairs.map((pair, index) => String(pair.pair_id ?? pair.rank ?? index)), [pagedPairs]))
 
   // Reset to page 0 after a result shrinks below the current page.
   useEffect(() => {
@@ -749,10 +799,24 @@ export default memo(function ResultsPanel({ result, isLoading, isSpecificityPend
           )}
         </CardTitle>
         {pairs.length > 0 && (
-          <ExportDropdown result={result} pairs={pairs} jobId={jobId} templateSequence={templateSequence} />
+          <div className="flex items-center gap-2">
+            <label className="flex items-center gap-1 text-xs text-muted-foreground">
+              <span>{t("design.sortBy")}</span>
+              <select className="h-8 rounded border bg-background px-2 text-xs text-foreground" value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPage(0) }} aria-label={t("design.sortBy")}>
+                <option value="validation">{t("design.sort.validation")}</option>
+                <option value="penalty">{t("design.sort.penalty")}</option>
+              </select>
+            </label>
+            <ExportDropdown result={result} pairs={sortedPairs} jobId={jobId} templateSequence={templateSequence} />
+          </div>
         )}
       </CardHeader>
       <CardContent className="flex-1 space-y-2">
+        {result.specificity_report_warning && (
+          <div role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-xs font-medium text-warning">
+            {result.specificity_report_warning.message?.[language] || result.specificity_report_warning.message?.en || t("design.specificityReportWarning")}
+          </div>
+        )}
         {pairs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-center text-sm text-muted-foreground">
             <AlertTriangle className="mb-2 h-8 w-8 text-warning" />
@@ -792,7 +856,7 @@ export default memo(function ResultsPanel({ result, isLoading, isSpecificityPend
 
             <div className="space-y-2">
               {pagedPairs.map((pair, pageIndex) => (
-                <PrimerPairCard key={pair.pair_id ?? pageIndex} pair={pair} index={pair.rank != null ? Number(pair.rank) - 1 : pageIndex} />
+                <PrimerPairCard key={pair.pair_id ?? pageIndex} pair={pair} index={pair.rank != null ? Number(pair.rank) - 1 : pageIndex} cardRef={flipRef(String(pair.pair_id ?? pair.rank ?? pageIndex))} />
               ))}
             </div>
 

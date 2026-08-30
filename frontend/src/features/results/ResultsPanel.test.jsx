@@ -142,6 +142,27 @@ describe("single-design export controls", () => {
     expect(screen.getByText("Validation score: 94.1")).toBeTruthy()
   })
 
+  it("sorts candidates by Primer3 penalty when selected", () => {
+    const pairs = [
+      { ...result.pairs[0], pair_id: 0, pair_penalty: 4, validation_score: 98 },
+      { ...result.pairs[0], pair_id: 1, pair_penalty: 1, validation_score: 80 },
+    ]
+    renderResults({ result: { ...result, pairs } })
+
+    const sort = screen.getByRole("combobox", { name: "Sort by" })
+    fireEvent.change(sort, { target: { value: "penalty" } })
+
+    expect(screen.getAllByText(/Penalty (4.00|1.00)/).map((element) => element.textContent)).toEqual(["Penalty 1.00", "Penalty 4.00"])
+  })
+
+  it("explains design, validation, and penalty scores", () => {
+    renderResults()
+
+    expect(screen.getByTitle("Design score reflects Primer3 candidate design quality.")).toBeTruthy()
+    expect(screen.getByTitle(/Validation score combines Primer3/)).toBeTruthy()
+    expect(screen.getByTitle(/Lower Primer3 penalty/)).toBeTruthy()
+  })
+
   it("keeps provisional pairs hidden while final screening is pending", () => {
     renderResults({ result: null, isSpecificityPending: true })
 

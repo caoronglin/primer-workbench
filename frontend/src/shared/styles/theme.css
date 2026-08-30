@@ -45,19 +45,19 @@
   --color-popover: var(--surface);
   --color-popover-foreground: var(--text);
   --color-primary: var(--accent);
-  --color-primary-foreground: var(--surface);
+  --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--surface-2);
   --color-secondary-foreground: var(--text);
   --color-muted: var(--surface-2);
   --color-muted-foreground: var(--text-muted);
   --color-accent: var(--accent-soft);
-  --color-accent-foreground: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--danger);
-  --color-destructive-foreground: #ffffff;
+  --color-destructive-foreground: var(--danger-foreground);
   --color-success: var(--success);
-  --color-success-foreground: #ffffff;
+  --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warn);
-  --color-warning-foreground: #ffffff;
+  --color-warning-foreground: var(--warn-foreground);
   --color-border: var(--border);
   --color-input: var(--border);
   --color-ring: var(--ring);
@@ -80,23 +80,28 @@
 /* ---------- Light theme (default) ---------- */
 :root {
   /* Core workbench palette — slate/teal/amber, lab-instrument feel */
-  --bg: #f8fafc;           /* near-white slate */
-  --surface: #ffffff;      /* white */
-  --surface-2: #f1f5f9;    /* cool gray 50 */
-  --border: #e2e8f0;       /* cool gray 200 */
-  --text: #0f172a;         /* slate 900 */
-  --text-muted: #64748b;   /* slate 500 */
-  --accent: #0d9488;       /* teal 600 */
-  --accent-soft: #f0fdfa;  /* teal 50 */
-  --accent-strong: #0f766e;/* teal 700 */
-  --warn: #d97706;         /* amber 600 */
-  --warn-soft: #fffbeb;    /* amber 50 */
-  --danger: #dc2626;       /* red 600 */
-  --danger-soft: #fef2f2;  /* red 50 */
-  --success: #059669;      /* emerald 600 */
-  --success-soft: #ecfdf5; /* emerald 50 */
+  --bg: #f6f8fa;             /* cool, low-glare white */
+  --surface: #ffffff;
+  --surface-2: #eef3f5;      /* visible neutral surface */
+  --border: #cbd5e1;         /* readable field/card boundary */
+  --text: #17212b;           /* high-contrast blue-slate ink */
+  --text-muted: #475569;     /* readable secondary copy */
+  --accent: #0f766e;         /* teal 700: white text passes */
+  --accent-soft: #e6f5f2;    /* reserved for non-text fills */
+  --accent-strong: #115e59;  /* text on light teal fills */
+  --primary-foreground: #ffffff;
+  --accent-foreground: #115e59;
+  --warn: #a16207;           /* amber 700 */
+  --warn-soft: #fff7e0;
+  --warn-foreground: #ffffff;
+  --danger: #b91c1c;         /* red 700 */
+  --danger-soft: #fef1f1;
+  --danger-foreground: #ffffff;
+  --success: #047857;        /* emerald 700 */
+  --success-soft: #e8f7f0;
+  --success-foreground: #ffffff;
 
-  --ring: rgba(13, 148, 136, 0.25); /* teal-600/25 */
+  --ring: rgba(15, 118, 110, 0.32);
 
   /* Sidebar */
   --sidebar-bg: var(--surface);
@@ -105,6 +110,9 @@
   --sidebar-active-fg: var(--accent-strong);
   --sidebar-hover: var(--surface-2);
   --sidebar-border: var(--border);
+  --sidebar-muted: #475569;
+  --overlay: rgb(15 23 42 / 0.52);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23475569'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
 
   /* Code / terminal blocks */
   --code-bg: #0b1220;
@@ -120,30 +128,38 @@
 
 /* ---------- Dark theme ---------- */
 .dark {
-  --bg: #0b1220;
-  --surface: #111a2e;
-  --surface-2: #162036;
-  --border: #243049;
-  --text: #e2e8f0;
-  --text-muted: #94a3b8;
-  --accent: #2dd4bf;         /* teal 400 */
-  --accent-soft: #0d3d39;    /* deep teal tint */
-  --accent-strong: #5eead4;  /* teal 300 */
-  --warn: #fbbf24;           /* amber 400 */
-  --warn-soft: #3a2a08;
-  --danger: #f87171;         /* red 400 */
-  --danger-soft: #3b1616;
-  --success: #34d399;        /* emerald 400 */
-  --success-soft: #0c3a2b;
+  --bg: #101827;
+  --surface: #172033;
+  --surface-2: #202b3e;
+  --border: #3a4b63;
+  --text: #f1f5f9;
+  --text-muted: #b1c0d3;
+  --accent: #39d6c0;         /* bright teal, paired with dark ink */
+  --accent-soft: #103f3b;
+  --accent-strong: #9af2e3;
+  --primary-foreground: #062b28;
+  --accent-foreground: #b5fbef;
+  --warn: #fbbf24;
+  --warn-soft: #44310b;
+  --warn-foreground: #241a00;
+  --danger: #ff9a95;
+  --danger-soft: #4b1c20;
+  --danger-foreground: #4a0c0a;
+  --success: #47d7a6;
+  --success-soft: #0d4432;
+  --success-foreground: #062b20;
 
-  --ring: rgba(45, 212, 191, 0.30);
+  --ring: rgba(57, 214, 192, 0.38);
 
   --sidebar-bg: #0e1627;
   --sidebar-fg: var(--text);
   --sidebar-active: var(--accent-soft);
   --sidebar-active-fg: var(--accent);
-  --sidebar-hover: #162036;
+  --sidebar-hover: #202b3e;
   --sidebar-border: var(--border);
+  --sidebar-muted: #b1c0d3;
+  --overlay: rgb(2 6 23 / 0.68);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23b1c0d3'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
 
   --code-bg: #060b16;
   --code-fg: #cbd5e1;
@@ -197,12 +213,16 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 strong, label {
-  color: var(--accent-strong);
+  color: var(--text);
 }
 
 select option {
   background: var(--surface);
   color: var(--text);
+}
+
+.select-control {
+  background-image: var(--select-chevron) !important;
 }
 
 .select-control:hover:not(:disabled) {
@@ -317,6 +337,17 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 }
 .ui-motion-enter {
   animation: ui-motion-enter var(--ant-motion-duration-mid) var(--ant-motion-ease-out) both;
+}
+
+/* Validation state changes should be visible but remain quiet and accessible. */
+.validation-badge {
+  transition: background-color var(--ant-motion-duration-mid) var(--ant-motion-ease-out),
+    border-color var(--ant-motion-duration-mid) var(--ant-motion-ease-out),
+    color var(--ant-motion-duration-mid) var(--ant-motion-ease-out);
+}
+.validation-badge[data-status="not_screened"] {
+  border-style: dashed;
+  color: var(--text-muted);
 }
 
 /* ---------- Card / panel: precise 1px border, subtle shadow ---------- */
@@ -585,6 +616,8 @@ textarea::placeholder {
 body {
   font-size: 15px;
   line-height: 1.62;
+  /* Use the bundled medium face for a slightly sturdier reading weight. */
+  font-weight: 450;
 }
 
 h1, h2, h3, h4, h5, h6 {

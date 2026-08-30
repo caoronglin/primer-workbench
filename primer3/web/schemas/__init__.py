@@ -1,6 +1,7 @@
 """Pydantic schemas package."""
 from .common import DataResponse, ErrorResponse, PaginatedParams, PaginatedResponse, StatusResponse
 from .design import (
+    VALIDATION_STATUSES,
     DesignMetrics,
     NoPrimersResponse,
     PairThermoResult,
@@ -29,7 +30,7 @@ from .thermo import PairThermoRequest, ThermoRequest, ThermoResponse
 
 __all__ = [
     "StatusResponse", "DataResponse", "ErrorResponse", "PaginatedParams", "PaginatedResponse",
-    "PrimerDesignRequest", "PrimerDesignResponse", "PrimerPair", "ThermoResult",
+    "PrimerDesignRequest", "PrimerDesignResponse", "PrimerPair", "ThermoResult", "VALIDATION_STATUSES",
     "PairThermoResult", "DesignMetrics", "NoPrimersResponse", "SequenceRegion",
     "ThermoRequest", "ThermoResponse", "PairThermoRequest",
     "UploadInitRequest", "UploadCompleteRequest", "UploadInfo", "GenomeInfo",

@@ -1,6 +1,4 @@
 """Comprehensive tests for primer-web v2 API."""
-import json
-import pytest
 
 
 # ---------------------------------------------------------------------------
@@ -336,6 +334,44 @@ class TestJobs:
         assert isinstance(r.json().get("jobs", []), list)
 
 
+    def test_jobs_list_rejects_invalid_or_oversized_limits(self, client):
+        assert client.get("/api/v1/jobs", params={"limit": "not-an-integer"}).status_code == 422
+        assert client.get("/api/v1/jobs", params={"limit": 101}).status_code == 422
+
+    def test_jobs_list_ignores_bulk_detail_escape_hatch(self, client, monkeypatch):
+        from primer3.web.api.v1 import jobs as jobs_api
+
+        calls = {}
+
+        class CompactOnlyRepository:
+            def list(self, **kwargs):
+                calls.update(kwargs)
+                return [{
+                    "job_id": "compact-fixture",
+                    "job_type": "primer_design",
+                    "label": "fixture",
+                    "status": "completed",
+                    "progress": {"percent": 100, "message": "Completed", "stage": "", "items_processed": 0, "items_total": 0},
+                    "created_at": "2026-08-30T00:00:00+00:00",
+                    "started_at": "2026-08-30T00:00:00+00:00",
+                    "completed_at": "2026-08-30T00:00:01+00:00",
+                    "summary": {"pair_count": 1},
+                    "has_result": True,
+                    "has_error": False,
+                    "has_metadata": True,
+                    "result_storage": {"mode": "gzip_json"},
+                    "resource_class": "cpu",
+                    "queue_position": None,
+                }]
+
+        monkeypatch.setattr(jobs_api, "get_job_repository", lambda: CompactOnlyRepository())
+        response = client.get("/api/v1/jobs", params={"include_details": "true"})
+
+        assert response.status_code == 200
+        assert "include_details" not in calls
+        assert "result" not in response.json()["jobs"][0]
+        assert "metadata" not in response.json()["jobs"][0]
+
 # ---------------------------------------------------------------------------
 # Error handling / validation
 # ---------------------------------------------------------------------------
@@ -528,8 +564,10 @@ class TestExports:
         return d.json()
 
     def test_export_service_csv(self, test_sequence):
+        import csv
+        import io
+
         from primer3.web.services.export_service import get_export_service
-        import csv, io
         svc = get_export_service()
         # Build a synthetic design result
         result = {
@@ -575,8 +613,9 @@ class TestExports:
         assert b"\t" in content
 
     def test_export_service_json(self):
-        from primer3.web.services.export_service import get_export_service
         import json as j
+
+        from primer3.web.services.export_service import get_export_service
         svc = get_export_service()
         result = {"pair_count": 0, "pairs": [], "status": "no_primers"}
         content, media_type, filename = svc.export(result, "json", "test")
@@ -598,8 +637,9 @@ class TestExports:
         assert content.rstrip().endswith(b"=")
 
     def test_export_invalid_format(self):
-        from primer3.web.services.export_service import get_export_service
         import pytest as pt
+
+        from primer3.web.services.export_service import get_export_service
         svc = get_export_service()
         with pt.raises(Exception):
             svc.export({"pairs": []}, "xlsx_invalid_fmt", "test")

@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: primer-workbench:3.4.9
+    image: primer-workbench:3.6.0
     container_name: primer-web
     restart: unless-stopped
     # Keep the service local to the host by default. The container still

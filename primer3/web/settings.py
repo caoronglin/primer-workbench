@@ -62,6 +62,16 @@ class Settings(BaseSettings):
             raise ValueError("job_external_workers must be at least 1")
         if self.job_progress_persist_interval < 0:
             raise ValueError("job_progress_persist_interval must not be negative")
+        if self.job_ttl_hours < 0:
+            raise ValueError("job_ttl_hours must not be negative")
+        if self.job_history_max_records < 0:
+            raise ValueError("job_history_max_records must not be negative")
+        if self.job_history_inline_result_bytes < 0:
+            raise ValueError("job_history_inline_result_bytes must not be negative")
+        if self.bowtie_build_timeout_seconds <= 0:
+            raise ValueError("bowtie_build_timeout_seconds must be positive")
+        if not 1 <= self.bowtie_build_threads <= 16:
+            raise ValueError("bowtie_build_threads must be between 1 and 16")
         if self.max_upload_size <= 0:
             raise ValueError("max_upload_size must be positive")
         if self.max_parse_size <= 0:
@@ -79,6 +89,12 @@ class Settings(BaseSettings):
     primer3_core_path: str | None = None
     bowtie_bin: str | None = None
     bowtie_build: str | None = None
+    # First-time whole-genome index construction can exceed a one-hour tool run.
+    # Keep the timeout finite so a hung external process cannot hold a worker forever.
+    bowtie_build_timeout_seconds: int = 4 * 60 * 60
+    # Bowtie 1 can parallelize first-time index construction. The service also
+    # caps this request to the host's reported CPU count.
+    bowtie_build_threads: int = 4
     # Optional mature FASTA indexers. ``auto`` prefers samtools/htslib, then
     # SeqKit, and finally the bounded Python fallback.
     fasta_indexer: str = "auto"
@@ -95,9 +111,12 @@ class Settings(BaseSettings):
     # Cache
     thermo_cache_size: int = 10000
 
-    # Cleanup
+    # Cleanup and compact history retention. Terminal job envelopes older than
+    # this are pruned; large immutable result payloads use compressed sidecars.
     upload_ttl_hours: int = 72
     job_ttl_hours: int = 168
+    job_history_max_records: int = 500
+    job_history_inline_result_bytes: int = 64 * 1024
 
     @property
     def local_data_dir(self) -> Path:

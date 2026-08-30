@@ -1,10 +1,10 @@
 """Thermodynamic analysis request/response schemas."""
 from __future__ import annotations
 
+import os
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
-
 
 TmMethod = Literal["santalucia", "breslauer"]
 SaltCorrectionMethod = Literal["santalucia", "owczarzy", "schildkraut"]
@@ -17,7 +17,7 @@ class ThermoConditions(BaseModel):
 
     mv_conc: float = Field(default=50.0, ge=0.0, le=1000.0)
     dv_conc: float = Field(default=1.5, ge=0.0, le=100.0)
-    dntp_conc: float = Field(default=0.6, ge=0.0, le=100.0)
+    dntp_conc: float = Field(default_factory=lambda: 0.6 if os.getenv("PRIMER_LEGACY_DNTP") == "1" else 0.25, ge=0.0, le=100.0)
     dna_conc: float = Field(default=50.0, gt=0.0, le=1_000_000.0)
     dmso_conc: float = Field(default=0.0, ge=0.0, le=20.0)
     dmso_fact: float = Field(default=0.6, gt=0.0, le=2.0)

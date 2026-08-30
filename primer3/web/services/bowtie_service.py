@@ -1,6 +1,7 @@
 """Bowtie 1 primer mismatch scoring and amplicon validation."""
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import logging
@@ -12,14 +13,18 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 from ..errors import ValidationError
 from ..genome import index_source_matches, load_index, read_sequence
+from ..primer3_adapter import get_runner
 from ..repositories.upload_repository import UploadRepository, get_upload_repository
 from ..settings import get_settings
+from ..thermo.hybridization import binding_risk, dg_criterion_enabled
 from .sequence_service import clean_sequence, reverse_complement
 
 logger = logging.getLogger(__name__)
@@ -33,6 +38,131 @@ MAX_SITE_LIMIT = 100
 REFERENCE_CACHE_LIMIT = 8_192
 _SCORE_BY_MISMATCHES = {0: 100.0, 1: 80.0, 2: 55.0, 3: 25.0}
 _INDEX_LOCK = threading.Lock()
+_INDEX_BUILD_MARKER = ".primer3-index-build.json"
+_INDEX_DIRECTORY_LOCK = ".primer3-index.lock"
+
+
+def _pid_is_running(pid: int) -> bool:
+    """Return whether a PID responds; permission denial is conservatively live.
+
+    Callers that have a recorded Linux process-start identity must also verify
+    it, because a PID alone can be recycled after the original builder exits.
+    """
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def _process_start_identity(pid: int) -> str | None:
+    """Return a stable Linux process-start tick value when available."""
+    try:
+        _name, rest = Path(f"/proc/{pid}/stat").read_text(encoding="ascii").rsplit(")", 1)
+        fields = rest.split()
+        # /proc/<pid>/stat field 22 is starttime; fields starts at field 3.
+        return fields[19] if len(fields) > 19 else None
+    except (OSError, ValueError):
+        return None
+
+
+def _marker_owner_is_running(metadata: dict[str, Any]) -> bool:
+    """Check marker ownership without trusting a recycled PID on Linux."""
+    try:
+        pid = int(metadata.get("pid", 0))
+    except (TypeError, ValueError):
+        return False
+    if not _pid_is_running(pid):
+        return False
+    recorded_start = metadata.get("process_start")
+    if recorded_start is None:
+        # Markers written before this check stay conservative.
+        return True
+    current_start = _process_start_identity(pid)
+    return current_start is None or current_start == str(recorded_start)
+
+
+def _is_windows_lock_contention(exc: OSError) -> bool:
+    """Limit Windows retrying to the lock/share violations from msvcrt."""
+    winerror = getattr(exc, "winerror", None)
+    if winerror is not None:
+        return winerror in {32, 33}  # ERROR_SHARING_VIOLATION / ERROR_LOCK_VIOLATION
+    return exc.errno in {errno.EACCES, errno.EAGAIN}
+
+
+@contextmanager
+def _index_directory_lock(directory: Path) -> Iterator[None]:
+    """Serialize index construction across application processes."""
+    lock_path = directory / _INDEX_DIRECTORY_LOCK
+    with lock_path.open("a+b") as handle:
+        if os.name == "nt":
+            import msvcrt
+
+            handle.seek(0)
+            if not handle.read(1):
+                handle.write(b"\0")
+                handle.flush()
+            while True:
+                try:
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError as exc:
+                    if not _is_windows_lock_contention(exc):
+                        raise
+                    time.sleep(0.05)
+            try:
+                yield
+            finally:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def _cleanup_abandoned_index_builds(directory: Path) -> None:
+    """Remove only marked dirs whose recorded owner is no longer live.
+
+    Callers hold `_index_directory_lock` before cleanup, so participating
+    processes cannot race cleanup, construction, or publication. Legacy
+    unmarked directories stay untouched for manual operator review.
+    """
+    for build_dir in directory.glob("bowtie-index-*"):
+        marker = build_dir / _INDEX_BUILD_MARKER
+        try:
+            metadata = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, TypeError, ValueError):
+            continue
+        if not isinstance(metadata, dict) or _marker_owner_is_running(metadata):
+            continue
+        try:
+            shutil.rmtree(build_dir)
+        except OSError as exc:
+            logger.warning(
+                "Could not remove abandoned Bowtie index build directory %s: %s",
+                build_dir,
+                exc,
+            )
+
+
+class _TruncatableList(list[dict[str, Any]]):
+    """List-compatible result that records whether a configured cap was hit."""
+
+    def __init__(self):
+        super().__init__()
+        self.truncated = False
 
 
 def _progress(job, **kwargs):
@@ -73,6 +203,12 @@ def _summarise_reports(reports: list[dict[str, Any]]) -> dict[str, Any]:
         "size_match_amplicons": sum(int(report.get("size_match_amplicon_count", 0)) for report in reports),
         "pairs_with_off_targets": sum(1 for report in reports if report.get("off_target_amplicon_count", 0) > 0),
         "pairs_with_on_target": sum(1 for report in reports if report.get("on_target_amplicon_count", 0) > 0),
+        "truncated_hit_pairs": sum(
+            1 for report in reports
+            if report.get("left_hits_truncated")
+            or report.get("right_hits_truncated")
+            or report.get("amplicons_truncated")
+        ),
     }
 
 
@@ -271,20 +407,39 @@ class BowtieService:
         if self._index_ready(directory, prefix, manifest, source):
             return prefix
 
-        with _INDEX_LOCK:
+        with _INDEX_LOCK, _index_directory_lock(directory):
             if self._index_ready(directory, prefix, manifest, source):
                 return prefix
-            _progress(job, stage="bowtie_index", message=f"Building {label}", percent=15)
+            _cleanup_abandoned_index_builds(directory)
+            settings = get_settings()
+            build_threads = min(settings.bowtie_build_threads, max(1, os.cpu_count() or 1))
+            _progress(
+                job,
+                stage="bowtie_index",
+                message=f"Building {label} with {build_threads} Bowtie build threads",
+                percent=15,
+            )
             build_dir = Path(tempfile.mkdtemp(prefix="bowtie-index-", dir=str(directory)))
             try:
-                temp_prefix = build_dir / "genome"
-                completed = subprocess.run(
-                    [str(builder), "-f", str(fasta_path), str(temp_prefix)],
-                    capture_output=True,
-                    text=True,
-                    timeout=3600,
-                    check=False,
+                (build_dir / _INDEX_BUILD_MARKER).write_text(
+                    json.dumps({"pid": os.getpid(), "process_start": _process_start_identity(os.getpid())}),
+                    encoding="utf-8",
                 )
+                temp_prefix = build_dir / "genome"
+                timeout = settings.bowtie_build_timeout_seconds
+                try:
+                    completed = subprocess.run(
+                        [str(builder), "-f", "--threads", str(build_threads), str(fasta_path), str(temp_prefix)],
+                        capture_output=True,
+                        text=True,
+                        timeout=timeout,
+                        check=False,
+                    )
+                except subprocess.TimeoutExpired as exc:
+                    raise ValidationError(
+                        f"bowtie-build timed out after {timeout} seconds; "
+                        "increase PRIMER_BOWTIE_BUILD_TIMEOUT_SECONDS for expected large references"
+                    ) from exc
                 if completed.returncode != 0:
                     detail = (completed.stderr or completed.stdout).strip()[-800:]
                     raise ValidationError(f"bowtie-build failed: {detail}")
@@ -324,7 +479,7 @@ class BowtieService:
 
     @staticmethod
     def _parse_sam(output: str, query_lengths: dict[str, int], site_limit: int) -> dict[str, list[dict[str, Any]]]:
-        hits = {query_id: [] for query_id in query_lengths}
+        hits = {query_id: _TruncatableList() for query_id in query_lengths}
         for line in output.splitlines():
             if not line or line.startswith("@"):
                 continue
@@ -369,10 +524,12 @@ class BowtieService:
             }
             if len(hits[query_id]) < site_limit:
                 hits[query_id].append(hit)
+            else:
+                hits[query_id].truncated = True
         return hits
 
     @staticmethod
-    def _annotate_hit(hit: dict[str, Any], primer: str, reference: str) -> dict[str, Any]:
+    def _annotate_hit(hit: dict[str, Any], primer: str, reference: str, runner=None) -> dict[str, Any]:
         # reference_reader returns exactly the hit-sized reference slice;
         # coordinates live on the hit only for reporting and do not need to
         # slice the already extracted sequence a second time.
@@ -396,6 +553,11 @@ class BowtieService:
         hit["three_prime_seed_mismatches"] = len(seed_mismatches)
         hit["three_prime_seed_exact"] = "N" not in seed_query + seed_target and not seed_mismatches
         hit["seq"] = ref
+        if runner is not None and len(oriented) == len(primer):
+            try:
+                hit["binding_risk"] = binding_risk(primer, oriented, runner=runner)
+            except (TypeError, ValueError, AttributeError, RuntimeError):
+                hit["binding_risk"] = {"extendable": None, "reason": "dg_unavailable", "calibrated": False}
         return hit
 
     @staticmethod
@@ -407,6 +569,7 @@ class BowtieService:
                 "mismatch_rate": 1.0,
                 "best_mismatches": None,
                 "hit_count": 0,
+                "hit_count_by_mismatch": {},
                 "best_hit_count": 0,
                 "three_prime_penalty": 0.0,
                 "multiplicity_penalty": 0.0,
@@ -419,11 +582,16 @@ class BowtieService:
         terminal_penalty = 10.0 if best_hit.get("three_prime_mismatch") else 0.0
         multiplicity_penalty = min(max(0, len(best_hits) - 1), 6) * 5.0
         score = _clamp(base_score - terminal_penalty - multiplicity_penalty)
+        hit_count_by_mismatch = {}
+        for hit in hits:
+            mismatches = int(hit.get("mismatches", 0) or 0)
+            hit_count_by_mismatch[str(mismatches)] = hit_count_by_mismatch.get(str(mismatches), 0) + 1
         return {
             "score": round(score, 2),
             "mismatch_rate": round(best_mismatches / max(1, len(primer)), 6),
             "best_mismatches": best_mismatches,
             "hit_count": len(hits),
+            "hit_count_by_mismatch": hit_count_by_mismatch,
             "best_hit_count": len(best_hits),
             "three_prime_penalty": terminal_penalty,
             "multiplicity_penalty": multiplicity_penalty,
@@ -503,6 +671,7 @@ class BowtieService:
         right_score: float,
         site_limit: int,
         expected: dict[str, Any] | None = None,
+        max_amplicon_length: int | None = None,
     ) -> list[dict[str, Any]]:
         expected = expected or {}
         left_plus = [hit for hit in left_hits if hit.get("strand") == "+"]
@@ -514,14 +683,16 @@ class BowtieService:
         for hit in right_minus:
             grouped_right.setdefault(str(hit.get("seqid")), []).append(hit)
 
-        amplicons: list[dict[str, Any]] = []
+        amplicons = _TruncatableList()
         for seqid, left_group in grouped_left.items():
             right_group = grouped_right.get(seqid, [])
             for left in sorted(left_group, key=lambda item: (item["start"], item["end"])):
                 for right in sorted(right_group, key=lambda item: (item["start"], item["end"])):
-                    if right["start"] <= left["end"]:
+                    if right["start"] < left["end"]:
                         continue
                     distance = int(right["end"]) - int(left["start"]) + 1
+                    if max_amplicon_length is not None and distance > max_amplicon_length:
+                        continue
                     divisor = 2.0 if distance <= WINDOW_SIZE else 4.0
                     amplicon = {
                         "seqid": seqid,
@@ -535,9 +706,17 @@ class BowtieService:
                         "right_start": right["start"],
                     }
                     amplicon.update(BowtieService._amplicon_evidence(amplicon, expected))
-                    amplicons.append(amplicon)
+                    extension_states = [
+                        (left.get("binding_risk") or {}).get("extendable"),
+                        (right.get("binding_risk") or {}).get("extendable"),
+                    ]
+                    amplicon["will_amplify"] = all(extension_states) if all(
+                        state is not None for state in extension_states
+                    ) else None
                     if len(amplicons) >= site_limit:
+                        amplicons.truncated = True
                         return amplicons
+                    amplicons.append(amplicon)
         return amplicons
 
     def _run_alignments(
@@ -556,7 +735,7 @@ class BowtieService:
             query_path = Path(temp_dir) / "primers.fasta"
             query_path.write_text(query_text, encoding="ascii")
             command = [
-                str(bowtie), "-f", "-a", "--best", "--strata", "-v", str(max_mismatches),
+                str(bowtie), "-f", "-a", "--best", "-v", str(max_mismatches),
                 "-p", str(threads), "-S", str(index_prefix), str(query_path),
             ]
             _progress(job, stage="bowtie_search", message="Matching primers with Bowtie", percent=45, items_total=len(pairs))
@@ -586,11 +765,12 @@ class BowtieService:
 
     def _normalise_params(self, params: dict[str, Any] | None) -> dict[str, int]:
         params = params or {}
-        max_mismatches = max(0, min(MAX_MISMATCHES, int(params.get("max_mismatches", 2))))
+        max_mismatches = max(0, min(MAX_MISMATCHES, int(params.get("max_mismatches", 3))))
         site_limit = max(1, min(MAX_SITE_LIMIT, int(params.get("site_limit", 100))))
         default_threads = min(4, max(1, os.cpu_count() or 1))
         threads = max(1, min(16, int(params.get("threads", default_threads))))
-        return {"max_mismatches": max_mismatches, "site_limit": site_limit, "threads": threads}
+        max_amplicon_length = max(1, min(100000, int(params.get("max_amplicon_length", 2000))))
+        return {"max_mismatches": max_mismatches, "site_limit": site_limit, "threads": threads, "max_amplicon_length": max_amplicon_length}
 
     def _make_reports(
         self,
@@ -602,6 +782,8 @@ class BowtieService:
         site_limit: int,
         display_seqid: str | None = None,
         coordinate_offset: int = 0,
+        max_amplicon_length: int = 2000,
+        hybridization_runner=None,
     ) -> list[dict[str, Any]]:
         reports: list[dict[str, Any]] = []
         for index, pair in enumerate(pairs):
@@ -616,16 +798,30 @@ class BowtieService:
             # Annotate each collection with its own primer sequence so the
             # mismatch positions remain in primer 5′→3′ orientation.
             for hit in left_hits:
-                self._annotate_hit(hit, sequences[left_id], reference_reader(hit))
+                self._annotate_hit(hit, sequences[left_id], reference_reader(hit), hybridization_runner)
             for hit in right_hits:
-                self._annotate_hit(hit, sequences[right_id], reference_reader(hit))
+                self._annotate_hit(hit, sequences[right_id], reference_reader(hit), hybridization_runner)
             left_scored = BowtieService._score_primer(sequences[left_id], left_hits)
             right_scored = BowtieService._score_primer(sequences[right_id], right_hits)
             expected = self._expected_amplicon(pair, display_seqid, coordinate_offset)
             amplicons = self._build_amplicons(
-                left_hits, right_hits, left_scored["score"], right_scored["score"], site_limit, expected=expected
+                left_hits, right_hits, left_scored["score"], right_scored["score"], site_limit, expected=expected,
+                max_amplicon_length=max_amplicon_length,
             )
             pair_score = max((float(item["score"]) for item in amplicons), default=0.0)
+            left_binding_risk = (left_scored.get("best_hit") or {}).get("binding_risk")
+            right_binding_risk = (right_scored.get("best_hit") or {}).get("binding_risk")
+            extensions = [
+                risk.get("extendable") if isinstance(risk, dict) else None
+                for risk in (left_binding_risk, right_binding_risk)
+            ]
+            will_amplify = any(amplicon.get("will_amplify") is True for amplicon in amplicons) if any(
+                amplicon.get("will_amplify") is not None for amplicon in amplicons
+            ) else (bool(amplicons) and all(extensions) if all(value is not None for value in extensions) else None)
+            risk_score = None if will_amplify is None else (0.0 if will_amplify else 100.0)
+            left_hits_truncated = bool(getattr(left_hits, "truncated", False))
+            right_hits_truncated = bool(getattr(right_hits, "truncated", False))
+            amplicons_truncated = bool(getattr(amplicons, "truncated", False))
             target_counts = {
                 target_class: sum(1 for amplicon in amplicons if amplicon.get("target_class") == target_class)
                 for target_class in ("on_target", "off_target", "size_match", "unclassified")
@@ -650,12 +846,18 @@ class BowtieService:
             except (TypeError, ValueError):
                 pair_index = index
             reports.append({
+                # pair_id is stable across candidate reordering; pair_index is
+                # retained as a deprecated compatibility field.
+                "pair_id": raw_pair_id,
                 "pair_index": pair_index,
                 "left_sequence": sequences[left_id],
                 "right_sequence": sequences[right_id],
                 "left_score": left_scored["score"],
                 "right_score": right_scored["score"],
                 "pair_score": round(pair_score, 2),
+                "dg_criterion_enabled": dg_criterion_enabled(),
+                "will_amplify": will_amplify,
+                "risk_score": risk_score,
                 "left_mismatch_rate": left_scored["mismatch_rate"],
                 "right_mismatch_rate": right_scored["mismatch_rate"],
                 "left": left_scored,
@@ -671,6 +873,12 @@ class BowtieService:
                 "target_status": target_status,
                 "expected_target": expected,
                 "status": "pass" if pair_score > 0 and amplicons else "warning",
+                "left_hits_truncated": left_hits_truncated,
+                "right_hits_truncated": right_hits_truncated,
+                "amplicons_truncated": amplicons_truncated,
+                "left_hits_may_be_truncated": left_hits_truncated,
+                "right_hits_may_be_truncated": right_hits_truncated,
+                "amplicons_may_be_truncated": amplicons_truncated,
             })
         return reports
 
@@ -720,8 +928,14 @@ class BowtieService:
             return window_sequence[local_start:local_end]
 
         # Hits are initially relative to the synthetic window sequence.
+        try:
+            hybridization_runner = get_runner() if dg_criterion_enabled() else None
+        except (RuntimeError, ImportError):
+            hybridization_runner = None
         reports = self._make_reports(
-            pairs, hits, sequences, reader, site_limit=options["site_limit"], display_seqid=seqid, coordinate_offset=start
+            pairs, hits, sequences, reader, site_limit=options["site_limit"], display_seqid=seqid,
+            coordinate_offset=start, max_amplicon_length=options["max_amplicon_length"],
+            hybridization_runner=hybridization_runner,
         )
         for report in reports:
             for hit in [*report["left_hits"], *report["right_hits"]]:
@@ -797,7 +1011,15 @@ class BowtieService:
                 reference_cache[cache_key] = reference
             return reference
 
-        reports = self._make_reports(pairs, hits, sequences, reader, site_limit=options["site_limit"])
+        try:
+            hybridization_runner = get_runner() if dg_criterion_enabled() else None
+        except (RuntimeError, ImportError):
+            hybridization_runner = None
+        reports = self._make_reports(
+            pairs, hits, sequences, reader, site_limit=options["site_limit"],
+            max_amplicon_length=options["max_amplicon_length"],
+            hybridization_runner=hybridization_runner,
+        )
         _progress(job, stage="bowtie_complete", message="Bowtie whole-genome mismatch scoring complete", percent=100, items_processed=len(pairs), items_total=len(pairs))
         return {
             "engine": "Bowtie 1",

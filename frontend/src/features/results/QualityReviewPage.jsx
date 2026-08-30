@@ -137,7 +137,7 @@ function MetricCard({ icon: Icon, titleKey, score, value, label, extra }) {
         <span className={cn("text-xs font-medium", c.text)}>{pct}%</span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-        <div className={cn("h-full rounded-full transition-all", c.bar)} style={{ width: `${pct}%` }} />
+        <div className={cn("h-full rounded-full transition-[width,background-color]", c.bar)} style={{ width: `${pct}%` }} />
       </div>
       {extra && <div className="mt-1.5 text-[11px] text-muted-foreground">{extra}</div>}
     </div>
@@ -199,9 +199,9 @@ function PrimerThermoPanel({ title, thermo, seqInfo }) {
           <div className="text-[10px] text-muted-foreground">{t("pair.hairpin")}</div>
           <div className={cn("flex items-center gap-1 font-mono", dgColorClass(thermo.hairpin_dg))}>
             <span className={cn("inline-block h-1.5 w-1.5 rounded-full",
-              thermo.hairpin_risk === "pass" && "bg-emerald-500",
-              thermo.hairpin_risk === "warning" && "bg-amber-500",
-              thermo.hairpin_risk === "high" && "bg-red-500",
+              thermo.hairpin_severity === "ok" && "bg-emerald-500",
+              thermo.hairpin_severity === "warning" && "bg-amber-500",
+              thermo.hairpin_severity === "high" && "bg-red-500",
             )} />
             {formatDg(thermo.hairpin_dg)}
            <div className="mt-1 text-[10px] text-muted-foreground">Tm {thermo.hairpin_tm != null ? Number(thermo.hairpin_tm).toFixed(1) : "—"}°C · {thermo.hairpin_risk || "unknown"}</div>
@@ -211,9 +211,9 @@ function PrimerThermoPanel({ title, thermo, seqInfo }) {
           <div className="text-[10px] text-muted-foreground">{t("pair.homodimer")}</div>
           <div className={cn("flex items-center gap-1 font-mono", dgColorClass(thermo.homodimer_dg))}>
             <span className={cn("inline-block h-1.5 w-1.5 rounded-full",
-              thermo.homodimer_risk === "pass" && "bg-emerald-500",
-              thermo.homodimer_risk === "warning" && "bg-amber-500",
-              thermo.homodimer_risk === "high" && "bg-red-500",
+              thermo.homodimer_severity === "ok" && "bg-emerald-500",
+              thermo.homodimer_severity === "warning" && "bg-amber-500",
+              thermo.homodimer_severity === "high" && "bg-red-500",
             )} />
             {formatDg(thermo.homodimer_dg)}
            <div className="mt-1 text-[10px] text-muted-foreground">Tm {thermo.homodimer_tm != null ? Number(thermo.homodimer_tm).toFixed(1) : "—"}°C · {thermo.homodimer_risk || "unknown"}</div>
@@ -595,9 +595,9 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
                         <div className={cn("flex items-center gap-1 font-mono font-semibold",
                           dgColorClass(result.thermodynamics.heterodimer_dg))}>
                           <span className={cn("inline-block h-1.5 w-1.5 rounded-full",
-                            result.thermodynamics.heterodimer_risk === "pass" && "bg-emerald-500",
-                            result.thermodynamics.heterodimer_risk === "warning" && "bg-amber-500",
-                            result.thermodynamics.heterodimer_risk === "high" && "bg-red-500",
+                            result.thermodynamics.heterodimer_severity === "ok" && "bg-emerald-500",
+                            result.thermodynamics.heterodimer_severity === "warning" && "bg-amber-500",
+                            result.thermodynamics.heterodimer_severity === "high" && "bg-red-500",
                           )} />
                           {formatDg(result.thermodynamics.heterodimer_dg)}
                         </div>

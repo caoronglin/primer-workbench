@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest"
+import {
+  mergeCombinedSpecificityReports,
+  mergeSpecificityReports,
+  scoreComponents,
+} from "./specificityRanking"
+
+const validation = {
+  components: {
+    primer3: 100, template_match: 100, tm: 100, gc: 100, product_size: 100,
+    thermodynamics: 100, sequence_complexity: 100, terminal_gc: 100,
+  },
+  checks: { thermo_risks: [] },
+}
+
+describe("specificityRanking", () => {
+  it("uses pair_id rather than report position when keys are out of order", () => {
+    const merged = mergeSpecificityReports(
+      [{ pair_id: "target-a", validation }, { pair_id: "target-b", validation }],
+      { engine: "NCBI BLAST+", reports: [
+        { pair_id: "target-b", left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true },
+        { pair_id: "unknown", left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: false },
+      ] },
+    )
+
+    expect(merged.find((pair) => pair.pair_id === "target-a").validation_status).toBe("not_screened")
+    expect(merged.find((pair) => pair.pair_id === "target-b").specificity.product_count).toBe(1)
+    expect(merged.reportWarning.code).toBe("specificity_report_key_mismatch")
+    expect(merged.reportWarning.unmatched_pair_ids).toEqual(["target-a"])
+  })
+
+  it("marks candidates without a report not_screened and warns on count mismatch", () => {
+    const merged = mergeSpecificityReports(
+      [{ pair_id: 1, validation }, { pair_id: 2, validation }, { pair_id: 3, validation }],
+      { engine: "NCBI BLAST+", reports: [
+        { pair_id: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true },
+      ] },
+    )
+
+    expect(merged.map((pair) => pair.pair_id)).toEqual([1, 2, 3])
+    expect(merged.slice(1).every((pair) => pair.validation_status === "not_screened")).toBe(true)
+    expect(merged.reportWarning).toMatchObject({
+      code: "specificity_report_count_mismatch", candidate_count: 3, report_count: 1,
+    })
+    expect(merged.reportWarning.message.zh).toContain("未检测")
+    expect(merged.reportWarning.message.en).toContain("not screened")
+  })
+
+  it("uses an explicit fallback and renormalizes missing score components", () => {
+    expect(scoreComponents({ primer3: 100, tm: null }, { primer3: 0.2, tm: 0.8 }, { fallback: null })).toBe(100)
+    expect(scoreComponents({ primer3: 100, tm: null }, { primer3: 0.2, tm: 0.8 }, { fallback: 50 })).toBe(60)
+  })
+
+  it("marks partial engine evidence not_screened even when another engine passes", () => {
+    const merged = mergeCombinedSpecificityReports(
+      [{ pair_id: 1, validation }],
+      { results: [
+        { engine: "Bowtie 1", reports: [{ pair_id: 1, target_status: "unclassified", pair_score: 100 }] },
+        { engine: "NCBI BLAST+", reports: [{ pair_id: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true }] },
+      ] },
+    )
+    expect(merged[0].validation_status).toBe("not_screened")
+    expect(merged[0].validation_score).not.toBeNull()
+  })
+
+  it("uses the lower engine score, exposes conflict, and keeps not_screened last", () => {
+    const merged = mergeCombinedSpecificityReports(
+      [{ pair_id: 1, validation }, { pair_id: 2, validation }, { pair_id: 3, validation }],
+      { results: [
+        { engine: "Bowtie 1", reports: [
+          { pair_id: 1, on_target_amplicon_count: 1, off_target_amplicon_count: 0, pair_score: 100 },
+          { pair_id: 2, on_target_amplicon_count: 1, off_target_amplicon_count: 0, pair_score: 100 },
+        ] },
+        { engine: "NCBI BLAST+", reports: [
+          { pair_id: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true },
+          { pair_id: 2, left_hits: [{}, {}], right_hits: [{}], amplicons: [{}, {}], specific: false },
+        ] },
+      ] },
+    )
+
+    const pair1 = merged.find((pair) => pair.pair_id === 1)
+    const pair2 = merged.find((pair) => pair.pair_id === 2)
+    const pair3 = merged.find((pair) => pair.pair_id === 3)
+    expect(pair1.specificity_conflict).toBe(false)
+    expect(pair2.validation.components.specificity).toBe(60)
+    expect(pair2.validation_status).toBe("fail")
+    expect(pair2.validation.checks.hard_fail).toBe(true)
+    expect(pair2.validation.checks.hard_fail_reasons).toContain("product_count_gt_one")
+    expect(pair3.validation_status).toBe("not_screened")
+    expect(merged.at(-1).pair_id).toBe(3)
+  })
+})

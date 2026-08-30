@@ -17,8 +17,10 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import ValidationError
+from ..primer3_adapter import get_runner
 from ..repositories.upload_repository import UploadRepository, get_upload_repository
 from ..settings import get_settings
+from ..thermo.hybridization import binding_risk, dg_criterion_enabled
 from .sequence_service import clean_sequence
 
 logger = logging.getLogger(__name__)
@@ -26,6 +28,14 @@ logger = logging.getLogger(__name__)
 _BLAST_VERSION = "2.17.0+"
 _EXTRACT_LOCK = threading.Lock()
 _DATABASE_LOCK = threading.Lock()
+
+
+class _TruncatableList(list[dict[str, Any]]):
+    """List-compatible BLAST result with an explicit overflow signal."""
+
+    def __init__(self):
+        super().__init__()
+        self.truncated = False
 
 
 def _database_sidecars(directory: Path) -> set[str]:
@@ -448,14 +458,17 @@ class BlastService:
         }
 
     @staticmethod
-    def _parse_hits(        output: str,
+    def _parse_hits(
+        output: str,
         query_lengths: dict[str, int],
         site_limit: int,
         max_mismatches: int,
         min_query_coverage: float = 100.0,
+        max_gaps: int = 1,
+        hybridization_runner=None,
     ) -> dict[str, list[dict[str, Any]]]:
         """Parse full-length blastn-short hits and retain audit evidence."""
-        hits: dict[str, list[dict[str, Any]]] = {key: [] for key in query_lengths}
+        hits: dict[str, _TruncatableList] = {key: _TruncatableList() for key in query_lengths}
         for line in output.splitlines():
             columns = line.split("\t")
             if len(columns) < 13 or columns[0] not in query_lengths:
@@ -475,7 +488,8 @@ class BlastService:
             if (
                 qstart != 1
                 or qend != qlen
-                or mismatches + gaps > max_mismatches
+                or mismatches > max_mismatches
+                or gaps > max_gaps
                 or query_coverage < min_query_coverage
             ):
                 continue
@@ -522,9 +536,19 @@ class BlastService:
                 "qseq": qseq or None,
                 "sseq": sseq or None,
             }
+            if hybridization_runner is not None and qseq and sseq:
+                try:
+                    hit["binding_risk"] = binding_risk(
+                        qseq.replace("-", ""), sseq.replace("-", ""), runner=hybridization_runner
+                    )
+                except (TypeError, ValueError, AttributeError, RuntimeError):
+                    hit["binding_risk"] = {"extendable": None, "reason": "dg_unavailable", "calibrated": False}
             if len(hits[qid]) < site_limit:
                 hits[qid].append(hit)
+            else:
+                hits[qid].truncated = True
         return hits
+
     @staticmethod
     def _build_amplicons(
         left_hits: list[dict[str, Any]],
@@ -557,7 +581,7 @@ class BlastService:
         for hit in right_minus:
             right_by_seqid.setdefault(hit["seqid"], []).append(hit)
 
-        amplicons: list[dict[str, Any]] = []
+        amplicons = _TruncatableList()
         for seqid, lefts in left_by_seqid.items():
             rights = right_by_seqid.get(seqid)
             if not rights:
@@ -570,7 +594,7 @@ class BlastService:
             for left in lefts:
                 # Advance past reverse hits whose 3' end is at or before the
                 # forward primer 3' end (those would overlap or be inverted).
-                while ri < len(rights) and rights[ri]["start"] <= left["end"]:
+                while ri < len(rights) and rights[ri]["start"] < left["end"]:
                     ri += 1
                 for j in range(ri, len(rights)):
                     right = rights[j]
@@ -592,9 +616,17 @@ class BlastService:
                             ),
                         }
                         amplicon.update(_amplicon_evidence(amplicon, expected))
-                        amplicons.append(amplicon)
+                        extension_states = [
+                            (left.get("binding_risk") or {}).get("extendable"),
+                            (right.get("binding_risk") or {}).get("extendable"),
+                        ]
+                        amplicon["will_amplify"] = all(extension_states) if all(
+                            state is not None for state in extension_states
+                        ) else None
                         if len(amplicons) >= site_limit:
+                            amplicons.truncated = True
                             return amplicons
+                        amplicons.append(amplicon)
                     elif product_length > max_amplicon:
                         # right.start is sorted ascending, so every later hit
                         # produces an even longer product.
@@ -603,16 +635,17 @@ class BlastService:
 
     def check_genome(self, genome_id: str, pairs: list[dict[str, Any]], params: dict[str, Any] | None = None, job=None) -> dict[str, Any]:
         params = params or {}
-        max_mismatches = max(0, min(5, int(params.get("max_mismatches", 0))))
+        max_mismatches = max(0, min(5, int(params.get("max_mismatches", 2))))
+        max_gaps = max(0, min(1, int(params.get("max_gaps", 1))))
         site_limit = max(1, min(1000, int(params.get("site_limit", 100))))
         word_size = max(4, min(20, int(params.get("word_size", 7))))
         evalue = max(0.000001, min(1_000_000.0, float(params.get("evalue", 1000))))
-        max_amplicon = max(1, min(100000, int(params.get("max_amplicon_length", 5000))))
+        max_amplicon = max(1, min(100000, int(params.get("max_amplicon_length", 2000))))
         min_amplicon = max(1, min(100000, int(params.get("min_amplicon_length", 1))))
         if min_amplicon > max_amplicon:
             raise ValidationError("min_amplicon_length must not exceed max_amplicon_length")
         threads = max(1, min(16, int(params.get("threads", 1))))
-        max_hsps = max(1, min(10, int(params.get("max_hsps", 1))))
+        max_hsps = max(1, min(10, int(params.get("max_hsps", 3))))
         query_coverage = max(90.0, min(100.0, float(params.get("query_coverage", 100.0))))
         dust = str(params.get("dust", "no")).lower()
         if dust not in {"no", "yes"}:
@@ -641,7 +674,12 @@ class BlastService:
             expected = pair.get("expected_target")
             if expected is not None and not isinstance(expected, dict):
                 raise ValidationError(f"Pair {index + 1} expected_target must be an object")
-            normalized_pairs.append({"left": left_id, "right": right_id, "expected": expected})
+            normalized_pairs.append({
+                "left": left_id,
+                "right": right_id,
+                "expected": expected,
+                "pair_id": pair.get("pair_id", pair.get("pair_index", index)),
+            })
         shortest_query = min(query_lengths.values())
         if word_size > shortest_query:
             raise ValidationError(f"word_size ({word_size}) cannot exceed the shortest primer length ({shortest_query})")
@@ -667,7 +705,13 @@ class BlastService:
             if completed.returncode != 0:
                 raise ValidationError(f"blastn failed: {(completed.stderr or completed.stdout).strip()[-800:]}")
             output = output_path.read_text(encoding="utf-8") if output_path.exists() else ""
-        hits = self._parse_hits(output, query_lengths, site_limit, max_mismatches, query_coverage)
+        try:
+            hybridization_runner = get_runner() if dg_criterion_enabled() else None
+        except (RuntimeError, ImportError):
+            hybridization_runner = None
+        hits = self._parse_hits(
+            output, query_lengths, site_limit, max_mismatches, query_coverage, max_gaps, hybridization_runner
+        )
         reports: list[dict[str, Any]] = []
         for index, pair_ids in enumerate(normalized_pairs):
             left_hits = hits[pair_ids["left"]]
@@ -684,6 +728,10 @@ class BlastService:
             expected_target = pair_ids.get("expected")
             on_target_amplicons = sum(1 for amp in amplicons if amp.get("target_class") == "on_target")
             off_target_amplicons = sum(1 for amp in amplicons if amp.get("target_class") == "off_target")
+            will_amplify = any(amplicon.get("will_amplify") is True for amplicon in amplicons) if any(
+                amplicon.get("will_amplify") is not None for amplicon in amplicons
+            ) else None
+            risk_score = None if will_amplify is None else (0.0 if will_amplify else 100.0)
             if expected_target:
                 specific = bool(amplicons) and on_target_amplicons == 1 and off_target_amplicons == 0 and not multiple_binding_sites
             else:
@@ -699,6 +747,9 @@ class BlastService:
             else:
                 status = "no_oriented_amplicon"
             reports.append({
+                # pair_id is the stable candidate identity; retain pair_index for
+                # older API consumers until the next major version.
+                "pair_id": pair_ids["pair_id"],
                 "pair_index": index,
                 "left_hits": left_hits,
                 "right_hits": right_hits,
@@ -708,12 +759,15 @@ class BlastService:
                 "right_exact_hit_count": right_exact_hits,
                 "left_off_target_hit_count": left_off_target_hits,
                 "right_off_target_hit_count": right_off_target_hits,
-                "left_hits_truncated": len(left_hits) >= site_limit,
-                "right_hits_truncated": len(right_hits) >= site_limit,
-                "left_hits_may_be_truncated": len(left_hits) >= site_limit,
-                "right_hits_may_be_truncated": len(right_hits) >= site_limit,
-                "amplicons_truncated": len(amplicons) >= site_limit,
-                "amplicons_may_be_truncated": len(amplicons) >= site_limit,
+                "left_hits_truncated": bool(getattr(left_hits, "truncated", False)),
+                "right_hits_truncated": bool(getattr(right_hits, "truncated", False)),
+                "left_hits_may_be_truncated": bool(getattr(left_hits, "truncated", False)),
+                "right_hits_may_be_truncated": bool(getattr(right_hits, "truncated", False)),
+                "amplicons_truncated": bool(getattr(amplicons, "truncated", False)),
+                "amplicons_may_be_truncated": bool(getattr(amplicons, "truncated", False)),
+                "dg_criterion_enabled": dg_criterion_enabled(),
+                "will_amplify": will_amplify,
+                "risk_score": risk_score,
                 "expected_target": expected_target,
                 "on_target_amplicon_count": on_target_amplicons,
                 "off_target_amplicon_count": off_target_amplicons,
@@ -733,7 +787,7 @@ class BlastService:
             "genome_id": genome_id,
             "parameters": {
                 "task": "blastn-short", "word_size": word_size, "evalue": evalue,
-                "max_mismatches": max_mismatches, "site_limit": site_limit,
+                "max_mismatches": max_mismatches, "max_gaps": max_gaps, "site_limit": site_limit,
                 "max_amplicon_length": max_amplicon,
                 "min_amplicon_length": min_amplicon,
                 "threads": threads,

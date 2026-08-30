@@ -137,7 +137,7 @@ def test_bowtie_target_status_is_a_secondary_validation_component():
     assert _bowtie_target_score({"target_status": "on_target"}) == 100.0
     assert _bowtie_target_score({"target_status": "on_target_with_off_targets"}) == 45.0
     assert _bowtie_target_score({"target_status": "off_target_only"}) == 20.0
-    assert _bowtie_target_score({"target_status": "unclassified"}) == 50.0
+    assert _bowtie_target_score({"target_status": "unclassified"}) is None
 
 
 def test_specificity_score_requires_a_complete_amplicon():
@@ -158,3 +158,29 @@ def test_bowtie_target_evidence_changes_multi_factor_score():
     assert on_target["validation"]["components"]["specificity"] == 100.0
     assert off_target["validation"]["components"]["specificity"] == 20.0
     assert on_target["validation_score"] > off_target["validation_score"]
+
+
+def test_combined_specificity_uses_min_and_records_conflict():
+    pair = {
+        "primer3_score": 100, "left_seq": "ACGTACGTACGT", "right_seq": "TGCATGCATGCA",
+        "left_tm": 60, "right_tm": 60, "left_gc": 50, "right_gc": 50, "product_size": 200,
+        "left_thermo": {}, "right_thermo": {}, "pair_thermo": {},
+        "specificity": {"status": "pass", "left_match_count": 1, "right_match_count": 1, "product_count": 1},
+        "bowtie": {"pair_score": 100, "target_status": "on_target_with_off_targets"},
+    }
+    result = _multi_factor_validation(pair)
+    assert result["validation"]["components"]["specificity"] == 45.0
+    assert result["specificity_conflict"] is True
+    assert result["validation"]["checks"]["specificity_evidence"]["conflict"] is True
+
+
+def test_explicitly_unscreened_specificity_cannot_pass():
+    pair = {
+        "primer3_score": 100, "left_seq": "ACGTACGTACGT", "right_seq": "TGCATGCATGCA",
+        "left_tm": 60, "right_tm": 60, "left_gc": 50, "right_gc": 50, "product_size": 200,
+        "left_thermo": {}, "right_thermo": {}, "pair_thermo": {},
+        "specificity": {"status": "not_screened"},
+    }
+    result = _multi_factor_validation(pair)
+    assert result["validation"]["components"]["specificity"] is None
+    assert result["validation_status"] == "not_screened"

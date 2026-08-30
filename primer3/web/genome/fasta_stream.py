@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO
 
+from ..errors import ValidationError
+
 logger = logging.getLogger(__name__)
 
 FASTA_HEADER_RE = re.compile(rb"^>(\S+)(?:\s+(.*))?$")
@@ -89,6 +91,8 @@ def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], No
                 # Save previous entry
                 if current_entry is not None:
                     current_entry.length = current_seq_len
+                    if current_entry.seqid in index.entries:
+                        raise ValidationError(f"Duplicate FASTA sequence identifier: {current_entry.seqid}")
                     index.entries[current_entry.seqid] = current_entry
 
                 # Parse header
@@ -118,6 +122,9 @@ def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], No
                     current_entry.line_width = line_bases
                     current_entry.line_bytes = line_bytes_total
                     first_line = False
+                elif line_bases != current_entry.line_width:
+                    current_entry.line_width = 0
+                    current_entry.line_bytes = 0
 
                 current_seq_len += line_bases
 
@@ -129,6 +136,8 @@ def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], No
         # Save last entry
         if current_entry is not None:
             current_entry.length = current_seq_len
+            if current_entry.seqid in index.entries:
+                raise ValidationError(f"Duplicate FASTA sequence identifier: {current_entry.seqid}")
             index.entries[current_entry.seqid] = current_entry
 
     if progress_callback:
@@ -186,7 +195,7 @@ def index_source_matches(index: FastaIndex, fasta_path: Path) -> bool:
 
 
 def read_sequence(file_path: Path, entry: FastaIndexEntry,
-                  start: int | None = None, end: int | None = None) -> str:
+                  start: int | None = None, end: int | None = None, *, soft_masked: bool = False) -> str:
     """Read a sequence (or region) from a FASTA file using the index.
 
     Args:
@@ -212,12 +221,12 @@ def read_sequence(file_path: Path, entry: FastaIndexEntry,
 
     if entry.line_width == 0 or entry.line_bytes == 0:
         # Line-wrapping info not available; read and clean
-        return _read_sequence_unwrapped(file_path, entry, start, end)
+        return _read_sequence_unwrapped(file_path, entry, start, end, soft_masked=soft_masked)
 
-    return _read_sequence_wrapped(file_path, entry, start, end)
+    return _read_sequence_wrapped(file_path, entry, start, end, soft_masked=soft_masked)
 
 
-def _read_sequence_wrapped(file_path: Path, entry: FastaIndexEntry, start: int, end: int) -> str:
+def _read_sequence_wrapped(file_path: Path, entry: FastaIndexEntry, start: int, end: int, *, soft_masked: bool = False) -> str:
     """Read a region accounting for line wrapping."""
     # Compute byte positions
     start_line = start // entry.line_width
@@ -234,10 +243,11 @@ def _read_sequence_wrapped(file_path: Path, entry: FastaIndexEntry, start: int, 
 
     # Remove newline characters and spaces
     seq = raw.replace(b"\r", b"").replace(b"\n", b"").replace(b" ", b"").replace(b"\t", b"")
-    return seq.decode("ascii", errors="replace").upper()
+    decoded = seq.decode("ascii", errors="replace")
+    return decoded if soft_masked else decoded.upper()
 
 
-def _read_sequence_unwrapped(file_path: Path, entry: FastaIndexEntry, start: int, end: int) -> str:
+def _read_sequence_unwrapped(file_path: Path, entry: FastaIndexEntry, start: int, end: int, *, soft_masked: bool = False) -> str:
     """Read region without line wrapping info - scans through."""
     with open(file_path, "rb") as f:
         f.seek(entry.offset)
@@ -259,7 +269,8 @@ def _read_sequence_unwrapped(file_path: Path, entry: FastaIndexEntry, start: int
                 break
 
     raw = b"".join(seq_parts)
-    return raw.decode("ascii", errors="replace").upper()
+    decoded = raw.decode("ascii", errors="replace")
+    return decoded if soft_masked else decoded.upper()
 
 
 def stream_sequences(file_path: Path, chunk_size: int = 64 * 1024) -> Iterator[tuple[str, str, Iterator[bytes]]]:
