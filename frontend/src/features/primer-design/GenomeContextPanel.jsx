@@ -71,6 +71,14 @@ function compactLabel(value, maxLength = 26) {
   return text.length > maxLength ? text.slice(0, maxLength - 1) + "…" : text
 }
 
+function compactPrimerSequence(value, maxLength = 11) {
+  const sequence = String(value || "").trim()
+  if (!sequence) return "—"
+  return sequence.length > maxLength
+    ? sequence.slice(0, 6) + "…" + sequence.slice(-4)
+    : sequence
+}
+
 const SVG_EXPORT_STYLE_PROPERTIES = [
   "fill",
   "fill-opacity",
@@ -199,9 +207,9 @@ function HoverTooltip({ info }) {
 
 function Stat({ label, value, tone = "text-foreground" }) {
   return (
-    <div className="rounded-md border bg-background/70 p-2">
-      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className={"mt-0.5 font-mono text-sm font-semibold " + tone}>{value}</div>
+    <div className="rounded-lg border border-border/80 bg-background/80 px-3 py-2 shadow-xs">
+      <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{label}</div>
+      <div className={"mt-1 truncate font-mono text-sm font-semibold tabular-nums " + tone}>{value}</div>
     </div>
   )
 }
@@ -311,8 +319,8 @@ function PrimerDetailMap({ context, contextStart, length, target, mappedPairs, t
             const { pair, leftStart, rightStart, leftEnd, rightEnd, productEnd } = item
             const y = detailTop + index * rowHeight
             const rank = pair.rank ?? (index + 1)
-            const leftLabelWidth = Math.max(48, mapX(leftEnd) - mapX(leftStart))
-            const rightLabelWidth = Math.max(48, mapX(rightEnd) - mapX(rightStart))
+            const leftLabel = "F · " + compactPrimerSequence(pair.left_seq)
+            const rightLabel = "R · " + compactPrimerSequence(pair.right_seq)
             return (
               <g key={pair.pair_id ?? index} aria-label={t("design.contextHoverPrimer", { rank })}>
                 <line x1={mapX(leftStart)} y1={y} x2={mapX(productEnd)} y2={y} className="stroke-primary/20" strokeWidth="6" strokeLinecap="round" />
@@ -321,9 +329,9 @@ function PrimerDetailMap({ context, contextStart, length, target, mappedPairs, t
                 <circle cx={mapX(leftStart)} cy={y} r="4" className="fill-primary" />
                 <circle cx={mapX(productEnd)} cy={y} r="4" className="fill-primary" />
                 <text x="8" y={y + 4} className="fill-foreground" fontSize="11" fontWeight="600">#{rank}</text>
-                <text x={mapX(leftStart)} y={y - 15} className="fill-primary" fontSize="9" fontFamily="monospace" textLength={leftLabelWidth} lengthAdjust="spacingAndGlyphs">{pair.left_seq || "LEFT"}</text>
-                <text x={mapX(rightEnd)} y={y + 24} textAnchor="end" className="fill-primary" fontSize="9" fontFamily="monospace" textLength={rightLabelWidth} lengthAdjust="spacingAndGlyphs">{pair.right_seq || "RIGHT"}</text>
-                <title>{t("design.contextHoverPrimer", { rank }) + " " + formatRange(leftStart, productEnd)}</title>
+                <text x={mapX(leftStart)} y={y - 15} className="fill-primary" fontSize="10" fontFamily="monospace" fontWeight="600">{leftLabel}</text>
+                <text x={mapX(rightEnd)} y={y + 24} textAnchor="end" className="fill-primary" fontSize="10" fontFamily="monospace" fontWeight="600">{rightLabel}</text>
+                <title>{t("design.contextHoverPrimer", { rank }) + " " + formatRange(leftStart, productEnd) + "\nF: " + (pair.left_seq || "—") + "\nR: " + (pair.right_seq || "—")}</title>
               </g>
             )
           })}
@@ -473,13 +481,28 @@ export default memo(function GenomeContextPanel({ context, features = [], loadin
     ],
   }
 
-  const hasOverlay = normalizedRegions.length > 0 || mappedPairs.length > 0 || transcriptModels.length > 0
-  const modelTop = 101
   const modelRowHeight = 32
-  const regionY = modelTop + Math.max(transcriptModels.length, 1) * modelRowHeight + 5
-  const primerTop = regionY + 34
+  const hasGeneTrack = geneFeatures.length > 0
+  const hasMrnaTrack = mrnaFeatures.length > 0
+  const hasTranscriptModels = transcriptModels.length > 0
+  let nextTrackY = 56
+  const geneY = hasGeneTrack ? nextTrackY : null
+  if (hasGeneTrack) nextTrackY += 25
+  const mrnaY = hasMrnaTrack ? nextTrackY : null
+  if (hasMrnaTrack) nextTrackY += 25
+  const modelTop = hasTranscriptModels ? nextTrackY + 2 : null
+  if (hasTranscriptModels) nextTrackY = modelTop + transcriptModels.length * modelRowHeight
+  const annotationNoticeY = hasTranscriptModels ? null : nextTrackY + 10
+  if (!hasTranscriptModels) nextTrackY += 22
+  const hasDesignRegions = normalizedRegions.length > 0
+  const regionY = hasDesignRegions ? nextTrackY + 10 : null
+  if (hasDesignRegions) nextTrackY = regionY + 28
+  const hasMappedPairs = mappedPairs.length > 0
+  const primerHeadingY = hasMappedPairs ? nextTrackY + 10 : null
+  const primerTop = nextTrackY + (hasMappedPairs ? 34 : 16)
   const rowHeight = 38
-  const height = hasOverlay ? primerTop + Math.max(mappedPairs.length, 1) * rowHeight + 45 : 158
+  const primerRows = Math.max(mappedPairs.length, pairs.length ? 1 : 0)
+  const height = Math.max(184, primerTop + Math.max(primerRows, 1) * rowHeight + 42)
   const zoomedWidth = width * zoom
   const zoomedHeight = height * zoom
 
@@ -592,8 +615,8 @@ export default memo(function GenomeContextPanel({ context, features = [], loadin
   }
 
   return (
-    <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/[0.06] via-background to-accent/[0.06]">
-      <CardHeader className="space-y-1 border-b bg-background/60 px-4 py-3">
+    <Card className="overflow-hidden border-primary/20 bg-background shadow-sm">
+      <CardHeader className="space-y-1 border-b bg-muted/25 px-4 py-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <CardTitle className="flex items-center gap-2 text-base">
@@ -641,27 +664,27 @@ export default memo(function GenomeContextPanel({ context, features = [], loadin
             <Button variant="outline" size="sm" className="h-8 w-8 p-0" onClick={exportSvg} aria-label={t("design.contextExportSvg")} title={t("design.contextExportSvg")}>
               <Download className="h-3.5 w-3.5" />
             </Button>
-            <Badge variant="outline" className="font-mono text-[10px]">{genomeName || context.seqid}</Badge>
+            <Badge variant="outline" className="max-w-[12rem] truncate font-mono text-[10px]">{genomeName || context.seqid}</Badge>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 p-4">
-        <div className="grid gap-2 sm:grid-cols-4">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           <Stat label={t("design.contextWindow")} value={formatNumber(length) + " bp"} />
           <Stat label={t("design.contextCoordinate")} value={context.seqid + ":" + formatNumber(contextStart + 1) + "–" + formatNumber(context.end)} />
           <Stat label={t("design.contextGc")} value={gc.toFixed(1) + "%"} />
           <Stat label={t("design.contextTarget")} value={context.seqid + ":" + formatNumber(context.position)} tone="text-primary" />
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border bg-background/70 px-3 py-2 text-[10px]" role="list" aria-label={t("design.contextLegend")}>
-          <span className="font-semibold uppercase tracking-[0.12em] text-foreground">{t("design.contextLegend")}</span>
-          <span className="inline-flex items-center gap-1.5" role="listitem"><span className="h-2.5 w-6 rounded-sm bg-success/70" aria-hidden="true" />{t("design.contextLegendGene")}</span>
-          <span className="inline-flex items-center gap-1.5" role="listitem"><span className="h-2.5 w-6 rounded-sm bg-accent/75" aria-hidden="true" />{t("design.contextLegendMrna")}</span>
-          <span className="inline-flex items-center gap-1.5" role="listitem"><span className="h-2.5 w-3 rounded-sm bg-warning/80" aria-hidden="true" />{t("design.contextLegendFivePrimeUtr")}</span>
-          <span className="inline-flex items-center gap-1.5" role="listitem"><span className="h-2.5 w-3 rounded-sm bg-success/80" aria-hidden="true" />{t("design.contextLegendCds")}</span>
-          <span className="inline-flex items-center gap-1.5" role="listitem"><span className="h-2.5 w-3 rounded-sm bg-accent/80" aria-hidden="true" />{t("design.contextLegendThreePrimeUtr")}</span>
-          <span className="inline-flex items-center gap-1.5" role="listitem"><span className="h-2.5 w-6 rounded-sm border border-warning bg-warning/20" aria-hidden="true" />{t("design.contextLegendDesign")}</span>
-          <span className="inline-flex items-center gap-1.5" role="listitem"><span className="w-6 border-t-2 border-primary" aria-hidden="true" />{t("design.contextLegendAmplicon")}</span>
-          <span className="basis-full text-muted-foreground lg:ml-auto lg:basis-auto">{t("design.contextHoverHint")}</span>
+        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border/80 bg-background/75 p-2 text-[10px] shadow-xs" role="list" aria-label={t("design.contextLegend")}>
+          <span className="mr-1 rounded-md bg-muted px-1.5 py-1 font-semibold uppercase tracking-[0.1em] text-foreground">{t("design.contextLegend")}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1" role="listitem"><span className="h-2.5 w-6 rounded-sm bg-success/70" aria-hidden="true" />{t("design.contextLegendGene")}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1" role="listitem"><span className="h-2.5 w-6 rounded-sm bg-accent/75" aria-hidden="true" />{t("design.contextLegendMrna")}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1" role="listitem"><span className="h-2.5 w-3 rounded-sm bg-warning/80" aria-hidden="true" />{t("design.contextLegendFivePrimeUtr")}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1" role="listitem"><span className="h-2.5 w-3 rounded-sm bg-success/80" aria-hidden="true" />{t("design.contextLegendCds")}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1" role="listitem"><span className="h-2.5 w-3 rounded-sm bg-accent/80" aria-hidden="true" />{t("design.contextLegendThreePrimeUtr")}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1" role="listitem"><span className="h-2.5 w-6 rounded-sm border border-warning bg-warning/20" aria-hidden="true" />{t("design.contextLegendDesign")}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1" role="listitem"><span className="w-6 border-t-2 border-primary" aria-hidden="true" />{t("design.contextLegendAmplicon")}</span>
+          <span className="ml-auto inline-flex basis-full items-center rounded-md bg-primary/5 px-2 py-1 text-muted-foreground lg:basis-auto">{t("design.contextHoverHint")}</span>
         </div>
         <div className="grid gap-3">
           <div ref={plotRef} className="relative overflow-x-auto rounded-lg border bg-background/80 p-2">
@@ -684,20 +707,20 @@ export default memo(function GenomeContextPanel({ context, features = [], loadin
                 const fullLabel = String(featureLabel(feature, t("design.contextNoFeatureNames")))
                 const info = makeFeatureHoverInfo(feature, t("design.contextGene"))
                 return <g key={"gene-" + feature.key} {...interactiveProps(info)} aria-label={fullLabel}>
-                  <rect x={mapX(feature.start)} y="53" width={Math.max(3, mapX(feature.end) - mapX(feature.start))} height="13" rx="3" className="fill-success/70" />
+                  <rect x={mapX(feature.start)} y={geneY} width={Math.max(3, mapX(feature.end) - mapX(feature.start))} height="13" rx="3" className="fill-success/70" />
                   <title>{fullLabel}</title>
                 </g>
               })}
+              {hasGeneTrack && <text x="6" y={geneY + 10} className="fill-foreground" fontSize="11" fontWeight="600">{t("design.contextGene")}</text>}
               {mrnaFeatures.map((feature) => {
                 const fullLabel = String(featureLabel(feature, t("design.contextNoFeatureNames")))
                 const info = makeFeatureHoverInfo(feature, t("design.contextMrna"))
                 return <g key={"mrna-" + feature.key} {...interactiveProps(info)} aria-label={fullLabel}>
-                  <rect x={mapX(feature.start)} y="78" width={Math.max(3, mapX(feature.end) - mapX(feature.start))} height="13" rx="3" className="fill-accent/75" />
+                  <rect x={mapX(feature.start)} y={mrnaY} width={Math.max(3, mapX(feature.end) - mapX(feature.start))} height="13" rx="3" className="fill-accent/75" />
                   <title>{fullLabel}</title>
                 </g>
               })}
-              <text x="6" y="63" className="fill-foreground" fontSize="11" fontWeight="600">{t("design.contextGene")}</text>
-              <text x="6" y="88" className="fill-foreground" fontSize="11" fontWeight="600">{t("design.contextMrna")}</text>
+              {hasMrnaTrack && <text x="6" y={mrnaY + 10} className="fill-foreground" fontSize="11" fontWeight="600">{t("design.contextMrna")}</text>}
               {transcriptModels.map((model, modelIndex) => {
                 const y = modelTop + modelIndex * modelRowHeight
                 const label = String(model.parent || t("design.contextAnnotation"))
@@ -743,7 +766,7 @@ export default memo(function GenomeContextPanel({ context, features = [], loadin
                   <text x="6" y={y + 22} className="fill-muted-foreground" fontSize="8">{modelPartSummary}</text>
                 </g>
               })}
-              {!transcriptModels.length && <text x="4" y={modelTop + 9} className="fill-muted-foreground" fontSize="10">{t("design.contextUtrMissing")}</text>}
+              {!hasTranscriptModels && <text x="4" y={annotationNoticeY} className="fill-muted-foreground" fontSize="10">{t("design.contextUtrMissing")}</text>}
               {normalizedRegions.map((region) => {
                 const regionLabel = regionName[region.kind] || region.kind
                 const regionInfo = {
@@ -761,7 +784,8 @@ export default memo(function GenomeContextPanel({ context, features = [], loadin
                   <title>{regionLabel + " " + formatRange(region.start, region.end)}</title>
                 </g>
               })}
-              {hasOverlay && <text x="6" y={regionY + 8} className="fill-foreground" fontSize="11" fontWeight="600">{t("design.contextRegionTrack")}</text>}
+              {hasDesignRegions && <text x="6" y={regionY + 8} className="fill-foreground" fontSize="11" fontWeight="600">{t("design.contextRegionTrack")}</text>}
+              {hasMappedPairs && <rect x={left - 12} y={primerTop - 18} width={plotWidth + 12} height={Math.max(28, mappedPairs.length * rowHeight + 18)} rx="8" className="fill-primary/5" pointerEvents="none" />}
               {mappedPairs.map((item) => {
                 const { pair, index, leftStart, rightStart, leftEnd, rightEnd, productEnd } = item
                 const y = primerTop + index * rowHeight
@@ -796,9 +820,9 @@ export default memo(function GenomeContextPanel({ context, features = [], loadin
                 </g>
               })}
               {pairs.length > 0 && mappedPairs.length === 0 && <text x={left} y={primerTop + 4} className="fill-muted-foreground" fontSize="10">{t("design.contextPrimerUnavailable")}</text>}
-              {mappedPairs.length > 0 && <text x="6" y={primerTop + 4} className="fill-foreground" fontSize="11" fontWeight="600">{t("design.contextPrimerTrack")}</text>}
+              {hasMappedPairs && <text x="6" y={primerHeadingY} className="fill-foreground" fontSize="11" fontWeight="600">{t("design.contextPrimerTrack")}</text>}
               <g {...interactiveProps(targetHoverInfo)} aria-label={t("design.contextTarget")}>
-                <line x1={targetX} y1="22" x2={targetX} y2={hasOverlay ? height - 28 : 104} className="stroke-primary" strokeWidth="2" strokeDasharray="4 3" />
+                <line x1={targetX} y1="22" x2={targetX} y2={height - 28} className="stroke-primary" strokeWidth="2" strokeDasharray="4 3" />
                 <circle cx={targetX} cy="34" r="4" className="fill-primary" />
                 <text x={targetX} y="18" textAnchor="middle" className="fill-primary" fontSize="10" fontWeight="600">{t("design.contextTarget")}</text>
                 <title>{t("design.contextHoverTarget", { coordinate: context.seqid + ":" + formatNumber(context.position) })}</title>

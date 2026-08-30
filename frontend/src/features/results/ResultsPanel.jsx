@@ -3,6 +3,7 @@ import { useFlipList } from "@/shared/hooks/useFlipList"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Select } from "@/components/ui/select"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import {
   CheckCircle2,
@@ -802,10 +803,10 @@ export default memo(function ResultsPanel({ result, isLoading, isSpecificityPend
           <div className="flex items-center gap-2">
             <label className="flex items-center gap-1 text-xs text-muted-foreground">
               <span>{t("design.sortBy")}</span>
-              <select className="h-8 rounded border bg-background px-2 text-xs text-foreground" value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPage(0) }} aria-label={t("design.sortBy")}>
+              <Select density="compact" className="w-auto min-w-32" value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPage(0) }} aria-label={t("design.sortBy")}>
                 <option value="validation">{t("design.sort.validation")}</option>
                 <option value="penalty">{t("design.sort.penalty")}</option>
-              </select>
+              </Select>
             </label>
             <ExportDropdown result={result} pairs={sortedPairs} jobId={jobId} templateSequence={templateSequence} />
           </div>

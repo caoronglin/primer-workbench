@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
-import SoftwareStatus from "@/shared/components/feedback/SoftwareStatus"
 import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import {
   useUploadGenome, useGenome, useGenomes, useUploadGenomeSupportingFiles, useRenameGenome,
@@ -28,20 +27,40 @@ function formatNumber(n) {
 
 
 
-function Metric({ label, value }) {
+function Metric({ label, value, detail }) {
   return (
-    <div className="rounded-md border bg-background/70 px-3 py-2.5">
-      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="mt-1 whitespace-nowrap font-mono text-sm font-semibold text-foreground">{value}</div>
+    <div className="min-w-0 rounded-lg border bg-background/80 px-3 py-3 shadow-xs">
+      <div className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground" title={label}>{label}</div>
+      <div className="mt-1 truncate font-mono text-sm font-semibold tabular-nums text-foreground" title={value}>{value}</div>
+      {detail && <div className="mt-1 truncate text-[10px] text-muted-foreground" title={detail}>{detail}</div>}
     </div>
   )
 }
 
-function InfoRow({ label, children }) {
+function AssetTile({ label, value, detail, available, status }) {
   return (
-    <div className="min-w-0 rounded-md border bg-muted/20 px-3 py-2.5">
-      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="mt-1 min-w-0 text-xs font-medium text-foreground">{children}</div>
+    <div className="min-w-0 rounded-lg border bg-background/70 p-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground" title={label}>{label}</div>
+        <Badge variant={available ? "success" : "outline"} className="shrink-0 px-1.5 py-0 text-[9px]">{status}</Badge>
+      </div>
+      <div className="mt-1.5 truncate font-mono text-xs font-medium text-foreground" title={value}>{value || "—"}</div>
+      {detail && <div className="mt-1 truncate text-[10px] text-muted-foreground" title={detail}>{detail}</div>}
+    </div>
+  )
+}
+
+function CapabilityRow({ title, detail, status, available, error = false }) {
+  return (
+    <div className="flex min-w-0 items-start gap-2.5 rounded-lg border bg-background/65 px-3 py-2.5">
+      <span className={cn("mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full", error ? "bg-destructive" : available ? "bg-success" : "bg-muted-foreground/55")} aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-xs font-medium text-foreground" title={title}>{title}</span>
+          <Badge variant={error ? "destructive" : available ? "success" : "outline"} className="shrink-0 px-1.5 py-0 text-[9px]">{status}</Badge>
+        </div>
+        <div className="mt-0.5 truncate text-[10px] text-muted-foreground" title={detail}>{detail}</div>
+      </div>
     </div>
   )
 }
@@ -65,28 +84,49 @@ function indexerAttribution(genomeInfo, t) {
   }
 }
 
-function sequenceIdSummary(seqids, t) {
-  if (!Array.isArray(seqids) || seqids.length === 0) return "—"
-  const visible = seqids.slice(0, 4).map((seqid) => String(seqid)).join(", ")
-  const remaining = seqids.length - Math.min(seqids.length, 4)
-  return remaining > 0 ? visible + " " + t("genome.moreSequenceIds", { count: remaining }) : visible
+function sequenceIdGroups(seqids) {
+  const values = Array.isArray(seqids) ? seqids.map((seqid) => String(seqid)) : []
+  const chromosomeLike = values.filter((seqid) => /^chr/i.test(seqid))
+  return {
+    values,
+    preview: values.slice(0, 12),
+    chromosomeLike,
+    otherCount: Math.max(0, values.length - chromosomeLike.length),
+  }
+}
+
+function specificityIndexState(status, t) {
+  if (status === "ready") return { label: t("genome.indexReady"), available: true, error: false }
+  if (status === "error") return { label: t("genome.indexError"), available: false, error: true }
+  if (status === "unavailable") return { label: t("genome.indexUnavailable"), available: false, error: false }
+  return { label: t("genome.indexNotPrepared"), available: false, error: false }
 }
 
 export function GenomeOverviewCard({ genomeInfo, t }) {
   const hasAnnotation = Boolean(genomeInfo.has_gff || genomeInfo.has_bed)
   const isBundled = Boolean(genomeInfo.is_demo_resource || genomeInfo.resource_id)
   const indexer = indexerAttribution(genomeInfo, t)
+  const sequenceGroups = sequenceIdGroups(genomeInfo.seqids)
   const uploadType = String(genomeInfo.name || "").toLowerCase().endsWith(".gz")
     ? t("genome.uploadTypeFastaGzip")
     : t("genome.uploadTypeFasta")
   const specificityIndexes = genomeInfo.specificity_indexes || {}
+  const annotationFormats = [genomeInfo.has_gff && "GFF/GTF", genomeInfo.has_bed && "BED"].filter(Boolean)
+  const averageLength = genomeInfo.sequence_count > 0 && genomeInfo.total_length > 0
+    ? formatNumber(Math.round(genomeInfo.total_length / genomeInfo.sequence_count)) + " bp"
+    : "—"
+  const indexerDetail = [indexer.name, indexer.version, genomeInfo.index_format].filter(Boolean).join(" · ")
+  const sourceLabel = isBundled ? t("genome.sourceBundled") : t("genome.sourceUpload")
+  const annotationDetail = hasAnnotation
+    ? [annotationFormats.join(" · "), t("genome.annotationFeatureCount", { count: formatNumber(genomeInfo.features_count) })].filter(Boolean).join(" · ")
+    : t("genome.noAttachedFiles")
   const specificityIndexItems = [
     { key: "bowtie", label: t("genome.bowtieIndex") },
     { key: "blast", label: t("genome.blastIndex") },
   ]
 
   return (
-    <Card className="overflow-hidden border-primary/20">
+    <Card className="overflow-hidden border-primary/20 bg-background shadow-sm">
       <CardHeader className="border-b bg-primary/5 px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -95,6 +135,12 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
               {t("genome.overviewTitle")}
             </CardTitle>
             <div className="mt-2 truncate font-mono text-sm font-semibold" title={genomeInfo.name}>{genomeInfo.name}</div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground">
+              <span>{sourceLabel}</span>
+              <span aria-hidden="true">·</span>
+              <span>{uploadType}</span>
+              {genomeInfo.index_backend && <><span aria-hidden="true">·</span><span>{indexerDetail}</span></>}
+            </div>
           </div>
           <Badge variant="success" className="shrink-0 gap-1">
             <CheckCircle2 className="h-3 w-3" />
@@ -102,70 +148,65 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
           </Badge>
         </div>
       </CardHeader>
-      <CardContent className="space-y-4 p-5">
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">
-          <Metric label={t("genome.sequences")} value={formatNumber(genomeInfo.sequence_count)} />
-          <Metric label={t("genome.totalBases")} value={formatNumber(genomeInfo.total_length) + " bp"} />
-          <Metric label={t("genome.gcPercent")} value={genomeInfo.gc_percent == null ? "—" : Number(genomeInfo.gc_percent).toFixed(1) + "%"} />
-          <Metric label={t("genome.fileSize")} value={formatBytes(genomeInfo.file_size)} />
-          <Metric label={t("genome.featuresCount")} value={formatNumber(genomeInfo.features_count)} />
+      <CardContent className="space-y-4 p-4 sm:p-5">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+          <Metric label={t("genome.sequences")} value={formatNumber(genomeInfo.sequence_count)} detail={t("genome.chromosomeLikeCount", { count: sequenceGroups.chromosomeLike.length })} />
+          <Metric label={t("genome.totalBases")} value={formatNumber(genomeInfo.total_length) + " bp"} detail={uploadType} />
+          <Metric label={t("genome.gcPercent")} value={genomeInfo.gc_percent == null ? "—" : Number(genomeInfo.gc_percent).toFixed(1) + "%"} detail={t("genome.sequenceComposition")} />
+          <Metric label={t("genome.fileSize")} value={formatBytes(genomeInfo.file_size)} detail={sourceLabel} />
+          <Metric label={t("genome.averageSequenceLength")} value={averageLength} detail={t("genome.perSequence")} />
+          <Metric label={t("genome.featuresCount")} value={formatNumber(genomeInfo.features_count)} detail={annotationFormats.join(" · ") || t("genome.noAttachedFiles")} />
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          <InfoRow label={t("genome.uploadType")}>
-            <span className="rounded border bg-background px-2 py-1 font-mono text-[11px]">{uploadType}</span>
-          </InfoRow>
-          <InfoRow label={t("genome.source")}>
-            {isBundled ? t("genome.sourceBundled") : t("genome.sourceUpload")}
-          </InfoRow>
-          <InfoRow label={t("genome.sequenceIds")}>
-            <span className="block truncate font-mono text-[11px]" title={Array.isArray(genomeInfo.seqids) ? genomeInfo.seqids.join(", ") : ""}>{sequenceIdSummary(genomeInfo.seqids, t)}</span>
-          </InfoRow>
-          <InfoRow label={t("genome.annotationSummary")}>
-            <div className="flex flex-wrap gap-1.5">
-              {genomeInfo.has_gff && <Badge variant="secondary" className="text-[10px]">GFF/GTF</Badge>}
-              {genomeInfo.has_bed && <Badge variant="secondary" className="text-[10px]">BED</Badge>}
-              {genomeInfo.has_fai && <Badge variant="secondary" className="text-[10px]">FAI</Badge>}
-              {!hasAnnotation && !genomeInfo.has_fai && <span className="text-muted-foreground">{t("genome.noAttachedFiles")}</span>}
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)]">
+          <section className="rounded-xl border bg-muted/[0.18] p-3 sm:p-4" aria-labelledby="reference-assets-title">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 id="reference-assets-title" className="text-sm font-semibold text-foreground">{t("genome.referenceAssets")}</h3>
+              <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-[9px]">{sourceLabel}</Badge>
             </div>
-          </InfoRow>
-          <InfoRow label={genomeInfo.index_backend ? t("genome.indexSummary") : t("genome.indexStatus")}>
-            {genomeInfo.index_backend ? (
-              <SoftwareStatus
-                compact
-                name={indexer.name}
-                version={indexer.version}
-                status={t("genome.indexed")}
-                details={genomeInfo.index_format || undefined}
-                available
-              />
-            ) : t("genome.indexed")}
-          </InfoRow>
-          <InfoRow label={t("genome.specificityIndexes")}>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <AssetTile label="FASTA" value={genomeInfo.name} detail={[formatBytes(genomeInfo.file_size), uploadType].join(" · ")} available status={t("genome.indexed")} />
+              <AssetTile label={t("genome.faiFile")} value={genomeInfo.fai_filename} detail={indexerDetail} available={Boolean(genomeInfo.has_fai)} status={genomeInfo.has_fai ? t("genome.attached") : t("genome.noAttachedFiles")} />
+              <AssetTile label={t("genome.annotationFile")} value={genomeInfo.annotation_filename} detail={annotationDetail} available={hasAnnotation} status={hasAnnotation ? t("genome.attached") : t("genome.noAttachedFiles")} />
+              <AssetTile label={t("genome.indexEngine")} value={indexer.name} detail={[indexer.version, genomeInfo.index_format, genomeInfo.index_fallback_reason].filter(Boolean).join(" · ")} available={Boolean(genomeInfo.indexed)} status={t("genome.indexed")} />
+            </div>
+          </section>
+
+          <section className="rounded-xl border bg-muted/[0.18] p-3 sm:p-4" aria-labelledby="analysis-readiness-title">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 id="analysis-readiness-title" className="text-sm font-semibold text-foreground">{t("genome.analysisReadiness")}</h3>
+              <span className="text-[10px] text-muted-foreground">{t("genome.currentReference")}</span>
+            </div>
+            <div className="space-y-2">
+              <CapabilityRow title={t("genome.coordinateLookup")} detail={indexerDetail || t("genome.indexed")} status={t("genome.indexReady")} available={Boolean(genomeInfo.indexed)} />
+              <CapabilityRow title={t("genome.annotationLayer")} detail={annotationDetail} status={hasAnnotation ? t("genome.attached") : t("genome.noAttachedFiles")} available={hasAnnotation} />
               {specificityIndexItems.map(({ key, label }) => {
-                const status = specificityIndexes[key]?.status || "not_prepared"
-                const statusKey = status === "ready" ? "genome.indexReady" : status === "unavailable" ? "genome.indexUnavailable" : status === "error" ? "genome.indexError" : "genome.indexNotPrepared"
-                const variant = status === "ready" ? "success" : status === "error" ? "destructive" : status === "unavailable" ? "warning" : "outline"
-                const version = specificityIndexes[key]?.version
-                return <Badge key={key} variant={variant} className="gap-1 text-[10px]" title={version || undefined}>{label}: {t(statusKey)}{version ? ` · ${version}` : ""}</Badge>
+                const index = specificityIndexes[key] || {}
+                const state = specificityIndexState(index.status || "not_prepared", t)
+                return <CapabilityRow key={key} title={label} detail={index.version ? t("genome.indexVersion", { version: index.version }) : t("genome.specificityIndexes")} status={state.label} available={state.available} error={state.error} />
               })}
             </div>
-          </InfoRow>
-          <InfoRow label={t("genome.referenceId")}>
-            <span className="block truncate font-mono text-[11px]" title={genomeInfo.genome_id}>{genomeInfo.genome_id}</span>
-          </InfoRow>
+          </section>
         </div>
 
-        {(genomeInfo.annotation_filename || genomeInfo.fai_filename) && (
-          <div className="rounded-md border border-dashed bg-muted/15 px-3 py-2.5 text-[11px]">
-            <div className="mb-1 font-semibold text-foreground">{t("genome.attachedFiles")}</div>
-            <div className="grid gap-1 text-muted-foreground sm:grid-cols-2">
-              {genomeInfo.annotation_filename && <div className="truncate" title={genomeInfo.annotation_filename}>{t("genome.annotationFile")}: <span className="font-mono text-foreground">{genomeInfo.annotation_filename}</span></div>}
-              {genomeInfo.fai_filename && <div className="truncate" title={genomeInfo.fai_filename}>{t("genome.faiFile")}: <span className="font-mono text-foreground">{genomeInfo.fai_filename}</span></div>}
+        <section className="rounded-xl border border-dashed bg-muted/[0.12] p-3 sm:p-4" aria-labelledby="sequence-catalog-title">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="sequence-catalog-title" className="text-sm font-semibold text-foreground">{t("genome.sequenceCatalog")}</h3>
+              <p className="mt-0.5 text-[10px] text-muted-foreground">{sequenceGroups.values.length > 0 ? t("genome.sequenceCatalogHint", { visible: sequenceGroups.preview.length, remaining: Math.max(0, sequenceGroups.values.length - sequenceGroups.preview.length) }) : t("genome.noSequenceIds")}</p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-1.5 text-[10px]">
+              <Badge variant="secondary" className="px-1.5 py-0">{t("genome.chromosomeLikeCount", { count: sequenceGroups.chromosomeLike.length })}</Badge>
+              <Badge variant="outline" className="px-1.5 py-0">{t("genome.otherSequenceCount", { count: sequenceGroups.otherCount })}</Badge>
             </div>
           </div>
-        )}
+          {sequenceGroups.preview.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{sequenceGroups.preview.map((seqid) => <span key={seqid} className="max-w-full truncate rounded-md border bg-background px-2 py-1 font-mono text-[10px] text-foreground" title={seqid}>{seqid}</span>)}</div>}
+        </section>
+
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border bg-background/70 px-3 py-2 text-[10px]">
+          <span className="shrink-0 font-medium uppercase tracking-wide text-muted-foreground">{t("genome.referenceId")}</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-foreground" title={genomeInfo.genome_id}>{genomeInfo.genome_id}</span>
+        </div>
       </CardContent>
     </Card>
   )

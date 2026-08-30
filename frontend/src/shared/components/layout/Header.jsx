@@ -47,11 +47,11 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
         {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
       </Button>
 
-      <h1 className="text-base font-semibold leading-tight">
+      <h1 className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight sm:text-base">
         {t("appTitle")}
       </h1>
 
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         <input ref={uploadRef} type="file" accept=".fa,.fasta,.fna,.fas,.fastq,.fq,.txt,.seq" className="hidden" onChange={handleSequenceUpload} />
         <Button
           variant="outline"
@@ -88,6 +88,15 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
           <Globe className="h-4 w-4" />
         </Button>
 
+        <a
+          href="#/usage"
+          title={t("header.guideLabel")}
+          aria-label={t("header.guideLabel")}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-foreground/80 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <BookOpen className="h-4 w-4" />
+        </a>
+
         <Button
           variant="ghost"
           size="icon"
@@ -98,12 +107,6 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
           {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
       </div>
-      </div>
-      <div className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 border-t border-border/80 bg-[var(--surface-2)] px-4 py-2 text-xs leading-relaxed text-foreground/85">
-        <BookOpen className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-        <span className="font-semibold text-foreground">{t("header.guideLabel")}</span>
-        <span className="min-w-[14rem] flex-1">{t("header.guideSummary")}</span>
-        <a className="rounded px-1.5 py-0.5 font-semibold text-primary underline-offset-2 hover:bg-accent hover:text-accent-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" href="#/usage">{t("header.guideMore")}</a>
       </div>
     </header>
   )

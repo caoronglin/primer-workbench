@@ -65,6 +65,8 @@ describe("GenomeContextPanel", () => {
     expect(screen.getByText("Primer design detail")).toBeTruthy()
     const detailSvg = container.querySelector('[data-testid="primer-detail-map"]')
     expect(detailSvg?.getAttribute("width")).toBe("1200")
+    expect(screen.getByText("F · ACGTAC…ACGT")).toBeTruthy()
+    expect(screen.getByText("R · TGCATG…TGCA")).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Zoom in primer detail" }))
     expect(detailSvg?.getAttribute("width")).toBe("1800")
     fireEvent.click(screen.getByRole("button", { name: "Reset primer detail zoom" }))

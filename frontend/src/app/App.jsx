@@ -148,20 +148,23 @@ function StatusBar({ engineInfo, bowtieAvailability, blastAvailability }) {
   const bowtieStatus = bowtieAvailability?.isLoading ? t("software.checking") : (bowtieReady ? t("software.available") : t("software.unavailable"))
   const blastStatus = blastAvailability?.isLoading ? t("software.checking") : (blastReady ? t("software.available") : t("software.unavailable"))
   return (
-    <footer className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 border-t bg-surface px-4 py-1.5 text-xs text-foreground/80">
-      <span className="inline-flex items-center gap-1.5">
+    <footer className="flex min-h-10 shrink-0 items-center gap-2 overflow-hidden border-t bg-surface px-3 py-1.5 text-xs text-foreground/80 md:flex-wrap md:gap-x-3 md:gap-y-1 md:overflow-visible md:px-4">
+      <span className="inline-flex shrink-0 items-center gap-1.5">
         <span className={engineInfo ? "h-1.5 w-1.5 rounded-full bg-success" : "h-1.5 w-1.5 rounded-full bg-muted-foreground/50"} />
         {engineInfo ? t("status.ready") : t("status.disconnected")}
       </span>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <SoftwareStatus compact name="Primer3 Core" version={coreVersion} status={coreStatus} available={coreAvailable} />
-        <SoftwareStatus compact name="primer3-py" version={pyVersion} status={pyStatus} available={pyAvailable} />
-        <SoftwareStatus compact name="Bowtie 1" version={bowtieAvailability?.data?.version || "1.3.1"} status={bowtieStatus} available={bowtieState} />
-        <SoftwareStatus compact name="NCBI BLAST+" version={blastAvailability?.data?.version || "2.17.0+"} status={blastStatus} available={blastState} />
-        <SoftwareStatus compact name="Primer3 Web" version="3.6.0" status={t("software.available")} available />
+      <div className="status-chip-rail flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 md:flex-wrap md:gap-x-2 md:gap-y-1 md:overflow-visible">
+        <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="Primer3 Core" version={coreVersion} status={coreStatus} available={coreAvailable} />
+        <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="primer3-py" version={pyVersion} status={pyStatus} available={pyAvailable} />
+        <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="Bowtie 1" version={bowtieAvailability?.data?.version || "1.3.1"} status={bowtieStatus} available={bowtieState} />
+        <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="NCBI BLAST+" version={blastAvailability?.data?.version || "2.17.0+"} status={blastStatus} available={blastState} />
+        <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="Primer3 Web" version="3.6.0" status={t("software.available")} available />
       </div>
-      <div className="ml-auto flex items-center gap-1">
-        <a className="rounded px-2 py-1 font-semibold text-primary underline-offset-2 hover:bg-accent hover:text-accent-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" href="#/jobs">{t("nav.jobs")}</a>
+      <div className="ml-auto flex shrink-0 items-center">
+        <a className="inline-flex items-center gap-1 rounded px-2 py-1 font-semibold text-primary underline-offset-2 hover:bg-accent hover:text-accent-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" href="#/jobs" aria-label={t("nav.jobs")} title={t("nav.jobs")}>
+          <span className="sm:hidden">{t("nav.jobsShort")}</span>
+          <span className="hidden sm:inline">{t("nav.jobs")}</span>
+        </a>
       </div>
     </footer>
   )

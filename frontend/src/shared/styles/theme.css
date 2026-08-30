@@ -222,7 +222,28 @@ select option {
 }
 
 .select-control {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
   background-image: var(--select-chevron) !important;
+  background-position: right 0.7rem center !important;
+  background-repeat: no-repeat !important;
+  background-size: 1rem !important;
+}
+
+.select-control::-ms-expand {
+  display: none;
+}
+
+.searchable-select-popover {
+  max-height: min(17rem, calc(100vh - 2rem));
+  max-height: min(17rem, calc(100dvh - 2rem));
+}
+
+.searchable-select-options {
+  max-height: min(12.5rem, calc(100vh - 7rem));
+  max-height: min(12.5rem, calc(100dvh - 7rem));
+  scrollbar-gutter: stable;
 }
 
 .select-control:hover:not(:disabled) {
@@ -525,6 +546,15 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .status-dot--ok    { background: var(--success); box-shadow: 0 0 0 3px var(--success-soft); }
 .status-dot--warn  { background: var(--warn);    box-shadow: 0 0 0 3px var(--warn-soft); }
 .status-dot--error { background: var(--danger);  box-shadow: 0 0 0 3px var(--danger-soft); }
+
+/* The mobile status rail stays one line and remains swipe-scrollable. */
+.status-chip-rail {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.status-chip-rail::-webkit-scrollbar {
+  display: none;
+}
 
 /* ---------- Sidebar polish ---------- */
 aside[data-sidebar] {

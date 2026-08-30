@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import { useQualityAnalyze, useAnalysisExport } from "@/shared/api/hooks"
@@ -439,47 +440,47 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <div className="grid gap-1">
                   <Label className="text-[10px]">{t("thermo.mvConc")}</Label>
-                  <Input type="number" value={mvConc} onChange={(e) => setMvConc(e.target.value)} className="h-7 text-xs" />
+                  <Input type="number" value={mvConc} onChange={(e) => setMvConc(e.target.value)} className="h-8 text-xs" />
                 </div>
                 <div className="grid gap-1">
                   <Label className="text-[10px]">{t("thermo.dvConc")}</Label>
-                  <Input type="number" step="0.1" value={dvConc} onChange={(e) => setDvConc(e.target.value)} className="h-7 text-xs" />
+                  <Input type="number" step="0.1" value={dvConc} onChange={(e) => setDvConc(e.target.value)} className="h-8 text-xs" />
                 </div>
                 <div className="grid gap-1">
                   <Label className="text-[10px]">{t("thermo.dntpConc")}</Label>
-                  <Input type="number" step="0.1" value={dntpConc} onChange={(e) => setDntpConc(e.target.value)} className="h-7 text-xs" />
+                  <Input type="number" step="0.1" value={dntpConc} onChange={(e) => setDntpConc(e.target.value)} className="h-8 text-xs" />
                 </div>
                 <div className="grid gap-1">
                   <Label className="text-[10px]">{t("thermo.dnaConc")}</Label>
-                  <Input type="number" value={dnaConc} onChange={(e) => setDnaConc(e.target.value)} className="h-7 text-xs" />
+                  <Input type="number" value={dnaConc} onChange={(e) => setDnaConc(e.target.value)} className="h-8 text-xs" />
                 </div>
                 <div className="grid gap-1">
                   <Label className="text-[10px]">{t("thermo.tempC")}</Label>
-                  <Input type="number" step="0.5" value={tempC} onChange={(e) => setTempC(e.target.value)} className="h-7 text-xs" />
+                  <Input type="number" step="0.5" value={tempC} onChange={(e) => setTempC(e.target.value)} className="h-8 text-xs" />
                 </div>
                 <div className="grid gap-1">
                   <Label className="text-[10px]">{t("thermo.annealingTempC")}</Label>
-                  <Input type="number" step="0.5" value={annealingTempC} onChange={(e) => setAnnealingTempC(e.target.value)} className="h-7 text-xs" />
+                  <Input type="number" step="0.5" value={annealingTempC} onChange={(e) => setAnnealingTempC(e.target.value)} className="h-8 text-xs" />
                 </div>
                 <div className="grid gap-1">
                   <Label className="text-[10px]">{t("thermo.dmsoConc")}</Label>
-                  <Input type="number" min="0" max="20" step="0.1" value={dmsoConc} onChange={(e) => setDmsoConc(e.target.value)} className="h-7 text-xs" />
+                  <Input type="number" min="0" max="20" step="0.1" value={dmsoConc} onChange={(e) => setDmsoConc(e.target.value)} className="h-8 text-xs" />
                 </div>
                 <div className="grid gap-1">
                   <Label className="text-[10px]">{t("thermo.formamideConc")}</Label>
-                  <Input type="number" min="0" max="10" step="0.01" value={formamideConc} onChange={(e) => setFormamideConc(e.target.value)} className="h-7 text-xs" />
+                  <Input type="number" min="0" max="10" step="0.01" value={formamideConc} onChange={(e) => setFormamideConc(e.target.value)} className="h-8 text-xs" />
                 </div>
                 <div className="grid gap-1">
                   <Label className="text-[10px]">{t("thermo.tmModel")}</Label>
-                  <select className="h-7 rounded-md border bg-background px-1 text-xs" value={tmMethod} onChange={(e) => setTmMethod(e.target.value)}><option value="santalucia">SantaLucia</option><option value="breslauer">Breslauer</option></select>
+                  <Select density="compact" value={tmMethod} onChange={(e) => setTmMethod(e.target.value)}><option value="santalucia">SantaLucia</option><option value="breslauer">Breslauer</option></Select>
                 </div>
                 <div className="grid gap-1">
                   <Label className="text-[10px]">{t("thermo.saltModel")}</Label>
-                  <select className="h-7 rounded-md border bg-background px-1 text-xs" value={saltCorrectionMethod} onChange={(e) => setSaltCorrectionMethod(e.target.value)}><option value="santalucia">SantaLucia</option><option value="owczarzy">Owczarzy</option><option value="schildkraut">Schildkraut</option></select>
+                  <Select density="compact" value={saltCorrectionMethod} onChange={(e) => setSaltCorrectionMethod(e.target.value)}><option value="santalucia">SantaLucia</option><option value="owczarzy">Owczarzy</option><option value="schildkraut">Schildkraut</option></Select>
                 </div>
                 <div className="grid gap-1">
                   <Label className="text-[10px]">{t("thermo.dmsoFactor")}</Label>
-                  <Input type="number" min="0.01" max="2" step="0.01" value={dmsoFact} onChange={(e) => setDmsoFact(e.target.value)} className="h-7 text-xs" />
+                  <Input type="number" min="0.01" max="2" step="0.01" value={dmsoFact} onChange={(e) => setDmsoFact(e.target.value)} className="h-8 text-xs" />
                 </div>
               </div>
             </details>
@@ -488,13 +489,13 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
               <summary className="cursor-pointer text-xs font-semibold text-muted-foreground hover:text-foreground">{t("quality.assayValidation")}</summary>
               <p className="mt-2 text-[11px] text-muted-foreground">{t("quality.assayValidationHint")}</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.assayType")}</Label><select className="h-7 rounded-md border bg-background px-1 text-xs" value={assayType} onChange={(e) => setAssayType(e.target.value)}><option value="qpcr">qPCR</option><option value="standard_pcr">Standard PCR</option></select></div>
-                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.productSize")}</Label><Input type="number" min="1" value={productSize} onChange={(e) => setProductSize(e.target.value)} className="h-7 text-xs" /></div>
-                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.efficiency")}</Label><Input type="number" min="0" step="0.1" value={efficiencyPercent} onChange={(e) => setEfficiencyPercent(e.target.value)} className="h-7 text-xs" placeholder="90–110" /></div>
-                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.r2")}</Label><Input type="number" min="0" max="1" step="0.001" value={standardCurveR2} onChange={(e) => setStandardCurveR2(e.target.value)} className="h-7 text-xs" placeholder="≥0.95" /></div>
-                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.ntc")}</Label><select className="h-7 rounded-md border bg-background px-1 text-xs" value={ntcClean} onChange={(e) => setNtcClean(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></select></div>
-                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.meltCurve")}</Label><select className="h-7 rounded-md border bg-background px-1 text-xs" value={meltCurveSinglePeak} onChange={(e) => setMeltCurveSinglePeak(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></select></div>
-                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.noRt")}</Label><select className="h-7 rounded-md border bg-background px-1 text-xs" value={noRtControl} onChange={(e) => setNoRtControl(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></select></div>
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.assayType")}</Label><Select density="compact" value={assayType} onChange={(e) => setAssayType(e.target.value)}><option value="qpcr">qPCR</option><option value="standard_pcr">Standard PCR</option></Select></div>
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.productSize")}</Label><Input type="number" min="1" value={productSize} onChange={(e) => setProductSize(e.target.value)} className="h-8 text-xs" /></div>
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.efficiency")}</Label><Input type="number" min="0" step="0.1" value={efficiencyPercent} onChange={(e) => setEfficiencyPercent(e.target.value)} className="h-8 text-xs" placeholder="90–110" /></div>
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.r2")}</Label><Input type="number" min="0" max="1" step="0.001" value={standardCurveR2} onChange={(e) => setStandardCurveR2(e.target.value)} className="h-8 text-xs" placeholder="≥0.95" /></div>
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.ntc")}</Label><Select density="compact" value={ntcClean} onChange={(e) => setNtcClean(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></Select></div>
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.meltCurve")}</Label><Select density="compact" value={meltCurveSinglePeak} onChange={(e) => setMeltCurveSinglePeak(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></Select></div>
+                <div className="grid gap-1"><Label className="text-[10px]">{t("quality.noRt")}</Label><Select density="compact" value={noRtControl} onChange={(e) => setNoRtControl(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></Select></div>
               </div>
             </details>
 

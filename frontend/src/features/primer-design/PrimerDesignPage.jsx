@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { useT, useI18n } from "@/shared/lib/i18n"
@@ -500,6 +501,10 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     && !coordinateSelection,
   )
   const { data: selectedGenome } = useGenome(selectedGenomeId)
+  const referenceGenomeOptions = useMemo(() => genomes
+    .filter((genome) => genome.indexed)
+    .map((genome) => ({ value: genome.genome_id, label: genome.name || genome.genome_id })), [genomes])
+  const chromosomeOptions = useMemo(() => (selectedGenome?.seqids || []).map((seqid) => ({ value: seqid, label: seqid })), [selectedGenome?.seqids])
   const [featureRegion, setFeatureRegion] = useState(null)
   const [contextRequest, setContextRequest] = useState(null)
   const [coordinateOffset, setCoordinateOffset] = useState(0)
@@ -996,12 +1001,26 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Database className="h-4 w-4" />{t("genome.referenceFiles")}</div>
                 <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">{t("genome.referenceFilesHint")}</p>
                 <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-                  <Select {...register("genome_id")}
-                    aria-label={t("genome.referenceGenome")}
-                  >
-                    <option value="">{t("genome.selectReference")}</option>
-                    {genomes.filter((genome) => genome.indexed).map((genome) => <option key={genome.genome_id} value={genome.genome_id}>{genome.name}</option>)}
-                  </Select>
+                  <Controller
+                    control={control}
+                    name="genome_id"
+                    render={({ field }) => (
+                      <SearchableSelect
+                        ref={field.ref}
+                        id="reference-genome"
+                        value={field.value || ""}
+                        onValueChange={field.onChange}
+                        onBlur={field.onBlur}
+                        options={referenceGenomeOptions}
+                        placeholder={t("genome.selectReference")}
+                        searchable={referenceGenomeOptions.length > 5}
+                        searchPlaceholder={t("genome.searchReference")}
+                        emptyText={t("genome.noReferenceMatch")}
+                        clearLabel={t("genome.clearReferenceSearch")}
+                        aria-label={t("genome.referenceGenome")}
+                      />
+                    )}
+                  />
                   <label className={
                     "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-3 py-2 text-xs hover:bg-muted " + (uploadGenomeMutation.isPending || indexJobId ? "pointer-events-none opacity-60" : "")
                   }>
@@ -1037,10 +1056,25 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">{t("genome.coordinateHint")}</p>
                 {coordinateMode && <div className="grid gap-2 sm:grid-cols-2">
                   <FormField label={t("genome.chromosome")} htmlFor="coordinate-seqid">
-                    <Select id="coordinate-seqid" {...register("coordinate_seqid")} disabled={!selectedGenomeId}>
-                      <option value="">{t("genome.selectChromosome")}</option>
-                      {(selectedGenome?.seqids || []).map((seqid) => <option key={seqid} value={seqid}>{seqid}</option>)}
-                    </Select>
+                    <Controller
+                      control={control}
+                      name="coordinate_seqid"
+                      render={({ field }) => (
+                        <SearchableSelect
+                          ref={field.ref}
+                          id="coordinate-seqid"
+                          value={field.value || ""}
+                          onValueChange={field.onChange}
+                          onBlur={field.onBlur}
+                          options={chromosomeOptions}
+                          placeholder={t("genome.selectChromosome")}
+                          searchPlaceholder={t("genome.searchChromosome")}
+                          emptyText={t("genome.noChromosomeMatch")}
+                          clearLabel={t("genome.clearChromosomeSearch")}
+                          disabled={!selectedGenomeId}
+                        />
+                      )}
+                    />
                   </FormField>
                   <FormField
                     label={t("genome.coordinatePosition")}

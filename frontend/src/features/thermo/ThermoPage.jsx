@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import FormField from "@/shared/components/forms/FormField"
@@ -139,17 +140,17 @@ function AdvancedFields({ register }) {
         <FormField label={t("thermo.maxNnLength")}><Input type="number" min="1" max="200" step="1" {...register("max_nn_length")} /></FormField>
         <FormField label={t("thermo.maxLoop")}><Input type="number" min="1" max="100" step="1" {...register("max_loop")} /></FormField>
         <FormField label={t("thermo.tmModel")}>
-          <select className="h-9 w-full rounded-md border bg-background px-2 text-xs" {...register("tm_method")}>
+          <Select density="sm" {...register("tm_method")}>
             <option value="santalucia">SantaLucia</option>
             <option value="breslauer">Breslauer</option>
-          </select>
+          </Select>
         </FormField>
         <FormField label={t("thermo.saltModel")}>
-          <select className="h-9 w-full rounded-md border bg-background px-2 text-xs" {...register("salt_correction_method")}>
+          <Select density="sm" {...register("salt_correction_method")}>
             <option value="santalucia">SantaLucia</option>
             <option value="owczarzy">Owczarzy</option>
             <option value="schildkraut">Schildkraut</option>
-          </select>
+          </Select>
         </FormField>
         <FormField label={t("thermo.dmsoFactor")}><Input type="number" min="0.01" max="2" step="0.01" {...register("dmso_fact")} /></FormField>
       </div>
