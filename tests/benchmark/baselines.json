@@ -1,44 +1,81 @@
 {
-  "schema_version": 1,
-  "description": "Measured by the Python fake runner emulating current Bowtie search/pairing semantics. Update only after review.",
-  "engine": "python-fake-bowtie",
-  "ground_truth_version": 3,
+  "version": 4,
+  "engine": {
+    "name": "bowtie-1.3.1",
+    "version": "1.3.1",
+    "product_path": "BowtieService.check_genome + hybridization.binding_risk",
+    "required_ci_source": "configured"
+  },
+  "fixture": {
+    "path": "tests/benchmark/genomes/synthetic_10kb.fa",
+    "sha256": "211aed1e9482ed391d18140b15add849c52d9ecf8c7692b926cb01c7e88e97b0",
+    "ground_truth_version": "2026-08-30"
+  },
+  "parameters": {
+    "max_mismatches": 3,
+    "site_limit": 8,
+    "threads": 1,
+    "max_amplicon_length": 2000
+  },
+  "not_screened_capability": {
+    "reason": "Bowtie 1 is ungapped; gapped indel cases require a separate engine.",
+    "case_ids": [
+      "indel_paralog_1bp",
+      "indel_paralog_2bp",
+      "indel_paralog_3bp"
+    ]
+  },
+  "case_outcomes": {
+    "exact_on_target": true,
+    "five_prime_mismatch_1_1": true,
+    "five_prime_mismatch_1_2": true,
+    "five_prime_mismatch_2_1": true,
+    "five_prime_mismatch_2_2": true,
+    "five_prime_mismatch_3_1": true,
+    "five_prime_mismatch_3_2": true,
+    "three_prime_seed_mismatch_1_1": true,
+    "three_prime_seed_mismatch_1_2": true,
+    "three_prime_seed_mismatch_2_1": true,
+    "three_prime_seed_mismatch_2_2": true,
+    "terminal_mismatch_1": false,
+    "terminal_mismatch_2": false,
+    "indel_paralog_1bp": null,
+    "indel_paralog_2bp": null,
+    "indel_paralog_3bp": null,
+    "tandem_repeat_1": true,
+    "tandem_repeat_2": true,
+    "cross_chromosome_one_sided_1": false,
+    "cross_chromosome_one_sided_2": false,
+    "distance_over_2000_1": false,
+    "distance_over_2000_2": false
+  },
   "metrics": {
-    "case_count": 22,
+    "case_count": 19,
     "positive_cases": 7,
-    "negative_cases": 15,
-    "recall": 1,
-    "precision": 0.466667,
-    "f1": 0.636364,
-    "accuracy": 0.636364,
-    "mae": 0.363636,
+    "negative_cases": 12,
     "true_positive": 7,
-    "false_positive": 8,
-    "true_negative": 7,
-    "false_negative": 0
+    "false_positive": 6,
+    "true_negative": 6,
+    "false_negative": 0,
+    "precision": 0.5384615384615384,
+    "recall": 1.0,
+    "f1": 0.7000000000000001,
+    "accuracy": 0.6842105263157895,
+    "mae": 0.3157894736842105
   },
   "category_metrics": {
-    "five_prime_mismatch": {
-      "false_positive_rate": 0.666667
-    },
-    "three_prime_terminal_mismatch": {
-      "false_positive_rate": 1
-    },
-    "indel": {
-      "false_negative_rate": 0
-    },
-    "tandem_repeat": {
-      "false_negative_rate": 0
-    },
-    "cross_chromosome": {
-      "false_positive_rate": 0
-    },
-    "long_product": {
-      "false_positive_rate": 1
-    }
+    "exact_match": {"false_negative_rate": 0.0},
+    "five_prime_mismatch": {"false_positive_rate": 1.0},
+    "three_prime_seed_mismatch": {"false_negative_rate": 0.0},
+    "three_prime_terminal_mismatch": {"false_positive_rate": 0.0},
+    "tandem_repeat": {"false_negative_rate": 0.0},
+    "cross_chromosome": {"false_positive_rate": 0.0},
+    "long_product": {"false_positive_rate": 0.0}
   },
   "notes": [
-    "These are a baseline, not a quality claim.",
-    "External Bowtie/BLAST are optional; benchmark remains runnable with the fake runner."
+    "Measured by the real Bowtie 1.3.1 service against the checked-in synthetic reference.",
+    "Every product outcome is frozen per case; changes require an intentional rebaseline.",
+    "Indel cases are explicit unsupported-capability coverage, not negative observations.",
+    "The mandatory CI gate provisions configured Bowtie 1.3.1 and fails if real-engine dependencies are absent."
   ]
 }

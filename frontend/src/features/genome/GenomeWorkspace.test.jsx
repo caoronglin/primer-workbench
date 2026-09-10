@@ -51,6 +51,7 @@ function UploadCopyProbe() {
       <span>{t("genome.uploadFormats")}</span>
       <span>{t("genome.supportingFiles")}</span>
       <span>{t("genome.annotationFile")}</span>
+      <span>{t("genome.repeatAnnotationFile")}</span>
     </div>
   )
 }
@@ -72,23 +73,54 @@ describe("GenomeOverviewCard", () => {
     expect(screen.getByText("参考基因组信息")).toBeTruthy()
     expect(screen.getByText("685")).toBeTruthy()
     expect(screen.getByText("2,500,000 bp")).toBeTruthy()
-    expect(screen.getByText("FASTA · gzip 压缩")).toBeTruthy()
+    expect(screen.getAllByText("FASTA · gzip 压缩")).toHaveLength(2)
     expect(screen.getByText("平均序列长度")).toBeTruthy()
-    expect(screen.getByText("500,000 bp")).toBeTruthy()
+    expect(screen.getByText("3,650 bp")).toBeTruthy()
     expect(screen.getByText("参考资源")).toBeTruthy()
     expect(screen.getByText("分析就绪状态")).toBeTruthy()
     expect(screen.getByText("序列目录预览")).toBeTruthy()
-    expect(screen.getByText("chr 类 ID 5 条")).toBeTruthy()
+    expect(screen.getAllByText("chr 类 ID 5 条")).toHaveLength(2)
     expect(screen.getByText("其他序列 0 条")).toBeTruthy()
-    expect(screen.getByText(/GFF\/GTF/)).toBeTruthy()
-    expect(screen.getByText(/FASTA 索引/)).toBeTruthy()
-    expect(screen.getByText("samtools")).toBeTruthy()
-    expect(screen.getByText(/1.20/)).toBeTruthy()
-    expect(screen.getByText(/json/)).toBeTruthy()
+    expect(screen.getAllByText(/GFF\/GTF/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/FASTA 索引/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText("samtools").length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/1.20/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/json/).length).toBeGreaterThan(0)
     expect(screen.getByText("坐标提取")).toBeTruthy()
     expect(screen.getByText("版本 1.3.1")).toBeTruthy()
     expect(screen.getByText("版本 2.17.0+")).toBeTruthy()
     expect(screen.getByText("Zm-B73-REFERENCE-NAM-5.0.gff3.gz")).toBeTruthy()
+  })
+
+  it("keeps GFF and BED files associated with their own feature counts", () => {
+    function MultiAnnotationOverview() {
+      const t = useT()
+      return (
+        <GenomeOverviewCard
+          t={t}
+          genomeInfo={{
+            ...genomeInfo,
+            has_bed: true,
+            has_repeat: true,
+            annotation_filenames: { gff: "reference.gff3.gz", bed: "targets.bed", repeat: "maize-te.gff3" },
+            annotation_feature_counts: { gff: 1024, bed: 18, repeat: 37 },
+            annotation_formats: { gff: "gff3", bed: "bed", repeat: "gff3" },
+            features_count: 1079,
+          }}
+        />
+      )
+    }
+
+    render(<LanguageProvider initialLang="en"><MultiAnnotationOverview /></LanguageProvider>)
+
+    expect(screen.getByText("reference.gff3.gz")).toBeTruthy()
+    expect(screen.getByText("targets.bed")).toBeTruthy()
+    expect(screen.getByText("gff3 · 1,024 features")).toBeTruthy()
+    expect(screen.getByText("bed · 18 features")).toBeTruthy()
+    expect(screen.getByText("maize-te.gff3")).toBeTruthy()
+    expect(screen.getByText("gff3 · 37 features")).toBeTruthy()
+    expect(screen.getAllByText("TE / repeat").length).toBeGreaterThan(0)
+    expect(screen.queryByText("gff3 · 1,079 features")).toBeNull()
   })
 
   it("keeps the overview labels available in English", () => {
@@ -96,12 +128,12 @@ describe("GenomeOverviewCard", () => {
 
     expect(screen.getByText("Reference genome information")).toBeTruthy()
     expect(screen.getByText("Sequences")).toBeTruthy()
-    expect(screen.getByText("FASTA · gzip")).toBeTruthy()
+    expect(screen.getAllByText("FASTA · gzip")).toHaveLength(2)
     expect(screen.getByText("Reference assets")).toBeTruthy()
     expect(screen.getByText("Analysis readiness")).toBeTruthy()
     expect(screen.getByText("Sequence catalog preview")).toBeTruthy()
-    expect(screen.getByText("5 chr-like IDs")).toBeTruthy()
-    expect(screen.getByText("Local upload")).toBeTruthy()
+    expect(screen.getAllByText("5 chr-like IDs")).toHaveLength(2)
+    expect(screen.getAllByText("Local upload")).toHaveLength(3)
   })
 
   it("explains that CDS and template files use the local data import path", () => {
@@ -111,13 +143,15 @@ describe("GenomeOverviewCard", () => {
     expect(screen.getByText(/CDS\/GFF\/GTF\/BED 注释和引物\/探针模板/)).toBeTruthy()
     expect(screen.getByText(/CDS\/注释和引物\/探针模板请通过本地数据目录导入/)).toBeTruthy()
     expect(screen.getByText("配套注释与索引（可同时选择）")).toBeTruthy()
-    expect(screen.getByText("注释 / CDS 文件（GFF/GTF/BED）")).toBeTruthy()
+    expect(screen.getByText("基因注释 / CDS（GFF/GTF/BED）")).toBeTruthy()
+    expect(screen.getByText("当前 TE / 重复序列叠加层（可选；上传会替换）")).toBeTruthy()
   })
 
   it("keeps the broader upload guidance available in English", () => {
     render(<UploadCopyFixture language="en" />)
 
     expect(screen.getByText("Reference genomes & templates")).toBeTruthy()
+    expect(screen.getByText("Current TE / repeat overlay (optional; upload replaces it)")).toBeTruthy()
     expect(screen.getByText(/import CDS\/GFF\/GTF\/BED annotations and primer\/probe templates/)).toBeTruthy()
     expect(screen.getByText(/import CDS\/annotations and primer\/probe templates from the local data directory/)).toBeTruthy()
   })

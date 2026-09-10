@@ -55,6 +55,8 @@ def test_automatic_blast_is_queued_for_selected_genome(monkeypatch):
     assert executor.calls[0][0] == "specificity_check"
     assert executor.calls[0][2]["metadata"]["parent_design_job_id"] == "design-job-1"
     assert executor.calls[0][2]["params"]["max_mismatches"] == 2
+    assert executor.calls[0][2]["priority"] == "normal"
+    assert executor.calls[0][2]["dedupe_key"].startswith("automatic-blast:design-job-1:")
 
 
 def test_standalone_blast_worker_prepares_database(monkeypatch):
@@ -205,6 +207,9 @@ def test_automatic_specificity_queues_bowtie_and_blast_together(monkeypatch):
     assert kwargs["engines"] == ["bowtie", "blast"]
     assert kwargs["bowtie_params"]["max_mismatches"] == 3
     assert kwargs["blast_params"]["max_mismatches"] == 2
+    assert kwargs["priority"] == "normal"
+    assert kwargs["dedupe_key"].startswith("automatic-combined:design-job-4:")
+    assert "ACGTACGT" not in kwargs["dedupe_key"]
     assert kwargs["metadata"]["index_preparation"] == "before_scan"
     assert kwargs["metadata"]["index_status"] == {
         "bowtie": {"status": "ready", "scope": "whole_genome"},
@@ -236,6 +241,8 @@ def test_automatic_specificity_keeps_blast_result_when_bowtie_fails(monkeypatch)
 
     assert [item["engine"] for item in result["results"]] == ["NCBI BLAST+"]
     assert result["errors"] == {"bowtie": "bowtie test failure"}
+    assert result["requested_engines"] == ["Bowtie 1", "NCBI BLAST+"]
+    assert result["engine_status"] == {"Bowtie 1": "failed", "NCBI BLAST+": "completed"}
     assert bowtie.prepare_calls == ["f" * 64]
     assert blast.prepare_calls == ["f" * 64]
     assert len(blast.calls) == 1
@@ -257,6 +264,8 @@ def test_automatic_specificity_runs_available_engines_and_keeps_partial_results(
 
     assert [item["engine"] for item in result["results"]] == ["Bowtie 1", "NCBI BLAST+"]
     assert result["engines"] == ["Bowtie 1", "NCBI BLAST+"]
+    assert result["requested_engines"] == ["Bowtie 1", "NCBI BLAST+"]
+    assert result["engine_status"] == {"Bowtie 1": "completed", "NCBI BLAST+": "completed"}
     assert result["errors"] == {}
     assert bowtie.prepare_calls == ["f" * 64]
     assert blast.prepare_calls == ["f" * 64]

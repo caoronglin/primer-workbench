@@ -9,10 +9,14 @@ import {
   mergeSpecificityReports,
   mergeCombinedSpecificityReports,
   resolveCoordinateSelection,
+  getContextWindowRegion,
+  mapContextFeatures,
   getDesignProgressState,
   getSpecificityCandidates,
+  genomeHasRepeatAnnotation,
   prioritizeDiversePairs,
   limitRequestedPairs,
+  reduceCandidateSelection,
   DESIGN_RESULT_STORAGE_KEY,
 } from "./PrimerDesignPage"
 
@@ -23,6 +27,46 @@ function findParameter(sections, name) {
   }
   return null
 }
+
+describe("candidate selection identity (A2/T03)", () => {
+  const run1 = "run-a"
+  const run2 = "run-b"
+  const pairsA = [{ pair_id: 0 }, { pair_id: 1 }, { pair_id: 49 }]
+
+  it("initializes the first candidate explicitly on a new run", () => {
+    const next = reduceCandidateSelection({ pairs: pairsA, selectedPairId: null, runId: run1, lastInitializedRunId: null })
+    expect(next).toEqual({ selectedPairId: 0, selectionUnavailable: false, lastInitializedRunId: run1 })
+  })
+
+  it("keeps the selection across same-run re-ranking", () => {
+    const reranked = [{ pair_id: 1 }, { pair_id: 0 }, { pair_id: 49 }]
+    const next = reduceCandidateSelection({ pairs: reranked, selectedPairId: 49, runId: run1, lastInitializedRunId: run1 })
+    expect(next.selectedPairId).toBe(49)
+    expect(next.selectionUnavailable).toBe(false)
+  })
+
+  it("clears an explicitly deleted selection and raises the notice, never falls back to item 1", () => {
+    const remaining = [{ pair_id: 0 }, { pair_id: 1 }]
+    const next = reduceCandidateSelection({ pairs: remaining, selectedPairId: 49, runId: run1, lastInitializedRunId: run1 })
+    expect(next.selectedPairId).toBeNull()
+    expect(next.selectionUnavailable).toBe(true)
+  })
+
+  it("treats a re-used pair_id in a new run as a new entity (fresh init, no inherited evidence)", () => {
+    // Old run selected pair_id 0; the new run also has pair_id 0 — the run
+    // identity forces re-initialization instead of inheriting the old choice.
+    const next = reduceCandidateSelection({ pairs: [{ pair_id: 0 }, { pair_id: 2 }], selectedPairId: 0, runId: run2, lastInitializedRunId: run1 })
+    expect(next.selectedPairId).toBe(0)
+    expect(next.selectionUnavailable).toBe(false)
+    expect(next.lastInitializedRunId).toBe(run2)
+  })
+
+  it("stays cleared when there is no result", () => {
+    const next = reduceCandidateSelection({ pairs: [], selectedPairId: 3, runId: run1, lastInitializedRunId: run1 })
+    expect(next.selectedPairId).toBeNull()
+    expect(next.selectionUnavailable).toBe(false)
+  })
+})
 
 describe("coordinate selection", () => {
   it("supports flanks and exact 1-based inclusive intervals", () => {
@@ -48,6 +92,40 @@ describe("coordinate selection", () => {
     expect(resolveCoordinateSelection({ customRange: true, position: "100.5", intervalStart: "100", intervalEnd: "201" })).toBeNull()
     expect(resolveCoordinateSelection({ customRange: true, intervalStart: "201", intervalEnd: "100" })).toBeNull()
     expect(resolveCoordinateSelection({ position: "50000", upstream: "-1", downstream: "500" })).toBeNull()
+  })
+})
+
+describe("repeat annotation capability", () => {
+  it("supports both current and legacy genome metadata", () => {
+    expect(genomeHasRepeatAnnotation({ has_repeat: true })).toBe(true)
+    expect(genomeHasRepeatAnnotation({ annotation_filenames: { repeat: "te.gff3" } })).toBe(true)
+    expect(genomeHasRepeatAnnotation({ has_repeat: false, annotation_filenames: {} })).toBe(false)
+    expect(genomeHasRepeatAnnotation(null)).toBe(false)
+  })
+})
+
+describe("genomic context windows", () => {
+  it("centers the selected 10, 20, and 50 kb windows on the coordinate", () => {
+    expect(getContextWindowRegion(1013087, 10000)).toEqual({ start: 1008088, end: 1018087 })
+    expect(getContextWindowRegion(1013087, 20000)).toEqual({ start: 1003088, end: 1023087 })
+    expect(getContextWindowRegion(1013087, 50000)).toEqual({ start: 988088, end: 1038087 })
+    expect(getContextWindowRegion(100, 12345)).toEqual({ start: 1, end: 5100 })
+  })
+})
+
+describe("context feature mapping", () => {
+  it("keeps canonical feature spans while clipping only the displayed interval", () => {
+    const [feature] = mapContextFeatures([
+      { feature_id: "Zm00001eb000210", type: "gene", start: 1003108, end: 1014318 },
+    ], 1008087, 10000)
+
+    expect(feature).toMatchObject({
+      feature_id: "Zm00001eb000210",
+      start: 0,
+      end: 6231,
+      full_start: -4980,
+      full_end: 6231,
+    })
   })
 })
 

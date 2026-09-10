@@ -87,6 +87,36 @@ describe("specificityRanking", () => {
     expect(pair2.validation.checks.hard_fail).toBe(true)
     expect(pair2.validation.checks.hard_fail_reasons).toContain("product_count_gt_one")
     expect(pair3.validation_status).toBe("not_screened")
-    expect(merged.at(-1).pair_id).toBe(3)
+    expect(merged.map((pair) => pair.pair_id)).toEqual([1, 3, 2])
+    expect(merged.at(-1).pair_id).toBe(2)
+    expect(pair2.recommendation_tier).toBe("rejected")
+    expect(pair2.recommendation_eligible).toBe(false)
+  })
+
+  it("does not recommend a candidate when one requested engine failed", () => {
+    const merged = mergeCombinedSpecificityReports(
+      [{ pair_id: 1, validation }],
+      {
+        requested_engines: ["Bowtie 1", "NCBI BLAST+"],
+        engine_status: { "Bowtie 1": "completed", "NCBI BLAST+": "failed" },
+        results: [{
+          engine: "Bowtie 1",
+          reports: [{
+            pair_id: 1,
+            status: "pass",
+            pair_score: 100,
+            target_status: "expected_size_match",
+            on_target_amplicon_count: 1,
+            off_target_amplicon_count: 0,
+          }],
+        }],
+      },
+    )
+
+    expect(merged[0].validation_status).toBe("not_screened")
+    expect(merged[0].recommendation_tier).toBe("pending")
+    expect(merged[0].recommendation_eligible).toBe(false)
+    expect(merged[0].verification_score).toBeNull()
+    expect(merged[0].exclusion_reasons).toContain("engine_failed:NCBI BLAST+")
   })
 })

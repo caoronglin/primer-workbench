@@ -1,10 +1,12 @@
 import * as React from "react"
-import { Check, ChevronDown, Search, X } from "lucide-react"
+import { Check, Search, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { selectTriggerClass, DROPDOWN_PANEL_CLASS, dropdownItemClass } from "@/components/ui/select"
 
 const SearchableSelect = React.forwardRef(({
   className,
+  density = "default",
   id,
   value,
   onValueChange,
@@ -110,17 +112,15 @@ const SearchableSelect = React.forwardRef(({
         onKeyDown={handleTriggerKeyDown}
         onBlur={onBlur}
         className={cn(
-          "flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-left text-sm shadow-xs outline-none transition-[background-color,border-color,box-shadow] duration-150 ease-out",
-          "hover:border-primary/45 hover:bg-primary/[0.035] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-          "aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:ring-destructive/25 disabled:cursor-not-allowed disabled:border-border disabled:bg-muted/55 disabled:text-muted-foreground disabled:opacity-100",
+          selectTriggerClass({ density }),
+          "flex items-center justify-between gap-2 text-left",
         )}
       >
         <span className={cn("min-w-0 flex-1 truncate", !selected && "text-muted-foreground")}>{selected?.label || placeholder}</span>
-        <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150", open && "rotate-180")} aria-hidden="true" />
       </button>
 
       {open && (
-        <div className={cn("searchable-select-popover absolute z-50 w-full rounded-lg border border-border bg-surface p-1.5 shadow-md", openAbove ? "bottom-full mb-1" : "top-full mt-1")}>
+        <div className={cn("searchable-select-popover absolute w-full", DROPDOWN_PANEL_CLASS, openAbove ? "bottom-full mb-1" : "top-full mt-1")}>
           {searchable && <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
@@ -150,10 +150,7 @@ const SearchableSelect = React.forwardRef(({
                   role="option"
                   aria-selected={selectedOption}
                   onClick={() => selectOption(option.value)}
-                  className={cn(
-                    "flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
-                    selectedOption ? "bg-primary/10 font-medium text-primary" : "text-foreground hover:bg-muted",
-                  )}
+                  className={cn(dropdownItemClass({ density, selected: selectedOption }), "min-h-8")}
                 >
                   <Check className={cn("h-3.5 w-3.5 shrink-0", selectedOption ? "opacity-100" : "opacity-0")} aria-hidden="true" />
                   <span className="min-w-0 truncate">{option.label}</span>

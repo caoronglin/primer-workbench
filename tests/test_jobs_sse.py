@@ -1,6 +1,6 @@
 """Regression tests for the named job SSE wire contract."""
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
 
@@ -13,13 +13,15 @@ class _CompletedJob:
     status = "completed"
     def subscribe(self, callback): pass
     def unsubscribe(self, callback): pass
-    def to_dict(self):
+    def to_status_dict(self):
         return {"job_id": "sse-test", "job_type": "test", "status": "completed",
                 "progress": {"percent": 100, "message": "Completed", "stage": "",
                              "items_processed": 1, "items_total": 1},
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "started_at": None, "completed_at": None, "result": {"ok": True},
-                "error": None, "metadata": {}}
+                "created_at": datetime.now(UTC).isoformat(),
+                "started_at": None, "completed_at": None, "error": None}
+
+    def to_dict(self):
+        return {**self.to_status_dict(), "result": {"ok": True}, "metadata": {}}
 
 
 class _Repo:
@@ -39,34 +41,38 @@ def test_sse_named_terminal_contract(monkeypatch):
     payload = json.loads(blocks[1].split("data: ", 1)[1])
     assert payload["status"] == "completed"
     assert payload["job_id"] == "sse-test"
+    assert "result" not in payload
+    assert "metadata" not in payload
 
 
 
-def test_queue_status_endpoint_exposes_scheduler_metrics(monkeypatch):
+def test_queue_status_endpoint_scopes_scheduler_metrics_to_owner(monkeypatch):
     class _QueueExecutor:
-        @staticmethod
-        def queue_stats():
+        seen_owner = None
+
+        def owner_queue_stats(self, owner_id):
+            self.seen_owner = owner_id
             return {
-                "max_workers": 4,
-                "queue_size": 32,
-                "capacity": 36,
-                "queued": 3,
-                "running": 4,
-                "in_flight": 7,
-                "available_slots": 29,
-                "accepting": True,
-                "resources": {},
+                "scope": "owner", "capacity": 36, "queued": 3, "running": 1,
+                "in_flight": 4, "available_slots": None, "resources": {},
+                "submissions": {"deduplicated": 2},
             }
 
+    queue_executor = _QueueExecutor()
+
     class _QueueRepo:
-        executor = _QueueExecutor()
+        executor = queue_executor
 
     monkeypatch.setattr(jobs_api, "get_job_repository", lambda: _QueueRepo())
     with TestClient(create_app()) as client:
         response = client.get("/api/v1/jobs/queue")
+    payload = response.json()
     assert response.status_code == 200
-    assert response.json()["queued"] == 3
-    assert response.json()["capacity"] == 36
+    assert queue_executor.seen_owner
+    assert payload["scope"] == "owner"
+    assert payload["queued"] == 3
+    assert payload["available_slots"] is None
+    assert "accepted" not in payload["submissions"]
 
 
 def test_concurrent_persistence_uses_unique_temp_files(tmp_path, monkeypatch):

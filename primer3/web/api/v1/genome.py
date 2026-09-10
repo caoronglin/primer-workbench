@@ -1,11 +1,11 @@
 """Genome upload, indexing, CDS scanning, and promoter design endpoints."""
 
 import asyncio
-from typing import Optional
+from typing import Literal
 
-from fastapi import APIRouter, Body, File, Form, Header, Query, UploadFile
+from fastapi import APIRouter, File, Form, Header, Query, Request, UploadFile
 
-from ...errors import NotFoundError, ValidationError
+from ...errors import ValidationError
 from ...reference_resources import list_builtin_resources
 from ...repositories.upload_repository import get_upload_repository
 from ...schemas.genome import (
@@ -13,7 +13,8 @@ from ...schemas.genome import (
     PromoterDesignRequest,
 )
 from ...services.genome_service import get_genome_service
-from ...upload_limits import read_upload_limited
+from ...settings import get_settings
+from ...upload_limits import stage_request_limited
 from ...workers import get_executor, get_io_executor
 
 router = APIRouter(tags=["genome"])
@@ -57,6 +58,8 @@ async def upload_genome(
         "genome_upload",
         service.index_uploaded_genome,
         metadata={"file_hash": result["file_hash"], "filename": result["filename"]},
+        priority="background",
+        dedupe_key=f"genome-index:{result['file_hash']}",
         file_hash=result["file_hash"],
         filename=result["filename"],
         stored_path=result["stored_path"],
@@ -72,9 +75,9 @@ async def upload_genome(
 # ---------- Chunked uploads (for large files) ----------
 @router.post("/uploads")
 async def init_or_direct_upload(
-    file: Optional[UploadFile] = File(None),
-    filename: Optional[str] = Form(None),
-    file_size: Optional[int] = Form(None),
+    file: UploadFile | None = File(None),
+    filename: str | None = Form(None),
+    file_size: int | None = Form(None),
 ):
     """Handle uploads: small files via multipart, large via chunked init."""
     service = get_genome_service()
@@ -90,6 +93,8 @@ async def init_or_direct_upload(
             "genome_upload",
             service.index_uploaded_genome,
             metadata={"file_hash": result["file_hash"], "filename": result["filename"]},
+            priority="background",
+            dedupe_key=f"genome-index:{result['file_hash']}",
             file_hash=result["file_hash"],
             filename=result["filename"],
             stored_path=result["stored_path"],
@@ -107,14 +112,23 @@ async def init_or_direct_upload(
 
 
 @router.post("/uploads/{upload_id}/chunks")
-def upload_chunk(
+async def upload_chunk(
+    request: Request,
     upload_id: str,
     chunk_index: int = Query(0),
-    body: bytes = Body(...),
-    x_chunk_sha256: Optional[str] = Header(None),
+    x_chunk_sha256: str | None = Header(None),
 ):
-    """Upload a single chunk (raw binary body)."""
-    return get_genome_service().write_upload_chunk(upload_id, chunk_index, body, x_chunk_sha256)
+    """Stream one raw chunk to disk before atomically publishing it to storage."""
+    storage = get_upload_repository().storage
+    staged_path, _size = await stage_request_limited(request, storage.tmp_dir, get_settings().chunk_size)
+    try:
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(
+            get_io_executor(), get_genome_service().write_upload_chunk_file,
+            upload_id, chunk_index, staged_path, x_chunk_sha256,
+        )
+    finally:
+        staged_path.unlink(missing_ok=True)
 
 
 @router.post("/uploads/{upload_id}/complete")
@@ -127,6 +141,8 @@ def complete_upload(upload_id: str):
         "genome_upload",
         service.index_uploaded_genome,
         metadata={"file_hash": result["file_hash"], "filename": result["filename"]},
+        priority="background",
+        dedupe_key=f"genome-index:{result['file_hash']}",
         file_hash=result["file_hash"],
         filename=result["filename"],
         stored_path=result["stored_path"],
@@ -157,6 +173,8 @@ def install_reference_resource(resource_id: str):
         "genome_resource_install",
         service.install_builtin_resource,
         metadata={"resource_id": resource_id, "resource_name": resource["name"]},
+        priority="background",
+        dedupe_key=f"genome-resource:{resource_id}",
         resource_id=resource_id,
     )
     return {"resource_id": resource_id, "job_id": job.job_id, "status": job.status}
@@ -195,10 +213,12 @@ def get_features(
     region_end: int | None = Query(None, alias="end", ge=1),
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=500),
-    offset: int = 0,
-    limit: int = 50,
+    include_ancestors: bool = Query(False),
+    annotation_track: Literal["reference", "repeat", "te"] | None = Query(None, alias="track"),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=500),
 ):
-    """Get paginated CDS/ORF/annotation features."""
+    """Get paginated CDS/ORF/annotation features with optional GFF/GTF parent closure."""
     # If page/page_size provided use those, else fall back to offset/limit
     p = page
     ps = page_size
@@ -211,13 +231,15 @@ def get_features(
             genome_id, feature_type=feature_type, seqid=seqid, search=search,
             min_length=min_length, max_length=max_length, strand=strand,
             region_start=region_start, region_end=region_end,
-            page=p, page_size=ps,
+            page=p, page_size=ps, include_ancestors=include_ancestors,
+            annotation_track=annotation_track,
         )
     return get_genome_service().get_features(
         genome_id, feature_type=feature_type, seqid=seqid, search=search,
         min_length=min_length, max_length=max_length, strand=strand,
         region_start=region_start, region_end=region_end,
-        offset=offset, limit=limit,
+        offset=offset, limit=limit, include_ancestors=include_ancestors,
+        annotation_track=annotation_track,
     )
 
 
@@ -231,6 +253,7 @@ def design_promoter(request: PromoterDesignRequest):
         "promoter_design",
         service.design_promoter_primers,
         metadata={"genome_id": request.genome_id},
+        priority="interactive",
         genome_id=request.genome_id,
         feature_id=request.feature_id,
         seqid=request.seqid,
@@ -245,13 +268,8 @@ def design_promoter(request: PromoterDesignRequest):
 
 
 # ---------- Annotations ----------
-@router.post("/genomes/{genome_id}/annotations")
-async def upload_annotation(
-    genome_id: str,
-    file: UploadFile = File(...),
-    annotation_type: str = Form("auto"),
-):
-    """Validate and upload a GFF, GTF, or BED annotation file for a genome."""
+async def _validate_annotation_upload(file: UploadFile, annotation_type: str) -> None:
+    """Validate one multipart annotation without publishing genome state."""
     loop = asyncio.get_running_loop()
     validator = get_upload_repository().storage
     await loop.run_in_executor(
@@ -262,45 +280,98 @@ async def upload_annotation(
         file.content_type,
         annotation_type,
     )
-    # The annotation service accepts bytes; this helper enforces the configured
-    # max_parse_size while collecting chunks, rather than the larger upload cap.
-    data = await read_upload_limited(file)
-    service = get_genome_service()
+
+
+async def _publish_annotation_upload(
+    genome_id: str,
+    file: UploadFile,
+    annotation_type: str,
+    role: str,
+):
+    """Stream one already-validated annotation through the IO pool."""
+    loop = asyncio.get_running_loop()
     return await loop.run_in_executor(
-        get_io_executor(), service.add_annotation, genome_id, data, file.filename or "annotation.txt", annotation_type
+        get_io_executor(),
+        get_genome_service().add_annotation_stream,
+        genome_id,
+        file.file,
+        file.filename or "annotation.txt",
+        annotation_type,
+        role,
     )
+
+
+async def _store_annotation_upload(
+    genome_id: str,
+    file: UploadFile,
+    annotation_type: str,
+    role: str,
+):
+    """Validate and publish one biological annotation."""
+    await _validate_annotation_upload(file, annotation_type)
+    return await _publish_annotation_upload(genome_id, file, annotation_type, role)
+
+
+@router.post("/genomes/{genome_id}/annotations")
+async def upload_annotation(
+    genome_id: str,
+    file: UploadFile = File(...),
+    annotation_type: str = Form("auto"),
+    annotation_role: str = Form("reference"),
+):
+    """Upload a reference or repeat GFF, GTF, or BED annotation."""
+    return await _store_annotation_upload(genome_id, file, annotation_type, annotation_role)
+
+
+@router.post("/genomes/{genome_id}/repeat-annotations")
+async def upload_repeat_annotation(
+    genome_id: str,
+    file: UploadFile = File(...),
+    annotation_type: str = Form("auto"),
+):
+    """Upload or replace the current TE/repeat overlay without replacing gene models."""
+    return await _store_annotation_upload(genome_id, file, annotation_type, "repeat")
 
 
 @router.post("/genomes/{genome_id}/supporting-files")
 async def upload_supporting_files(
     genome_id: str,
-    annotation: Optional[UploadFile] = File(None),
-    fai: Optional[UploadFile] = File(None),
+    annotation: UploadFile | None = File(None),
+    repeat_annotation: UploadFile | None = File(None),
+    fai: UploadFile | None = File(None),
     annotation_type: str = Form("auto"),
+    repeat_annotation_type: str = Form("auto"),
 ):
-    """Attach annotation and/or a samtools .fai in one multipart request."""
+    """Attach gene annotation, the current TE/repeat overlay, and/or samtools .fai."""
     service = get_genome_service()
     info = service.get_genome_info(genome_id)
     if not info.get("indexed"):
         raise ValidationError("Supporting files can be attached after FASTA indexing completes.")
-    if annotation is None and fai is None:
-        raise ValidationError("Provide an annotation file, an FAI file, or both.")
+    if annotation is None and repeat_annotation is None and fai is None:
+        raise ValidationError("Provide an annotation file, a repeat annotation, an FAI file, or a combination.")
 
     loop = asyncio.get_running_loop()
+    # Reject invalid siblings before the first asset is published. Parsing and
+    # publication remain sequential so large multipart streams stay bounded.
+    if annotation is not None:
+        await _validate_annotation_upload(annotation, annotation_type)
+    if repeat_annotation is not None:
+        await _validate_annotation_upload(repeat_annotation, repeat_annotation_type)
+    if fai is not None:
+        await loop.run_in_executor(get_io_executor(), service.validate_fai_stream, fai.file)
+
     result: dict[str, object] = {"genome_id": genome_id}
     if annotation is not None:
-        validator = get_upload_repository().storage
-        await loop.run_in_executor(
-            get_io_executor(), validator.validate_stream, annotation.file, annotation.filename or "annotation.txt", annotation.content_type, annotation_type
+        result["annotation"] = await _publish_annotation_upload(
+            genome_id, annotation, annotation_type, "reference",
         )
-        data = await read_upload_limited(annotation)
-        result["annotation"] = await loop.run_in_executor(
-            get_io_executor(), service.add_annotation, genome_id, data, annotation.filename or "annotation.txt", annotation_type
+    if repeat_annotation is not None:
+        result["repeat_annotation"] = await _publish_annotation_upload(
+            genome_id, repeat_annotation, repeat_annotation_type, "repeat",
         )
     if fai is not None:
-        data = await read_upload_limited(fai)
         result["fai"] = await loop.run_in_executor(
-            get_io_executor(), service.add_fai, genome_id, data, fai.filename or "reference.fai"
+            get_io_executor(), service.add_fai_stream, genome_id, fai.file, fai.filename or "reference.fai"
         )
     result["genome"] = service.get_genome_info(genome_id)
     return result

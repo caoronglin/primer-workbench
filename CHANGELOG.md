@@ -1,5 +1,30 @@
 # Changelog
 
+## [3.7.2] - 2026-09-10
+
+### Added
+
+- Rebuilt the genome context panel as a merged gene-structure preview: the gene range, the selected transcript, exons and exon-internal CDS/5′UTR/3′UTR segments now share one coordinate row per gene, non-overlapping genes reuse rows, and the current candidate's F/R primers and amplicon are drawn on the same axis below the structure. The duplicate secondary primer-position map was removed.
+- Added an always-visible two-line candidate summary under the map. Line one carries rank, product length, F/R Tm and status; line two carries factual specificity evidence (off-target product count, single-primer extra hits, failed/unavailable engines, truncation, not-screened) and never converts missing evidence into a clean pass. Evidence details sit behind an explicit expand/collapse control that is independent from selecting the candidate.
+- Added shared primer geometry (`primerViewModel.js`), gene-structure layout (`geneStructure.js`) and screening-summary (`screeningSummary.js`) modules with unit and component coverage for amplicon geometry, row packing, exon segmentation and screening states.
+- Added backend coverage for annotation parsing, half-open/1-based coordinate contracts, feature-cache accounting, repeat-annotation upload and bounded chunked upload.
+
+### Changed
+
+- Unified every dropdown behind one visual contract: the native `Select`, the searchable reference/chromosome selector and the results export menu now share the same trigger, panel, item, hover and disabled treatment, including the theme-aware chevron.
+- Candidate selection is now decided by a pure reducer: a new run initializes the first candidate explicitly, re-ranking keeps the stable `pair_id`, and a missing ID clears the selection with an explicit "candidate unavailable" notice instead of silently falling back to the first item.
+- Reduced shipped JavaScript by removing unused translation entries and consolidating dropdown/class handling.
+
+### Fixed
+
+- Fixed non-finite view domains and Infinity/NaN SVG coordinates when a candidate has no valid endpoints, and made geometric amplicon length always equal `end - start`; a 1 bp disagreement with the reported product size is surfaced as a length conflict instead of being tolerated.
+- Fixed the merged preview silently dropping transcripts, CDS or UTR records that had no parent gene record, and fixed a crash when opening the repeat track.
+- Fixed feature-detail clicks bubbling to the parent blank-area handler, so opening a gene/mRNA/repeat detail no longer closes it in the same click; Esc and the close button restore focus to the originating control.
+- Made repeat-track queries truly on-demand: detailed repeat data is only requested while the track or the repeat list is open, while the risk summary reports "not loaded" instead of "no repeats".
+- Paginated the nearby-gene/transcript list over every transcript record in the window (20 per page) instead of silently showing only the first transcript per gene.
+- Reworked the feature cache so value, generation and byte-accounting tables are invalidated together under one lock; oversized entries are returned read-through without becoming resident.
+- Calibrated the annotation-performance benchmark so Python allocation peaks, process RSS, first deserialization and service cache hits are reported as separate, correctly labelled measurements, and restored a real Bowtie 1.3.1 engine gate for the B1 off-target benchmark.
+
 ## [3.6.0] - 2026-08-29
 
 ### Added

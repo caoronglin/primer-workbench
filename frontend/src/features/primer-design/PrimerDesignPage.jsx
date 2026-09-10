@@ -21,12 +21,16 @@ import { useCancelJob } from "@/features/jobs/useJobHistory"
 import { formatBytes, MAX_GENOME_UPLOAD_SIZE, validateUploadFile } from "@/shared/lib/upload-utils"
 import SequenceMetrics from "@/shared/components/data-display/SequenceMetrics"
 import ResultsPanel from "@/features/results/ResultsPanel"
-import GenomeContextPanel from "./GenomeContextPanel"
+import GenomeContextPanel, { GENOME_CONTEXT_WINDOW_SIZES } from "./GenomeContextPanel"
 import { mergeSpecificityReports, mergeCombinedSpecificityReports } from "./specificityRanking"
 export { mergeSpecificityReports, mergeCombinedSpecificityReports } from "./specificityRanking"
 import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGenomeRegion, useGenomeRegionWindow, useGenomeFeatures, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob } from "@/shared/api/hooks"
 import { parseFastaRecords, validateSequenceText } from "@/shared/lib/sequence-utils"
 import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/primer3-design-params"
+
+export function genomeHasRepeatAnnotation(genome) {
+  return Boolean(genome?.has_repeat || genome?.annotation_filenames?.repeat)
+}
 
 export function getSpecificityCandidates(result) {
   return Array.isArray(result?.screening_candidates) && result.screening_candidates.length > 0
@@ -60,6 +64,36 @@ export function limitRequestedPairs(pairs, result) {
   const ordered = prioritizeDiversePairs(pairs)
   const requested = Number(result?.requested_pair_count)
   return Number.isInteger(requested) && requested > 0 ? ordered.slice(0, requested) : ordered
+}
+
+/**
+ * A2/H-A.5: candidate selection identity is decided only at the control layer.
+ * - New design run: explicitly initialize the first candidate (the "current
+ *   candidate", never a verified recommendation). A re-used pair_id from an
+ *   older run is a new entity — no inherited evidence or pinned details.
+ * - Same run, selection still present: keep the ID across re-ranking.
+ * - Same run, selection missing: clear explicitly and raise a notice; never
+ *   silently fall back to the first item or renumber by index.
+ */
+export function reduceCandidateSelection({ pairs, selectedPairId, runId, lastInitializedRunId = null }) {
+  if (!Array.isArray(pairs) || !pairs.length) {
+    return { selectedPairId: null, selectionUnavailable: false, lastInitializedRunId }
+  }
+  if (lastInitializedRunId !== runId) {
+    return {
+      selectedPairId: pairs[0]?.pair_id ?? null,
+      selectionUnavailable: false,
+      lastInitializedRunId: runId,
+    }
+  }
+  if (selectedPairId == null) {
+    return { selectedPairId: null, selectionUnavailable: false, lastInitializedRunId }
+  }
+  const stillExists = pairs.some((pair) => pair.pair_id === selectedPairId)
+  if (!stillExists) {
+    return { selectedPairId: null, selectionUnavailable: true, lastInitializedRunId }
+  }
+  return { selectedPairId, selectionUnavailable: false, lastInitializedRunId }
 }
 /**
  * Parse a "min-max" or "min-opt-max" range string into [min, max] or [min, opt, max].
@@ -272,6 +306,46 @@ export function resolveCoordinateSelection({
   }
 }
 
+export function getContextWindowRegion(position, windowSize = GENOME_CONTEXT_WINDOW_SIZES[0]) {
+  const resolvedPosition = parseCoordinateInteger(position)
+  const requestedSize = parseCoordinateInteger(windowSize)
+  const size = GENOME_CONTEXT_WINDOW_SIZES.includes(requestedSize) ? requestedSize : GENOME_CONTEXT_WINDOW_SIZES[0]
+  if (resolvedPosition == null || resolvedPosition < 1) return null
+  const upstream = Math.floor((size - 1) / 2)
+  const downstream = size - upstream - 1
+  return {
+    start: Math.max(1, resolvedPosition - upstream),
+    end: resolvedPosition + downstream,
+  }
+}
+
+export function mapContextFeatures(features, contextStart, contextLength) {
+  const length = Number(contextLength)
+  if (!Number.isFinite(length) || length <= 0) return []
+  const windowStart = Number(contextStart) || 0
+  return (Array.isArray(features) ? features : [])
+    .map((feature, index) => {
+      const type = String(feature.type || "").toLowerCase()
+      // Feature API range filtering keeps canonical 1-based inclusive bounds.
+      // Preserve their full relative span before clipping only the SVG display.
+      const rawStart = Number(feature.start) || 0
+      const rawEnd = Number(feature.end) || rawStart + 1
+      const fullStart = rawStart - 1 - windowStart
+      const fullEnd = rawEnd - windowStart
+      return {
+        ...feature,
+        start: Math.max(0, fullStart),
+        end: Math.min(length, fullEnd),
+        full_start: fullStart,
+        full_end: fullEnd,
+        label: feature.feature_id || feature.attributes?.Name || feature.attributes?.gene || feature.attributes?.transcript_id || feature.type || "feature",
+        feature_id: feature.feature_id || "context-feature-" + index,
+        _type: type,
+      }
+    })
+    .filter((feature) => feature.full_end > 0 && feature.full_start < length)
+}
+
 export const DESIGN_RESULT_STORAGE_KEY = "primer3-design-result-v1"
 
 /**
@@ -376,6 +450,11 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [status, setStatus] = useState(null)
   const [result, setResult] = useState(() => persistedDesignState.result)
+  const [designRunId, setDesignRunId] = useState(() => persistedDesignState.result?.design_run_id || null)
+  const [selectedPairId, setSelectedPairId] = useState(null)
+  const [selectionUnavailable, setSelectionUnavailable] = useState(false)
+  const lastInitializedRunRef = useRef(null)
+  const [repeatDemand, setRepeatDemand] = useState(false)
   const resultsRef = useRef(null)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
 
@@ -443,13 +522,26 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     && result?.specificity_job_id === specificityJobId
     && (!specificityJob || !["completed", "succeeded", "failed", "cancelled", "interrupted"].includes(specificityJob.status)),
   )
-  const visibleResult = specificityPending ? null : displayedResult
+  const visibleResult = displayedResult
   useEffect(() => {
     // Only replace the durable snapshot after a result exists. This keeps the
     // last completed design available if the user refreshes mid-request.
     if (!result) return
     persistDesignResult({ result, specificityJobId })
   }, [result, specificityJobId, persistDesignResult])
+
+  useEffect(() => {
+    const next = reduceCandidateSelection({
+      pairs: visibleResult?.pairs,
+      selectedPairId,
+      runId: designRunId,
+      lastInitializedRunId: lastInitializedRunRef.current,
+    })
+    lastInitializedRunRef.current = next.lastInitializedRunId
+    setSelectedPairId(next.selectedPairId)
+    setSelectionUnavailable(next.selectionUnavailable)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleResult?.job_id, visibleResult?.pairs, designRunId])
 
   const { register, handleSubmit, control, setValue, watch, reset } = useForm({
     defaultValues: { ...DESIGN_DRAFT_DEFAULTS, ...storedDraft, sequence: initialSequence || storedDraft.sequence || "" },
@@ -481,6 +573,18 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const includedRegionsText = watch("included_regions")
   const targetRegionsText = watch("target_regions")
   const excludedRegionsText = watch("excluded_regions")
+  const globalArgs = watch("global_args")
+  const activeGlobalArgCount = useMemo(() => {
+    if (!globalArgs || typeof globalArgs !== "object") return 0
+    return Object.values(globalArgs).filter((v) => v !== "" && v != null).length
+  }, [globalArgs])
+  const activeGlobalArgNames = useMemo(() => {
+    if (!globalArgs || typeof globalArgs !== "object") return []
+    return Object.entries(globalArgs)
+      .filter(([, v]) => v !== "" && v != null)
+      .map(([k]) => k)
+      .slice(0, 3)
+  }, [globalArgs])
   const designRegions = useMemo(() => ({
     included: parseRegions(includedRegionsText),
     target: parseRegions(targetRegionsText),
@@ -501,12 +605,23 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     && !coordinateSelection,
   )
   const { data: selectedGenome } = useGenome(selectedGenomeId)
+  const hasRepeatAnnotation = genomeHasRepeatAnnotation(selectedGenome)
   const referenceGenomeOptions = useMemo(() => genomes
     .filter((genome) => genome.indexed)
     .map((genome) => ({ value: genome.genome_id, label: genome.name || genome.genome_id })), [genomes])
   const chromosomeOptions = useMemo(() => (selectedGenome?.seqids || []).map((seqid) => ({ value: seqid, label: seqid })), [selectedGenome?.seqids])
+  // Older saved drafts used a display name instead of the content-addressed
+  // genome ID. The API resolves it once; persist the returned canonical ID so
+  // later design and specificity actions cannot submit the stale alias.
+  useEffect(() => {
+    const canonicalGenomeId = selectedGenome?.genome_id
+    if (canonicalGenomeId && canonicalGenomeId !== selectedGenomeId) {
+      setValue("genome_id", canonicalGenomeId)
+    }
+  }, [selectedGenome?.genome_id, selectedGenomeId, setValue])
   const [featureRegion, setFeatureRegion] = useState(null)
   const [contextRequest, setContextRequest] = useState(null)
+  const [contextWindowSize, setContextWindowSize] = useState(GENOME_CONTEXT_WINDOW_SIZES[0])
   const [coordinateOffset, setCoordinateOffset] = useState(0)
 
   useEffect(() => {
@@ -541,43 +656,48 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const contextPosition = coordinateSelection?.position ?? null
   const contextRegion = useMemo(() => {
     if (!contextRequest) return null
-    return { start: Math.max(1, Math.floor(contextRequest.position - 4999)), end: Math.ceil(contextRequest.position + 5000) }
-  }, [contextRequest])
+    return getContextWindowRegion(contextRequest.position, contextWindowSize)
+  }, [contextRequest, contextWindowSize])
   const { data: contextData, isFetching: contextLoading } = useGenomeRegionWindow(selectedGenomeId, {
     seqid: contextRequest?.seqid,
     position: contextRequest?.position,
-    windowSize: 10000,
+    windowSize: contextWindowSize,
     enabled: Boolean(contextRegion && selectedGenome?.indexed),
   })
-  const { data: contextFeatureData } = useGenomeFeatures(selectedGenomeId, {
+  const { data: contextFeatureData, isFetching: contextFeatureDataLoading, error: contextFeatureError } = useGenomeFeatures(selectedGenomeId, {
     page: 1,
-    pageSize: 200,
+    pageSize: 500,
+    track: "reference",
+    includeAncestors: true,
     seqid: contextRequest?.seqid,
     start: contextRegion?.start,
     end: contextRegion?.end,
     enabled: Boolean(contextRegion && selectedGenome?.indexed),
   })
 
-  const coordinateFeatures = useMemo(() => (contextFeatureData?.items || []).map((feature, index) => {
-    const type = String(feature.type || "").toLowerCase()
-    // Annotation parsers normalize every public feature to 1-based inclusive
-    // coordinates. Convert once here to the 0-based context viewport.
-    const rawStart = Number(feature.start) || 0
-    const rawEnd = Number(feature.end) || rawStart + 1
-    const contextStart = Number(contextData?.start) || 0
-    return {
-      ...feature,
-      start: rawStart - 1 - contextStart,
-      end: rawEnd - contextStart,
-      label: feature.feature_id || feature.attributes?.Name || feature.attributes?.gene || feature.attributes?.transcript_id || feature.type || "feature",
-      feature_id: feature.feature_id || "context-feature-" + index,
-      _type: type,
-    }
-  }), [contextFeatureData?.items, contextData?.start])
-  const contextFeatures = useMemo(() => coordinateFeatures
-    .filter((feature) => feature.end > 0 && feature.start < (contextData?.length || 0))
-    .map((feature) => ({ ...feature, start: Math.max(0, feature.start), end: Math.min(contextData?.length || feature.end, feature.end) })),
-  [coordinateFeatures, contextData?.length])
+  const { data: repeatFeatureData, isFetching: repeatFeatureLoading, error: repeatFeatureError } = useGenomeFeatures(selectedGenomeId, {
+    page: 1,
+    pageSize: 500,
+    track: "repeat",
+    seqid: contextRequest?.seqid,
+    start: contextRegion?.start,
+    end: contextRegion?.end,
+    // B2/C08: detailed repeat data is fetched only when a consumer needs it
+    // (track visible or detail list open). The risk summary stays honest —
+    // without a fetch the UI reports "not loaded", never "no repeat risk".
+    enabled: Boolean(contextRegion && selectedGenome?.indexed && hasRepeatAnnotation && repeatDemand),
+  })
+
+  const contextFeatures = useMemo(
+    () => mapContextFeatures(contextFeatureData?.items, contextData?.start, contextData?.length),
+    [contextFeatureData?.items, contextData?.length, contextData?.start],
+  )
+  const repeatFeatures = useMemo(
+    () => hasRepeatAnnotation
+      ? mapContextFeatures(repeatFeatureData?.items, contextData?.start, contextData?.length)
+      : [],
+    [hasRepeatAnnotation, repeatFeatureData?.items, contextData?.length, contextData?.start],
+  )
 
   const coordinateMutation = useGenomeRegion()
   const uploadGenomeMutation = useUploadGenome()
@@ -589,6 +709,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const [referenceUploadProgress, setReferenceUploadProgress] = useState(null)
   const referenceUploadAbortRef = useRef(null)
   const [annotationFile, setAnnotationFile] = useState(null)
+  const [repeatAnnotationFile, setRepeatAnnotationFile] = useState(null)
   const [faiFile, setFaiFile] = useState(null)
 
   useEffect(() => () => referenceUploadAbortRef.current?.abort(), [])
@@ -746,10 +867,11 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   }
 
   async function attachReferenceFiles() {
-    if (!selectedGenomeId || (!annotationFile && !faiFile)) return
+    if (!selectedGenomeId || (!annotationFile && !repeatAnnotationFile && !faiFile)) return
     try {
-      await supportingFilesMutation.mutateAsync({ genomeId: selectedGenomeId, annotation: annotationFile, fai: faiFile })
+      await supportingFilesMutation.mutateAsync({ genomeId: selectedGenomeId, annotation: annotationFile, repeatAnnotation: repeatAnnotationFile, fai: faiFile })
       setAnnotationFile(null)
+      setRepeatAnnotationFile(null)
       setFaiFile(null)
       setStatus({ type: "success", message: t("genome.supportingFilesAttached") })
     } catch (err) {
@@ -803,16 +925,18 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       const visibleKeys = advancedErrors.slice(0, 5).map(({ key }) => key).join(", ")
       const remaining = advancedErrors.length - 5
       const suffix = remaining > 0 ? " (+" + remaining + ")" : ""
+      setAdvancedOpen(true)
       setStatus({
         type: "error",
         message: language === "zh"
-          ? "高级参数格式无效，请检查：" + visibleKeys + suffix
-          : "Invalid advanced parameter values. Check: " + visibleKeys + suffix,
+          ? t("design.advancedParamsError", { count: advancedErrors.length }) + "：" + visibleKeys + suffix
+          : t("design.advancedParamsError", { count: advancedErrors.length }) + ": " + visibleKeys + suffix,
       })
       return
     }
 
     setResult(null)
+    setDesignRunId(null)
     setSpecificityJobId(null)
 
     const payload = {
@@ -889,10 +1013,13 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       } else if (["unavailable", "failed"].includes(res.specificity_status)) {
         setStatus({ type: "warning", message: res.specificity_error || t("design.specificityBlastUnavailable") })
       }
+      const newRunId = "run-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
+      enriched = { ...enriched, design_run_id: newRunId }
       persistDesignResult({
         result: enriched,
         specificityJobId: res.specificity_job_id || null,
       })
+      setDesignRunId(newRunId)
       setResult(enriched)
       if (res.status === "no_primers") {
         setStatus({ type: "warning", message: res.message || t("design.noPrimers") })
@@ -930,6 +1057,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   function resetForm() {
     reset({ ...DESIGN_DRAFT_DEFAULTS, sequence: "" })
     setSpecificityJobId(null)
+    setDesignRunId(null)
     clearStoredDraft()
     clearStoredDesignResult()
     setResult(null)
@@ -1031,14 +1159,16 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 {selectedGenomeId && <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
                   <span>{selectedGenome?.indexed ? t("genome.indexed") : t("genome.indexing")}</span>
                   {selectedGenome?.annotation_filename && <span className="rounded bg-background px-1.5 py-0.5">GFF/CDS: {selectedGenome.annotation_filename}</span>}
+                  {hasRepeatAnnotation && <span className="rounded bg-background px-1.5 py-0.5">{t("genome.repeatAnnotationShort")}: {selectedGenome.annotation_filenames?.repeat || t("genome.attached")}</span>}
                   {selectedGenome?.has_fai && <span className="rounded bg-background px-1.5 py-0.5">FAI: {selectedGenome.fai_filename || t("genome.attached")}</span>}
                   <Button type="button" variant="ghost" size="sm" className="ml-auto h-6 gap-1 px-2 text-[10px] text-destructive" onClick={removeSelectedGenome} disabled={deleteGenomeMutation.isPending}><Trash2 className="h-3 w-3" />{t("genome.deleteReference")}</Button>
                 </div>}
                 {selectedGenomeId && <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-[10px]"><span className="flex-1">{annotationFile?.name || t("genome.chooseAnnotation")}</span><input type="file" accept=".gff,.gff3,.gtf,.bed,.gz" className="hidden" onChange={(event) => setAnnotationFile(event.target.files?.[0] || null)} /></label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-[10px]"><span className="flex-1">{repeatAnnotationFile?.name || t("genome.chooseRepeatAnnotation")}</span><input type="file" accept=".gff,.gff3,.gtf,.bed,.gz" className="hidden" onChange={(event) => setRepeatAnnotationFile(event.target.files?.[0] || null)} /></label>
                   <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-[10px]"><span className="flex-1">{faiFile?.name || t("genome.chooseFai")}</span><input type="file" accept=".fai" className="hidden" onChange={(event) => setFaiFile(event.target.files?.[0] || null)} /></label>
                 </div>}
-                {selectedGenomeId && (annotationFile || faiFile) && <Button type="button" variant="outline" size="sm" className="mt-2 h-7 w-full gap-1 text-xs" onClick={attachReferenceFiles} disabled={supportingFilesMutation.isPending || !selectedGenome?.indexed}><Upload className="h-3 w-3" />{supportingFilesMutation.isPending ? t("genome.attaching") : t("genome.attachSupporting")}</Button>}
+                {selectedGenomeId && (annotationFile || repeatAnnotationFile || faiFile) && <Button type="button" variant="outline" size="sm" className="mt-2 h-7 w-full gap-1 text-xs" onClick={attachReferenceFiles} disabled={supportingFilesMutation.isPending || !selectedGenome?.indexed}><Upload className="h-3 w-3" />{supportingFilesMutation.isPending ? t("genome.attaching") : t("genome.attachSupporting")}</Button>}
                 {referenceUploadProgress && (
                   <div className="mt-2 space-y-2 rounded-md border border-primary/20 bg-primary/5 p-3" role="status" aria-live="polite">
                     <div className="flex items-center justify-between gap-2 text-xs">
@@ -1357,7 +1487,11 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
               <Settings2 className="h-4 w-4" />
               {t("design.advancedParams")}
               <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
-                {SUPPORTED_GLOBAL_PARAM_COUNT}
+                {activeGlobalArgCount > 0
+                  ? (activeGlobalArgNames.length > 0
+                    ? t("design.advancedParamsActiveNames", { count: activeGlobalArgCount, names: activeGlobalArgNames.join(", ") })
+                    : t("design.advancedParamsActive", { count: activeGlobalArgCount }))
+                  : SUPPORTED_GLOBAL_PARAM_COUNT}
               </span>
             </span>
             {advancedOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
@@ -1385,15 +1519,36 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
       {/* Right: results */}
       <div ref={resultsRef} id="primer-design-results" className="min-w-0 space-y-4">
+        {selectionUnavailable && (
+          <div role="status" className="flex items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
+            <span>{t("design.selectionUnavailable")}</span>
+            <button type="button" className="rounded px-2 py-1 hover:bg-warning/20" onClick={() => setSelectionUnavailable(false)}>
+              {t("common.dismiss")}
+            </button>
+          </div>
+        )}
         <GenomeContextPanel
           context={contextData}
           features={contextFeatures}
+          repeatFeatures={repeatFeatures}
+          featuresTruncated={Boolean(contextFeatureData?.has_more)}
+          repeatFeaturesTruncated={Boolean(hasRepeatAnnotation && repeatFeatureData?.has_more)}
           loading={contextLoading}
+          featuresLoading={contextFeatureDataLoading}
+          repeatLoading={Boolean(hasRepeatAnnotation && repeatFeatureLoading)}
+          featuresError={contextFeatureError}
+          repeatError={repeatFeatureError}
+          onRepeatDemandChange={setRepeatDemand}
+          repeatDataArrived={Boolean(repeatFeatureData)}
           genomeName={selectedGenome?.name}
           pairs={visibleResult?.pairs || EMPTY_PAIRS}
           regions={designRegions}
           coordinateOffset={coordinateOffset}
           coordinateMode={coordinateMode}
+          contextWindowSize={contextWindowSize}
+          onContextWindowSizeChange={setContextWindowSize}
+          selectedPairId={selectedPairId}
+          onSelectPairId={setSelectedPairId}
         />
         <DesignProgressNotice
           designPending={designMutation.isPending}
@@ -1410,6 +1565,8 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           templateSequence={cleaned}
           regions={designRegions}
           features={annotationFeatures}
+          selectedPairId={selectedPairId}
+          onSelectPairId={setSelectedPairId}
         />
       </div>
       <AlertDialog

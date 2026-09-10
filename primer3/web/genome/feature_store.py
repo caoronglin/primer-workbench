@@ -10,6 +10,7 @@ import hashlib
 import json
 import shutil
 import tempfile
+import uuid
 from collections import OrderedDict
 from collections.abc import Iterable, Iterator
 from pathlib import Path
@@ -126,6 +127,7 @@ def _write_partitions(partition_dir: Path, features: Iterable[dict[str, Any]]) -
             handle.close()
         manifest = {
             "version": PARTITION_VERSION,
+            "generation": uuid.uuid4().hex,
             "feature_count": total,
             "seqids": {seqid: {"file": filename, "count": counts[seqid]} for seqid, filename in manifest_seqids.items()},
         }
@@ -146,8 +148,47 @@ def _write_partitions(partition_dir: Path, features: Iterable[dict[str, Any]]) -
 
 
 def write_feature_partitions(partition_dir: Path, features: Iterable[dict[str, Any]]) -> dict[str, Any]:
-    """Partition an in-memory parser result by sequence ID."""
+    """Partition a feature iterable by sequence ID."""
     return _write_partitions(partition_dir, features)
+
+
+def write_feature_store(
+    partition_dir: Path,
+    source_path: Path,
+    features: Iterable[dict[str, Any]],
+) -> dict[str, Any]:
+    """Atomically write legacy JSON and partitions while consuming features once."""
+    source_path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        mode="w",
+        encoding="utf-8",
+        dir=source_path.parent,
+        prefix=source_path.name + ".",
+        suffix=".tmp",
+        delete=False,
+    ) as handle:
+        temp_source = Path(handle.name)
+        handle.write('{"features":[')
+        first = True
+
+        def persisted_features() -> Iterator[dict[str, Any]]:
+            nonlocal first
+            for feature in features:
+                if not first:
+                    handle.write(",")
+                json.dump(feature, handle, ensure_ascii=False, separators=(",", ":"))
+                first = False
+                yield feature
+
+        try:
+            manifest = _write_partitions(partition_dir, persisted_features())
+            handle.write("]}")
+            handle.flush()
+        except Exception:
+            temp_source.unlink(missing_ok=True)
+            raise
+    temp_source.replace(source_path)
+    return manifest
 
 
 def build_feature_partitions_from_json(partition_dir: Path, source_path: Path) -> dict[str, Any]:
@@ -173,5 +214,51 @@ def load_feature_partition(partition_dir: Path, seqid: str) -> list[dict[str, An
     return data if isinstance(data, list) else []
 
 
+def iter_feature_partition(partition_dir: Path, seqid: str) -> Iterator[dict[str, Any]]:
+    """Stream features from one sequence partition without loading the whole list."""
+    manifest_path = partition_dir / "manifest.json"
+    if not manifest_path.exists():
+        return
+    with manifest_path.open(encoding="utf-8") as handle:
+        manifest = json.load(handle)
+    entry = manifest.get("seqids", {}).get(seqid)
+    if not entry:
+        return
+    path = partition_dir / entry["file"]
+    if not path.exists():
+        return
+    yield from iter_feature_json(path)
+
+
 def partition_manifest_exists(partition_dir: Path) -> bool:
     return (partition_dir / "manifest.json").exists()
+
+
+def partition_store_generation(partition_dir: Path) -> str | None:
+    """Return the immutable store generation used to invalidate process-local caches."""
+    manifest_path = partition_dir / "manifest.json"
+    if not manifest_path.exists():
+        return None
+    try:
+        with manifest_path.open(encoding="utf-8") as handle:
+            generation = json.load(handle).get("generation")
+        if generation:
+            return str(generation)
+        stat = manifest_path.stat()
+    except (OSError, ValueError, TypeError):
+        return None
+    return f"legacy:{stat.st_mtime_ns}:{stat.st_size}"
+
+
+def partition_feature_count(partition_dir: Path) -> int | None:
+    """Read a partition manifest count without loading annotation records."""
+    manifest_path = partition_dir / "manifest.json"
+    if not manifest_path.exists():
+        return None
+    try:
+        with manifest_path.open(encoding="utf-8") as handle:
+            feature_count = json.load(handle).get("feature_count")
+        count = int(feature_count)
+    except (OSError, ValueError, TypeError):
+        return None
+    return count if count >= 0 else None

@@ -195,12 +195,16 @@ async function uploadGenomeInChunks({ file, uploadProgress, signal }) {
   const init = await apiClient.postForm("/api/v1/uploads", initForm, { signal })
   const uploadId = init?.upload_id
   if (!uploadId) throw new Error("Large genome upload initialization did not return an upload id")
+  const negotiatedChunkSize = Number(init?.chunk_size)
+  const chunkSize = Number.isSafeInteger(negotiatedChunkSize) && negotiatedChunkSize > 0
+    ? negotiatedChunkSize
+    : GENOME_UPLOAD_CHUNK_SIZE
 
   let loaded = 0
   let chunkIndex = 0
   while (loaded < total) {
     throwIfAborted(signal)
-    const end = Math.min(loaded + GENOME_UPLOAD_CHUNK_SIZE, total)
+    const end = Math.min(loaded + chunkSize, total)
     const chunk = file.slice(loaded, end)
     const chunkHash = await sha256Blob(chunk)
     throwIfAborted(signal)
@@ -336,10 +340,11 @@ export function useUploadGenome() {
 export function useUploadGenomeAnnotation() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ genomeId, file, annotationType = "auto", signal, uploadProgress }) => {
+    mutationFn: ({ genomeId, file, annotationType = "auto", annotationRole = "reference", signal, uploadProgress }) => {
       const fd = new FormData()
       fd.append("file", file)
       fd.append("annotation_type", annotationType)
+      fd.append("annotation_role", annotationRole)
       return apiClient.postForm(
         `/api/v1/genomes/${encodeURIComponent(genomeId)}/annotations`,
         fd,
@@ -357,11 +362,13 @@ export function useUploadGenomeAnnotation() {
 export function useUploadGenomeSupportingFiles() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ genomeId, annotation, fai, annotationType = "auto", signal, uploadProgress }) => {
+    mutationFn: ({ genomeId, annotation, repeatAnnotation, fai, annotationType = "auto", repeatAnnotationType = "auto", signal, uploadProgress }) => {
       const fd = new FormData()
       if (annotation) fd.append("annotation", annotation)
+      if (repeatAnnotation) fd.append("repeat_annotation", repeatAnnotation)
       if (fai) fd.append("fai", fai)
       fd.append("annotation_type", annotationType)
+      fd.append("repeat_annotation_type", repeatAnnotationType)
       return apiClient.postForm(
         `/api/v1/genomes/${encodeURIComponent(genomeId)}/supporting-files`,
         fd,
@@ -388,9 +395,9 @@ export function useRenameGenome() {
 }
 
 export function useGenomeFeatures(genomeId, params) {
-  const { page = 1, pageSize = 50, featureType, minLength, strand, seqid, start, end, enabled = true } = params || {}
+  const { page = 1, pageSize = 50, featureType, minLength, strand, seqid, start, end, track, includeAncestors = false, enabled = true } = params || {}
   return useQuery({
-    queryKey: queryKeys.genomeFeatures(genomeId, { page, pageSize, featureType, minLength, strand, seqid, start, end }),
+    queryKey: queryKeys.genomeFeatures(genomeId, { page, pageSize, featureType, minLength, strand, seqid, start, end, track, includeAncestors }),
     queryFn: ({ signal }) => {
       const qs = new URLSearchParams()
       qs.set("page", String(page))
@@ -401,6 +408,8 @@ export function useGenomeFeatures(genomeId, params) {
       if (seqid) qs.set("seqid", seqid)
       if (start != null) qs.set("start", String(start))
       if (end != null) qs.set("end", String(end))
+      if (track) qs.set("track", track)
+      if (includeAncestors) qs.set("include_ancestors", "true")
       return apiClient.get(`/api/v1/genomes/${encodeURIComponent(genomeId)}/features?${qs.toString()}`, { signal })
     },
     enabled: Boolean(genomeId) && enabled,

@@ -121,31 +121,36 @@ def _terminal_gc_score(pair: dict[str, Any]) -> int:
     return score
 
 
-def _prioritize_diverse_candidates(pairs: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
-    """Put candidates with previously unused primer sequences first.
+def _validation_bucket(pair: dict[str, Any]) -> int:
+    status = str(pair.get("validation_status") or (pair.get("validation") or {}).get("status") or "not_screened")
+    return VALIDATION_STATUS_BUCKET.get(status, VALIDATION_STATUS_BUCKET["not_screened"])
 
-    Primer3 often returns one-base-shifted pairs that reuse the same left or
-    right oligo. They are valid alternatives but add little experimental value
-    and waste genome-wide screening work. Keep them for workload fallback while
-    ensuring the first requested results are as sequence-diverse as possible.
-    """
-    used_left: set[str] = set()
-    used_right: set[str] = set()
-    diverse: list[dict[str, Any]] = []
-    repeated: list[dict[str, Any]] = []
-    for pair in pairs:
-        left = clean_sequence(pair.get("left_seq") or "")
-        right = clean_sequence(pair.get("right_seq") or "")
-        shares_primer = (bool(left) and left in used_left) or (bool(right) and right in used_right)
-        if shares_primer:
-            repeated.append(pair)
-            continue
-        diverse.append(pair)
-        if left:
-            used_left.add(left)
-        if right:
-            used_right.add(right)
-    return diverse + repeated, len(repeated)
+
+def _prioritize_diverse_candidates(pairs: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+    """Prefer sequence diversity only within the same safety/evidence tier."""
+    ordered: list[dict[str, Any]] = []
+    repeated_count = 0
+    for bucket in sorted({_validation_bucket(pair) for pair in pairs}):
+        used_left: set[str] = set()
+        used_right: set[str] = set()
+        diverse: list[dict[str, Any]] = []
+        repeated: list[dict[str, Any]] = []
+        for pair in (item for item in pairs if _validation_bucket(item) == bucket):
+            left = clean_sequence(pair.get("left_seq") or "")
+            right = clean_sequence(pair.get("right_seq") or "")
+            shares_primer = (bool(left) and left in used_left) or (bool(right) and right in used_right)
+            if shares_primer:
+                repeated.append(pair)
+                continue
+            diverse.append(pair)
+            if left:
+                used_left.add(left)
+            if right:
+                used_right.add(right)
+        ordered.extend(diverse)
+        ordered.extend(repeated)
+        repeated_count += len(repeated)
+    return ordered, repeated_count
 
 
 def _bowtie_target_score(bowtie: dict[str, Any]) -> float | None:
@@ -351,6 +356,18 @@ VALIDATION_WEIGHTS_WITHOUT_BOWTIE: dict[str, float] = {
     "terminal_gc": 0.02,
     "specificity": 0.08,
 }
+COMPUTATIONAL_WEIGHTS: dict[str, float] = {
+    key: weight
+    for key, weight in VALIDATION_WEIGHTS_WITHOUT_BOWTIE.items()
+    if key != "specificity"
+}
+VALIDATION_STATUS_BUCKET = {"pass": 0, "warning": 1, "not_screened": 2, "fail": 3}
+RECOMMENDATION_TIERS = {
+    "pass": "recommended",
+    "warning": "review",
+    "not_screened": "pending",
+    "fail": "rejected",
+}
 
 
 def _weighted_component_score(components: dict[str, float | None], weights: dict[str, float]) -> float:
@@ -467,8 +484,13 @@ def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] |
     }
     weights = VALIDATION_WEIGHTS_WITH_BOWTIE if isinstance(bowtie, dict) else VALIDATION_WEIGHTS_WITHOUT_BOWTIE
     if isinstance(bowtie, dict):
-        components["bowtie"] = round(_clamp_score(bowtie_score), 2)
+        # An unclassified Bowtie report is evidence that screening is incomplete,
+        # not a positive 100-point recommendation component.
+        components["bowtie"] = round(_clamp_score(bowtie_score), 2) if bowtie_target_score is not None else None
     validation_score = _weighted_component_score(components, weights)
+    computational_score = _weighted_component_score(components, COMPUTATIONAL_WEIGHTS)
+    evidence_scores = [score for score in (specificity_score, bowtie_target_score) if score is not None]
+    verification_score = min(evidence_scores) if evidence_scores and not specificity_evidence_missing else None
 
     risks = [
         left_thermo.get("hairpin_risk"), left_thermo.get("homodimer_risk"),
@@ -495,13 +517,36 @@ def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] |
         status = "warning"
     else:
         status = "pass"
+    recommendation_score = (
+        0.65 * computational_score + 0.35 * verification_score
+        if verification_score is not None
+        else None
+    )
+    exclusion_reasons = list(hard_fail_reasons)
+    if status == "not_screened":
+        exclusion_reasons.append("verification_incomplete")
+    elif status == "fail" and not hard_fail_reasons:
+        exclusion_reasons.append("low_validation_score")
+
     pair["primer3_score"] = round(_clamp_score(primer3_score), 2)
     pair["specificity_conflict"] = specificity_conflict
+    pair["computational_score"] = round(computational_score, 2)
+    pair["verification_score"] = round(verification_score, 2) if verification_score is not None else None
+    pair["recommendation_score"] = round(recommendation_score, 2) if recommendation_score is not None else None
+    pair["recommendation_eligible"] = status in {"pass", "warning"}
+    pair["recommendation_tier"] = RECOMMENDATION_TIERS[status]
+    pair["exclusion_reasons"] = exclusion_reasons
     pair["validation_score"] = round(validation_score, 2)
     pair["validation_status"] = status
     pair["validation"] = {
         "status": status,
         "score": pair["validation_score"],
+        "computational_score": pair["computational_score"],
+        "verification_score": pair["verification_score"],
+        "recommendation_score": pair["recommendation_score"],
+        "recommendation_tier": pair["recommendation_tier"],
+        "recommendation_eligible": pair["recommendation_eligible"],
+        "exclusion_reasons": exclusion_reasons,
         "components": components,
         "checks": {
             "mismatch_count": pair.get("mismatch_count", 0),
@@ -567,20 +612,28 @@ def _rank_pairs(
     prefer_terminal_gc: bool = False,
     constraints: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Sort candidates by multi-factor validation score, then stable tie-breakers."""
+    """Sort by safety/evidence tier first, then deterministic quality scores."""
     for pair in pairs:
         _multi_factor_validation(pair, constraints)
     ranked = sorted(
         pairs,
         key=lambda pair: (
+            _validation_bucket(pair),
+            -float(pair.get("recommendation_score") or pair.get("computational_score") or 0),
             -float(pair.get("validation_score", 0) or 0),
             -float(pair.get("quality_score", 0) or 0),
             -int(pair.get("terminal_gc_score", 0) or 0) if prefer_terminal_gc else 0,
             float(pair.get("pair_penalty", float("inf")) or float("inf")),
         ),
     )
+    recommendation_rank = 0
     for rank, pair in enumerate(ranked, start=1):
         pair["rank"] = rank
+        if pair.get("recommendation_eligible"):
+            recommendation_rank += 1
+            pair["recommendation_rank"] = recommendation_rank
+        else:
+            pair["recommendation_rank"] = None
     return ranked
 
 
@@ -620,8 +673,9 @@ def _prefilter_specificity_candidates(
     screening_cap = min(candidate_cap, max(requested, requested * candidate_multiplier))
     eligible: list[dict[str, Any]] = []
     high_thermo_rejected = 0
+    hard_fail_rejected = 0
     low_score_rejected = 0
-    high_thermo_ids: set[int] = set()
+    hard_fail_ids: set[int] = set()
 
     for pair in ranked:
         primer3_score = _as_float(pair.get("primer3_score"), 0.0) or 0.0
@@ -641,13 +695,17 @@ def _prefilter_specificity_candidates(
             (pair.get("pair_thermo") or {}).get("end_stability_left_risk"),
             (pair.get("pair_thermo") or {}).get("end_stability_right_risk"),
         ]
+        hard_fail = bool(((pair.get("validation") or {}).get("checks") or {}).get("hard_fail"))
         if "high" in thermo_risks:
             reasons.append("high_thermodynamic_risk")
+        if hard_fail:
+            reasons.append("hard_failure")
+            hard_fail_rejected += 1
+            hard_fail_ids.add(id(pair))
         if any(reason in {"low_primer3_score", "low_validation_score"} for reason in reasons):
             low_score_rejected += 1
         if "high_thermodynamic_risk" in reasons:
             high_thermo_rejected += 1
-            high_thermo_ids.add(id(pair))
         if not reasons:
             eligible.append(pair)
 
@@ -658,7 +716,7 @@ def _prefilter_specificity_candidates(
     minimum_keep = min(len(ranked), requested)
     if len(selected) < minimum_keep:
         for pair in ranked:
-            if id(pair) in selected_ids or id(pair) in high_thermo_ids:
+            if id(pair) in selected_ids or id(pair) in hard_fail_ids:
                 continue
             selected.append(pair)
             selected_ids.add(id(pair))
@@ -667,7 +725,7 @@ def _prefilter_specificity_candidates(
                 break
 
     metadata = {
-        "method": "primer3_score_and_thermodynamics",
+        "method": "evidence_tier_score_thermodynamics_and_diversity",
         "min_primer3_score": min_primer3_score,
         "min_validation_score": min_validation_score,
         "candidate_multiplier": candidate_multiplier,
@@ -678,6 +736,7 @@ def _prefilter_specificity_candidates(
         "filtered_count": max(0, len(ranked) - len(selected)),
         "low_score_rejected_count": low_score_rejected,
         "high_thermo_rejected_count": high_thermo_rejected,
+        "hard_fail_rejected_count": hard_fail_rejected,
         "fallback_count": fallback_count,
         "fallback_shortfall": max(0, minimum_keep - len(selected)),
         "diverse_count": max(0, len(eligible) - redundant_count),
@@ -1461,7 +1520,7 @@ class DesignService:
             candidate_pool_count = int(result.get("PRIMER_PAIR_NUM_RETURNED", 0) or 0)
         screening_candidates: list[dict[str, Any]] = []
         screening_meta: dict[str, Any] = {
-            "method": "primer3_score_and_thermodynamics",
+            "method": "evidence_tier_score_thermodynamics_and_diversity",
             "min_primer3_score": prefilter_options["min_primer3_score"],
             "min_validation_score": prefilter_options["min_validation_score"],
             "candidate_multiplier": prefilter_options["candidate_multiplier"],
@@ -1472,6 +1531,7 @@ class DesignService:
             "filtered_count": 0,
             "low_score_rejected_count": 0,
             "high_thermo_rejected_count": 0,
+            "hard_fail_rejected_count": 0,
             "fallback_count": 0,
             "fallback_shortfall": 0,
             "diverse_count": 0,
@@ -1549,7 +1609,7 @@ class DesignService:
                 "candidate_count": candidate_pool_count,
                 "candidate_multiplier": CANDIDATE_MULTIPLIER,
                 **screening_response,
-                "ranking_method": "multi_factor_validation",
+                "ranking_method": "evidence_tier_recommendation_v2",
                 "sequence_id": sequence_id,
                 "sequence_name": sequence_name,
                 "genome_seqid": coordinate_seqid,
@@ -1582,7 +1642,7 @@ class DesignService:
                 "candidate_count": candidate_pool_count,
                 "candidate_multiplier": CANDIDATE_MULTIPLIER,
                 **screening_response,
-                "ranking_method": "multi_factor_validation",
+                "ranking_method": "evidence_tier_recommendation_v2",
                 "sequence_id": sequence_id,
                 "sequence_name": sequence_name,
                 "genome_seqid": coordinate_seqid,
@@ -1614,7 +1674,7 @@ class DesignService:
             "candidate_count": candidate_pool_count,
             "candidate_multiplier": CANDIDATE_MULTIPLIER,
             **screening_response,
-            "ranking_method": "multi_factor_validation",
+            "ranking_method": "evidence_tier_recommendation_v2",
             "sequence_id": sequence_id,
             "sequence_name": sequence_name,
             "genome_seqid": coordinate_seqid,

@@ -103,7 +103,7 @@ function specificityIndexState(status, t) {
 }
 
 export function GenomeOverviewCard({ genomeInfo, t }) {
-  const hasAnnotation = Boolean(genomeInfo.has_gff || genomeInfo.has_bed)
+  const hasAnnotation = Boolean(genomeInfo.has_gff || genomeInfo.has_bed || genomeInfo.has_repeat)
   const isBundled = Boolean(genomeInfo.is_demo_resource || genomeInfo.resource_id)
   const indexer = indexerAttribution(genomeInfo, t)
   const sequenceGroups = sequenceIdGroups(genomeInfo.seqids)
@@ -111,7 +111,7 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
     ? t("genome.uploadTypeFastaGzip")
     : t("genome.uploadTypeFasta")
   const specificityIndexes = genomeInfo.specificity_indexes || {}
-  const annotationFormats = [genomeInfo.has_gff && "GFF/GTF", genomeInfo.has_bed && "BED"].filter(Boolean)
+  const annotationFormats = [genomeInfo.has_gff && "GFF/GTF", genomeInfo.has_bed && "BED", genomeInfo.has_repeat && t("genome.repeatAnnotationShort")].filter(Boolean)
   const averageLength = genomeInfo.sequence_count > 0 && genomeInfo.total_length > 0
     ? formatNumber(Math.round(genomeInfo.total_length / genomeInfo.sequence_count)) + " bp"
     : "—"
@@ -120,6 +120,23 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
   const annotationDetail = hasAnnotation
     ? [annotationFormats.join(" · "), t("genome.annotationFeatureCount", { count: formatNumber(genomeInfo.features_count) })].filter(Boolean).join(" · ")
     : t("genome.noAttachedFiles")
+  const annotationFilenames = genomeInfo.annotation_filenames || {}
+  const annotationFeatureCounts = genomeInfo.annotation_feature_counts || {}
+  const annotationFormatsByKind = genomeInfo.annotation_formats || {}
+  const annotationAssets = [
+    { key: "gff", label: "GFF/GTF", filename: annotationFilenames.gff, format: annotationFormatsByKind.gff, count: annotationFeatureCounts.gff },
+    { key: "bed", label: "BED", filename: annotationFilenames.bed, format: annotationFormatsByKind.bed, count: annotationFeatureCounts.bed },
+    { key: "repeat", label: t("genome.repeatAnnotationShort"), filename: annotationFilenames.repeat, format: annotationFormatsByKind.repeat, count: annotationFeatureCounts.repeat },
+  ].filter((asset) => asset.filename)
+  if (!annotationAssets.length) {
+    annotationAssets.push({
+      key: "legacy",
+      label: t("genome.annotationFile"),
+      filename: genomeInfo.annotation_filename,
+      format: annotationFormats.join(" · "),
+      count: genomeInfo.features_count,
+    })
+  }
   const specificityIndexItems = [
     { key: "bowtie", label: t("genome.bowtieIndex") },
     { key: "blast", label: t("genome.blastIndex") },
@@ -167,7 +184,18 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
             <div className="grid gap-2 sm:grid-cols-2">
               <AssetTile label="FASTA" value={genomeInfo.name} detail={[formatBytes(genomeInfo.file_size), uploadType].join(" · ")} available status={t("genome.indexed")} />
               <AssetTile label={t("genome.faiFile")} value={genomeInfo.fai_filename} detail={indexerDetail} available={Boolean(genomeInfo.has_fai)} status={genomeInfo.has_fai ? t("genome.attached") : t("genome.noAttachedFiles")} />
-              <AssetTile label={t("genome.annotationFile")} value={genomeInfo.annotation_filename} detail={annotationDetail} available={hasAnnotation} status={hasAnnotation ? t("genome.attached") : t("genome.noAttachedFiles")} />
+              {annotationAssets.map((asset) => (
+                <AssetTile
+                  key={asset.key}
+                  label={asset.label}
+                  value={asset.filename}
+                  detail={asset.filename
+                    ? [asset.format, t("genome.annotationFeatureCount", { count: formatNumber(asset.count ?? 0) })].filter(Boolean).join(" · ")
+                    : t("genome.noAttachedFiles")}
+                  available={Boolean(asset.filename)}
+                  status={asset.filename ? t("genome.attached") : t("genome.noAttachedFiles")}
+                />
+              ))}
               <AssetTile label={t("genome.indexEngine")} value={indexer.name} detail={[indexer.version, genomeInfo.index_format, genomeInfo.index_fallback_reason].filter(Boolean).join(" · ")} available={Boolean(genomeInfo.indexed)} status={t("genome.indexed")} />
             </div>
           </section>
@@ -217,6 +245,7 @@ export default function GenomeWorkspace() {
   const { language } = useI18n()
   const fileInputRef = useRef(null)
   const annotationInputRef = useRef(null)
+  const repeatAnnotationInputRef = useRef(null)
   const faiInputRef = useRef(null)
   const uploadAbortControllerRef = useRef(null)
   const supportUploadStartedRef = useRef(false)
@@ -232,7 +261,7 @@ export default function GenomeWorkspace() {
     try { return window.localStorage.getItem("primer3-current-genome") || null } catch { return null }
   })
   const [status, setStatus] = useState(null)
-  const [supportFiles, setSupportFiles] = useState({ annotation: null, fai: null })
+  const [supportFiles, setSupportFiles] = useState({ annotation: null, repeatAnnotation: null, fai: null })
   const [renameOpen, setRenameOpen] = useState(false)
   const [renameValue, setRenameValue] = useState("")
   const [localDataDirectory, setLocalDataDirectory] = useState("")
@@ -297,20 +326,21 @@ export default function GenomeWorkspace() {
 
   useEffect(() => {
     if (!genomeId || !genomeInfo?.indexed) return
-    if (!supportFiles.annotation && !supportFiles.fai) return
+    if (!supportFiles.annotation && !supportFiles.repeatAnnotation && !supportFiles.fai) return
     if (supportUploadStartedRef.current) return
     supportUploadStartedRef.current = true
     const controller = new AbortController()
     uploadAbortControllerRef.current = controller
-    setUploadProgress({ percent: 0, loaded: 0, total: (supportFiles.annotation?.size || 0) + (supportFiles.fai?.size || 0), phase: "supporting", fileName: [supportFiles.annotation?.name, supportFiles.fai?.name].filter(Boolean).join(" + ") })
+    setUploadProgress({ percent: 0, loaded: 0, total: (supportFiles.annotation?.size || 0) + (supportFiles.repeatAnnotation?.size || 0) + (supportFiles.fai?.size || 0), phase: "supporting", fileName: [supportFiles.annotation?.name, supportFiles.repeatAnnotation?.name, supportFiles.fai?.name].filter(Boolean).join(" + ") })
     supportingFilesMutation.mutateAsync({
       genomeId,
       annotation: supportFiles.annotation,
+      repeatAnnotation: supportFiles.repeatAnnotation,
       fai: supportFiles.fai,
       signal: controller.signal,
       uploadProgress: (event) => setUploadProgress((previous) => ({ ...previous, ...event, phase: "supporting" })),
     }).then(() => {
-      setSupportFiles({ annotation: null, fai: null })
+      setSupportFiles({ annotation: null, repeatAnnotation: null, fai: null })
       setUploadProgress(null)
       setStatus({ type: "success", message: t("genome.supportingUploaded") })
       refetchGenome()
@@ -470,6 +500,15 @@ export default function GenomeWorkspace() {
   useEffect(() => {
     setRenameValue(genomeInfo?.name || "")
   }, [genomeInfo?.genome_id, genomeInfo?.name])
+
+  // Persist the canonical ID returned for an older display-name reference so
+  // all later workspace actions use the content-addressed genome identifier.
+  useEffect(() => {
+    const canonicalGenomeId = genomeInfo?.genome_id
+    if (!canonicalGenomeId || canonicalGenomeId === genomeId) return
+    setGenomeId(canonicalGenomeId)
+    try { window.localStorage.setItem("primer3-current-genome", canonicalGenomeId) } catch { /* optional browser storage */ }
+  }, [genomeId, genomeInfo?.genome_id])
 
 
   const installReference = async (resourceId) => {
@@ -673,13 +712,18 @@ export default function GenomeWorkspace() {
                         <span className="max-w-[170px] truncate font-mono text-muted-foreground">{supportFiles.annotation?.name || (genomeInfo.annotation_filename || t("genome.chooseFile"))}</span>
                       </button>
                       <input ref={annotationInputRef} type="file" accept=".gff,.gff3,.gtf,.bed,.gff.gz,.gff3.gz,.gtf.gz,.bed.gz" className="hidden" onChange={(event) => onSupportingFileChange("annotation", event)} />
+                      <button type="button" className="flex w-full items-center justify-between rounded border px-2 py-1.5 text-left text-[11px] hover:bg-muted/40" onClick={() => repeatAnnotationInputRef.current?.click()}>
+                        <span>{t("genome.repeatAnnotationFile")}</span>
+                        <span className="max-w-[170px] truncate font-mono text-muted-foreground">{supportFiles.repeatAnnotation?.name || (genomeInfo.annotation_filenames?.repeat || t("genome.optionalFile"))}</span>
+                      </button>
+                      <input ref={repeatAnnotationInputRef} type="file" accept=".gff,.gff3,.gtf,.bed,.gff.gz,.gff3.gz,.gtf.gz,.bed.gz" className="hidden" onChange={(event) => onSupportingFileChange("repeatAnnotation", event)} />
                       <button type="button" className="flex w-full items-center justify-between rounded border px-2 py-1.5 text-left text-[11px] hover:bg-muted/40" onClick={() => faiInputRef.current?.click()}>
                         <span>{t("genome.faiFile")}</span>
                         <span className="max-w-[170px] truncate font-mono text-muted-foreground">{supportFiles.fai?.name || (genomeInfo.fai_filename || t("genome.chooseFile"))}</span>
                       </button>
                       <input ref={faiInputRef} type="file" accept=".fai" className="hidden" onChange={(event) => onSupportingFileChange("fai", event)} />
                     </div>
-                    {(supportFiles.annotation || supportFiles.fai) && (
+                    {(supportFiles.annotation || supportFiles.repeatAnnotation || supportFiles.fai) && (
                       <p className="mt-2 text-[10px] text-muted-foreground">{t("genome.attachAfterIndex")}</p>
                     )}
                   </div>

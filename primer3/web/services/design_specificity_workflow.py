@@ -89,6 +89,8 @@ def queue_automatic_blast(
             "automatic": True,
             "parent_design_job_id": design_job_id,
         },
+        priority="normal",
+        dedupe_key=f"automatic-blast:{design_job_id}:{genome_id}:{max_mismatches}",
         genome_id=genome_id,
         pairs=normalized_pairs,
         params={
@@ -172,6 +174,8 @@ def queue_automatic_bowtie(
             "automatic": True,
             "parent_design_job_id": design_job_id,
         },
+        priority="normal",
+        dedupe_key=f"automatic-bowtie:{design_job_id}:{genome_id}:{max_mismatches}",
         genome_id=genome_id,
         pairs=normalized_pairs,
         params={
@@ -274,9 +278,18 @@ def _run_combined_specificity(
     if not results:
         detail = "; ".join(f"{name}: {message}" for name, message in errors.items())
         raise RuntimeError(f"All automatic genome-wide specificity engines failed{(': ' + detail) if detail else '.'}")
+    engine_labels = {"bowtie": "Bowtie 1", "blast": "NCBI BLAST+"}
+    requested_engines = [engine_labels[name] for name in engines]
+    engine_status = {
+        label: ("failed" if key in errors else "completed")
+        for key, label in engine_labels.items()
+        if key in engines
+    }
     return {
         "engine": " + ".join(result_names),
         "engines": result_names,
+        "requested_engines": requested_engines,
+        "engine_status": engine_status,
         "scope": "whole_genome",
         "genome_id": genome_id,
         "results": results,
@@ -361,6 +374,11 @@ def queue_automatic_specificity(
             "automatic": True,
             "parent_design_job_id": design_job_id,
         },
+        priority="normal",
+        dedupe_key=(
+            f"automatic-combined:{design_job_id}:{genome_id}:"
+            f"{','.join(available_engines)}:{max_bowtie_mismatches}:{max_blast_mismatches}"
+        ),
         genome_id=genome_id,
         pairs=normalized_pairs,
         engines=available_engines,

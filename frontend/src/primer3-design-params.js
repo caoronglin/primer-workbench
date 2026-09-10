@@ -108,7 +108,7 @@ export const DESIGN_PARAM_SECTIONS = [
   },
   {
     id: "structure",
-    title: { zh: "二级结构与错配限制", en: "Structure and mispriming limits" },
+    title: { zh: "二级结构与非特异性引发限制", en: "Structure and mispriming limits" },
     target: "global_args",
     params: [
       ...p([

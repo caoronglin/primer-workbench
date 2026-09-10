@@ -1,14 +1,9 @@
 import { useT } from "@/shared/lib/i18n"
+import { buildPrimerViewModels } from "@/features/primer-design/primerViewModel"
 
 function number(value, fallback = 0) {
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : fallback
-}
-
-function endOf(pair) {
-  const leftEnd = number(pair.left_start) + number(pair.left_length)
-  const rightEnd = number(pair.right_start) + 1
-  return Math.max(leftEnd, rightEnd, number(pair.left_start) + number(pair.product_size))
 }
 
 function featureLabel(feature) {
@@ -17,8 +12,10 @@ function featureLabel(feature) {
 
 export default function PrimerPositionMap({ pairs = [], sequenceLength = 0, regions = {}, features = [] }) {
   const t = useT()
-  const plottedPairs = pairs.filter((pair) => pair.left_start != null && pair.right_start != null).slice(0, 8)
-  if (plottedPairs.length === 0) return null
+  const viewModels = buildPrimerViewModels(pairs, { templateLength: sequenceLength })
+    .filter((vm) => vm.status !== "missing_both")
+    .slice(0, 8)
+  if (viewModels.length === 0) return null
 
   const normalizedFeatures = features
     .map((feature, index) => {
@@ -29,7 +26,17 @@ export default function PrimerPositionMap({ pairs = [], sequenceLength = 0, regi
     .filter((feature) => feature.end > feature.start)
     .slice(0, 80)
   const regionValues = [...(regions.included || []), ...(regions.target || []), ...(regions.excluded || [])]
-  const maxCoordinate = Math.max(number(sequenceLength), ...plottedPairs.map(endOf), ...regionValues.map((region) => number(region.start) + number(region.length)), ...normalizedFeatures.map((feature) => feature.end), 1)
+  // A1.4: single-primer/probe runs have no amplicon interval — fall back to
+  // the binding/probe geometry so their rows still get a valid scale.
+  const vmMaxEnd = (vm) => vm.ampliconInterval?.end
+    ?? vm.leftInterval?.end ?? vm.rightInterval?.end ?? vm.probeInterval?.end ?? 0
+  const maxCoordinate = Math.max(
+    number(sequenceLength),
+    ...viewModels.map(vmMaxEnd),
+    ...regionValues.map((region) => number(region.start) + number(region.length)),
+    ...normalizedFeatures.map((feature) => feature.end),
+    1,
+  )
   const width = 920
   const left = 62
   const right = 20
@@ -38,7 +45,7 @@ export default function PrimerPositionMap({ pairs = [], sequenceLength = 0, regi
   const featureY = 18
   const regionY = 42
   const top = 76
-  const height = top + plottedPairs.length * rowHeight + 42
+  const height = top + viewModels.length * rowHeight + 42
   const x = (position) => left + (number(position) / maxCoordinate) * plotWidth
   const ticks = Array.from({ length: 5 }, (_, index) => Math.round((maxCoordinate * index) / 4))
   const drawRegions = (items, className, y, label) => items.map((region, index) => {
@@ -91,25 +98,33 @@ export default function PrimerPositionMap({ pairs = [], sequenceLength = 0, regi
           {drawRegions(regions.target || [], "fill-warning/30", regionY, t("design.mapTarget"))}
           {drawRegions(regions.excluded || [], "fill-destructive/25", regionY + 13, t("design.mapExcluded"))}
           <line x1={left} y1={top - 8} x2={width - right} y2={top - 8} className="stroke-border" strokeWidth="2" />
-          {plottedPairs.map((pair, index) => {
+          {viewModels.map((vm, index) => {
             const y = top + index * rowHeight
-            const leftStart = number(pair.left_start)
-            const rightThreePrime = number(pair.right_start)
-            const rightStart = rightThreePrime - number(pair.right_length) + 1
-            const leftEnd = leftStart + number(pair.left_length)
-            const rightEnd = rightThreePrime + 1
-            const productEnd = Math.max(leftStart + number(pair.product_size), rightEnd)
+            const li = vm.leftInterval
+            const ri = vm.rightInterval
+            const pi = vm.probeInterval
+            const ai = vm.ampliconInterval
+            const isPair = vm.hasLeft && vm.hasRight
             return (
-              <g key={pair.pair_id ?? index}>
-                <line x1={x(leftStart)} y1={y} x2={x(productEnd)} y2={y} className="stroke-primary/20" strokeWidth="4" strokeLinecap="round" />
-                <line x1={x(leftStart)} y1={y - 7} x2={x(leftEnd)} y2={y - 7} className="stroke-primary" strokeWidth="3.5" strokeLinecap="round" markerEnd="url(#primer-arrow)" />
-                <line x1={x(rightStart)} y1={y + 7} x2={x(rightEnd)} y2={y + 7} className="stroke-primary" strokeWidth="3.5" strokeLinecap="round" markerStart="url(#primer-arrow-reverse)" />
-                <circle cx={x(leftStart)} cy={y} r="2.5" className="fill-primary" />
-                <circle cx={x(productEnd)} cy={y} r="2.5" className="fill-primary" />
-                <text x="6" y={y + 4} className="fill-muted-foreground" fontSize="10">#{index + 1}</text>
-                <text x={x(leftStart)} y={y - 12} className="fill-muted-foreground" fontSize="8">{leftStart}</text>
-                <text x={x(rightStart)} y={y + 19} className="fill-muted-foreground" fontSize="8">{rightStart}</text>
-                <text x={x(rightEnd)} y={y + 19} textAnchor="end" className="fill-muted-foreground" fontSize="8">{rightEnd}</text>
+              <g key={vm.pair_id ?? index}>
+                {isPair && ai && <line x1={x(ai.start)} y1={y} x2={x(ai.end)} y2={y} className="stroke-primary/20" strokeWidth="4" strokeLinecap="round" />}
+                {li && <>
+                  <line x1={x(li.start)} y1={isPair ? y - 7 : y} x2={x(li.end)} y2={isPair ? y - 7 : y} className="stroke-primary" strokeWidth="3.5" strokeLinecap="round" markerEnd="url(#primer-arrow)" />
+                  <circle cx={x(li.start)} cy={y} r="2.5" className="fill-primary" />
+                </>}
+                {ri && <>
+                  <line x1={x(ri.start)} y1={isPair ? y + 7 : y} x2={x(ri.end)} y2={isPair ? y + 7 : y} className="stroke-primary" strokeWidth="3.5" strokeLinecap="round" markerStart="url(#primer-arrow-reverse)" />
+                  <circle cx={x(ri.end)} cy={y} r="2.5" className="fill-primary" />
+                </>}
+                {pi && !li && !ri && <>
+                  <line x1={x(pi.start)} y1={y} x2={x(pi.end)} y2={y} className="stroke-primary" strokeWidth="3.5" strokeLinecap="round" />
+                  <circle cx={x(pi.start)} cy={y} r="2.5" className="fill-primary" />
+                  <circle cx={x(pi.end)} cy={y} r="2.5" className="fill-primary" />
+                </>}
+                <text x="6" y={y + 4} className="fill-muted-foreground" fontSize="10">#{vm.rank ?? index + 1}</text>
+                {li && <text x={x(li.start)} y={isPair ? y - 12 : y - 12} className="fill-muted-foreground" fontSize="8">{li.start}</text>}
+                {ri && <text x={x(ri.start)} y={y + 19} className="fill-muted-foreground" fontSize="8">{ri.start}</text>}
+                {ri && <text x={x(ri.end)} y={y + 19} textAnchor="end" className="fill-muted-foreground" fontSize="8">{ri.end}</text>}
               </g>
             )
           })}

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import logging
 import os
@@ -48,6 +49,9 @@ def _normalize_persisted_validation_status(value: Any) -> Any:
 
 
 _TERMINAL_STATUSES = frozenset({"completed", "failed", "cancelled", "interrupted"})
+_PRIORITY_LEVELS = {"background": 0, "normal": 1, "interactive": 2}
+_DEFAULT_PRIORITY_AGING_SECONDS = 30.0
+_MAX_DEDUPE_KEY_BYTES = 4096
 _RESOURCE_BY_JOB_TYPE = {
     "batch_design": "cpu",
     "primer_design": "cpu",
@@ -198,6 +202,9 @@ class Job:
         job_type: str,
         metadata: dict | None = None,
         resource_class: str = "cpu",
+        priority: str = "normal",
+        dedupe_key: str | None = None,
+        enqueue_seq: int = 0,
     ):
         self.job_id = job_id
         self.job_type = job_type
@@ -213,6 +220,10 @@ class Job:
         self.error: str | None = None
         self.metadata: dict = metadata or {}
         self.resource_class = resource_class
+        self.priority = priority
+        self.dedupe_key = dedupe_key
+        self.enqueue_seq = enqueue_seq
+        self.deduplicated_submissions = 0
         self.queue_position: int | None = None
         self._token = CancellationToken()
         self._future: Future | None = None
@@ -303,6 +314,24 @@ class Job:
             self._result_loader = loader
             self.result = None
 
+    def to_status_dict(self) -> dict:
+        """Return lifecycle state without resolving or summarizing the result payload."""
+        with self._lock:
+            return {
+                "job_id": self.job_id,
+                "job_type": self.job_type,
+                "status": self.status,
+                "progress": self.progress.to_dict(),
+                "created_at": self.created_at.isoformat(),
+                "started_at": self.started_at.isoformat() if self.started_at else None,
+                "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+                "error": self.error,
+                "resource_class": self.resource_class,
+                "priority": self.priority,
+                "queue_position": self.queue_position,
+                "deduplicated_submissions": self.deduplicated_submissions,
+            }
+
     def to_summary(self) -> dict:
         """Return the bounded list projection used by the history page."""
         with self._lock:
@@ -324,7 +353,9 @@ class Job:
                 "has_metadata": bool(metadata),
                 "result_storage": storage,
                 "resource_class": self.resource_class,
+                "priority": self.priority,
                 "queue_position": self.queue_position,
+                "deduplicated_submissions": self.deduplicated_submissions,
             }
 
     def to_persistence_dict(self) -> dict:
@@ -347,7 +378,11 @@ class Job:
                 "error": self.error,
                 "metadata": dict(self.metadata),
                 "resource_class": self.resource_class,
+                "priority": self.priority,
+                "dedupe_key": self.dedupe_key,
+                "enqueue_seq": self.enqueue_seq,
                 "queue_position": self.queue_position,
+                "deduplicated_submissions": self.deduplicated_submissions,
             }
 
     def to_dict(self, include_result: bool = True) -> dict:
@@ -368,7 +403,9 @@ class Job:
                 "error": self.error,
                 "metadata": dict(self.metadata),
                 "resource_class": self.resource_class,
+                "priority": self.priority,
                 "queue_position": self.queue_position,
+                "deduplicated_submissions": self.deduplicated_submissions,
             }
 
 
@@ -378,6 +415,8 @@ class _WorkItem:
     func: Callable
     kwargs: dict[str, Any]
     resource_class: str
+    enqueued_at: float
+    enqueue_seq: int
 
 
 class BoundedThreadPoolExecutor(ThreadPoolExecutor):
@@ -437,13 +476,13 @@ class BoundedThreadPoolExecutor(ThreadPoolExecutor):
 
 
 class JobExecutor:
-    """Bounded FIFO scheduler with resource-aware worker selection.
+    """Bounded, aging priority scheduler with resource-aware worker selection.
 
-    The scheduler owns a bounded deque and a fixed set of worker threads. Jobs
-    remain FIFO within each resource class, while a blocked class can be
-    skipped so available workers continue processing runnable CPU, I/O, or
-    external-tool jobs. This avoids both ThreadPoolExecutor's unbounded queue
-    and head-of-line blocking when an external-tool lane is saturated.
+    The scheduler owns a bounded deque and a fixed set of worker threads.
+    Runnable jobs are ordered by effective priority with immutable FIFO
+    sequence tie-breaking; monotonic aging prevents background starvation.
+    A saturated resource lane can be skipped so other CPU, I/O, or external
+    work continues without head-of-line blocking.
     """
 
     def __init__(
@@ -452,6 +491,7 @@ class JobExecutor:
         queue_size: int | None = None,
         progress_persist_interval: float | None = None,
         resource_limits: dict[str, int] | None = None,
+        priority_aging_seconds: float = _DEFAULT_PRIORITY_AGING_SECONDS,
     ):
         settings = get_settings()
         self._max_workers = settings.max_workers if max_workers is None else int(max_workers)
@@ -465,12 +505,15 @@ class JobExecutor:
         self._history_max_records = int(settings.job_history_max_records)
         self._history_inline_result_bytes = int(settings.job_history_inline_result_bytes)
         self._history_cleanup_lock = threading.Lock()
+        self._priority_aging_seconds = float(priority_aging_seconds)
         if self._max_workers < 1:
             raise ValueError("max_workers must be at least 1")
         if self._queue_size < 0:
             raise ValueError("queue_size must not be negative")
         if self._progress_persist_interval < 0:
             raise ValueError("progress_persist_interval must not be negative")
+        if self._priority_aging_seconds <= 0:
+            raise ValueError("priority_aging_seconds must be greater than zero")
 
         configured_limits = {
             "cpu": self._max_workers,
@@ -484,11 +527,18 @@ class JobExecutor:
                 configured_limits[name] = min(self._max_workers, int(limit))
         self._resource_limits = configured_limits
         self._running_by_resource = {name: 0 for name in configured_limits}
+        self._running_by_priority = {name: 0 for name in _PRIORITY_LEVELS}
 
         self._capacity = self._max_workers + self._queue_size
         self._in_flight = 0
         self._running_jobs = 0
         self._pending: deque[_WorkItem] = deque()
+        self._running_items: dict[str, _WorkItem] = {}
+        self._enqueue_seq = 0
+        self._active_dedupe: dict[tuple[str, str, str], str] = {}
+        self._accepted_submissions = 0
+        self._rejected_submissions = 0
+        self._deduplicated_submissions = 0
         self._accepting = True
         self._shutdown_requested = False
         self._stop_workers = False
@@ -626,7 +676,20 @@ class JobExecutor:
                 job_id = data["job_id"]
                 metadata = data.get("metadata", {})
                 resource_class = data.get("resource_class") or self._resource_for(data.get("job_type", "unknown"), metadata)
-                job = self._attach_job(Job(job_id, data.get("job_type", "unknown"), metadata=metadata, resource_class=resource_class))
+                priority = data.get("priority") if data.get("priority") in _PRIORITY_LEVELS else "normal"
+                try:
+                    enqueue_seq = max(0, int(data.get("enqueue_seq") or 0))
+                except (TypeError, ValueError):
+                    enqueue_seq = 0
+                job = self._attach_job(Job(
+                    job_id,
+                    data.get("job_type", "unknown"),
+                    metadata=metadata,
+                    resource_class=resource_class,
+                    priority=priority,
+                    dedupe_key=data.get("dedupe_key") if isinstance(data.get("dedupe_key"), str) else None,
+                    enqueue_seq=enqueue_seq,
+                ))
                 with job._lock:
                     job.status = original_status
                     if data.get("created_at"):
@@ -648,6 +711,10 @@ class JobExecutor:
                         job.result_summary = dict(summary or _history_summary(job.result))
                         job.result_storage = dict(storage) if isinstance(storage, dict) else None
                     job.error = data.get("error")
+                    try:
+                        job.deduplicated_submissions = max(0, int(data.get("deduplicated_submissions") or 0))
+                    except (TypeError, ValueError):
+                        job.deduplicated_submissions = 0
                     job.queue_position = None
                 if original_status in recoverable_statuses:
                     with job._lock:
@@ -668,8 +735,32 @@ class JobExecutor:
             except Exception:
                 logger.warning("Failed to restore persisted job %s", job_file, exc_info=True)
 
+    def _dedupe_index_key(self, job: Job) -> tuple[str, str, str] | None:
+        owner_id = job.metadata.get("owner_id")
+        if not isinstance(owner_id, str) or not owner_id or not job.dedupe_key:
+            return None
+        return owner_id, job.job_type, job.dedupe_key
+
+    def _release_dedupe_locked(self, job: Job):
+        key = self._dedupe_index_key(job)
+        if key is not None and self._active_dedupe.get(key) == job.job_id:
+            self._active_dedupe.pop(key, None)
+
+    def _effective_priority(self, item: _WorkItem, now: float | None = None) -> int:
+        current = monotonic() if now is None else now
+        age = max(0.0, current - item.enqueued_at)
+        promotion = int(age // self._priority_aging_seconds)
+        return min(_PRIORITY_LEVELS["interactive"], _PRIORITY_LEVELS[item.job.priority] + promotion)
+
+    def _ordered_pending_locked(self) -> list[_WorkItem]:
+        now = monotonic()
+        return sorted(
+            self._pending,
+            key=lambda item: (-self._effective_priority(item, now), item.enqueue_seq),
+        )
+
     def _reindex_pending_locked(self):
-        for position, item in enumerate(self._pending, start=1):
+        for position, item in enumerate(self._ordered_pending_locked(), start=1):
             item.job.queue_position = position
 
     def _remove_pending_locked(self, job: Job) -> bool:
@@ -699,6 +790,7 @@ class JobExecutor:
             removed = self._remove_pending_locked(job)
             if removed:
                 self._in_flight = max(0, self._in_flight - 1)
+                self._release_dedupe_locked(job)
                 self._condition.notify_all()
         if removed:
             self._mark_cancelled(job)
@@ -723,21 +815,34 @@ class JobExecutor:
                             del self._pending[index]
                             job.queue_position = None
                             self._in_flight = max(0, self._in_flight - 1)
+                            self._release_dedupe_locked(job)
                             cancelled.append(job)
                             continue
-                        resource = item.resource_class
-                        limit = self._resource_limits.get(resource, self._max_workers)
-                        if selected is None and (
-                            self._running_jobs < self._max_workers
-                            and self._running_by_resource.get(resource, 0) < limit
-                        ):
-                            selected = item
-                            del self._pending[index]
-                            job.queue_position = None
+                        index += 1
+                    if self._running_jobs < self._max_workers:
+                        now = monotonic()
+                        runnable = [
+                            (index, item)
+                            for index, item in enumerate(self._pending)
+                            if self._running_by_resource.get(item.resource_class, 0)
+                            < self._resource_limits.get(item.resource_class, self._max_workers)
+                        ]
+                        if runnable:
+                            selected_index, selected = min(
+                                runnable,
+                                key=lambda candidate: (
+                                    -self._effective_priority(candidate[1], now),
+                                    candidate[1].enqueue_seq,
+                                ),
+                            )
+                            del self._pending[selected_index]
+                            selected.job.queue_position = None
+                            self._running_items[selected.job.job_id] = selected
+                            resource = selected.resource_class
                             self._running_jobs += 1
                             self._running_by_resource[resource] = self._running_by_resource.get(resource, 0) + 1
-                            break
-                        index += 1
+                            priority = selected.job.priority
+                            self._running_by_priority[priority] = self._running_by_priority.get(priority, 0) + 1
                     self._reindex_pending_locked()
                     if selected is not None or cancelled:
                         break
@@ -758,10 +863,14 @@ class JobExecutor:
 
     def _release_running(self, item: _WorkItem):
         with self._condition:
+            self._running_items.pop(item.job.job_id, None)
             self._running_jobs = max(0, self._running_jobs - 1)
             resource = item.resource_class
             self._running_by_resource[resource] = max(0, self._running_by_resource.get(resource, 0) - 1)
+            priority = item.job.priority
+            self._running_by_priority[priority] = max(0, self._running_by_priority.get(priority, 0) - 1)
             self._in_flight = max(0, self._in_flight - 1)
+            self._release_dedupe_locked(item.job)
             self._condition.notify_all()
 
     def _activate_item(self, item: _WorkItem) -> bool:
@@ -883,41 +992,86 @@ class JobExecutor:
         func: Callable,
         *,
         metadata: dict | None = None,
+        priority: str = "normal",
+        dedupe_key: str | None = None,
         **kwargs,
     ) -> Job:
-        """Submit a FIFO job, rejecting admission when the bounded queue is full."""
+        """Submit a bounded priority job or reuse the owner's matching active job."""
+        if priority not in _PRIORITY_LEVELS:
+            raise ValueError(f"Unsupported job priority: {priority!r}")
+        normalized_dedupe_key = None
+        if dedupe_key is not None:
+            if not isinstance(dedupe_key, str):
+                raise ValueError("dedupe_key must be a string when provided")
+            if len(dedupe_key) > _MAX_DEDUPE_KEY_BYTES:
+                raise ValueError(f"dedupe_key must not exceed {_MAX_DEDUPE_KEY_BYTES} UTF-8 bytes")
+            normalized_key = dedupe_key.strip()
+            if not normalized_key:
+                raise ValueError("dedupe_key must be a non-empty string when provided")
+            encoded_key = normalized_key.encode("utf-8")
+            if len(encoded_key) > _MAX_DEDUPE_KEY_BYTES:
+                raise ValueError(f"dedupe_key must not exceed {_MAX_DEDUPE_KEY_BYTES} UTF-8 bytes")
+            normalized_dedupe_key = hashlib.sha256(encoded_key).hexdigest()
         job_metadata = dict(metadata or {})
         owner_id = current_job_owner()
         if owner_id:
-            job_metadata.setdefault("owner_id", owner_id)
+            job_metadata["owner_id"] = owner_id
         resource_class = self._resource_for(job_type, job_metadata)
         job_metadata["scheduler_resource"] = resource_class
+        dedupe_index_key = None
+        metadata_owner = job_metadata.get("owner_id")
+        if normalized_dedupe_key and isinstance(metadata_owner, str) and metadata_owner:
+            dedupe_index_key = (metadata_owner, job_type, normalized_dedupe_key)
 
-        # Keep the admission check and enqueue atomic with shutdown. Rejected
-        # submissions never allocate a Future or appear in job history.
+        # Admission, dedupe reservation, and enqueue are one atomic operation.
+        # Duplicate active requests reuse a slot even when the queue is full.
         with self._condition:
             if not self._accepting:
+                self._rejected_submissions += 1
                 raise AppError(
                     "Job executor is shutting down.",
                     status_code=503,
                     error_code="job_executor_unavailable",
                 )
+            if dedupe_index_key is not None:
+                existing_id = self._active_dedupe.get(dedupe_index_key)
+                existing = self._jobs.get(existing_id) if existing_id else None
+                if existing is not None and existing.status not in _TERMINAL_STATUSES:
+                    existing.deduplicated_submissions += 1
+                    self._deduplicated_submissions += 1
+                    self._persist(existing)
+                    return existing
+                if existing_id is not None:
+                    self._active_dedupe.pop(dedupe_index_key, None)
             if self._in_flight >= self._capacity:
+                self._rejected_submissions += 1
                 stats = self._queue_stats_locked()
                 raise JobQueueFullError(self._queue_size, stats["running"], stats["queued"])
-            job = self._attach_job(Job(str(uuid.uuid4()), job_type, metadata=job_metadata, resource_class=resource_class))
+            self._enqueue_seq += 1
+            enqueue_seq = self._enqueue_seq
+            job = self._attach_job(Job(
+                str(uuid.uuid4()),
+                job_type,
+                metadata=job_metadata,
+                resource_class=resource_class,
+                priority=priority,
+                dedupe_key=normalized_dedupe_key,
+                enqueue_seq=enqueue_seq,
+            ))
             future = Future()
             job._future = future
             future.add_done_callback(lambda completed_future: self._on_future_done(job, completed_future))
             self._in_flight += 1
+            self._accepted_submissions += 1
             job.status = "queued"
             self._jobs[job.job_id] = job
-            self._pending.append(_WorkItem(job, func, dict(kwargs), resource_class))
+            if dedupe_index_key is not None:
+                self._active_dedupe[dedupe_index_key] = job.job_id
+            enqueued_at = monotonic()
+            self._pending.append(_WorkItem(job, func, dict(kwargs), resource_class, enqueued_at, enqueue_seq))
             self._reindex_pending_locked()
-            # Keep the condition held while persisting. A different worker may
-            # be finishing another job and notify at any time; making this item
-            # visible only after its queued snapshot is durable prevents a
-            # stale queued write from overwriting running or terminal state.
+            # Keep the condition held while persisting so a queued snapshot can
+            # never overwrite a running or terminal state.
             self._persist(job)
             self._condition.notify()
         return job
@@ -999,6 +1153,21 @@ class JobExecutor:
         return result
 
     def _queue_stats_locked(self) -> dict[str, Any]:
+        now = monotonic()
+        queued_by_priority = {name: 0 for name in _PRIORITY_LEVELS}
+        oldest_by_priority = {name: 0.0 for name in _PRIORITY_LEVELS}
+        queued_by_resource = {name: 0 for name in self._resource_limits}
+        blocked_by_resource = {name: 0 for name in self._resource_limits}
+        for item in self._pending:
+            priority = item.job.priority
+            resource = item.resource_class
+            wait_seconds = max(0.0, now - item.enqueued_at)
+            queued_by_priority[priority] = queued_by_priority.get(priority, 0) + 1
+            oldest_by_priority[priority] = max(oldest_by_priority.get(priority, 0.0), wait_seconds)
+            queued_by_resource[resource] = queued_by_resource.get(resource, 0) + 1
+            limit = self._resource_limits.get(resource, self._max_workers)
+            if self._running_by_resource.get(resource, 0) >= limit:
+                blocked_by_resource[resource] = blocked_by_resource.get(resource, 0) + 1
         return {
             "max_workers": self._max_workers,
             "queue_size": self._queue_size,
@@ -1008,8 +1177,26 @@ class JobExecutor:
             "in_flight": self._in_flight,
             "available_slots": max(0, self._capacity - self._in_flight),
             "accepting": self._accepting,
+            "oldest_queued_wait_seconds": round(max(oldest_by_priority.values(), default=0.0), 3),
+            "priority_aging_seconds": self._priority_aging_seconds,
+            "active_dedupe_keys": len(self._active_dedupe),
+            "submissions": {
+                "accepted": self._accepted_submissions,
+                "rejected": self._rejected_submissions,
+                "deduplicated": self._deduplicated_submissions,
+            },
+            "priorities": {
+                name: {
+                    "queued": queued_by_priority.get(name, 0),
+                    "running": self._running_by_priority.get(name, 0),
+                    "oldest_wait_seconds": round(oldest_by_priority.get(name, 0.0), 3),
+                }
+                for name in _PRIORITY_LEVELS
+            },
             "resources": {
                 name: {
+                    "queued": queued_by_resource.get(name, 0),
+                    "blocked_queued": blocked_by_resource.get(name, 0),
                     "running": self._running_by_resource.get(name, 0),
                     "limit": limit,
                     "available": max(0, limit - self._running_by_resource.get(name, 0)),
@@ -1017,6 +1204,57 @@ class JobExecutor:
                 for name, limit in self._resource_limits.items()
             },
         }
+
+    def _owner_queue_stats_locked(self, owner_id: str | None) -> dict[str, Any]:
+        """Return active queue telemetry for one browser capability only."""
+        owner = owner_id if isinstance(owner_id, str) and owner_id else None
+        pending = [item for item in self._pending if owner and item.job.metadata.get("owner_id") == owner]
+        running = [item for item in self._running_items.values() if owner and item.job.metadata.get("owner_id") == owner]
+        now = monotonic()
+        oldest_by_priority = {name: 0.0 for name in _PRIORITY_LEVELS}
+        priorities = {}
+        for name in _PRIORITY_LEVELS:
+            priority_pending = [item for item in pending if item.job.priority == name]
+            oldest = max((max(0.0, now - item.enqueued_at) for item in priority_pending), default=0.0)
+            oldest_by_priority[name] = oldest
+            priorities[name] = {
+                "queued": len(priority_pending),
+                "running": sum(1 for item in running if item.job.priority == name),
+                "oldest_wait_seconds": round(oldest, 3),
+            }
+        active_items = [*pending, *running]
+        return {
+            "scope": "owner",
+            "max_workers": self._max_workers,
+            "queue_size": self._queue_size,
+            "capacity": self._capacity,
+            "queued": len(pending),
+            "running": len(running),
+            "in_flight": len(active_items),
+            # Global free slots would reveal activity belonging to other owners.
+            "available_slots": None,
+            "accepting": self._accepting,
+            "oldest_queued_wait_seconds": round(max(oldest_by_priority.values(), default=0.0), 3),
+            "priority_aging_seconds": self._priority_aging_seconds,
+            "active_dedupe_keys": sum(1 for key in self._active_dedupe if owner and key[0] == owner),
+            "submissions": {
+                "deduplicated": sum(item.job.deduplicated_submissions for item in active_items),
+            },
+            "priorities": priorities,
+            "resources": {
+                name: {
+                    "queued": sum(1 for item in pending if item.resource_class == name),
+                    "running": sum(1 for item in running if item.resource_class == name),
+                    "limit": limit,
+                }
+                for name, limit in self._resource_limits.items()
+            },
+        }
+
+    def owner_queue_stats(self, owner_id: str | None) -> dict[str, Any]:
+        """Return queue metrics without disclosing other owners' workload."""
+        with self._condition:
+            return self._owner_queue_stats_locked(owner_id)
 
     def queue_stats(self) -> dict[str, Any]:
         """Return bounded queue, resource lane, and worker utilization metrics."""
@@ -1123,6 +1361,7 @@ class JobExecutor:
             self._pending.clear()
             for item in pending:
                 item.job.queue_position = None
+                self._release_dedupe_locked(item.job)
             self._in_flight = max(0, self._in_flight - len(pending))
             self._condition.notify_all()
         for item in pending:

@@ -1,10 +1,42 @@
 """Bounded multipart parsing helpers."""
 from __future__ import annotations
 
-from fastapi import UploadFile
+import tempfile
+from pathlib import Path
+
+from fastapi import Request, UploadFile
 
 from .errors import FileTooLargeError
 from .settings import get_settings
+
+
+async def stage_request_limited(request: Request, directory: Path, limit: int) -> tuple[Path, int]:
+    """Stream a raw request body into a bounded on-disk staging file."""
+    try:
+        declared_size = int(request.headers.get("content-length", "0"))
+    except ValueError:
+        declared_size = 0
+    if declared_size > limit:
+        raise FileTooLargeError(declared_size, limit)
+
+    directory.mkdir(parents=True, exist_ok=True)
+    staged_path: Path | None = None
+    total = 0
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb", dir=directory, prefix=".chunk-request-", suffix=".part", delete=False,
+        ) as staged:
+            staged_path = Path(staged.name)
+            async for chunk in request.stream():
+                total += len(chunk)
+                if total > limit:
+                    raise FileTooLargeError(total, limit)
+                staged.write(chunk)
+        return staged_path, total
+    except Exception:
+        if staged_path is not None:
+            staged_path.unlink(missing_ok=True)
+        raise
 
 
 async def read_upload_limited(upload: UploadFile, limit: int | None = None) -> bytes:

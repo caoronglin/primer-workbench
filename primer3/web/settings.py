@@ -31,10 +31,9 @@ class Settings(BaseSettings):
     # Keep a 4 GiB raw-file ceiling; large genomes are still uploaded in chunks.
     max_upload_size: int = 4 * 1024 * 1024 * 1024  # 4 GiB
     chunk_size: int = 1024 * 1024  # 1 MB chunks for large files
-    # Sequence/batch/annotation parsers materialize parsed input; keep their
-    # per-request memory budget deliberately below the raw upload cap.
-    # Annotation/GFF uploads are parsed in bounded chunks but materialized for indexing.
-    # Parsers stay bounded; raw genome uploads use chunked storage up to the configured 4 GiB cap.
+    # Sequence and batch parsers materialize input; keep their per-request
+    # memory budget deliberately below the raw upload cap. Genome annotations
+    # are staged and indexed as streams, so they use max_upload_size instead.
     max_parse_size: int = 64 * 1024 * 1024  # 64 MiB in-memory parser limit
 
     # Worker pool

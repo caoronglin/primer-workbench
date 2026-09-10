@@ -344,6 +344,9 @@ class SpecificityService:
     ) -> dict[str, Any]:
         """Check primer specificity against an indexed genome."""
         uploads = self._uploads
+        resolver = getattr(uploads, "resolve_genome_id", None)
+        if callable(resolver):
+            genome_id = resolver(genome_id)
 
         params = params or {}
         require_unique = bool(params.get("require_unique", True))

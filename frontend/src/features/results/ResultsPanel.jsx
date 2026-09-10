@@ -1,9 +1,9 @@
-import { memo, useEffect, useState, useMemo } from "react"
+import { memo, useEffect, useMemo, useRef, useState } from "react"
 import { useFlipList } from "@/shared/hooks/useFlipList"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Select } from "@/components/ui/select"
+import { Select, DROPDOWN_PANEL_CLASS, dropdownItemClass } from "@/components/ui/select"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import {
   CheckCircle2,
@@ -21,6 +21,48 @@ import { cn } from "@/lib/utils"
 import { downloadExport } from "@/shared/api/hooks"
 
 const PAGE_SIZE = 10
+const ATTENTION_RISKS = new Set(["warning", "high", "fail", "poor", "review"])
+
+function primerPairNeedsAttention(pair) {
+  const status = pair?.validation_status || "not_screened"
+  const recommendation = pair?.recommendation_tier || VALIDATION_RECOMMENDATION[status] || "pending"
+  if (status !== "pass" || recommendation !== "recommended") return true
+  if (pair?.specificity_conflict === true || pair?.validation?.checks?.specificity_evidence?.conflict === true) return true
+  if ((pair?.validation?.checks?.hard_fail_reasons || []).length > 0) return true
+  if ([pair?.mismatch_rate, pair?.mismatch_count, pair?.left_mismatch_rate, pair?.right_mismatch_rate, pair?.internal_mismatch_rate]
+    .some((value) => value != null && Number(value) > 0)) return true
+  if (Number(pair?.bowtie?.off_target_amplicon_count || 0) > 0 || pair?.specificity?.specific === false || Number(pair?.specificity?.off_target_amplicon_count || 0) > 0) return true
+  if ([pair?.bowtie?.left_mismatch_rate, pair?.bowtie?.right_mismatch_rate, pair?.bowtie?.left?.best_hit?.three_prime_seed_mismatches, pair?.bowtie?.right?.best_hit?.three_prime_seed_mismatches]
+    .some((value) => value != null && Number(value) > 0)) return true
+  return [pair?.left_thermo, pair?.right_thermo, pair?.pair_thermo].some((thermo) => Object.entries(thermo || {})
+    .some(([key, value]) => key.endsWith("_risk") && ATTENTION_RISKS.has(String(value).toLowerCase())))
+}
+
+const VALIDATION_RECOMMENDATION = {
+  pass: "recommended",
+  warning: "review",
+  not_screened: "pending",
+  fail: "rejected",
+}
+const RECOMMENDATION_DISPLAY_QUALITY = {
+  recommended: null,
+  review: "acceptable",
+  pending: "acceptable",
+  rejected: "poor",
+}
+const RECOMMENDATION_BUCKET = {
+  recommended: 0,
+  review: 1,
+  pending: 2,
+  rejected: 3,
+}
+
+function recommendationBucket(pair) {
+  const tier = pair?.recommendation_tier
+    || VALIDATION_RECOMMENDATION[pair?.validation_status || "not_screened"]
+    || "pending"
+  return RECOMMENDATION_BUCKET[tier] ?? RECOMMENDATION_BUCKET.pending
+}
 
 const QUALITY_MAP = {
   excellent: {
@@ -312,13 +354,13 @@ function clientExport(result, pairs, templateSequence, format) {
     "compl_any", "compl_end", "left_tm_thermo", "right_tm_thermo", "left_hairpin_dg", "right_hairpin_dg", "left_hairpin_risk", "right_hairpin_risk",
     "left_homodimer_dg", "right_homodimer_dg", "left_homodimer_risk", "right_homodimer_risk", "heterodimer_dg", "heterodimer_risk", "tm_diff", "tm_diff_risk", "end_stability_left", "end_stability_right",
   ].join(sep)
-  const rows = pairs.map((p, i) => {
+  const rows = pairs.map((p) => {
     const leftStart = p.left_genomic_start ?? (Number(p.left_start) + 1)
     const leftEnd = p.left_genomic_end ?? p.left_end ?? (Number(p.left_start) + Number(p.left_length || 0))
     const rightStart = p.right_genomic_start ?? (Number(p.right_binding_start ?? (Number(p.right_start) - Number(p.right_length || 0) + 1)) + 1)
     const rightEnd = p.right_genomic_end ?? p.right_end ?? (Number(p.right_start) + 1)
     return [
-      i + 1,
+      p.pair_id != null ? p.pair_id : "—",
       templateName,
       p.left_seq || "",
       p.right_seq || "",
@@ -348,7 +390,7 @@ function clientExport(result, pairs, templateSequence, format) {
       p.internal_gc != null ? Number(p.internal_gc).toFixed(2) : "",
       p.pair_penalty != null ? Number(p.pair_penalty).toFixed(3) : "",
       p.quality || "",
-      p.rank ?? i + 1,
+      p.rank ?? "—",
       p.quality_score != null ? Number(p.quality_score).toFixed(2) : "",
       p.primer3_score != null ? Number(p.primer3_score).toFixed(2) : "",
       p.validation_score != null ? Number(p.validation_score).toFixed(2) : "",
@@ -474,7 +516,7 @@ function ExportDropdown({ result, pairs, jobId, templateSequence }) {
         <>
           <div className="fixed inset-0 z-10" aria-hidden="true" onClick={() => setOpen(false)} />
           <div
-            className="absolute right-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-md border bg-popover py-1 shadow-md"
+            className={cn("absolute right-0 top-full mt-1 w-52", DROPDOWN_PANEL_CLASS)}
             role="menu"
             aria-label={t("export.download")}
             onKeyDown={(event) => {
@@ -487,7 +529,7 @@ function ExportDropdown({ result, pairs, jobId, templateSequence }) {
             <button
               type="button"
               role="menuitem"
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-accent"
+              className={dropdownItemClass()}
               onClick={() => { setOpen(false); clientExport(result, pairs, templateSequence, "csv") }}
             >
               <Download className="h-3 w-3" />
@@ -496,7 +538,7 @@ function ExportDropdown({ result, pairs, jobId, templateSequence }) {
             <button
               type="button"
               role="menuitem"
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-accent"
+              className={dropdownItemClass()}
               onClick={() => { setOpen(false); clientExport(result, pairs, templateSequence, "tsv") }}
             >
               <Download className="h-3 w-3" />
@@ -505,7 +547,7 @@ function ExportDropdown({ result, pairs, jobId, templateSequence }) {
             <button
               type="button"
               role="menuitem"
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-accent"
+              className={dropdownItemClass()}
               onClick={() => { setOpen(false); clientJsonExport(result) }}
             >
               <Download className="h-3 w-3" />
@@ -517,7 +559,7 @@ function ExportDropdown({ result, pairs, jobId, templateSequence }) {
               disabled={!hasServerXlsx}
               aria-disabled={!hasServerXlsx}
               title={t(hasServerXlsx ? "export.xlsx" : "export.xlsxUnavailable")}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+              className={dropdownItemClass()}
               onClick={() => {
                 if (!hasServerXlsx) return
                 setOpen(false)
@@ -537,13 +579,27 @@ function ExportDropdown({ result, pairs, jobId, templateSequence }) {
 /**
  * A single primer pair card.
  */
-const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef }) {
+const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSelected, onSelect }) {
   const t = useT()
-  const [expanded, setExpanded] = useState(true)
+  const expandByDefault = primerPairNeedsAttention(pair)
+  const manuallyToggledRef = useRef(false)
+  const [expanded, setExpanded] = useState(expandByDefault)
   const [copied, setCopied] = useState(false)
+  const qualityDetailsId = `primer-quality-details-${pair.pair_id ?? index}`
+
+  useEffect(() => {
+    if (!manuallyToggledRef.current) setExpanded(expandByDefault)
+  }, [expandByDefault])
 
   const quality = pair.quality || "poor"
-  const qConfig = QUALITY_MAP[quality] || QUALITY_MAP.poor
+  const rawRecommendationTier = pair.recommendation_tier
+    || VALIDATION_RECOMMENDATION[pair.validation_status || "not_screened"]
+    || "pending"
+  const recommendationTier = Object.hasOwn(RECOMMENDATION_DISPLAY_QUALITY, rawRecommendationTier)
+    ? rawRecommendationTier
+    : "pending"
+  const displayQuality = RECOMMENDATION_DISPLAY_QUALITY[recommendationTier] || quality
+  const qConfig = QUALITY_MAP[displayQuality] || QUALITY_MAP.poor
   const QualityIcon = qConfig.icon
 
   const left = pair.left_thermo
@@ -566,7 +622,20 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef }) {
   }
 
   return (
-    <div ref={cardRef} className={cn("rounded-lg border p-3", qConfig.bg)}>
+    <div
+      ref={cardRef}
+      className={cn("rounded-lg border p-3 cursor-pointer transition-colors", qConfig.bg, isSelected && "ring-2 ring-primary border-primary")}
+      onClick={() => onSelect?.(pair.pair_id)}
+      role="button"
+      aria-pressed={isSelected}
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault()
+          onSelect?.(pair.pair_id)
+        }
+      }}
+    >
       <div className="flex items-start gap-3">
         <div className="mt-0.5 shrink-0">
           <QualityIcon className={cn("h-5 w-5", qConfig.iconColor)} />
@@ -574,8 +643,10 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold">#{index + 1}</span>
-            <Badge variant={qConfig.variant} className="text-[10px]">
-              {t(`pair.quality.${quality}`)}
+            <Badge variant={qConfig.variant} className="text-[10px]" data-recommendation-tier={recommendationTier}>
+              {recommendationTier === "recommended"
+                ? t(`pair.quality.${quality}`)
+                : t(`pair.recommendation.${recommendationTier}`)}
             </Badge>
             <span className="text-xs text-muted-foreground">
               {pair.product_size} {t("common.bp")}
@@ -609,7 +680,13 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef }) {
                 variant="ghost"
                 size="sm"
                 className="h-7 w-7 p-0"
-                onClick={() => setExpanded((v) => !v)}
+                onClick={() => {
+                  manuallyToggledRef.current = true
+                  setExpanded((value) => !value)
+                }}
+                aria-expanded={expanded}
+                aria-controls={expanded ? qualityDetailsId : undefined}
+                aria-label={t("pair.thermoDetails")}
                 title={t("pair.thermoDetails")}
               >
                 {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
@@ -653,7 +730,7 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef }) {
 
           {/* Expanded thermo details */}
           {expanded && (
-            <div className="mt-3 space-y-2 border-t pt-2 text-xs">
+            <div id={qualityDetailsId} className="mt-3 space-y-2 border-t pt-2 text-xs">
               <div className="grid gap-2 sm:grid-cols-2">
                 {left && (
                   <ThermoBlock title={t("pair.leftPrimer")} thermo={left} />
@@ -718,7 +795,7 @@ function Metric({ label, value, risk }) {
 /**
  * Results panel — displays design output.
  */
-export default memo(function ResultsPanel({ result, isLoading, isSpecificityPending, error, className, jobId, templateSequence }) {
+export default memo(function ResultsPanel({ result, isLoading, isSpecificityPending, error, className, jobId, templateSequence, selectedPairId, onSelectPairId }) {
   const t = useT()
   const { language } = useI18n()
   const [page, setPage] = useState(0)
@@ -726,8 +803,19 @@ export default memo(function ResultsPanel({ result, isLoading, isSpecificityPend
 
   const pairs = useMemo(() => result?.pairs || [], [result?.pairs])
   const sortedPairs = useMemo(() => {
-    const value = (pair) => sortBy === "penalty" ? Number(pair.pair_penalty ?? Infinity) : -Number(pair.validation_score ?? -Infinity)
-    return pairs.map((pair, index) => ({ pair, index })).sort((a, b) => value(a.pair) - value(b.pair) || a.index - b.index).map(({ pair }) => pair)
+    const value = (pair) => sortBy === "penalty"
+      ? Number(pair.pair_penalty ?? Infinity)
+      : -Number(pair.recommendation_score ?? pair.validation_score ?? pair.computational_score ?? -Infinity)
+    const sourceRank = (pair) => {
+      const rank = Number(pair.recommendation_rank ?? pair.rank ?? pair.candidate_rank)
+      return Number.isFinite(rank) ? rank : Infinity
+    }
+    return pairs.map((pair, index) => ({ pair, index })).sort((a, b) => (
+      recommendationBucket(a.pair) - recommendationBucket(b.pair)
+      || value(a.pair) - value(b.pair)
+      || sourceRank(a.pair) - sourceRank(b.pair)
+      || a.index - b.index
+    )).map(({ pair }) => pair)
   }, [pairs, sortBy])
   const totalPages = Math.max(1, Math.ceil(sortedPairs.length / PAGE_SIZE))
   const pagedPairs = useMemo(() => {
@@ -857,7 +945,14 @@ export default memo(function ResultsPanel({ result, isLoading, isSpecificityPend
 
             <div className="space-y-2">
               {pagedPairs.map((pair, pageIndex) => (
-                <PrimerPairCard key={pair.pair_id ?? pageIndex} pair={pair} index={pair.rank != null ? Number(pair.rank) - 1 : pageIndex} cardRef={flipRef(String(pair.pair_id ?? pair.rank ?? pageIndex))} />
+                <PrimerPairCard
+                  key={pair.pair_id ?? pageIndex}
+                  pair={pair}
+                  index={pair.rank != null ? Number(pair.rank) - 1 : pageIndex}
+                  cardRef={flipRef(String(pair.pair_id ?? pair.rank ?? pageIndex))}
+                  isSelected={pair.pair_id === selectedPairId}
+                  onSelect={onSelectPairId}
+                />
               ))}
             </div>
 

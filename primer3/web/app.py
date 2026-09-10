@@ -80,7 +80,7 @@ def _get_web_assets_dir() -> Path:
 async def lifespan(app: FastAPI):
     settings = get_settings()
     setup_logging()
-    logger.info("Primer Web v3.6.0 starting...")
+    logger.info("Primer Web v3.7.2 starting...")
     logger.info("Data directory: %s", settings.data_dir)
     settings.ensure_dirs()
     executor = get_executor()
@@ -116,7 +116,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Primer3 Web Workbench",
         description="Local primer design workbench for PCR/qPCR/cloning/sequencing/CDS/promoter applications",
-        version="3.6.0",
+        version="3.7.2",
         lifespan=lifespan,
     )
 
@@ -186,7 +186,7 @@ def create_app() -> FastAPI:
             p = assets_dir / "index.html"
             if p.exists():
                 return FileResponse(str(p), headers={"Cache-Control": "no-cache"})
-            return JSONResponse({"message": "Primer Web 3.6.0 API", "docs": "/docs"})
+            return JSONResponse({"message": "Primer Web 3.7.2 API", "docs": "/docs"})
 
         @app.get("/index.html")
         async def serve_index_html():
@@ -203,7 +203,7 @@ def create_app() -> FastAPI:
     else:
         @app.get("/")
         async def serve_index_dev():
-            return JSONResponse({"message": "Primer Web 3.6.0 API", "docs": "/docs"})
+            return JSONResponse({"message": "Primer Web 3.7.2 API", "docs": "/docs"})
 
     @app.get("/favicon.ico")
     async def favicon():

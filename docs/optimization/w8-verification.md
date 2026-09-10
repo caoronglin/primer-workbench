@@ -31,11 +31,11 @@ XDG_CACHE_HOME=$PWD/.mamba-cache mamba run -n opencode \
 
 ## B1 基准回归
 
-2026-08-30 使用当前环境执行 `python -m pytest tests/benchmark -q`：**4 passed**；执行完整后端回归 `python -m pytest tests/ -q`：**392 passed, 34 deselected**；执行前端 Vitest：**18 files / 74 tests passed**。该结果确认合成脱靶基准、历史兼容性、前端交互与既有后端守卫仍通过；它不替代 B73 或 hg38 的真实全基因组资源测量。
+2026-08-30 已将 B1 从 fixture 驱动的 `python-fake-bowtie` 改为真实 `BowtieService.check_genome` + `hybridization.binding_risk` 链路。B1 参考 FASTA 已随仓库提交并固定 SHA-256；基线同时冻结每一个 case 的产品 `will_amplify` 结果，避免聚合指标掩盖单例回归。GitHub Actions 通过受配置路径约束的 **Bowtie 1.3.1** 运行必需门禁，并校验版本、来源、DG 判据和 fixture 哈希；依赖不可用时 CI 失败而非跳过。本机可选执行仍允许以 `engine=unavailable` skip。B1 的 19 个可判定 case 实测为 TP=7、FP=6、TN=6、FN=0（precision 0.5385、recall 1.0、F1 0.7）；3 个 indel case 因 Bowtie 1 不支持 gap 被作为显式能力覆盖记录为 `not_screened`，没有被伪造为阴性。该结果不替代 B73 或 hg38 的真实全基因组资源测量。
 
 ## H3.4 前端 bundle 增量
 
-使用 `git archive v3.4.9` 在隔离目录中、复用当前 `node_modules` 与 Vite 5.4.21 重建基线；再与当前 `frontend/dist` 按 gzip 压缩后的全部 JS、CSS 和 `index.html` 比较（字体文件未计入，因为两侧文件相同）。基线为 **206.31 KiB**，当前为 **217.23 KiB**，增量 **10.92 KiB**，低于 H3.4 的 15 KiB 上限。初始 shell 的 JS + CSS 增量为 **2.80 KiB**。
+2026-08-30 在包含当前未提交 searchable-select 改动的工作树中，使用 `git archive v3.4.9` 在隔离目录内、复用当前 `node_modules` 与 Vite 5.4.21 重新构建基线；再比较 gzip 压缩后的全部 JS、CSS 和 `index.html`（字体文件未计入，因为两侧文件相同）。基线为 **211,266 B / 206.314 KiB**，当前为 **226,497 B / 221.188 KiB**，增量 **15,231 B / 14.874 KiB**，低于 H3.4 的 15 KiB（15,360 B）上限 **129 B**。因此该 exact-working-tree 测量通过，但余量很窄；任何后续前端修改都必须重测，且当前尚未有 CI 自动门禁。
 
 ## 3.6.0 包构建
 

@@ -14,9 +14,10 @@ router = APIRouter(tags=["jobs"])
 
 
 @router.get("/jobs/queue")
-async def get_queue_status():
-    """Return global worker and bounded-queue utilization metrics."""
-    return get_job_repository().executor.queue_stats()
+async def get_queue_status(request: Request):
+    """Return bounded-queue telemetry scoped to this browser capability."""
+    owner_id = getattr(request.state, "job_owner", None)
+    return get_job_repository().executor.owner_queue_stats(owner_id)
 
 
 @router.get("/jobs/{job_id}")
@@ -103,7 +104,7 @@ async def job_events(request: Request, job_id: str):
         job.subscribe(on_progress)
         terminal = {"completed", "failed", "cancelled", "interrupted"}
         try:
-            state = job.to_dict()
+            state = job.to_status_dict()
             yield encode("status", state)
             if state["status"] in terminal:
                 yield encode(state["status"], state)
@@ -114,7 +115,7 @@ async def job_events(request: Request, job_id: str):
                     yield encode("progress", progress)
                 except TimeoutError:
                     yield ": keepalive\n\n"
-                state = job.to_dict()
+                state = job.to_status_dict()
                 if state["status"] in terminal:
                     yield encode(state["status"], state)
                     return

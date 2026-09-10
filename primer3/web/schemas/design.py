@@ -223,6 +223,13 @@ class PrimerPair(BaseModel):
     primer3_score: float = 0.0
     validation_score: float = 0.0
     validation_status: str = "not_screened"
+    computational_score: float = 0.0
+    verification_score: float | None = None
+    recommendation_score: float | None = None
+    recommendation_tier: str = "pending"
+    recommendation_eligible: bool = False
+    recommendation_rank: int | None = None
+    exclusion_reasons: list[str] = Field(default_factory=list)
     validation: dict[str, Any] = Field(default_factory=dict)
     candidate_rank: int | None = None
     left_mismatch_count: int = 0

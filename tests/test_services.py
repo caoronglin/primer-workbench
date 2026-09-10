@@ -2,10 +2,11 @@
 
 Tests cover sequence_service, design_service, preset_service, and export_service.
 """
-import io
+
 from types import SimpleNamespace
 
 import pytest
+
 
 # ---------------------------------------------------------------------------
 # sequence_service
@@ -100,7 +101,7 @@ class TestSequenceService:
         assert subsequence("AATTCCGG", 4, 8) == "CCGG"
 
     def test_subsequence_invalid_range_raises(self):
-        from primer3.web.services.sequence_service import subsequence, ValidationError
+        from primer3.web.services.sequence_service import ValidationError, subsequence
         with pytest.raises(ValidationError):
             subsequence("AATTCCGG", -1, 4)
         with pytest.raises(ValidationError):
@@ -119,7 +120,7 @@ class TestSequenceService:
         assert records[1]["sequence"] == "GGCCGGCC"
 
     def test_parse_fasta_empty(self):
-        from primer3.web.services.sequence_service import _parse_fasta, ValidationError
+        from primer3.web.services.sequence_service import ValidationError, _parse_fasta
         with pytest.raises(ValidationError):
             _parse_fasta("")
         with pytest.raises(ValidationError):
@@ -249,7 +250,7 @@ class TestDesignService:
         assert result["screening_candidate_count"] == 30
         assert result["screening_filtered_count"] == 270
         assert len(result["screening_candidates"]) == 30
-        assert result["screening_prefilter"]["method"] == "primer3_score_and_thermodynamics"
+        assert result["screening_prefilter"]["method"] == "evidence_tier_score_thermodynamics_and_diversity"
         assert [pair["rank"] for pair in result["pairs"]] == [1, 2, 3]
         assert all(pair["candidate_rank"] <= 300 for pair in result["pairs"])
         assert all("validation_score" in pair for pair in result["pairs"])
@@ -382,6 +383,81 @@ class TestDesignService:
         assert ranked[0]["pair_id"] == 1
         assert ranked[0]["mismatch_rate"] == 0.0
         assert ranked[0]["quality_score"] > ranked[1]["quality_score"]
+
+    def test_ranking_never_puts_a_high_scoring_hard_failure_above_verified_candidates(self, monkeypatch):
+        from primer3.web.services import design_service
+
+        monkeypatch.setattr(design_service, "_multi_factor_validation", lambda pair, _constraints=None: pair)
+        pairs = [
+            {
+                "pair_id": "hard-fail", "validation_status": "fail", "validation_score": 99.0,
+                "recommendation_score": 99.0, "computational_score": 99.0,
+                "recommendation_eligible": False, "quality_score": 99.0, "pair_penalty": 0.1,
+            },
+            {
+                "pair_id": "verified-pass", "validation_status": "pass", "validation_score": 70.0,
+                "recommendation_score": 70.0, "computational_score": 70.0,
+                "recommendation_eligible": True, "quality_score": 70.0, "pair_penalty": 2.0,
+            },
+            {
+                "pair_id": "warning", "validation_status": "warning", "validation_score": 60.0,
+                "recommendation_score": 60.0, "computational_score": 60.0,
+                "recommendation_eligible": True, "quality_score": 60.0, "pair_penalty": 3.0,
+            },
+            {
+                "pair_id": "pending", "validation_status": "not_screened", "validation_score": 100.0,
+                "recommendation_score": None, "computational_score": 100.0,
+                "recommendation_eligible": False, "quality_score": 100.0, "pair_penalty": 0.0,
+            },
+        ]
+
+        ranked = design_service._rank_pairs(pairs)
+
+        assert [pair["pair_id"] for pair in ranked] == [
+            "verified-pass", "warning", "pending", "hard-fail",
+        ]
+        assert ranked[0]["recommendation_rank"] == 1
+        assert ranked[1]["recommendation_rank"] == 2
+        assert ranked[2]["recommendation_rank"] is None
+        assert ranked[3]["recommendation_rank"] is None
+
+    def test_diversity_prioritization_never_crosses_validation_tiers(self):
+        from primer3.web.services.design_service import _prioritize_diverse_candidates
+
+        pairs = [
+            {
+                "pair_id": "failed-high-score", "validation_status": "fail",
+                "left_seq": "ACGT" * 5, "right_seq": "TGCA" * 5,
+            },
+            {
+                "pair_id": "verified-pass", "validation_status": "pass",
+                "left_seq": "ACGT" * 5, "right_seq": "TGCA" * 5,
+            },
+        ]
+
+        ordered, _ = _prioritize_diverse_candidates(pairs)
+
+        assert [pair["pair_id"] for pair in ordered] == ["verified-pass", "failed-high-score"]
+
+    def test_specificity_prefilter_never_fills_shortfall_with_hard_failures(self):
+        from primer3.web.services.design_service import _prefilter_specificity_candidates
+
+        hard_failure = {
+            "pair_id": "unsafe", "primer3_score": 99.0, "validation_score": 99.0,
+            "left_seq": "ACGT" * 5, "right_seq": "TGCA" * 5,
+            "left_thermo": {}, "right_thermo": {}, "pair_thermo": {},
+            "specificity": {
+                "status": "warning", "specific": False,
+                "left_match_count": 2, "right_match_count": 2, "product_count": 2,
+            },
+        }
+
+        selected, metadata = _prefilter_specificity_candidates([hard_failure], 1)
+
+        assert selected == []
+        assert metadata["hard_fail_rejected_count"] == 1
+        assert metadata["fallback_count"] == 0
+        assert metadata["fallback_shortfall"] == 1
 
     def test_design_request_defaults_to_three_pairs(self):
         from primer3.web.schemas.design import PrimerDesignRequest

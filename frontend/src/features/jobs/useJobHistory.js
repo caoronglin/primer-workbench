@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiClient } from "@/shared/api/client"
 
 export const JOB_HISTORY_QUERY_KEY = ["job-history"]
+export const JOB_QUEUE_QUERY_KEY = ["job-queue"]
 
 export const TERMINAL_JOB_STATUSES = new Set([
   "completed",
@@ -51,6 +52,16 @@ export function useJobDetails(jobId, { enabled = true } = {}) {
     queryFn: ({ signal }) => apiClient.get("/api/v1/jobs/" + encodeURIComponent(jobId), { signal }),
     enabled: Boolean(jobId) && enabled,
     staleTime: 30_000,
+  })
+}
+
+
+export function useJobQueueStatus() {
+  return useQuery({
+    queryKey: JOB_QUEUE_QUERY_KEY,
+    queryFn: ({ signal }) => apiClient.get("/api/v1/jobs/queue", { signal }),
+    staleTime: 2_000,
+    refetchInterval: 2_000,
   })
 }
 

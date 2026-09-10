@@ -13,6 +13,7 @@ import {
   usePresets,
   useReverseComplement,
   useThermoCheck,
+  useUploadGenomeSupportingFiles,
 } from "./hooks"
 
 function createQueryClient() {
@@ -86,6 +87,56 @@ describe("shared API hooks", () => {
     const { unmount } = renderHook(() => useGenomeFeatures("genome-1", { page: 1, pageSize: 100, featureType: "cds", seqid: "chr7", start: 4500, end: 5500 }), { wrapper })
 
     await waitFor(() => expect(get).toHaveBeenCalledWith("/api/v1/genomes/genome-1/features?page=1&page_size=100&type=cds&seqid=chr7&start=4500&end=5500", expect.objectContaining({ signal: expect.any(AbortSignal) })))
+
+    unmount()
+    queryClient.clear()
+  })
+
+  it("requests parent closure for annotation context", async () => {
+    const get = vi.spyOn(apiClient, "get").mockResolvedValue({ items: [], total: 0 })
+    const queryClient = createQueryClient()
+    const wrapper = createWrapper(queryClient)
+    const { unmount } = renderHook(() => useGenomeFeatures("genome-1", {
+      page: 1, pageSize: 500, seqid: "chr1", start: 1000, end: 2000, track: "reference", includeAncestors: true,
+    }), { wrapper })
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/v1/genomes/genome-1/features?page=1&page_size=500&seqid=chr1&start=1000&end=2000&track=reference&include_ancestors=true", expect.objectContaining({ signal: expect.any(AbortSignal) })))
+
+    unmount()
+    queryClient.clear()
+  })
+
+  it("uploads repeat annotations in a separate multipart field", async () => {
+    const postForm = vi.spyOn(apiClient, "postForm").mockResolvedValue({})
+    const queryClient = createQueryClient()
+    const wrapper = createWrapper(queryClient)
+    const { result, unmount } = renderHook(() => useUploadGenomeSupportingFiles(), { wrapper })
+    const repeatAnnotation = new File(["chr1\t0\t100\tTE1\n"], "te.bed", { type: "text/plain" })
+
+    await act(async () => {
+      await result.current.mutateAsync({ genomeId: "genome-1", repeatAnnotation, repeatAnnotationType: "bed" })
+    })
+
+    expect(postForm).toHaveBeenCalledOnce()
+    const [url, body] = postForm.mock.calls[0]
+    expect(url).toBe("/api/v1/genomes/genome-1/supporting-files")
+    expect(body.get("repeat_annotation")).toBe(repeatAnnotation)
+    expect(body.get("repeat_annotation_type")).toBe("bed")
+    expect(body.get("annotation")).toBeNull()
+
+    unmount()
+    queryClient.clear()
+  })
+
+  it("requests the independent repeat annotation track", async () => {
+    const get = vi.spyOn(apiClient, "get").mockResolvedValue({ items: [], total: 0 })
+    const queryClient = createQueryClient()
+    const wrapper = createWrapper(queryClient)
+    const { unmount } = renderHook(() => useGenomeFeatures("genome-1", {
+      page: 1, pageSize: 500, seqid: "chr1", start: 1000, end: 2000, track: "repeat",
+    }), { wrapper })
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/v1/genomes/genome-1/features?page=1&page_size=500&seqid=chr1&start=1000&end=2000&track=repeat", expect.objectContaining({ signal: expect.any(AbortSignal) })))
 
     unmount()
     queryClient.clear()

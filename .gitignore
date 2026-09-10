@@ -53,6 +53,9 @@ tmp/
 *.fai
 *.fasta
 *.fa
+# Checked-in benchmark source data; runtime biological uploads remain ignored.
+!tests/benchmark/genomes/
+!tests/benchmark/genomes/synthetic_10kb.fa
 *.fastq
 *.fq
 *.gff
@@ -84,6 +87,7 @@ crates/**/target/
 # Local tools, agent state, plans, and review scratch files
 .agents/
 .agent-teams/
+.agent-runtime/
 .hermes/
 .slim/
 .ocr/
@@ -98,6 +102,21 @@ primer-web-hermes-prompt*.md
 .agent-loop-runner.cjs
 .cursor-openai-bridge.cjs
 .ark-crowdtest-display-prompt.txt
+
+# Local browser/runtime scratch and external reference reading (not release inputs)
+.browser-config/
+.browser-home/
+.browser-runtime/
+.runtime/
+.tool-tmp/
+.mamba-cache/
+.codex/
+.primer-web-nohup.pid
+frontend/*.exit
+frontend/.*-coord-check
+--full-page
+generated-image.png
+docs/*.pdf
 
 # Logs and editor/OS files
 *.log

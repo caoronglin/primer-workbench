@@ -2,14 +2,17 @@
 from __future__ import annotations
 
 import gzip
+import json
 from io import BytesIO
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 
-from primer3.web.errors import ValidationError
+from primer3.web.errors import AppError, ValidationError
 from primer3.web.repositories.job_repository import JobRepository
+from primer3.web.repositories.upload_repository import UploadRepository
 from primer3.web.services.batch_service import BatchService
 from primer3.web.storage.uploads import UploadStorage
 from primer3.web.workers.executor import JobExecutor
@@ -18,6 +21,90 @@ from primer3.web.workers.executor import JobExecutor
 def _storage(tmp_path, monkeypatch) -> UploadStorage:
     monkeypatch.setenv("PRIMER_DATA_DIR", str(tmp_path / "data"))
     return UploadStorage(tmp_path / "uploads")
+
+
+def test_upload_repository_resolves_unique_legacy_b73_v5_name(tmp_path, monkeypatch):
+    storage = _storage(tmp_path, monkeypatch)
+    genome_id = "a" * 64
+    genome_dir = storage.get_genome_dir(genome_id)
+    payload = genome_dir / "Zm-B73-REFERENCE-NAM-5.0.fa"
+    payload.write_text(">chr1\nACGT\n", encoding="ascii")
+    (genome_dir / "meta.json").write_text(json.dumps({"stored_path": str(payload)}), encoding="utf-8")
+    (genome_dir / "genome_meta.json").write_text(json.dumps({
+        "genome_id": genome_id,
+        "name": "mazie_b73_v5_gnome",
+        "indexed": True,
+    }), encoding="utf-8")
+
+    repository = UploadRepository(storage)
+
+    assert repository.resolve_genome_id("玉米B73_V5_genome") == genome_id
+    assert repository.resolve_genome_id("mazie_b73_v5_gnome") == genome_id
+    assert repository.get_path("玉米B73_V5_genome") == payload
+    assert repository.get_genome_dir("玉米B73_V5_genome") == genome_dir
+    # Arbitrary strings containing B73/V5 must not guess a biological reference.
+    assert repository.resolve_genome_id("some-B73-v5-reference") == "some-B73-v5-reference"
+    assert repository.resolve_genome_id("B73 V5 typo") == "B73 V5 typo"
+    assert repository.delete_genome("玉米B73_V5_genome") is True
+    assert not genome_dir.exists()
+
+
+def test_specificity_api_canonicalizes_legacy_genome_name(monkeypatch):
+    from primer3.web.api.v1 import specificity
+
+    canonical_id = "b" * 64
+
+    class Repository:
+        def resolve_genome_id(self, value):
+            assert value == "玉米B73_V5_genome"
+            return canonical_id
+
+    monkeypatch.setattr(specificity, "get_upload_repository", lambda: Repository())
+
+    assert specificity._resolve_genome_id("玉米B73_V5_genome") == canonical_id
+
+
+
+
+def test_genome_specificity_form_rejects_invalid_or_unbounded_pairs(monkeypatch):
+    from primer3.web.api.v1 import specificity
+
+    monkeypatch.setattr(specificity, "_resolve_genome_id", lambda value: value)
+    invalid_payloads = [
+        ("{", 0),
+        (json.dumps({"pair_id": "not-a-list"}), 0),
+        (json.dumps("not-a-list"), 0),
+        (json.dumps([{"pair_id": index} for index in range(201)]), 0),
+        (json.dumps([{"pair_id": "pair-1"}]), 6),
+    ]
+    for pairs_json, max_mismatches in invalid_payloads:
+        with pytest.raises(ValidationError):
+            specificity.genome_specificity("a" * 64, pairs_json, max_mismatches)
+
+
+def test_genome_specificity_form_queues_validated_canonical_payload(monkeypatch):
+    from primer3.web.api.v1 import specificity
+
+    canonical_id = "c" * 64
+    submitted = {}
+
+    class Executor:
+        def submit(self, *args, **kwargs):
+            submitted["args"] = args
+            submitted["kwargs"] = kwargs
+            return SimpleNamespace(job_id="job-1", status="queued")
+
+    service = SimpleNamespace(genome_check=lambda **_kwargs: None)
+    monkeypatch.setattr(specificity, "_resolve_genome_id", lambda value: canonical_id if value == "legacy-name" else value)
+    monkeypatch.setattr(specificity, "get_specificity_service", lambda: service)
+    monkeypatch.setattr(specificity, "get_executor", lambda: Executor())
+
+    response = specificity.genome_specificity("legacy-name", json.dumps([{"pair_id": "pair-1"}]), 3)
+
+    assert response == {"job_id": "job-1", "status": "queued"}
+    assert submitted["kwargs"]["genome_id"] == canonical_id
+    assert submitted["kwargs"]["params"] == {"max_mismatches": 3}
+    assert submitted["kwargs"]["metadata"]["pair_count"] == 1
 
 
 def test_chunk_completion_rejects_malformed_fasta_without_committing(tmp_path, monkeypatch):
@@ -36,6 +123,28 @@ def test_chunk_completion_rejects_malformed_fasta_without_committing(tmp_path, m
 
     assert not (storage.tmp_dir / upload["upload_id"]).exists()
     assert not list(storage.uploads_dir.rglob("bad-genome.bin"))
+
+
+@pytest.mark.parametrize(
+    ("declared_size", "expected_sha256", "error_code"),
+    [
+        (8, None, "upload_size_mismatch"),
+        (7, "0" * 64, "upload_hash_mismatch"),
+    ],
+)
+def test_terminal_chunk_completion_integrity_failures_remove_staging(
+    tmp_path, monkeypatch, declared_size, expected_sha256, error_code,
+):
+    storage = _storage(tmp_path, monkeypatch)
+    payload = b">chr1\nA"
+    upload = storage.init_upload("reference.fa", declared_size, format_hint="fasta")
+    storage.write_chunk(upload["upload_id"], 0, payload)
+
+    with pytest.raises(AppError) as error:
+        storage.complete_upload(upload["upload_id"], expected_sha256=expected_sha256)
+
+    assert error.value.error_code == error_code
+    assert not (storage.tmp_dir / upload["upload_id"]).exists()
 
 
 def test_direct_gzip_fasta_is_decompressed_before_index_storage(tmp_path, monkeypatch):
@@ -177,6 +286,20 @@ def test_direct_upload_streams_and_validates_fasta_content(tmp_path, monkeypatch
 
     assert result["detected_format"] == "fasta"
     assert result["file_size"] == len(payload)
+
+    # Direct streams share the genome directory with later annotation sidecars.
+    # Reorder entries to prove resolution comes from the persisted canonical
+    # payload manifest rather than incidental directory iteration order.
+    payload_path = Path(result["stored_path"])
+    payload_path.unlink()
+    (payload_path.parent / "repeat-annotation.bed").write_text(
+        "chr1\t0\t10\trepeat\n", encoding="ascii"
+    )
+    payload_path.write_bytes(payload)
+
+    manifest = json.loads((payload_path.parent / "meta.json").read_text(encoding="utf-8"))
+    assert manifest["stored_path"] == str(payload_path)
+    assert storage.get_path(result["file_hash"]) == payload_path
     assert storage.get_path(result["file_hash"]).read_bytes() == payload
 
 

@@ -2,29 +2,38 @@
 from __future__ import annotations
 
 import gzip
+import io
 import json
 import logging
+import sys
+import tempfile
 import threading
 from collections import OrderedDict
+from contextlib import contextmanager
+from copy import deepcopy
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from ..errors import AppError, NotFoundError, ValidationError
+from ..errors import AppError, FileTooLargeError, NotFoundError, ValidationError
 from ..genome import (
     FastaIndex,
     compute_promoter_region,
     index_fasta_with_backend,
     index_source_matches,
+    iter_annotation_file,
     load_index,
-    parse_annotation_file,
     read_sequence,
     save_index,
 )
 from ..genome.feature_store import (
     build_feature_partitions_from_json,
+    iter_feature_json,
+    iter_feature_partition,
     load_feature_partition,
+    partition_feature_count,
     partition_manifest_exists,
-    write_feature_partitions,
+    partition_store_generation,
+    write_feature_store,
 )
 from ..genome.promoter import build_primer_design_args as build_promoter_args
 from ..primer3_adapter import get_runner
@@ -33,6 +42,31 @@ from ..repositories.upload_repository import UploadRepository, get_upload_reposi
 from ..settings import get_settings
 
 logger = logging.getLogger(__name__)
+
+
+@contextmanager
+def _interprocess_annotation_lock(lock_path: Path, *, shared: bool = False):
+    """Coordinate annotation readers and publishers across Host processes on POSIX."""
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("a+b") as handle:
+        try:
+            import fcntl
+        except ImportError:  # pragma: no cover - Windows keeps the in-process lock.
+            yield
+            return
+        fcntl.flock(handle.fileno(), fcntl.LOCK_SH if shared else fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def _metadata_file_version(path: Path) -> tuple[int, int] | None:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size
 
 
 def _progress(job, percent: float | None = None, message: str = "", stage: str = "",
@@ -64,6 +98,145 @@ def _annotation_values(feature: dict[str, Any], *keys: str) -> set[str]:
         if raw:
             values.update(part.strip() for part in str(raw).split(",") if part.strip())
     return {value for value in values if value}
+
+
+def _annotation_feature_kind(feature: dict[str, Any]) -> str:
+    """Classify a record for parent traversal without treating IDs as types."""
+    value = str(feature.get("type") or "").strip().lower().replace("-", "_")
+    if value == "gene" or value.endswith("_gene"):
+        return "gene"
+    if value in {"mrna", "transcript"} or "transcript" in value or value.endswith("rna"):
+        return "transcript"
+    return "part"
+
+
+def _annotation_identifier_parts(value: Any) -> set[str]:
+    """Split only GFF/GTF identifier-list values, preserving non-empty tokens."""
+    values = value if isinstance(value, (list, tuple, set)) else [value]
+    return {
+        token.strip()
+        for raw in values
+        for token in str(raw or "").split(",")
+        if token.strip()
+    }
+
+
+def _annotation_canonical_identifiers(feature: dict[str, Any]) -> set[str]:
+    """Return explicit typed IDs that may legitimately be targets of a parent edge."""
+    attrs = feature.get("attributes") or {}
+    values = _annotation_identifier_parts(attrs.get("ID")) | _annotation_identifier_parts(attrs.get("id"))
+    kind = _annotation_feature_kind(feature)
+    if kind == "gene":
+        values |= _annotation_identifier_parts(attrs.get("gene_id")) | _annotation_identifier_parts(attrs.get("gene"))
+    elif kind == "transcript":
+        values |= _annotation_identifier_parts(attrs.get("transcript_id")) | _annotation_identifier_parts(attrs.get("transcript"))
+    return values or _annotation_identifier_parts(feature.get("feature_id")) | _annotation_identifier_parts(feature.get("stable_feature_id"))
+
+
+def _annotation_parent_identifiers(feature: dict[str, Any]) -> set[str]:
+    """Return declared/fallback parent identifiers, never using protein IDs as edges."""
+    attrs = feature.get("attributes") or {}
+    parents = _annotation_identifier_parts(attrs.get("Parent")) | _annotation_identifier_parts(attrs.get("parent"))
+    if not parents:
+        kind = _annotation_feature_kind(feature)
+        if kind == "transcript":
+            parents |= _annotation_identifier_parts(attrs.get("gene_id")) | _annotation_identifier_parts(attrs.get("gene"))
+        elif kind == "part":
+            parents |= (
+                _annotation_identifier_parts(attrs.get("transcript_id"))
+                | _annotation_identifier_parts(attrs.get("transcript"))
+                | _annotation_identifier_parts(attrs.get("gene_id"))
+                | _annotation_identifier_parts(attrs.get("gene"))
+            )
+    return parents - _annotation_canonical_identifiers(feature)
+
+
+def _annotation_expected_parent_kinds(feature: dict[str, Any]) -> set[str]:
+    kind = _annotation_feature_kind(feature)
+    if kind == "transcript":
+        return {"gene"}
+    if kind == "part":
+        return {"transcript", "gene"}
+    return set()
+
+
+def _annotation_parent_candidate(
+    child: dict[str, Any],
+    candidates: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """Select one type/sequence/boundary-compatible parent or leave ambiguity unresolved."""
+    expected_kinds = _annotation_expected_parent_kinds(child)
+    if not expected_kinds:
+        return None
+    child_seqid = str(child.get("seqid") or "")
+    compatible = [
+        candidate for candidate in candidates
+        if _annotation_feature_kind(candidate) in expected_kinds
+        and (not child_seqid or str(candidate.get("seqid") or "") == child_seqid)
+    ]
+    if len(compatible) == 1:
+        return compatible[0]
+    if len(compatible) <= 1:
+        return None
+    try:
+        child_start, child_end = int(child.get("start", 0)), int(child.get("end", 0))
+        containing = [
+            candidate for candidate in compatible
+            if int(candidate.get("start", 0)) <= child_start
+            and int(candidate.get("end", 0)) >= child_end
+        ]
+    except (TypeError, ValueError):
+        containing = []
+    return containing[0] if len(containing) == 1 else None
+
+
+def _annotation_context_feature_key(feature: dict[str, Any]) -> tuple[str, str, int, int, str, tuple[str, ...]]:
+    """Provide a coordinate-qualified identity; CDS segments may share an ID."""
+    attrs = feature.get("attributes") or {}
+    try:
+        start, end = int(feature.get("start", 0)), int(feature.get("end", 0))
+    except (TypeError, ValueError):
+        start, end = 0, 0
+    return (
+        str(feature.get("seqid") or ""),
+        str(feature.get("type") or "").lower(),
+        start,
+        end,
+        str(attrs.get("ID") or feature.get("feature_id") or ""),
+        tuple(sorted(_annotation_parent_identifiers(feature))),
+    )
+
+
+def _annotation_ancestor_closure(
+    items: list[dict[str, Any]],
+    hierarchy_features: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], int, list[str]]:
+    """Append unambiguous parent chains for paginated annotation records."""
+    by_identifier: dict[str, list[dict[str, Any]]] = {}
+    for feature in hierarchy_features:
+        for identifier in _annotation_canonical_identifiers(feature):
+            by_identifier.setdefault(identifier, []).append(feature)
+
+    output = list(items)
+    seen = {_annotation_context_feature_key(feature) for feature in output}
+    queue = list(items)
+    unresolved: set[str] = set()
+    ancestor_count = 0
+    while queue:
+        child = queue.pop(0)
+        for parent_id in _annotation_parent_identifiers(child):
+            parent = _annotation_parent_candidate(child, by_identifier.get(parent_id, []))
+            if parent is None:
+                unresolved.add(parent_id)
+                continue
+            key = _annotation_context_feature_key(parent)
+            if key in seen:
+                continue
+            seen.add(key)
+            output.append(parent)
+            queue.append(parent)
+            ancestor_count += 1
+    return output, ancestor_count, sorted(unresolved)
 
 
 def _transcript_id(feature: dict[str, Any]) -> str | None:
@@ -134,12 +307,37 @@ class GenomeService:
     def __init__(self, upload_repo: UploadRepository | None = None):
         self._uploads = upload_repo or get_upload_repository()
         self._genome_meta: dict[str, dict[str, Any]] = {}  # genome_id -> metadata
+        self._genome_meta_versions: dict[str, tuple[int, int] | None] = {}
         self._list_cache: list[dict[str, Any]] | None = None
-        self._meta_lock = threading.Lock()
+        self._meta_lock = threading.RLock()
         self._feature_partition_lock = threading.Lock()
         self._feature_cache: OrderedDict[tuple[str, str, str], list[dict[str, Any]]] = OrderedDict()
-        # Keep one chromosome worth of GFF + CDS partitions hot; each can be large.
-        self._feature_cache_limit = 2
+        self._feature_cache_versions: dict[tuple[str, str, str], str | None] = {}
+        # Budget: ~200MB for feature caches. A 50k-feature partition is ~43MB;
+        # allow several chromosomes/kinds to stay hot without unbounded growth.
+        self._feature_cache_max_bytes = 200 * 1024 * 1024
+        self._feature_cache_bytes: dict[tuple[str, str, str], int] = {}
+
+    def _canonical_genome_id(self, genome_id: str) -> str:
+        """Resolve a legacy identifier once before paths or cache keys are used."""
+        resolver = getattr(self._uploads, "resolve_genome_id", None)
+        return str(resolver(genome_id) if callable(resolver) else genome_id)
+
+    def _publish_genome_metadata(self, genome_id: str, info: dict[str, Any]) -> dict[str, Any]:
+        """Atomically persist and publish one canonical metadata snapshot."""
+        genome_id = self._canonical_genome_id(genome_id)
+        payload = deepcopy(info)
+        payload["genome_id"] = genome_id
+        meta_path = self._uploads.get_genome_dir(genome_id) / "genome_meta.json"
+        temporary_path = meta_path.with_name(meta_path.name + ".tmp")
+        with self._meta_lock:
+            with temporary_path.open("w", encoding="utf-8") as handle:
+                json.dump(payload, handle, indent=2)
+            temporary_path.replace(meta_path)
+            self._genome_meta[genome_id] = deepcopy(payload)
+            self._genome_meta_versions[genome_id] = _metadata_file_version(meta_path)
+            self._list_cache = None
+        return deepcopy(payload)
 
     # ------------------------------------------------------------------
     # Direct upload (multipart small files)
@@ -160,6 +358,12 @@ class GenomeService:
 
     def write_upload_chunk(self, upload_id: str, chunk_index: int, data: bytes, expected_sha256: str | None = None) -> dict[str, Any]:
         return self._uploads.write_chunk(upload_id, chunk_index, data, expected_sha256)
+
+    def write_upload_chunk_file(
+        self, upload_id: str, chunk_index: int, staged_path: Path, expected_sha256: str | None = None,
+    ) -> dict[str, Any]:
+        """Publish a request-staged chunk without an in-memory body copy."""
+        return self._uploads.write_chunk_file(upload_id, chunk_index, staged_path, expected_sha256)
 
     def init_upload(self, filename: str, file_size: int) -> dict[str, Any]:
         """Initialize a chunked upload session."""
@@ -192,9 +396,7 @@ class GenomeService:
             "resource_source": resource.get("source"),
             "is_demo_resource": bool(resource.get("is_demo")),
         })
-        meta_path = self._uploads.get_genome_dir(upload["file_hash"]) / "genome_meta.json"
-        with meta_path.open("w") as meta_handle:
-            json.dump(info, meta_handle, indent=2)
+        info = self._publish_genome_metadata(upload["file_hash"], info)
         annotation = None
         annotation_path = resource.get("annotation_path")
         if annotation_path is not None:
@@ -249,6 +451,7 @@ class GenomeService:
 
     def index_genome(self, file_hash: str, job=None) -> dict[str, Any]:
         """Index an uploaded FASTA file."""
+        file_hash = self._canonical_genome_id(file_hash)
         fasta_path = self._uploads.get_path(file_hash)
         if fasta_path is None:
             raise NotFoundError("Uploaded file", file_hash)
@@ -322,12 +525,7 @@ class GenomeService:
         # Feature counts are persisted in metadata; never deserialize a large sidecar here.
         info["features_count"] = int(existing_info.get("features_count", 0) or 0)
 
-        with open(meta_path, "w") as f:
-            json.dump(info, f, indent=2)
-
-        with self._meta_lock:
-            self._genome_meta[file_hash] = info
-            self._list_cache = None
+        info = self._publish_genome_metadata(file_hash, info)
         _progress(job, percent=100, message=f"Indexed {index.sequence_count} sequences", stage="indexing")
         return info
 
@@ -336,76 +534,166 @@ class GenomeService:
         """Backwards-compatible alias for index_genome."""
         return self.index_genome(file_hash, job=job)
 
+    def _refresh_specificity_indexes(self, genome_id: str, info: dict[str, Any]) -> dict[str, Any]:
+        """Reconcile index manifests without mutating cached metadata.
+
+        ``index_status`` only reads the small manifest/sidecar set.  Tool
+        discovery is intentionally excluded: ``availability`` may spawn a
+        version command and belongs to index preparation, not an ordinary GET.
+        """
+        result = deepcopy(info)
+        if not result.get("indexed"):
+            return result
+
+        genome_id = self._canonical_genome_id(genome_id)
+        from .blast_service import BlastService
+        from .bowtie_service import BowtieService
+
+        persisted = result.get("specificity_indexes") or {}
+        service_specs = {
+            "bowtie": (BowtieService, "Bowtie 1"),
+            "blast": (BlastService, "NCBI BLAST+"),
+        }
+        refreshed: dict[str, dict[str, Any]] = {}
+        for key, (service_class, engine) in service_specs.items():
+            previous = dict(persisted.get(key) or {})
+            try:
+                current = service_class(upload_repo=self._uploads).index_status(genome_id)
+                refreshed[key] = {**previous, **current, "engine": engine}
+            except Exception as exc:
+                logger.warning("Could not refresh %s index state for %s: %s", engine, genome_id, exc)
+                refreshed[key] = {
+                    **previous,
+                    "status": "error",
+                    "engine": engine,
+                    "error": str(exc),
+                }
+
+        result["specificity_indexes"] = refreshed
+        return result
+
+    def _refresh_annotation_feature_count(self, genome_id: str, info: dict[str, Any]) -> dict[str, Any]:
+        """Refresh aggregate and per-format counts from lightweight manifests.
+
+        The returned mapping is detached from the cache, so concurrent readers
+        can never observe a partially refreshed nested annotation structure.
+        """
+        result = deepcopy(info)
+        genome_id = self._canonical_genome_id(genome_id)
+        genome_dir = self._uploads.get_genome_dir(genome_id)
+        # A missing/corrupt manifest cannot prove that an attached annotation
+        # vanished. Preserve its last persisted count and refresh only kinds whose
+        # lightweight manifest can actually be read.
+        persisted_counts = result.get("annotation_feature_counts") or {}
+        counts: dict[str, int] = {
+            kind: int(value)
+            for kind, value in persisted_counts.items()
+            if kind in {"gff", "bed", "repeat"} and isinstance(value, int) and not isinstance(value, bool) and value >= 0
+        }
+        found_manifest = False
+        for kind in ("gff", "bed", "repeat"):
+            count = partition_feature_count(genome_dir / f"{kind}_features_by_seqid")
+            if count is None:
+                continue
+            found_manifest = True
+            counts[kind] = count
+            result[f"has_{kind}"] = True
+        if found_manifest:
+            result["annotation_feature_counts"] = counts
+            result["features_count"] = sum(counts.values())
+        return result
+
+    def _refresh_metadata_snapshot(self, genome_id: str, info: dict[str, Any]) -> dict[str, Any]:
+        """Return a fully refreshed, detached metadata response."""
+        refreshed = self._refresh_annotation_feature_count(genome_id, info)
+        return self._refresh_specificity_indexes(genome_id, refreshed)
+
     def get_genome_info(self, genome_id: str) -> dict[str, Any]:
-        with self._meta_lock:
-            if genome_id in self._genome_meta:
-                return self._genome_meta[genome_id]
+        genome_id = self._canonical_genome_id(genome_id)
         genome_dir = self._uploads.get_genome_dir(genome_id)
         meta_path = genome_dir / "genome_meta.json"
-        if meta_path.exists():
-            with open(meta_path) as f:
-                info = json.load(f)
-            # The persisted metadata is authoritative; avoid loading large feature files on reads.
-            info.setdefault("features_count", 0)
-            info.setdefault("gc_percent", 0.0)
-            info.setdefault("specificity_indexes", {})
-            with self._meta_lock:
-                self._genome_meta[genome_id] = info
-            return info
-        # Check if file exists and derive basic info
-        fasta_path = self._uploads.get_path(genome_id)
-        if fasta_path is None:
-            raise NotFoundError("Genome", genome_id)
-        return {
-            "genome_id": genome_id,
-            "name": fasta_path.name,
-            "file_size": fasta_path.stat().st_size,
-            "sequence_count": 0,
-            "total_length": 0,
-            "gc_percent": 0.0,
-            "indexed": False,
-            "has_gff": False,
-            "has_bed": False,
-            "features_count": 0,
-            "specificity_indexes": {},
-        }
+        disk_version = _metadata_file_version(meta_path)
+        with self._meta_lock:
+            cached = self._genome_meta.get(genome_id)
+            cache_is_current = cached is not None and self._genome_meta_versions.get(genome_id) == disk_version
+            base_info = deepcopy(cached) if cache_is_current else None
+
+        if base_info is None:
+            if meta_path.exists():
+                with meta_path.open(encoding="utf-8") as handle:
+                    base_info = json.load(handle)
+                # Disk directory is authoritative for canonical identity, even
+                # for metadata written by older client versions.
+                base_info["genome_id"] = genome_id
+                base_info.setdefault("features_count", 0)
+                base_info.setdefault("gc_percent", 0.0)
+                base_info.setdefault("specificity_indexes", {})
+                base_info.setdefault("annotation_filenames", {})
+                base_info.setdefault("annotation_feature_counts", {})
+                with self._meta_lock:
+                    self._genome_meta[genome_id] = deepcopy(base_info)
+                    self._genome_meta_versions[genome_id] = disk_version
+            else:
+                fasta_path = self._uploads.get_path(genome_id)
+                if fasta_path is None:
+                    raise NotFoundError("Genome", genome_id)
+                return {
+                    "genome_id": genome_id,
+                    "name": fasta_path.name,
+                    "file_size": fasta_path.stat().st_size,
+                    "sequence_count": 0,
+                    "total_length": 0,
+                    "gc_percent": 0.0,
+                    "indexed": False,
+                    "has_gff": False,
+                    "has_bed": False,
+                    "features_count": 0,
+                    "annotation_filenames": {},
+                    "annotation_feature_counts": {},
+                    "specificity_indexes": {},
+                }
+
+        # Manifest refreshes are deliberately lightweight and do not resolve
+        # executables. Holding the metadata lock across them publishes one whole
+        # snapshot and prevents a concurrent rename/annotation write from being
+        # overwritten by an older copy.
+        with self._meta_lock:
+            current = deepcopy(self._genome_meta.get(genome_id, base_info))
+            published = self._refresh_metadata_snapshot(genome_id, current)
+            published["genome_id"] = genome_id
+            self._genome_meta[genome_id] = deepcopy(published)
+        return deepcopy(published)
 
     def list_genomes(self) -> list[dict[str, Any]]:
-        """List all genomes that have metadata."""
+        """List detached, manifest-refreshed metadata for every indexed genome."""
         with self._meta_lock:
-            if self._list_cache is not None:
-                return self._list_cache
-        genomes = []
-        uploads_dir = self._uploads.storage.uploads_dir
-        if uploads_dir.exists():
-            for hash_prefix_dir in uploads_dir.iterdir():
-                if not hash_prefix_dir.is_dir():
-                    continue
-                for hash_dir in hash_prefix_dir.iterdir():
-                    if not hash_dir.is_dir():
+            cached_ids = [str(item.get("genome_id") or "") for item in self._list_cache or []]
+
+        genome_ids = [genome_id for genome_id in cached_ids if genome_id]
+        if not genome_ids:
+            uploads_dir = self._uploads.storage.uploads_dir
+            if uploads_dir.exists():
+                for hash_prefix_dir in uploads_dir.iterdir():
+                    if not hash_prefix_dir.is_dir():
                         continue
-                    meta_path = hash_dir / "genome_meta.json"
-                    gid = hash_dir.name
-                    with self._meta_lock:
-                        if gid in self._genome_meta:
-                            genomes.append(self._genome_meta[gid])
-                            continue
-                    if meta_path.exists():
-                        try:
-                            with open(meta_path) as f:
-                                info = json.load(f)
-                            with self._meta_lock:
-                                self._genome_meta[gid] = info
-                            genomes.append(info)
-                        except Exception:
-                            pass
-        genomes.sort(key=lambda g: g.get("name", ""))
+                    for hash_dir in hash_prefix_dir.iterdir():
+                        if (hash_dir / "genome_meta.json").exists():
+                            genome_ids.append(hash_dir.name)
+
+        genomes: list[dict[str, Any]] = []
+        for genome_id in dict.fromkeys(genome_ids):
+            try:
+                genomes.append(self.get_genome_info(genome_id))
+            except (OSError, ValueError, NotFoundError):
+                logger.warning("Skipping unreadable genome metadata for %s", genome_id)
+        genomes.sort(key=lambda genome: str(genome.get("name") or ""))
         with self._meta_lock:
-            self._list_cache = genomes
-        return genomes
+            self._list_cache = deepcopy(genomes)
+        return deepcopy(genomes)
 
     def _load_index(self, genome_id: str) -> tuple[FastaIndex, Path]:
         """Load FASTA index for a genome, raising if not indexed."""
+        genome_id = self._canonical_genome_id(genome_id)
         fasta_path = self._uploads.get_path(genome_id)
         if fasta_path is None:
             raise NotFoundError("Genome", genome_id)
@@ -423,18 +711,34 @@ class GenomeService:
         return index, fasta_path
 
     def _feature_partition_dir(self, genome_id: str, kind: str) -> Path:
+        genome_id = self._canonical_genome_id(genome_id)
         return self._uploads.get_genome_dir(genome_id) / f"{kind}_features_by_seqid"
 
     def _load_partitioned_features(self, genome_id: str, kind: str, seqid: str) -> list[dict[str, Any]] | None:
-        """Load one sequence, migrating legacy JSON once when necessary."""
+        """Read a stable generation, upgrading to a writer lock for legacy migration."""
+        genome_id = self._canonical_genome_id(genome_id)
+        genome_dir = self._uploads.get_genome_dir(genome_id)
+        lock_path = genome_dir / ".annotation-write.lock"
+        partition_dir = self._feature_partition_dir(genome_id, kind)
+        with _interprocess_annotation_lock(lock_path, shared=True):
+            if partition_manifest_exists(partition_dir):
+                return self._load_partitioned_features_locked(genome_id, kind, seqid)
+        with _interprocess_annotation_lock(lock_path):
+            return self._load_partitioned_features_locked(genome_id, kind, seqid)
+
+    def _load_partitioned_features_locked(self, genome_id: str, kind: str, seqid: str) -> list[dict[str, Any]] | None:
+        """Load one sequence while the caller holds a stable store lock."""
+        genome_id = self._canonical_genome_id(genome_id)
         genome_dir = self._uploads.get_genome_dir(genome_id)
         source_path = genome_dir / f"{kind}_features.json"
         partition_dir = self._feature_partition_dir(genome_id, kind)
         key = (genome_id, kind, seqid)
         with self._feature_partition_lock:
-            if key in self._feature_cache:
+            generation = partition_store_generation(partition_dir)
+            if key in self._feature_cache and self._feature_cache_versions.get(key) == generation:
                 self._feature_cache.move_to_end(key)
                 return self._feature_cache[key]
+            self._drop_feature_cache_entry(key)
             if not partition_manifest_exists(partition_dir):
                 if not source_path.exists():
                     return []
@@ -443,14 +747,64 @@ class GenomeService:
                 except Exception:
                     logger.exception("Failed to migrate %s feature store for %s", kind, genome_id)
                     return None
+                generation = partition_store_generation(partition_dir)
             features = load_feature_partition(partition_dir, seqid)
+            entry_bytes = self._estimate_feature_list_bytes(features)
+            if entry_bytes > self._feature_cache_max_bytes:
+                # C06: an entry larger than the whole budget is returned
+                # read-through and never made resident. It must not occupy a
+                # cache slot or distort the byte accounting.
+                self._drop_feature_cache_entry(key)
+                return features
             self._feature_cache[key] = features
+            self._feature_cache_versions[key] = generation
+            self._feature_cache_bytes[key] = entry_bytes
             self._feature_cache.move_to_end(key)
-            while len(self._feature_cache) > self._feature_cache_limit:
-                self._feature_cache.popitem(last=False)
+            total_bytes = sum(self._feature_cache_bytes.values())
+            while total_bytes > self._feature_cache_max_bytes and len(self._feature_cache) > 1:
+                evicted_key, _ = self._feature_cache.popitem(last=False)
+                evicted_bytes = self._feature_cache_bytes.get(evicted_key, 0)
+                self._drop_feature_cache_entry(evicted_key)
+                total_bytes -= evicted_bytes
             return features
 
+    def _drop_feature_cache_entry(self, key: tuple[str, str, str]) -> None:
+        """C1: remove one cache entry from all three bookkeeping tables in one
+        place so value/generation/byte sets can never diverge."""
+        self._feature_cache.pop(key, None)
+        self._feature_cache_versions.pop(key, None)
+        self._feature_cache_bytes.pop(key, None)
+
+    @staticmethod
+    def _estimate_feature_list_bytes(features: list[dict[str, Any]]) -> int:
+        """C1/C06: approximate resident bytes for a cached feature partition.
+
+        Bounded two-level walk (feature dict, its direct values, and one nested
+        level for attributes): string contents and shared objects are not
+        double-counted. This is a stable accounting number for the cache
+        budget only — it is neither a process RSS bound nor a tracemalloc
+        peak. Called once per insert, never on cache hits.
+        """
+        total = sys.getsizeof(features)
+        for feature in features:
+            total += sys.getsizeof(feature)
+            for key, value in feature.items():
+                total += sys.getsizeof(key)
+                if isinstance(value, dict):
+                    total += sys.getsizeof(value)
+                    for nested_key, nested_value in value.items():
+                        total += sys.getsizeof(nested_key) + sys.getsizeof(nested_value)
+                elif isinstance(value, (list, tuple)):
+                    total += sys.getsizeof(value)
+                    for item in value:
+                        if isinstance(item, str):
+                            total += sys.getsizeof(item)
+                else:
+                    total += sys.getsizeof(value)
+        return total
+
     def _load_feature_file(self, genome_id: str, kind: str, seqid: str | None = None) -> list[dict[str, Any]] | None:
+        genome_id = self._canonical_genome_id(genome_id)
         genome_dir = self._uploads.get_genome_dir(genome_id)
         path = genome_dir / f"{kind}_features.json"
         if seqid:
@@ -468,43 +822,32 @@ class GenomeService:
 
     def rename_genome(self, genome_id: str, name: str) -> dict[str, Any]:
         """Update the display name without changing content-addressed storage."""
+        genome_id = self._canonical_genome_id(genome_id)
         clean_name = name.strip()
         if not clean_name or len(clean_name) > 200:
             raise ValidationError("Genome name must contain 1-200 characters.")
         info = self.get_genome_info(genome_id)
-        genome_dir = self._uploads.get_genome_dir(genome_id)
-        meta_path = genome_dir / "genome_meta.json"
         info = {**info, "name": clean_name}
-        with open(meta_path, "w") as f:
-            json.dump(info, f, indent=2)
-        with self._meta_lock:
-            self._genome_meta[genome_id] = info
-            self._list_cache = None
-        return info
+        return self._publish_genome_metadata(genome_id, info)
 
     def delete_genome(self, genome_id: str) -> dict[str, Any]:
         """Delete a genome payload plus indexes, annotations, and metadata."""
+        genome_id = self._canonical_genome_id(genome_id)
         self.get_genome_info(genome_id)
         deleted = self._uploads.delete_genome(genome_id)
         if not deleted:
             raise NotFoundError("Genome", genome_id)
         with self._meta_lock:
             self._genome_meta.pop(genome_id, None)
+            self._genome_meta_versions.pop(genome_id, None)
             self._list_cache = None
         return {"genome_id": genome_id, "deleted": True}
 
-    def add_fai(self, genome_id: str, data: bytes, filename: str) -> dict[str, Any]:
-        """Validate and store a samtools FASTA index alongside a genome."""
-        from ..storage.uploads import _sanitize_filename
-
-        if not data:
-            raise ValidationError("FAI file is empty.")
-        try:
-            text = data.decode("utf-8")
-        except UnicodeDecodeError as exc:
-            raise ValidationError("FAI file must be valid UTF-8 text.") from exc
+    @staticmethod
+    def _validate_fai_lines(lines) -> int:
+        """Validate decoded FAI lines without retaining the complete file."""
         records = 0
-        for line_number, line in enumerate(text.splitlines(), 1):
+        for line_number, line in enumerate(lines, 1):
             if not line.strip():
                 continue
             fields = line.split("\t")
@@ -519,92 +862,249 @@ class GenomeService:
             records += 1
         if records == 0:
             raise ValidationError("FAI file contains no index records.")
+        return records
 
+    @classmethod
+    def validate_fai(cls, data: bytes) -> int:
+        """Validate FAI bytes without mutating genome state and return record count."""
+        if not data:
+            raise ValidationError("FAI file is empty.")
+        try:
+            return cls._validate_fai_lines(data.decode("utf-8").splitlines())
+        except UnicodeDecodeError as exc:
+            raise ValidationError("FAI file must be valid UTF-8 text.") from exc
+
+    @classmethod
+    def validate_fai_stream(cls, stream: BinaryIO) -> int:
+        """Validate a seekable FAI upload incrementally and restore its cursor."""
+        original_position = stream.tell()
+        max_size = get_settings().max_upload_size
+        try:
+            stream.seek(0, 2)
+            if stream.tell() > max_size:
+                raise FileTooLargeError(stream.tell(), max_size)
+            stream.seek(0)
+            text = io.TextIOWrapper(stream, encoding="utf-8", newline=None)
+            try:
+                return cls._validate_fai_lines(text)
+            finally:
+                # TextIOWrapper otherwise closes the UploadFile backing stream.
+                text.detach()
+        except UnicodeDecodeError as exc:
+            raise ValidationError("FAI file must be valid UTF-8 text.") from exc
+        finally:
+            stream.seek(original_position)
+
+    def add_fai(self, genome_id: str, data: bytes, filename: str) -> dict[str, Any]:
+        """Compatibility wrapper for bounded in-memory FAI callers."""
+        return self.add_fai_stream(genome_id, io.BytesIO(data), filename)
+
+    def add_fai_stream(self, genome_id: str, stream: BinaryIO, filename: str) -> dict[str, Any]:
+        """Validate and atomically store a streamed samtools FASTA index."""
+        genome_id = self._canonical_genome_id(genome_id)
+        from ..storage.uploads import _sanitize_filename
+
+        records = self.validate_fai_stream(stream)
         info = self.get_genome_info(genome_id)
         genome_dir = self._uploads.get_genome_dir(genome_id)
         safe_filename = _sanitize_filename(filename or "reference.fai")
         if not safe_filename.lower().endswith(".fai"):
             safe_filename += ".fai"
         fai_path = genome_dir / safe_filename
-        with open(fai_path, "wb") as f:
-            f.write(data)
+        staged_path: Path | None = None
+        original_position = stream.tell()
+        copied = 0
+        max_size = get_settings().max_upload_size
+        try:
+            stream.seek(0)
+            with tempfile.NamedTemporaryFile(
+                mode="wb", dir=genome_dir, prefix=f".{safe_filename}.", delete=False,
+            ) as staged:
+                staged_path = Path(staged.name)
+                while chunk := stream.read(1024 * 1024):
+                    copied += len(chunk)
+                    if copied > max_size:
+                        raise FileTooLargeError(copied, max_size)
+                    staged.write(chunk)
+            staged_path.replace(fai_path)
+            staged_path = None
+        finally:
+            stream.seek(original_position)
+            if staged_path is not None:
+                staged_path.unlink(missing_ok=True)
         info = {
             **info,
             "has_fai": True,
             "fai_filename": safe_filename,
-            "fai_size": len(data),
+            "fai_size": copied,
             "fai_records": records,
         }
-        meta_path = genome_dir / "genome_meta.json"
-        with open(meta_path, "w") as f:
-            json.dump(info, f, indent=2)
-        with self._meta_lock:
-            self._genome_meta[genome_id] = info
-            self._list_cache = None
-        return {"genome_id": genome_id, "filename": safe_filename, "size": len(data), "records": records}
+        self._publish_genome_metadata(genome_id, info)
+        return {"genome_id": genome_id, "filename": safe_filename, "size": copied, "records": records}
 
     # ------------------------------------------------------------------
     # Annotation support (GFF/BED)
     # ------------------------------------------------------------------
-    def add_annotation(self, genome_id: str, data: bytes, filename: str, fmt: str = "auto"):
-        """Add a GFF/GTF/BED annotation file to a genome."""
+    def add_annotation(
+        self,
+        genome_id: str,
+        data: bytes,
+        filename: str,
+        fmt: str = "auto",
+        role: str = "reference",
+    ):
+        """Compatibility wrapper for adding a bounded in-memory annotation."""
+        from io import BytesIO
+
+        return self.add_annotation_stream(genome_id, BytesIO(data), filename, fmt=fmt, role=role)
+
+    def add_annotation_stream(
+        self,
+        genome_id: str,
+        stream: BinaryIO,
+        filename: str,
+        fmt: str = "auto",
+        role: str = "reference",
+    ) -> dict[str, Any]:
+        """Serialize and stream one reference or repeat annotation update."""
+        canonical_id = self._canonical_genome_id(genome_id)
+        genome_dir = self._uploads.get_genome_dir(canonical_id)
+        with _interprocess_annotation_lock(genome_dir / ".annotation-write.lock"):
+            return self._add_annotation_stream_unlocked(canonical_id, stream, filename, fmt, role)
+
+    def _add_annotation_stream_unlocked(
+        self,
+        genome_id: str,
+        stream: BinaryIO,
+        filename: str,
+        fmt: str = "auto",
+        role: str = "reference",
+    ) -> dict[str, Any]:
+        """Stream an annotation into an isolated store while publication is locked."""
         from ..storage.uploads import _sanitize_filename
+
+        genome_id = self._canonical_genome_id(genome_id)
         genome_dir = self._uploads.get_genome_dir(genome_id)
-        # Save annotation file with sanitized name to prevent path traversal
+        annotation_role = str(role or "reference").strip().lower()
+        if annotation_role == "te":
+            annotation_role = "repeat"
+        if annotation_role not in {"reference", "repeat"}:
+            raise ValidationError("Annotation role must be reference or repeat.")
+
+        requested_format = str(fmt or "auto").strip().lower()
+        if requested_format not in {"auto", "gff", "gff3", "gtf", "bed"}:
+            raise ValidationError("Annotation type must be auto, gff, gff3, gtf, or bed.")
+        parser_format = "gff3" if requested_format == "gff" else requested_format
         safe_filename = _sanitize_filename(filename)
-        ann_path = genome_dir / safe_filename
-        with open(ann_path, "wb") as f:
-            f.write(data)
-
-        parse_path = ann_path
-        if safe_filename.lower().endswith(".gz"):
-            parse_path = genome_dir / safe_filename[:-3]
-            try:
-                with gzip.open(ann_path, "rb") as source, open(parse_path, "wb") as target:
-                    while True:
-                        chunk = source.read(1024 * 1024)
-                        if not chunk:
-                            break
-                        target.write(chunk)
-            except (OSError, EOFError) as exc:
-                raise ValidationError("Failed to decompress annotation gzip stream.") from exc
-
+        stored_filename = safe_filename if annotation_role == "reference" else f"repeat-{safe_filename}"
+        ann_path = genome_dir / stored_filename
+        # Annotation input and feature-store construction are disk-streamed;
+        # do not apply the in-memory sequence/batch parser limit here.
+        size_limit = get_settings().max_upload_size
+        total = 0
         try:
-            features = parse_annotation_file(parse_path, format_hint=fmt if fmt != "auto" else None)
-        except Exception as e:
-            raise ValidationError(f"Failed to parse annotation: {e}")
+            stream.seek(0)
+        except (AttributeError, OSError):
+            pass
+        upload_temp: Path | None = None
+        parse_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="wb", dir=genome_dir, prefix=f".{stored_filename}.", suffix=".upload", delete=False,
+            ) as handle:
+                upload_temp = Path(handle.name)
+                while chunk := stream.read(1024 * 1024):
+                    total += len(chunk)
+                    if total > size_limit:
+                        raise FileTooLargeError(total, size_limit)
+                    handle.write(chunk)
 
-        is_bed = parse_path.name.lower().endswith(".bed")
-        ann_type = "bed" if is_bed else "gff"
+            parse_path = upload_temp
+            if safe_filename.lower().endswith(".gz"):
+                expanded_size = 0
+                with tempfile.NamedTemporaryFile(
+                    mode="wb", dir=genome_dir, prefix=f".{stored_filename}.", suffix=".expanded", delete=False,
+                ) as target:
+                    parse_path = Path(target.name)
+                    with gzip.open(upload_temp, "rb") as source:
+                        while chunk := source.read(1024 * 1024):
+                            expanded_size += len(chunk)
+                            if expanded_size > size_limit:
+                                raise FileTooLargeError(expanded_size, size_limit)
+                            target.write(chunk)
+        except (OSError, EOFError) as exc:
+            if upload_temp is not None:
+                upload_temp.unlink(missing_ok=True)
+            if parse_path is not None and parse_path != upload_temp:
+                parse_path.unlink(missing_ok=True)
+            raise ValidationError("Failed to decompress annotation gzip stream.") from exc
+        except Exception:
+            if upload_temp is not None:
+                upload_temp.unlink(missing_ok=True)
+            if parse_path is not None and parse_path != upload_temp:
+                parse_path.unlink(missing_ok=True)
+            raise
+
+        assert upload_temp is not None and parse_path is not None
+        format_filename = safe_filename[:-3] if safe_filename.lower().endswith(".gz") else safe_filename
+        inferred_format = (
+            "bed" if format_filename.lower().endswith(".bed")
+            else "gtf" if format_filename.lower().endswith(".gtf")
+            else "gff3" if format_filename.lower().endswith((".gff3", ".gff"))
+            else "gff3"
+        )
+        annotation_format = inferred_format if requested_format == "auto" else parser_format
+        ann_type = "repeat" if annotation_role == "repeat" else ("bed" if annotation_format == "bed" else "gff")
         ann_json = genome_dir / f"{ann_type}_features.json"
-        with open(ann_json, "w") as f:
-            json.dump({"features": features}, f)
+        partition_dir = genome_dir / f"{ann_type}_features_by_seqid"
         try:
             with self._feature_partition_lock:
-                write_feature_partitions(genome_dir / f"{ann_type}_features_by_seqid", features)
+                manifest = write_feature_store(
+                    partition_dir,
+                    ann_json,
+                    iter_annotation_file(parse_path, format_hint=annotation_format),
+                )
                 for key in list(self._feature_cache):
                     if key[0] == genome_id and key[1] == ann_type:
-                        self._feature_cache.pop(key, None)
-        except Exception:
-            logger.exception("Failed to partition %s annotation for %s", ann_type, genome_id)
+                        # C1: unified removal clears value, generation, and
+                        # byte accounting together.
+                        self._drop_feature_cache_entry(key)
+        except Exception as exc:
+            upload_temp.unlink(missing_ok=True)
+            if parse_path != upload_temp:
+                parse_path.unlink(missing_ok=True)
+            logger.exception("Failed to index %s annotation for %s", ann_type, genome_id)
+            raise ValidationError(f"Failed to parse annotation: {exc}") from exc
 
-        # Update meta
-        meta_path = genome_dir / "genome_meta.json"
-        if meta_path.exists():
-            try:
-                with open(meta_path) as f:
-                    info = json.load(f)
-                info[f"has_{ann_type}"] = True
-                info["annotation_filename"] = safe_filename
-                with open(meta_path, "w") as f:
-                    json.dump(info, f, indent=2)
-                with self._meta_lock:
-                    self._genome_meta[genome_id] = info
-                    self._list_cache = None
-            except Exception:
-                pass
-
-        return {"feature_count": len(features), "type": ann_type}
+        upload_temp.replace(ann_path)
+        if parse_path != upload_temp:
+            parse_path.unlink(missing_ok=True)
+        feature_count = int(manifest.get("feature_count", 0))
+        info = self.get_genome_info(genome_id)
+        filenames = dict(info.get("annotation_filenames") or {})
+        counts = dict(info.get("annotation_feature_counts") or {})
+        formats = dict(info.get("annotation_formats") or {})
+        filenames[ann_type] = safe_filename
+        counts[ann_type] = feature_count
+        formats[ann_type] = annotation_format
+        info = {
+            **info,
+            f"has_{ann_type}": True,
+            # Retained solely for older clients; repeat uploads must not replace it.
+            "annotation_filename": info.get("annotation_filename") if annotation_role == "repeat" else safe_filename,
+            "annotation_filenames": filenames,
+            "annotation_feature_counts": counts,
+            "annotation_formats": formats,
+            "features_count": sum(counts.values()),
+        }
+        info = self._refresh_annotation_feature_count(genome_id, info)
+        self._publish_genome_metadata(genome_id, info)
+        return {
+            "feature_count": feature_count,
+            "type": ann_type,
+            "format": annotation_format,
+            "role": annotation_role,
+        }
 
     def _load_annotation_features(
         self,
@@ -613,10 +1113,19 @@ class GenomeService:
         seqid: str | None = None,
         region_start: int | None = None,
         region_end: int | None = None,
+        annotation_track: str | None = None,
     ) -> list[dict[str, Any]]:
         """Load only requested annotation sources and the selected coordinate window."""
+        genome_id = self._canonical_genome_id(genome_id)
         ft_lower = feature_type.lower() if feature_type else None
-        if ft_lower == "orf":
+        track_lower = str(annotation_track or "").strip().lower() or None
+        if track_lower == "te":
+            track_lower = "repeat"
+        if track_lower not in {None, "reference", "repeat"}:
+            raise ValidationError("Annotation track must be reference or repeat.")
+        if track_lower == "repeat":
+            kinds = ("repeat",)
+        elif ft_lower == "orf":
             kinds = ("cds",)
         elif ft_lower == "bed":
             kinds = ("bed",)
@@ -625,7 +1134,7 @@ class GenomeService:
         elif ft_lower == "cds":
             kinds = ("gff", "cds")
         else:
-            kinds = ("gff", "bed", "cds")
+            kinds = ("gff", "bed", "cds") if track_lower == "reference" else ("gff", "bed", "repeat", "cds")
 
         features: list[dict[str, Any]] = []
         for kind in kinds:
@@ -633,6 +1142,7 @@ class GenomeService:
             if not loaded:
                 continue
             annotation_format = kind if kind in ("gff", "bed") else None
+            annotation_track_name = "repeat" if kind == "repeat" else ("reference" if kind in {"gff", "bed"} else "derived")
             for feature in loaded:
                 if seqid and feature.get("seqid") != seqid:
                     continue
@@ -643,10 +1153,10 @@ class GenomeService:
                     continue
                 if region_start is not None and region_end is not None and (f_end < region_start or f_start > region_end):
                     continue
+                enriched_feature = {**feature, "annotation_track": annotation_track_name}
                 if annotation_format:
-                    features.append({**feature, "annotation_format": annotation_format})
-                else:
-                    features.append(feature)
+                    enriched_feature["annotation_format"] = annotation_format
+                features.append(enriched_feature)
 
         if ft_lower == "orf":
             return [f for f in features if f.get("source") == "orf"]
@@ -656,6 +1166,15 @@ class GenomeService:
                 if str(f.get("type", "")).lower() == "cds" or f.get("source") == "orf"
             ]
         return features
+
+    def _iter_unscoped_repeat_features(self, genome_id: str):
+        """Yield repeat features without materializing a whole-genome JSON payload."""
+        genome_dir = self._uploads.get_genome_dir(self._canonical_genome_id(genome_id))
+        source_path = genome_dir / "repeat_features.json"
+        if not source_path.exists():
+            return
+        for feature in iter_feature_json(source_path):
+            yield {**feature, "annotation_track": "repeat"}
 
     # ------------------------------------------------------------------
     # Feature query (paginated)
@@ -675,9 +1194,12 @@ class GenomeService:
         strand: str | None = None,
         region_start: int | None = None,
         region_end: int | None = None,
+        include_ancestors: bool = False,
+        annotation_track: str | None = None,
         **_,
     ) -> dict[str, Any]:
         """Get paginated features (CDS/ORF/GFF/BED) for a genome."""
+        genome_id = self._canonical_genome_id(genome_id)
         # Support page/page_size aliases
         if page is not None and page > 0:
             offset = (page - 1) * (page_size or limit)
@@ -688,10 +1210,17 @@ class GenomeService:
         if region_start is not None and (region_start < 1 or region_end < region_start):
             raise ValidationError("Invalid feature region bounds")
 
-        features = self._load_annotation_features(genome_id, feature_type, seqid, region_start, region_end)
+        normalized_track = str(annotation_track or "").strip().lower()
+        stream_repeat_page = seqid is None and feature_type is None and normalized_track in {"repeat", "te"} and not include_ancestors
+        features = self._iter_unscoped_repeat_features(genome_id) if stream_repeat_page else self._load_annotation_features(
+            genome_id, feature_type, seqid, region_start, region_end, annotation_track,
+        )
 
-        # Filter
+        # Filter. Whole-genome repeat pages retain only the requested page while
+        # counting matches, so memory is O(page_size) rather than O(annotation size).
         filtered = []
+        streamed_items: list[dict[str, Any]] = []
+        streamed_total = 0
         for f in features:
             if seqid and f.get("seqid") != seqid:
                 continue
@@ -717,12 +1246,42 @@ class GenomeService:
                 ]).lower()
                 if search_lower not in searchable:
                     continue
-            filtered.append(f)
+            if stream_repeat_page:
+                if offset <= streamed_total < offset + limit:
+                    streamed_items.append(f)
+                streamed_total += 1
+            else:
+                filtered.append(f)
 
-        total = len(filtered)
-        items = filtered[offset:offset + limit]
+        if not stream_repeat_page and normalized_track in {"repeat", "te"}:
+            filtered.sort(key=lambda feature: (
+                str(feature.get("seqid", "")),
+                int(feature.get("start", 0)),
+                int(feature.get("end", 0)),
+                str(feature.get("feature_id", "")),
+            ))
+
+        if stream_repeat_page:
+            total = streamed_total
+            items = streamed_items
+        else:
+            total = len(filtered)
+            items = filtered[offset:offset + limit]
+        annotation_context: dict[str, Any] | None = None
+        if include_ancestors and items and str(annotation_track or "").lower() not in {"repeat", "te"}:
+            # Resolve parents from the complete overlap set rather than the page.
+            # This keeps a paginated CDS/exon usable for inherited GFF/GTF metadata.
+            hierarchy_features = self._load_annotation_features(
+                genome_id, None, seqid, region_start, region_end, "reference",
+            )
+            items, ancestor_count, unresolved_parent_ids = _annotation_ancestor_closure(items, hierarchy_features)
+            annotation_context = {
+                "ancestors_included": ancestor_count,
+                "unresolved_parent_ids": unresolved_parent_ids,
+                "complete": not unresolved_parent_ids,
+            }
         current_page = (offset // limit) + 1 if limit > 0 else 1
-        return {
+        result = {
             "items": items,
             "total": total,
             "offset": offset,
@@ -732,6 +1291,9 @@ class GenomeService:
             "total_pages": (total + limit - 1) // limit if limit > 0 else 0,
             "has_more": offset + limit < total,
         }
+        if annotation_context is not None:
+            result["annotation_context"] = annotation_context
+        return result
 
     # ------------------------------------------------------------------
     # Promoter primer design
@@ -753,6 +1315,7 @@ class GenomeService:
         """Design primers targeting a promoter region."""
         if not genome_id:
             raise ValidationError("genome_id is required")
+        genome_id = self._canonical_genome_id(genome_id)
 
         index, fasta_path = self._load_index(genome_id)
         transcript_id: str | None = None
@@ -843,6 +1406,7 @@ class GenomeService:
 
     def read_sequence_region(self, genome_id: str, seqid: str, start: int, end: int) -> str:
         """Read a subsequence from an indexed genome (0-based, half-open)."""
+        genome_id = self._canonical_genome_id(genome_id)
         index, fasta_path = self._load_index(genome_id)
         entry = index.get_entry(seqid)
         if entry is None:
@@ -853,6 +1417,7 @@ class GenomeService:
         self, genome_id: str, seqid: str, position: int, upstream: int = 500, downstream: int = 500,
     ) -> dict[str, Any]:
         """Extract a bounded region around a 1-based chromosome coordinate."""
+        genome_id = self._canonical_genome_id(genome_id)
         index, fasta_path = self._load_index(genome_id)
         entry = index.get_entry(seqid)
         if entry is None:

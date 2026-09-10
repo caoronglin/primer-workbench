@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it } from "vitest"
+import { cleanup, render, screen } from "@testing-library/react"
 import { Select } from "./select"
+
+afterEach(() => {
+  cleanup()
+})
 
 describe("Select", () => {
   it("applies the unified default native-select treatment", () => {

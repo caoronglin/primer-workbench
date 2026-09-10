@@ -52,14 +52,26 @@ def category_metrics(cases: Iterable[Mapping[str, Any]], observed: Iterable[bool
     return result
 
 
-def fake_legacy_amplifies(case: Mapping[str, Any], *, max_mismatches: int = 2) -> bool:
-    """Emulate the pre-P0 search/pairing layer over explicit synthetic hits.
+def real_engine_amplifies(report: Mapping[str, Any]) -> bool:
+    """Classify an actual Bowtie/BLAST product report for B1 metrics.
 
-    The legacy model counts mismatches but has no 3-prime terminal rule and no
-    2000 bp product cap. Keeping observations in cases.yaml makes this a
-    reproducible baseline rather than a category-name lookup.
+    A missing extension decision is deliberately not converted to a negative:
+    callers must skip the engine run as engine=unavailable or explicitly report
+    it as not_screened.
     """
-    observation = case.get("legacy_observation") or {}
+    outcome = report.get("will_amplify")
+    if outcome is None:
+        raise ValueError("engine outcome is not_screened")
+    return outcome is True
+
+
+def legacy_reference_amplifies(case: Mapping[str, Any], *, max_mismatches: int = 2) -> bool:
+    """Model the historical pre-P0 behavior for documentation only.
+
+    This function never supplies a B1 observation or release-gate metric. It is
+    retained solely to make the prior false-positive model reproducible.
+    """
+    observation = case.get("legacy_reference_observation") or {}
     left_sites = observation.get("left_sites") or []
     right_sites = observation.get("right_sites") or []
     for left in left_sites:

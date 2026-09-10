@@ -243,7 +243,7 @@ function BlastSummary({ job, t, language }) {
                   <div className="mt-1 space-y-0.5 font-mono text-[11px]">
                     {bindingSites.slice(0, 12).map((hit, index) => (
                       <div key={hit.primer + "-" + hit.seqid + "-" + hit.start + "-" + hit.end + "-" + index}>
-                        {hit.primer}: {hit.seqid}:{hit.start}..{hit.end} ({hit.strand}, {hit.mismatches} mm)
+                        {hit.primer}: {hit.seqid}:{hit.start}..{hit.end} ({hit.strand}, {hit.mismatches} {t("spec.colMismatches")})
                       </div>
                     ))}
                   </div>

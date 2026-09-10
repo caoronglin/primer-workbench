@@ -106,12 +106,12 @@ describe("single-design export controls", () => {
     expect(downloadExport).not.toHaveBeenCalled()
   })
 
-  it("shows mismatch rates and counts on design cards", () => {
+  it("shows non-specificity rates and counts on design cards", () => {
     renderResults()
 
     expect(screen.getByText("Design score: 92.4")).toBeTruthy()
-    expect(screen.getByText("Template mismatch rate")).toBeTruthy()
-    expect(screen.getByText("Forward mismatch rate")).toBeTruthy()
+    expect(screen.getByText("Template non-specificity rate")).toBeTruthy()
+    expect(screen.getByText("Forward non-specificity rate")).toBeTruthy()
     expect(screen.getAllByText("5.00%")).toHaveLength(2)
   })
 
@@ -122,7 +122,7 @@ describe("single-design export controls", () => {
     expect(screen.getByText("Forward score")).toBeTruthy()
     expect(screen.getByText("90.0")).toBeTruthy()
     expect(screen.getByText("On target")).toBeTruthy()
-    expect(screen.getByText("3′ seed mismatches")).toBeTruthy()
+    expect(screen.getByText("3′ seed non-specific differences")).toBeTruthy()
   })
 
   it("shows BLAST hit counts and expandable hit details", () => {
@@ -163,12 +163,101 @@ describe("single-design export controls", () => {
     expect(screen.getByTitle(/Lower Primer3 penalty/)).toBeTruthy()
   })
 
+
+  it("keeps safety tiers ahead of numeric validation scores in every view", () => {
+    const base = result.pairs[0]
+    const pairs = [
+      { ...base, pair_id: 3, rank: 4, validation_status: "fail", recommendation_tier: "rejected", validation_score: 100, recommendation_score: 100 },
+      { ...base, pair_id: 2, rank: 3, validation_status: "not_screened", recommendation_tier: "pending", validation_score: 99, recommendation_score: null },
+      { ...base, pair_id: 1, rank: 2, validation_status: "warning", recommendation_tier: "review", validation_score: 60, recommendation_score: 60 },
+      { ...base, pair_id: 0, rank: 1, validation_status: "pass", recommendation_tier: "recommended", validation_score: 40, recommendation_score: 40 },
+    ]
+    renderResults({ result: { ...result, pairs } })
+
+    const tiers = [...document.querySelectorAll("[data-recommendation-tier]")]
+      .map((element) => element.dataset.recommendationTier)
+    expect(tiers).toEqual(["recommended", "review", "pending", "rejected"])
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort by" }), { target: { value: "penalty" } })
+    const penaltyTiers = [...document.querySelectorAll("[data-recommendation-tier]")]
+      .map((element) => element.dataset.recommendationTier)
+    expect(penaltyTiers).toEqual(["recommended", "review", "pending", "rejected"])
+  })
+
+
+  it("never labels a specificity hard failure as recommended or excellent", () => {
+    const rejected = {
+      ...result.pairs[0],
+      quality: "excellent",
+      validation_status: "fail",
+      recommendation_tier: "rejected",
+      recommendation_eligible: false,
+    }
+    renderResults({ result: { ...result, pairs: [rejected] } })
+
+    expect(screen.getByText("Rejected")).toBeTruthy()
+    expect(screen.queryByText("Excellent")).toBeNull()
+    expect(document.querySelector('[data-recommendation-tier="rejected"]')).toBeTruthy()
+  })
+
   it("keeps provisional pairs hidden while final screening is pending", () => {
     renderResults({ result: null, isSpecificityPending: true })
 
     expect(screen.queryByText("Final candidate screening in progress…")).toBeNull()
     expect(screen.queryByText("ACGTACGTACGTACGTACGT")).toBeNull()
     expect(screen.queryByRole("button", { name: "Download results" })).toBeNull()
+  })
+
+  it("collapses clear quality details by default", () => {
+    const safePair = {
+      ...result.pairs[0],
+      mismatch_count: 0,
+      mismatch_rate: 0,
+      left_mismatch_count: 0,
+      right_mismatch_count: 0,
+      left_mismatch_rate: 0,
+      right_mismatch_rate: 0,
+      bowtie: null,
+      recommendation_tier: "recommended",
+      pair_thermo: { heterodimer_dg: -3, heterodimer_risk: "pass", tm_diff: 0.5, tm_diff_risk: "pass" },
+    }
+    renderResults({ result: { ...result, pairs: [safePair] } })
+
+    expect(screen.getByRole("button", { name: "Thermo details" }).getAttribute("aria-expanded")).toBe("false")
+    expect(screen.queryByText("Compl any/end")).toBeNull()
+  })
+
+  it("opens medium-risk quality details by default", () => {
+    const reviewPair = {
+      ...result.pairs[0],
+      validation_status: "warning",
+      recommendation_tier: "review",
+      pair_thermo: { heterodimer_dg: -8, heterodimer_risk: "warning", tm_diff: 3, tm_diff_risk: "warning" },
+    }
+    renderResults({ result: { ...result, pairs: [reviewPair] } })
+
+    expect(screen.getByRole("button", { name: "Thermo details" }).getAttribute("aria-expanded")).toBe("true")
+    expect(screen.getByText("Compl any/end")).toBeTruthy()
+  })
+
+  it("falls back safely when the server sends an unknown recommendation tier", () => {
+    const futurePair = { ...result.pairs[0], recommendation_tier: "future_tier" }
+    renderResults({ result: { ...result, pairs: [futurePair] } })
+
+    expect(screen.getByText("Pending specificity")).toBeTruthy()
+    expect(screen.queryByText("pair.recommendation.future_tier")).toBeNull()
+  })
+
+  it("opens not-screened quality details rather than treating them as clear", () => {
+    const pendingPair = {
+      ...result.pairs[0],
+      validation_status: "not_screened",
+      recommendation_tier: "pending",
+      pair_thermo: { heterodimer_dg: -3, heterodimer_risk: "pass", tm_diff: 0.5, tm_diff_risk: "pass" },
+    }
+    renderResults({ result: { ...result, pairs: [pendingPair] } })
+
+    expect(screen.getByRole("button", { name: "Thermo details" }).getAttribute("aria-expanded")).toBe("true")
   })
 
   it("uses the server export endpoint for XLSX when a job id exists", () => {
@@ -189,5 +278,25 @@ describe("single-design export controls", () => {
 
     expect(screen.getByRole("menuitem", { name: "导出 JSON" })).toBeTruthy()
     expect(screen.getByRole("menuitem", { name: "导出 XLSX（需要服务器任务）" })).toBeTruthy()
+  })
+
+  it("supports pair selection and highlights the selected card", () => {
+    const multiPairs = [
+      { ...result.pairs[0], pair_id: 0, rank: 1 },
+      { ...result.pairs[0], pair_id: 1, rank: 2 },
+      { ...result.pairs[0], pair_id: 2, rank: 3 },
+    ]
+    const onSelect = vi.fn()
+    const { container } = render(
+      <LanguageProvider initialLang="en">
+        <ResultsPanel result={{ ...result, pairs: multiPairs }} isLoading={false} error={null} selectedPairId={1} onSelectPairId={onSelect} />
+      </LanguageProvider>,
+    )
+
+    const cards = container.querySelectorAll('[role="button"][aria-pressed]')
+    expect(cards.length).toBe(3)
+
+    fireEvent.click(cards[2])
+    expect(onSelect).toHaveBeenCalledWith(2)
   })
 })

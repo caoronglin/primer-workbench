@@ -147,6 +147,7 @@ async def batch_design(request: Request):
         "batch_design",
         service.process_batch,
         metadata={"filename": filename, "genome_id": params.get("genome_id")},
+        priority="background",
         table_data=table_data,
         params=params,
     )

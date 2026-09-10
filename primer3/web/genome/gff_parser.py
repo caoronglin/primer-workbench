@@ -147,8 +147,8 @@ def parse_bed(file_path: Path) -> Iterator[dict]:
             }
 
 
-def parse_annotation_file(file_path: Path, format_hint: str | None = None) -> list[dict]:
-    """Parse an annotation file (auto-detect GFF3/GTF/BED)."""
+def iter_annotation_file(file_path: Path, format_hint: str | None = None) -> Iterator[dict]:
+    """Stream an annotation file after auto-detecting GFF3, GTF, or BED."""
     suffix = file_path.suffix.lower()
     if format_hint:
         fmt = format_hint.lower()
@@ -176,11 +176,16 @@ def parse_annotation_file(file_path: Path, format_hint: str | None = None) -> li
             fmt = "bed"
 
     if fmt == "gff3":
-        return list(parse_gff3(file_path))
+        yield from parse_gff3(file_path)
     elif fmt == "gtf":
-        return list(parse_gtf(file_path))
+        yield from parse_gtf(file_path)
     else:
-        return list(parse_bed(file_path))
+        yield from parse_bed(file_path)
+
+
+def parse_annotation_file(file_path: Path, format_hint: str | None = None) -> list[dict]:
+    """Compatibility wrapper returning all parsed annotation features."""
+    return list(iter_annotation_file(file_path, format_hint))
 
 
 def build_interval_index(features: list[dict]) -> dict[str, list[tuple[int, int, dict]]]:

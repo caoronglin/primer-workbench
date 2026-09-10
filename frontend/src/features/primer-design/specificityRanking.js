@@ -10,6 +10,12 @@ const COMBINED_WEIGHTS = {
   primer3: 0.20, template_match: 0.15, tm: 0.13, gc: 0.08, product_size: 0.08,
   thermodynamics: 0.12, sequence_complexity: 0.03, terminal_gc: 0.02, specificity: 0.07, bowtie: 0.12,
 }
+const COMPUTATIONAL_WEIGHTS = {
+  primer3: 0.23, template_match: 0.18, tm: 0.14, gc: 0.09, product_size: 0.09,
+  thermodynamics: 0.14, sequence_complexity: 0.03, terminal_gc: 0.02,
+}
+const STATUS_BUCKET = { pass: 0, warning: 1, not_screened: 2, fail: 3 }
+const RECOMMENDATION_TIER = { pass: "recommended", warning: "review", not_screened: "pending", fail: "rejected" }
 export const VALIDATION_STATUSES = ["pass", "warning", "fail", "not_screened"]
 function finiteNumber(value, fallback = 0) { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : fallback }
 function clamp(value) { return Math.max(0, Math.min(100, finiteNumber(value))) }
@@ -63,14 +69,27 @@ function hardSpecificityFailureReasons(report, engine) {
   if (engine === "Bowtie 1" && report.target_status === "off_target_only") reasons.push("off_target_only")
   return reasons
 }
-function hasHardSpecificityFailure(report, engine) {
-  return hardSpecificityFailureReasons(report, engine).length > 0
-}
 function getValidationStatus(score, risks, { notScreened = false, hardFail = false } = {}) {
   if (hardFail || risks.includes("high") || (score != null && score < 45)) return "fail"
   if (notScreened) return "not_screened"
   if (risks.includes("warning") || (score != null && score < 70)) return "warning"
   return "pass"
+}
+function recommendationFields(status, components, verificationScore, hardFailReasons = []) {
+  const computationalScore = scoreComponents(components, COMPUTATIONAL_WEIGHTS)
+  const recommendationScore = verificationScore == null || computationalScore == null
+    ? null
+    : 0.65 * computationalScore + 0.35 * verificationScore
+  const exclusionReasons = [...hardFailReasons]
+  if (status === "not_screened") exclusionReasons.push("verification_incomplete")
+  return {
+    computational_score: computationalScore == null ? null : Number(computationalScore.toFixed(2)),
+    verification_score: verificationScore == null ? null : Number(verificationScore.toFixed(2)),
+    recommendation_score: recommendationScore == null ? null : Number(recommendationScore.toFixed(2)),
+    recommendation_tier: RECOMMENDATION_TIER[status] || "pending",
+    recommendation_eligible: status === "pass" || status === "warning",
+    exclusion_reasons: [...new Set(exclusionReasons)],
+  }
 }
 function recomputeValidation(pair, report, engine) {
   const original = pair?.validation || {}
@@ -79,23 +98,27 @@ function recomputeValidation(pair, report, engine) {
   const hasReport = Boolean(report)
   const reportScore = hasReport ? (isBowtie ? bowtieSpecificityScore(report) : genomeSpecificityScore(report)) : null
   components.specificity = reportScore
-  if (isBowtie) components.bowtie = hasReport && report?.pair_score != null ? clamp(report.pair_score) : null
+  if (isBowtie) components.bowtie = reportScore != null && report?.pair_score != null ? clamp(report.pair_score) : null
   const weights = isBowtie ? BOWTIE_WEIGHTS : GENOME_WEIGHTS
   const score = scoreComponents(components, weights, { fallback: reportScore == null ? null : 50 })
   const risks = original.checks?.thermo_risks || []
+  const hardFailReasons = hasReport ? hardSpecificityFailureReasons(report, engine) : []
   const status = getValidationStatus(score, risks, {
     notScreened: !hasReport || reportScore == null,
-    hardFail: hasReport && hasHardSpecificityFailure(report, engine),
+    hardFail: hardFailReasons.length > 0,
   })
+  const recommendation = recommendationFields(status, components, reportScore, hardFailReasons)
   const roundedScore = score == null ? null : Number(score.toFixed(2))
   const evidenceStatus = hasReport ? (report?.target_status || report?.status || (report?.specific ? "pass" : "warning")) : "not_screened"
   return {
-    ...pair, validation_score: roundedScore, validation_status: status,
+    ...pair, ...recommendation, validation_score: roundedScore, validation_status: status,
     specificity_status: status === "not_screened" ? "not_screened" : (hasReport ? (report?.status || (report?.specific ? "pass" : "warning")) : "not_screened"),
-    validation: { ...original, score: roundedScore, status, components,
-      checks: { ...(original.checks || {}), specificity_evidence: {
-        engine, score: components.specificity, screened: hasReport && reportScore != null, report_status: evidenceStatus,
-      } },
+    validation: { ...original, ...recommendation, score: roundedScore, status, components,
+      checks: { ...(original.checks || {}), hard_fail: hardFailReasons.length > 0, hard_fail_reasons: hardFailReasons,
+        specificity_evidence: {
+          engine, score: components.specificity, screened: hasReport && reportScore != null, report_status: evidenceStatus,
+        },
+      },
     },
   }
 }
@@ -107,22 +130,29 @@ export function createSpecificityReportWarning({ engine, candidateCount, reportC
     engine, candidate_count: candidateCount, report_count: reportCount, unmatched_pair_ids: unmatchedPairIds,
     message: countMismatch ? {
       zh: "特异性报告数量（" + reportCount + "）与候选数量（" + candidateCount + "）不一致；缺少报告的候选标记为“未检测”。",
-      en: "Specificity report count (" + reportCount + ") does not match candidate count (" + candidateCount + "); candidates without a report are marked “not screened”.",
+      en: "Specificity reports cover " + reportCount + " of " + candidateCount + " candidates; candidates without a report are marked “not screened”.",
     } : {
-      zh: "特异性报告的 pair_id 与候选不匹配；未匹配候选标记为“未检测”。",
-      en: "Specificity report pair_id values do not match candidates; unmatched candidates are marked “not screened”.",
+      zh: "部分特异性报告的 pair_id 无法关联候选；未关联候选标记为“未检测”。",
+      en: "Some specificity report pair_id values cannot be associated with candidates; unassociated candidates are marked “not screened”.",
     },
   }
 }
 function attachReportWarning(pairs, warning) { Object.defineProperty(pairs, "reportWarning", { value: warning, enumerable: false, configurable: true }); return pairs }
 function pairKey(pair) { return pair?.pair_id == null ? null : String(pair.pair_id) }
 function sortRankedPairs(pairs) {
+  let recommendationRank = 0
   return pairs.map((pair, index) => ({ pair, index })).sort((a, b) => {
-    const aStatus = a.pair.validation_status || a.pair.validation?.status
-    const bStatus = b.pair.validation_status || b.pair.validation?.status
-    return (aStatus === "not_screened" ? 1 : 0) - (bStatus === "not_screened" ? 1 : 0)
-      || finiteNumber(b.pair.validation_score, -Infinity) - finiteNumber(a.pair.validation_score, -Infinity) || a.index - b.index
-  }).map(({ pair }, index) => ({ ...pair, rank: index + 1, specificity_rank: index + 1 }))
+    const aStatus = a.pair.validation_status || a.pair.validation?.status || "not_screened"
+    const bStatus = b.pair.validation_status || b.pair.validation?.status || "not_screened"
+    return (STATUS_BUCKET[aStatus] ?? STATUS_BUCKET.not_screened) - (STATUS_BUCKET[bStatus] ?? STATUS_BUCKET.not_screened)
+      || finiteNumber(b.pair.recommendation_score ?? b.pair.computational_score ?? b.pair.validation_score, -Infinity)
+        - finiteNumber(a.pair.recommendation_score ?? a.pair.computational_score ?? a.pair.validation_score, -Infinity)
+      || a.index - b.index
+  }).map(({ pair }, index) => {
+    const eligible = pair.recommendation_eligible === true
+    if (eligible) recommendationRank += 1
+    return { ...pair, rank: index + 1, specificity_rank: index + 1, recommendation_rank: eligible ? recommendationRank : null }
+  })
 }
 export function mergeSpecificityReports(pairs, result) {
   if (!Array.isArray(pairs) || !Array.isArray(result?.reports)) return pairs
@@ -151,11 +181,19 @@ export function mergeSpecificityReports(pairs, result) {
     engine, candidateCount: pairs.length, reportCount: result.reports.length, unmatchedPairIds,
   }))
 }
-function recomputeCombinedValidation(pair) {
+function canonicalEngine(name) {
+  const value = String(name || "").toLowerCase()
+  if (value.includes("bowtie")) return "Bowtie 1"
+  if (value.includes("blast")) return "NCBI BLAST+"
+  return String(name || "")
+}
+function recomputeCombinedValidation(pair, requiredEngines, engineStatus = {}) {
   const original = pair?.validation || {}
+  const required = new Set(requiredEngines.map(canonicalEngine))
+  const requiresBowtie = required.has("Bowtie 1")
+  const requiresBlast = required.has("NCBI BLAST+")
   const hasBowtie = Boolean(pair?.bowtie && typeof pair.bowtie === "object")
   const hasBlast = Boolean(pair?.specificity && typeof pair.specificity === "object")
-  if (!hasBowtie && !hasBlast) return pair
   const bowtieScreened = hasBowtie && pair.bowtie.status !== "not_screened"
   const blastScreened = hasBlast && pair.specificity.status !== "not_screened"
   const components = { ...(original.components || {}) }
@@ -163,36 +201,55 @@ function recomputeCombinedValidation(pair) {
   const blastScore = blastScreened ? genomeSpecificityScore(pair.specificity) : null
   const hasBothScores = bowtieScore != null && blastScore != null
   const conflict = hasBothScores && Math.abs(bowtieScore - blastScore) >= 30
-  components.specificity = hasBothScores ? Math.min(bowtieScore, blastScore) : (blastScore ?? bowtieScore)
-  if (hasBowtie) components.bowtie = bowtieScreened && pair.bowtie?.pair_score != null ? clamp(pair.bowtie.pair_score) : null
-  const weights = hasBowtie && hasBlast ? COMBINED_WEIGHTS : hasBowtie ? BOWTIE_WEIGHTS : GENOME_WEIGHTS
+  const requiredScores = [requiresBowtie ? bowtieScore : null, requiresBlast ? blastScore : null].filter((score) => score != null)
+  components.specificity = requiredScores.length ? Math.min(...requiredScores) : null
+  if (requiresBowtie) components.bowtie = bowtieScore != null && pair.bowtie?.pair_score != null ? clamp(pair.bowtie.pair_score) : null
+  const weights = requiresBowtie && requiresBlast ? COMBINED_WEIGHTS : requiresBowtie ? BOWTIE_WEIGHTS : GENOME_WEIGHTS
   const score = scoreComponents(components, weights, { fallback: components.specificity == null ? null : 50 })
   const risks = original.checks?.thermo_risks || []
   const hardFailReasons = [
     ...(bowtieScreened ? hardSpecificityFailureReasons(pair.bowtie, "Bowtie 1") : []),
     ...(blastScreened ? hardSpecificityFailureReasons(pair.specificity, "NCBI BLAST+") : []),
   ]
+  const failedEngines = requiredEngines.filter((engine) => {
+    const status = Object.entries(engineStatus).find(([name]) => canonicalEngine(name) === canonicalEngine(engine))?.[1]
+    return status && status !== "completed"
+  })
+  const evidenceMissing = (requiresBowtie && (!bowtieScreened || bowtieScore == null))
+    || (requiresBlast && (!blastScreened || blastScore == null)) || failedEngines.length > 0
   const hardFail = hardFailReasons.length > 0
-  const evidenceMissing = (hasBowtie && (!bowtieScreened || bowtieScore == null))
-    || (hasBlast && (!blastScreened || blastScore == null))
   const status = getValidationStatus(score, risks, { notScreened: evidenceMissing || components.specificity == null, hardFail })
-  const engines = [hasBowtie ? "Bowtie 1" : null, hasBlast ? (pair.specificity.source || "NCBI BLAST+") : null].filter(Boolean)
+  const recommendation = recommendationFields(status, components, evidenceMissing ? null : components.specificity, [
+    ...hardFailReasons, ...failedEngines.map((engine) => "engine_failed:" + canonicalEngine(engine)),
+  ])
   const roundedScore = score == null ? null : Number(score.toFixed(2))
-  return { ...pair, specificity_conflict: conflict, specificity_status: status === "not_screened" ? "not_screened" : pair.specificity_status, validation_score: roundedScore, validation_status: status,
-    validation: { ...original, score: roundedScore, status, components,
+  return { ...pair, ...recommendation, specificity_conflict: conflict,
+    specificity_status: status === "not_screened" ? "not_screened" : pair.specificity_status,
+    validation_score: roundedScore, validation_status: status,
+    validation: { ...original, ...recommendation, score: roundedScore, status, components,
       checks: { ...(original.checks || {}), hard_fail: hardFail, hard_fail_reasons: hardFailReasons,
-        specificity_evidence: { engines, score: components.specificity,
-          bowtie_score: hasBowtie ? bowtieScore : null, blast_score: hasBlast ? blastScore : null, conflict,
-          report_status: status === "not_screened" ? "not_screened" : engines.join(" + "), } },
+        specificity_evidence: { engines: requiredEngines, failed_engines: failedEngines, score: components.specificity,
+          bowtie_score: requiresBowtie ? bowtieScore : null, blast_score: requiresBlast ? blastScore : null, conflict,
+          report_status: status === "not_screened" ? "not_screened" : requiredEngines.join(" + "), } },
     },
   }
 }
 export function mergeCombinedSpecificityReports(pairs, result) {
   const results = Array.isArray(result?.results) ? result.results.filter((item) => item && Array.isArray(item.reports)) : []
-  if (!results.length) return pairs
+  const legacyErroredEngines = Object.keys(result?.errors || {})
+  const requested = Array.isArray(result?.requested_engines) && result.requested_engines.length
+    ? result.requested_engines : Array.isArray(result?.engines) && result.engines.length
+      ? [...result.engines, ...legacyErroredEngines] : [...results.map((item) => item.engine), ...legacyErroredEngines]
+  const requiredEngines = [...new Set(requested.map(canonicalEngine).filter(Boolean))]
+  if (!requiredEngines.length) return pairs
+  const resultsByEngine = new Map(results.map((item) => [canonicalEngine(item.engine), item]))
   let merged = pairs; const warnings = []
-  for (const engineResult of results) { merged = mergeSpecificityReports(merged, engineResult); if (merged.reportWarning) warnings.push(merged.reportWarning) }
-  const ranked = sortRankedPairs(merged.map((pair) => recomputeCombinedValidation(pair)))
+  for (const engine of requiredEngines) {
+    const engineResult = resultsByEngine.get(engine) || { engine, scope: result?.scope, reports: [] }
+    merged = mergeSpecificityReports(merged, engineResult)
+    if (merged.reportWarning) warnings.push(merged.reportWarning)
+  }
+  const ranked = sortRankedPairs(merged.map((pair) => recomputeCombinedValidation(pair, requiredEngines, result?.engine_status || {})))
   const warning = warnings.length === 0 ? null : {
     code: warnings.some((item) => item.code === "specificity_report_count_mismatch") ? "specificity_report_count_mismatch" : "specificity_report_key_mismatch",
     engine: warnings.map((item) => item.engine).join(" + "), candidate_count: pairs.length,

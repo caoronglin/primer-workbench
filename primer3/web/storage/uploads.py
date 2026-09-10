@@ -759,8 +759,11 @@ class UploadStorage:
             "status": "initiated",
         }
         self._write_meta(upload_id, meta)
-        # Keep the internal validation hint out of the public init response.
-        return {key: value for key, value in meta.items() if key != "format_hint"}
+        # Keep the internal validation hint out of the public init response, but
+        # negotiate the raw-body cap so a configured server chunk size is honored.
+        response = {key: value for key, value in meta.items() if key != "format_hint"}
+        response["chunk_size"] = get_settings().chunk_size
+        return response
 
     def write_chunk(
         self,
@@ -773,6 +776,65 @@ class UploadStorage:
         upload_id = _validate_uuid(upload_id, "upload_id")
         with self._upload_lock(upload_id):
             return self._write_chunk_locked(upload_id, chunk_index, data, expected_sha256)
+
+    def write_chunk_file(
+        self,
+        upload_id: str,
+        chunk_index: int,
+        staged_path: Path,
+        expected_sha256: str | None = None,
+    ) -> dict[str, Any]:
+        """Atomically publish a request-staged chunk without materializing it."""
+        upload_id = _validate_uuid(upload_id, "upload_id")
+        staged_path = Path(staged_path)
+        try:
+            with self._upload_lock(upload_id):
+                return self._write_chunk_file_locked(upload_id, chunk_index, staged_path, expected_sha256)
+        finally:
+            staged_path.unlink(missing_ok=True)
+
+    def _write_chunk_file_locked(
+        self,
+        upload_id: str,
+        chunk_index: int,
+        staged_path: Path,
+        expected_sha256: str | None = None,
+    ) -> dict[str, Any]:
+        if not isinstance(chunk_index, int) or chunk_index < 0 or chunk_index > 100_000:
+            raise ValidationError("chunk_index must be a non-negative integer (<=100000)")
+        try:
+            chunk_size = staged_path.stat().st_size
+        except OSError as exc:
+            raise ValidationError("Staged chunk is unavailable") from exc
+        max_chunk_size = get_settings().chunk_size
+        if chunk_size > max_chunk_size:
+            raise FileTooLargeError(chunk_size, max_chunk_size)
+        if expected_sha256:
+            digest = hashlib.sha256()
+            with staged_path.open("rb") as staged:
+                for block in iter(lambda: staged.read(1024 * 1024), b""):
+                    digest.update(block)
+            if digest.hexdigest().lower() != expected_sha256.lower():
+                raise AppError("Chunk hash mismatch", error_code="chunk_hash_mismatch")
+
+        upload_dir = self.tmp_dir / upload_id
+        if not upload_dir.exists():
+            raise AppError(f"Upload {upload_id} not found", status_code=404, error_code="upload_not_found")
+        meta = self._read_meta(upload_id)
+        existing = sum(
+            (upload_dir / f"chunk_{i:06d}").stat().st_size
+            for i in meta.get("chunks", [])
+            if (upload_dir / f"chunk_{i:06d}").exists() and i != chunk_index
+        )
+        if existing + chunk_size > meta["file_size"]:
+            raise AppError("Chunk data exceeds declared upload size", error_code="upload_size_exceeded")
+        staged_path.replace(upload_dir / f"chunk_{chunk_index:06d}")
+        if chunk_index not in meta["chunks"]:
+            meta["chunks"].append(chunk_index)
+        meta["chunks"].sort()
+        meta["status"] = "uploading"
+        self._write_meta(upload_id, meta)
+        return meta
 
     def _write_chunk_locked(
         self,
@@ -841,6 +903,8 @@ class UploadStorage:
         # Verify size
         actual_size = final_path.stat().st_size
         if actual_size != meta["file_size"]:
+            # The declared byte total cannot be repaired by retrying finalization.
+            shutil.rmtree(upload_dir, ignore_errors=True)
             raise AppError(
                 f"Upload size mismatch: expected {meta['file_size']}, got {actual_size}",
                 error_code="upload_size_mismatch",
@@ -850,6 +914,8 @@ class UploadStorage:
         with open(final_path, "rb") as f:
             raw_file_hash = _sha256_file(f)
         if expected_sha256 and expected_sha256 != raw_file_hash:
+            # The client-declared final digest cannot match this staged payload.
+            shutil.rmtree(upload_dir, ignore_errors=True)
             raise AppError("Upload hash mismatch", error_code="upload_hash_mismatch")
 
         try:
@@ -955,6 +1021,14 @@ class UploadStorage:
                     "original_filename": safe_filename,
                     "raw_file_hash": raw_digest.hexdigest(),
                 })
+
+            # Keep the canonical payload resolvable after genome metadata and
+            # optional GFF/GTF/BED/FAI sidecars share this directory. Chunked
+            # uploads already create this manifest; direct streaming uploads
+            # must establish the same source-of-truth boundary.
+            meta_path = store_dir / "meta.json"
+            with open(meta_path, "w") as f:
+                json.dump(result, f, indent=2)
             return result
         finally:
             temp.unlink(missing_ok=True)

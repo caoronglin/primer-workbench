@@ -12,7 +12,7 @@ const COPY = {
       ["3. 选择设计任务", "任务模式决定 Primer3 工作流（PCR 引物对、引物+探针、单侧引物、仅探针或检查已有引物）；引物类型决定需要返回 left/right/internal oligo 的组合。"],
       ["4. 设置区间与物理指标", "输入目标、包含、排除区间，格式为 start,length；同时设置引物长度、Tm、GC%和产物长度范围。界面区间使用 0-based 半开区间，例如 100,50 表示 [100,150)。"],
       ["5. 控制候选输出", "返回引物对数控制候选数量；保留淘汰原因可帮助解释 Primer3 的约束筛选；自动优化只在未找到候选时逐步放宽 Tm/GC/长度与产物范围，并在结果中记录变化。"],
-      ["6. 复核与特异性", "结果会展示每条 oligo 的长度、Tm、GC%、Penalty、发卡/二聚体和 3' 端稳定性。可选的局部特异性筛查会在原模板上扫描正反向结合位点，并按允许错配数报告潜在风险；基因组级扫描在基因组工作区的特异性流程中以后台任务运行。"],
+      ["6. 复核与特异性", "结果会展示每条 oligo 的长度、Tm、GC%、Penalty、发卡/二聚体和 3' 端稳定性。可选的局部特异性筛查会在原模板上扫描正反向结合位点，并按允许的序列差异数报告非特异性风险；基因组级扫描在基因组工作区的特异性流程中以后台任务运行。"],
       ["7. 保存与导出", "同步引物设计和后台批任务都会写入任务历史。历史保存在 PRIMER_DATA_DIR/jobs；服务重启时未完成任务会标记为“已中断”，不会伪装成成功。结果可导出 CSV/TSV/JSON。"],
     ],
     sections: [
@@ -38,7 +38,7 @@ const COPY = {
       ]},
       { title: "特异性筛查的边界", items: [
         "局部筛查只针对当前模板，适合发现模板内重复结合位点；它不能替代全基因组脱靶分析。",
-        "基因组特异性筛查依赖已索引的 FASTA；任务会显示进度、站点上限、唯一性判定与错配阈值。",
+        "基因组特异性筛查依赖已索引的 FASTA；任务会显示进度、站点上限、唯一性判定与非特异性差异阈值。",
         "重复序列、同源基因、结构变异和物种版本差异需要使用与你的实验样本匹配的参考资源复核。",
       ]},
       { title: "任务历史与数据位置", items: [
@@ -69,7 +69,7 @@ const COPY = {
       ["3. Choose a task", "Task mode selects the Primer3 workflow (PCR pair, primers+probe, one-sided primer, probe-only, or checking existing primers); primer type selects the left/right/internal-oligo combination to return."],
       ["4. Set intervals and physical metrics", "Enter target, included, and excluded intervals as start,length; then set primer length, Tm, GC%, and product-size ranges. Form coordinates are 0-based half-open: 100,50 means [100,150)."],
       ["5. Control candidates", "Number of returned pairs controls candidate output. Rejection explanations help interpret Primer3 filtering. Auto-optimize only relaxes Tm/GC/length and product ranges after an unsuccessful attempt, and records its changes."],
-      ["6. Review and screen specificity", "Results show oligo length, Tm, GC%, penalty, hairpin/dimer, and 3' stability metrics. Optional local specificity scans both orientations on the current template and reports risks under the selected mismatch tolerance; genome-wide checks run as background jobs from Genome Workspace."],
+      ["6. Review and screen specificity", "Results show oligo length, Tm, GC%, penalty, hairpin/dimer, and 3' stability metrics. Optional local specificity scans both orientations on the current template and reports risks under the selected sequence-difference tolerance; genome-wide checks run as background jobs from Genome Workspace."],
       ["7. Keep and export", "Synchronous designs and background jobs are both written to Job History. Records live under PRIMER_DATA_DIR/jobs; unfinished jobs become interrupted after a restart rather than being reported as successful. Export CSV/TSV/JSON."],
     ],
     sections: [
@@ -95,7 +95,7 @@ const COPY = {
       ]},
       { title: "Specificity boundaries", items: [
         "Local screening only checks the current template and is useful for repeated binding sites; it does not replace genome-wide off-target analysis.",
-        "Genome specificity screening requires an indexed FASTA and reports progress, site limits, uniqueness, and mismatch thresholds.",
+        "Genome specificity screening requires an indexed FASTA and reports progress, site limits, uniqueness, and non-specific difference thresholds.",
         "Repeats, paralogs, structural variation, and reference-version differences require a reference matching the experimental sample.",
       ]},
       { title: "History and data location", items: [

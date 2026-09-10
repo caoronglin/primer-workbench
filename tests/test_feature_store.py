@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import gzip
 import json
+import shutil
 from types import SimpleNamespace
 
+import pytest
+
+from primer3.web.errors import FileTooLargeError, ValidationError
 from primer3.web.genome.feature_store import (
     build_feature_partitions_from_json,
     load_feature_partition,
@@ -37,12 +42,270 @@ def test_feature_partition_writer_accepts_streams(tmp_path):
     assert len(load_feature_partition(partition_dir, "chr1")) == 3
 
 
+def test_genome_info_refreshes_annotation_count_from_partition_manifest(tmp_path):
+    genome_dir = tmp_path / "genome"
+    genome_dir.mkdir()
+    write_feature_partitions(
+        genome_dir / "gff_features_by_seqid",
+        [
+            {"feature_id": "a", "seqid": "chr1", "start": 10, "end": 20},
+            {"feature_id": "b", "seqid": "chr2", "start": 30, "end": 40},
+            {"feature_id": "c", "seqid": "chr2", "start": 50, "end": 60},
+        ],
+    )
+    (genome_dir / "genome_meta.json").write_text(json.dumps({
+        "genome_id": "genome-1",
+        "indexed": False,
+        "has_gff": True,
+        "features_count": 0,
+    }), encoding="utf-8")
+
+    uploads = SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir)
+
+    info = GenomeService(upload_repo=uploads).get_genome_info("genome-1")
+
+    assert info["features_count"] == 3
+    assert info["has_gff"] is True
+
+
+
+
+
+
+def test_annotation_refresh_preserves_counts_for_unavailable_manifests(tmp_path):
+    genome_dir = tmp_path / "genome"
+    genome_dir.mkdir()
+    write_feature_partitions(
+        genome_dir / "bed_features_by_seqid",
+        [{"feature_id": "bed-1", "seqid": "chr1", "start": 10, "end": 20}],
+    )
+    (genome_dir / "genome_meta.json").write_text(json.dumps({
+        "genome_id": "genome-1",
+        "indexed": False,
+        "has_gff": True,
+        "has_bed": True,
+        "annotation_feature_counts": {"gff": 7, "bed": 0},
+        "features_count": 7,
+    }), encoding="utf-8")
+
+    uploads = SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir)
+    info = GenomeService(upload_repo=uploads).get_genome_info("genome-1")
+
+    # A transient missing/corrupt GFF manifest must not rewrite the persisted
+    # attached-asset count when the readable BED manifest is refreshed.
+    assert info["has_gff"] is True
+    assert info["annotation_feature_counts"] == {"gff": 7, "bed": 1}
+    assert info["features_count"] == 8
+
+def test_annotation_metadata_tracks_gff_and_bed_separately(tmp_path):
+    genome_dir = tmp_path / "genome"
+    genome_dir.mkdir()
+    (genome_dir / "genome_meta.json").write_text(json.dumps({
+        "genome_id": "genome-1", "name": "reference.fa", "file_size": 20, "indexed": False,
+    }), encoding="utf-8")
+    uploads = SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir)
+    service = GenomeService(upload_repo=uploads)
+
+    service.add_annotation(
+        "genome-1",
+        b"##gff-version 3\nchr1\tsource\tgene\t1\t10\t.\t+\t.\tID=gene-1\n",
+        "reference.gff3",
+        fmt="gff3",
+    )
+    service.add_annotation(
+        "genome-1",
+        b"chr1\t10\t20\ttarget-1\n",
+        "targets.annotation",
+        fmt="bed",
+    )
+
+    info = service.get_genome_info("genome-1")
+    assert info["annotation_filenames"] == {"gff": "reference.gff3", "bed": "targets.annotation"}
+    assert info["annotation_formats"] == {"gff": "gff3", "bed": "bed"}
+    assert info["annotation_feature_counts"] == {"gff": 1, "bed": 1}
+    assert info["features_count"] == 2
+    # Kept for legacy callers only; it no longer implies the aggregate count.
+    assert info["annotation_filename"] == "targets.annotation"
+
+
+def test_repeat_annotation_coexists_with_gene_models_and_queries_independently(tmp_path):
+    genome_dir = tmp_path / "genome"
+    genome_dir.mkdir()
+    (genome_dir / "genome_meta.json").write_text(json.dumps({
+        "genome_id": "genome-1", "name": "reference.fa", "file_size": 20, "indexed": True,
+    }), encoding="utf-8")
+    uploads = SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir)
+    service = GenomeService(upload_repo=uploads)
+
+    service.add_annotation(
+        "genome-1",
+        b"##gff-version 3\nchr1\tsource\tgene\t100\t300\t.\t+\t.\tID=gene-1;description=repair factor\n",
+        "genes.gff3",
+        fmt="gff3",
+    )
+    repeat_result = service.add_annotation(
+        "genome-1",
+        b"chr1\t399\t450\tDNA_hAT\t0\t-\nchr1\t149\t220\tLTR_Gypsy\t0\t+\n",
+        "repeats.bed",
+        fmt="bed",
+        role="repeat",
+    )
+
+    assert repeat_result == {"feature_count": 2, "type": "repeat", "format": "bed", "role": "repeat"}
+    info = service.get_genome_info("genome-1")
+    assert info["has_gff"] is True
+    assert info["has_repeat"] is True
+    assert info["annotation_filenames"] == {"gff": "genes.gff3", "repeat": "repeats.bed"}
+    assert info["annotation_feature_counts"] == {"gff": 1, "repeat": 2}
+    assert info["annotation_filename"] == "genes.gff3"
+    assert (genome_dir / "gff_features_by_seqid" / "manifest.json").exists()
+    assert (genome_dir / "repeat_features_by_seqid" / "manifest.json").exists()
+
+    reference = service.get_features(
+        "genome-1", seqid="chr1", region_start=150, region_end=220,
+        page=1, page_size=50, annotation_track="reference",
+    )
+    repeats = service.get_features(
+        "genome-1", seqid="chr1", region_start=150, region_end=220,
+        page=1, page_size=50, annotation_track="repeat",
+    )
+    assert [item["feature_id"] for item in reference["items"]] == ["gene-1"]
+    assert [item["feature_id"] for item in repeats["items"]] == ["LTR_Gypsy"]
+    assert repeats["items"][0]["annotation_track"] == "repeat"
+    leftmost = service.get_features(
+        "genome-1", seqid="chr1", region_start=1, region_end=500,
+        page=1, page_size=1, annotation_track="repeat",
+    )
+    assert [item["feature_id"] for item in leftmost["items"]] == ["LTR_Gypsy"]
+    assert leftmost["has_more"] is True
+    # BED [149, 220) is normalized to the same 1-based inclusive bases 150..220.
+    assert (repeats["items"][0]["start"], repeats["items"][0]["end"]) == (150, 220)
+
+    # A different Host worker can replace the store; manifest generations make
+    # this service discard its process-local chromosome cache on the next read.
+    writer = GenomeService(upload_repo=uploads)
+    writer.add_annotation(
+        "genome-1",
+        b"chr1\t179\t240\tLINE_L1\t0\t+\n",
+        "replacement-repeats.bed",
+        fmt="bed",
+        role="repeat",
+    )
+    refreshed = service.get_features(
+        "genome-1", seqid="chr1", region_start=150, region_end=250,
+        page=1, page_size=50, annotation_track="repeat",
+    )
+    assert [item["feature_id"] for item in refreshed["items"]] == ["LINE_L1"]
+    assert service.get_genome_info("genome-1")["annotation_filenames"]["repeat"] == "replacement-repeats.bed"
+
+
+def test_streamed_annotation_uses_upload_limit_not_parse_limit(monkeypatch, tmp_path):
+    from primer3.web.services import genome_service
+
+    genome_dir = tmp_path / "genome"
+    genome_dir.mkdir()
+    (genome_dir / "genome_meta.json").write_text(json.dumps({
+        "genome_id": "genome-1", "name": "reference.fa", "file_size": 20, "indexed": True,
+    }), encoding="utf-8")
+    payload = b"chr1\t9\t20\tTE1\n" * 8
+    monkeypatch.setattr(
+        genome_service,
+        "get_settings",
+        lambda: SimpleNamespace(max_parse_size=8, max_upload_size=len(payload)),
+    )
+    service = GenomeService(upload_repo=SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir))
+
+    result = service.add_annotation("genome-1", payload, "repeats.bed", fmt="bed", role="repeat")
+
+    assert result["feature_count"] == 8
+    assert (genome_dir / "repeat-repeats.bed").read_bytes() == payload
+    with pytest.raises(FileTooLargeError):
+        service.add_annotation("genome-1", payload + b"x", "too-large.bed", fmt="bed", role="repeat")
+
+
+def test_failed_repeat_replacement_preserves_current_raw_source(tmp_path):
+    genome_dir = tmp_path / "genome"
+    genome_dir.mkdir()
+    (genome_dir / "genome_meta.json").write_text(json.dumps({
+        "genome_id": "genome-1", "name": "reference.fa", "file_size": 20, "indexed": True,
+    }), encoding="utf-8")
+    service = GenomeService(upload_repo=SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir))
+    valid = gzip.compress(b"chr1\t9\t20\tTE1\n")
+    service.add_annotation("genome-1", valid, "repeats.bed.gz", role="repeat")
+    raw_path = genome_dir / "repeat-repeats.bed.gz"
+
+    with pytest.raises(ValidationError, match="decompress"):
+        service.add_annotation("genome-1", b"not-gzip", "repeats.bed.gz", role="repeat")
+
+    assert raw_path.read_bytes() == valid
+    assert not list(genome_dir.glob(".repeat-repeats.bed.gz.*"))
+
+
+def test_unscoped_repeat_query_streams_only_the_requested_page(monkeypatch, tmp_path):
+    genome_dir = tmp_path / "genome"
+    genome_dir.mkdir()
+    features = [
+        {"feature_id": f"te-{index}", "seqid": "chr1", "type": "repeat_region", "start": index + 1, "end": index + 2}
+        for index in range(1000)
+    ]
+    (genome_dir / "repeat_features.json").write_text(json.dumps({"features": features}), encoding="utf-8")
+    service = GenomeService(upload_repo=SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir))
+    monkeypatch.setattr(
+        service,
+        "_load_annotation_features",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("whole repeat store must not be materialized")),
+    )
+
+    result = service.get_features(
+        "genome-1", annotation_track="repeat", page=3, page_size=10,
+    )
+
+    assert result["total"] == 1000
+    assert [item["feature_id"] for item in result["items"]] == [f"te-{index}" for index in range(20, 30)]
+    assert all(item["annotation_track"] == "repeat" for item in result["items"])
+
+
+def test_genome_service_canonicalizes_aliases_for_cache_mutations_and_deletion(tmp_path):
+    genome_id = "a" * 64
+    uploads_dir = tmp_path / "uploads"
+    genome_dir = uploads_dir / genome_id[:2] / genome_id
+    genome_dir.mkdir(parents=True)
+    (genome_dir / "genome_meta.json").write_text(json.dumps({
+        "genome_id": genome_id, "name": "reference.fa", "file_size": 20, "indexed": False,
+    }), encoding="utf-8")
+
+    class Uploads:
+        storage = SimpleNamespace(uploads_dir=uploads_dir)
+
+        def resolve_genome_id(self, value):
+            return genome_id if value == "legacy-reference" else value
+
+        def get_genome_dir(self, value):
+            assert value == genome_id
+            return genome_dir
+
+        def delete_genome(self, value):
+            assert value == genome_id
+            shutil.rmtree(genome_dir)
+            return True
+
+    service = GenomeService(upload_repo=Uploads())
+    assert service.list_genomes()[0]["name"] == "reference.fa"
+    renamed = service.rename_genome("legacy-reference", "renamed-reference.fa")
+    assert renamed["genome_id"] == genome_id
+    assert service.list_genomes()[0]["name"] == "renamed-reference.fa"
+    renamed["name"] = "caller-mutation"
+    assert service.get_genome_info("legacy-reference")["name"] == "renamed-reference.fa"
+    assert service.delete_genome("legacy-reference") == {"genome_id": genome_id, "deleted": True}
+
+
 def test_genome_service_filters_cds_by_selected_region(tmp_path):
     genome_dir = tmp_path / "genome"
     genome_dir.mkdir()
     (genome_dir / "gff_features.json").write_text(json.dumps({"features": [
         {"feature_id": "outside", "seqid": "chr1", "type": "gene", "start": 1, "end": 50},
         {"feature_id": "inside", "seqid": "chr1", "type": "CDS", "start": 100, "end": 160},
+        {"feature_id": "spanning", "seqid": "chr1", "type": "CDS", "start": 100, "end": 260},
         {"feature_id": "other-chromosome", "seqid": "chr2", "type": "CDS", "start": 100, "end": 160},
     ]}), encoding="utf-8")
     (genome_dir / "cds_features.json").write_text(json.dumps({"features": [
@@ -57,9 +320,46 @@ def test_genome_service_filters_cds_by_selected_region(tmp_path):
         region_start=140, region_end=200, page=1, page_size=50,
     )
 
-    assert {item["feature_id"] for item in result["items"]} == {"inside", "orf-inside"}
+    assert {item["feature_id"] for item in result["items"]} == {"inside", "spanning", "orf-inside"}
+    spanning = next(item for item in result["items"] if item["feature_id"] == "spanning")
+    assert spanning["start"] == 100
+    assert spanning["end"] == 260
     assert (genome_dir / "gff_features_by_seqid" / "manifest.json").exists()
     assert (genome_dir / "cds_features_by_seqid" / "manifest.json").exists()
+
+
+def test_genome_context_includes_annotation_parents_after_paginated_page(tmp_path):
+    genome_dir = tmp_path / "genome"
+    genome_dir.mkdir()
+    child_features = [
+        {
+            "feature_id": f"cds-{index}", "seqid": "chr1", "type": "CDS", "start": 100 + index, "end": 101 + index,
+            "attributes": {"ID": f"protein-{index}", "Parent": "tx-target", "protein_id": f"protein-{index}"},
+        }
+        for index in range(500)
+    ]
+    (genome_dir / "gff_features.json").write_text(json.dumps({"features": [
+        *child_features,
+        {"feature_id": "tx-target", "seqid": "chr1", "type": "mRNA", "start": 1, "end": 1000, "attributes": {"ID": "tx-target", "Parent": "gene-target", "transcript_id": "tx-target"}},
+        {"feature_id": "gene-target", "seqid": "chr1", "type": "gene", "start": 1, "end": 1000, "attributes": {"ID": "gene-target", "description": "target function"}},
+    ]}), encoding="utf-8")
+
+    service = GenomeService(upload_repo=SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir))
+    without_context = service.get_features("genome-1", seqid="chr1", region_start=1, region_end=1000, page=1, page_size=500)
+    assert {item["feature_id"] for item in without_context["items"]}.isdisjoint({"tx-target", "gene-target"})
+
+    result = service.get_features(
+        "genome-1", seqid="chr1", region_start=1, region_end=1000,
+        page=1, page_size=500, include_ancestors=True,
+    )
+
+    assert result["total"] == 502
+    assert {item["feature_id"] for item in result["items"]}.issuperset({"tx-target", "gene-target"})
+    assert result["annotation_context"] == {
+        "ancestors_included": 2,
+        "unresolved_parent_ids": [],
+        "complete": True,
+    }
 
 
 def test_partition_writer_bounds_open_handles(tmp_path):
@@ -121,4 +421,72 @@ def test_genome_index_prepares_specificity_indexes(monkeypatch, tmp_path):
     assert info["specificity_indexes"] == {
         "bowtie": {"status": "ready", "engine": "Bowtie 1", "version": "1.3.1"},
         "blast": {"status": "ready", "engine": "NCBI BLAST+", "version": "2.17.0+"},
+    }
+
+
+def test_genome_info_refreshes_specificity_index_state_from_manifests(monkeypatch, tmp_path):
+    from primer3.web.services import blast_service, bowtie_service
+
+    genome_dir = tmp_path / "genome"
+    genome_dir.mkdir()
+    (genome_dir / "genome_meta.json").write_text(json.dumps({
+        "genome_id": "genome-1",
+        "name": "reference.fa",
+        "file_size": 400,
+        "indexed": True,
+        # Preserve versions written by the index jobs; metadata GET must only
+        # inspect manifests and never run a version subprocess.
+        "specificity_indexes": {
+            "bowtie": {"engine": "Bowtie 1", "version": "1.3.1"},
+            "blast": {"engine": "NCBI BLAST+", "version": "2.17.0+"},
+        },
+    }), encoding="utf-8")
+
+    class Uploads:
+        def get_genome_dir(self, _genome_id):
+            return genome_dir
+
+    class FakeBowtie:
+        def __init__(self, upload_repo=None):
+            pass
+
+        def index_status(self, genome_id):
+            assert genome_id == "genome-1"
+            return {"status": "ready", "scope": "whole_genome", "format": "ebwt"}
+
+        def availability(self):
+            raise AssertionError("metadata GET must not resolve executable versions")
+
+    class FakeBlast:
+        def __init__(self, upload_repo=None):
+            pass
+
+        def index_status(self, genome_id):
+            assert genome_id == "genome-1"
+            return {"status": "ready", "scope": "whole_genome", "format": "v5"}
+
+        def availability(self):
+            raise AssertionError("metadata GET must not resolve executable versions")
+
+    monkeypatch.setattr(bowtie_service, "BowtieService", FakeBowtie)
+    monkeypatch.setattr(blast_service, "BlastService", FakeBlast)
+
+    service = GenomeService(upload_repo=Uploads())
+    info = service.get_genome_info("genome-1")
+    # List reads the same lightweight manifest state and returns a detached copy.
+    service._list_cache = [info]
+    listed = service.list_genomes()[0]
+
+    assert listed["specificity_indexes"] == info["specificity_indexes"]
+    info["specificity_indexes"]["bowtie"]["status"] = "caller-mutated"
+    assert service.get_genome_info("genome-1")["specificity_indexes"]["bowtie"]["status"] == "ready"
+    assert listed["specificity_indexes"] == {
+        "bowtie": {
+            "status": "ready", "scope": "whole_genome", "format": "ebwt",
+            "engine": "Bowtie 1", "version": "1.3.1",
+        },
+        "blast": {
+            "status": "ready", "scope": "whole_genome", "format": "v5",
+            "engine": "NCBI BLAST+", "version": "2.17.0+",
+        },
     }

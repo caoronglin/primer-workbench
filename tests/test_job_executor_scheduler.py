@@ -4,7 +4,7 @@ import threading
 import pytest
 
 from primer3.web.errors import JobQueueFullError
-from primer3.web.workers.executor import BoundedThreadPoolExecutor, JobExecutor
+from primer3.web.workers.executor import BoundedThreadPoolExecutor, Job, JobExecutor
 
 
 def test_bounded_fifo_admission_and_queue_metrics(tmp_path, monkeypatch):
@@ -38,7 +38,15 @@ def test_bounded_fifo_admission_and_queue_metrics(tmp_path, monkeypatch):
             "available_slots": 0,
             "accepting": True,
         }
-        assert stats["resources"]["cpu"] == {"running": 1, "limit": 1, "available": 0}
+        assert stats["resources"]["cpu"] == {
+            "queued": 1,
+            "blocked_queued": 1,
+            "running": 1,
+            "limit": 1,
+            "available": 0,
+        }
+        assert stats["priorities"]["normal"]["queued"] == 1
+        assert stats["priorities"]["normal"]["running"] == 1
         with pytest.raises(JobQueueFullError) as error:
             executor.submit("rejected", lambda job: "third")
         assert error.value.status_code == 429
@@ -229,3 +237,195 @@ def test_non_wait_shutdown_interrupts_queued_jobs_and_resolves_futures(tmp_path,
     finally:
         release.set()
         assert first._future.result(timeout=5) == "first"
+
+
+def test_priority_dispatches_interactive_before_normal_and_background(tmp_path, monkeypatch):
+    monkeypatch.setenv("PRIMER_DATA_DIR", str(tmp_path))
+    executor = JobExecutor(max_workers=1, queue_size=3, priority_aging_seconds=60)
+    started = threading.Event()
+    release = threading.Event()
+    order = []
+
+    def blocker(job):
+        started.set()
+        assert release.wait(5)
+        return "blocker"
+
+    def record(name):
+        def run(job):
+            order.append(name)
+            return name
+
+        return run
+
+    try:
+        first = executor.submit("blocker", blocker)
+        assert started.wait(2)
+        background = executor.submit("background", record("background"), priority="background")
+        normal = executor.submit("normal", record("normal"), priority="normal")
+        interactive = executor.submit("interactive", record("interactive"), priority="interactive")
+
+        assert interactive.queue_position == 1
+        assert normal.queue_position == 2
+        assert background.queue_position == 3
+        release.set()
+        assert first._future.result(timeout=5) == "blocker"
+        assert interactive._future.result(timeout=5) == "interactive"
+        assert normal._future.result(timeout=5) == "normal"
+        assert background._future.result(timeout=5) == "background"
+        assert order == ["interactive", "normal", "background"]
+    finally:
+        release.set()
+        executor.shutdown()
+
+
+def test_priority_aging_promotes_old_background_work_without_sleep(tmp_path, monkeypatch):
+    monkeypatch.setenv("PRIMER_DATA_DIR", str(tmp_path))
+    executor = JobExecutor(max_workers=1, queue_size=2, priority_aging_seconds=10)
+    started = threading.Event()
+    release = threading.Event()
+    order = []
+
+    def blocker(job):
+        started.set()
+        assert release.wait(5)
+
+    try:
+        first = executor.submit("blocker", blocker)
+        assert started.wait(2)
+        background = executor.submit(
+            "background", lambda job: order.append("background"), priority="background"
+        )
+        interactive = executor.submit(
+            "interactive", lambda job: order.append("interactive"), priority="interactive"
+        )
+        with executor._condition:
+            item = next(item for item in executor._pending if item.job is background)
+            object.__setattr__(item, "enqueued_at", item.enqueued_at - 20)
+            executor._reindex_pending_locked()
+        assert background.queue_position == 1
+
+        release.set()
+        first._future.result(timeout=5)
+        background._future.result(timeout=5)
+        interactive._future.result(timeout=5)
+        assert order == ["background", "interactive"]
+    finally:
+        release.set()
+        executor.shutdown()
+
+
+def test_active_dedupe_is_owner_scoped_and_released_at_terminal_state(tmp_path, monkeypatch):
+    monkeypatch.setenv("PRIMER_DATA_DIR", str(tmp_path))
+    executor = JobExecutor(max_workers=1, queue_size=3)
+    started = threading.Event()
+    release = threading.Event()
+    executions = 0
+
+    def blocking(job):
+        nonlocal executions
+        executions += 1
+        started.set()
+        assert release.wait(5)
+        return executions
+
+    try:
+        first = executor.submit(
+            "specificity_check",
+            blocking,
+            metadata={"owner_id": "owner-a"},
+            dedupe_key="stable-request-id",
+        )
+        assert started.wait(2)
+        duplicate = executor.submit(
+            "specificity_check",
+            blocking,
+            metadata={"owner_id": "owner-a"},
+            dedupe_key="stable-request-id",
+        )
+        other_owner = executor.submit(
+            "specificity_check",
+            lambda job: "other",
+            metadata={"owner_id": "owner-b"},
+            dedupe_key="stable-request-id",
+        )
+
+        assert duplicate is first
+        assert other_owner.job_id != first.job_id
+        assert first.deduplicated_submissions == 1
+        stats = executor.queue_stats()
+        assert stats["submissions"] == {"accepted": 2, "rejected": 0, "deduplicated": 1}
+        assert stats["active_dedupe_keys"] == 2
+        owner_a_stats = executor.owner_queue_stats("owner-a")
+        owner_b_stats = executor.owner_queue_stats("owner-b")
+        assert owner_a_stats["scope"] == "owner"
+        assert (owner_a_stats["running"], owner_a_stats["queued"]) == (1, 0)
+        assert owner_a_stats["active_dedupe_keys"] == 1
+        assert owner_a_stats["submissions"]["deduplicated"] == 1
+        assert owner_a_stats["available_slots"] is None
+        assert (owner_b_stats["running"], owner_b_stats["queued"]) == (0, 1)
+        assert owner_b_stats["submissions"]["deduplicated"] == 0
+        assert executor.owner_queue_stats(None)["in_flight"] == 0
+
+        assert other_owner.cancel() is True
+        replacement = executor.submit(
+            "specificity_check",
+            lambda job: "replacement",
+            metadata={"owner_id": "owner-b"},
+            dedupe_key="stable-request-id",
+        )
+        assert replacement.job_id != other_owner.job_id
+        release.set()
+        assert first._future.result(timeout=5) == 1
+        assert replacement._future.result(timeout=5) == "replacement"
+        with executor._condition:
+            assert executor._condition.wait_for(lambda: executor._in_flight == 0, timeout=2)
+
+        rerun = executor.submit(
+            "specificity_check",
+            lambda job: "rerun",
+            metadata={"owner_id": "owner-a"},
+            dedupe_key="stable-request-id",
+        )
+        assert rerun.job_id != first.job_id
+        assert rerun._future.result(timeout=5) == "rerun"
+        assert executions == 1
+    finally:
+        release.set()
+        executor.shutdown()
+
+
+def test_invalid_scheduler_inputs_do_not_consume_capacity(tmp_path, monkeypatch):
+    monkeypatch.setenv("PRIMER_DATA_DIR", str(tmp_path))
+    executor = JobExecutor(max_workers=1, queue_size=0)
+    try:
+        with pytest.raises(ValueError, match="Unsupported job priority"):
+            executor.submit("invalid", lambda job: None, priority="urgent")
+        with pytest.raises(ValueError, match="must not exceed 4096 UTF-8 bytes"):
+            executor.submit("invalid", lambda job: None, dedupe_key="x" * 4097)
+        with pytest.raises(ValueError, match="must not exceed 4096 UTF-8 bytes"):
+            executor.submit("invalid", lambda job: None, dedupe_key="😀" * 1025)
+        assert executor.queue_stats()["in_flight"] == 0
+        assert executor.list_jobs() == []
+    finally:
+        executor.shutdown()
+
+
+def test_status_projection_never_loads_result_or_exposes_metadata():
+    job = Job(
+        "job-id",
+        "batch_design",
+        metadata={"sequence": "ACGT" * 1000, "owner_id": "owner-a"},
+        priority="background",
+    )
+    job.status = "completed"
+    job.result = None
+    job._result_loader = lambda: (_ for _ in ()).throw(AssertionError("result archive loaded"))
+
+    status = job.to_status_dict()
+
+    assert status["status"] == "completed"
+    assert status["priority"] == "background"
+    assert "result" not in status
+    assert "metadata" not in status
+    assert "sequence" not in json.dumps(status)

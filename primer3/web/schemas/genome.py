@@ -1,7 +1,8 @@
 """Genome/upload/CDS/promoter schemas."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -44,6 +45,7 @@ class GenomeInfo(BaseModel):
     indexed: bool = False
     has_gff: bool = False
     has_bed: bool = False
+    has_repeat: bool = False
     has_fai: bool = False
     index_backend: str | None = None
     index_format: str | None = None
@@ -51,8 +53,14 @@ class GenomeInfo(BaseModel):
     index_tool_version: str | None = None
     fai_filename: str | None = None
     fai_size: int | None = None
+    # Legacy single-file field. Use the per-format fields when more than one
+    # annotation source is attached.
     annotation_filename: str | None = None
+    annotation_filenames: dict[str, str] = Field(default_factory=dict)
+    annotation_feature_counts: dict[str, int] = Field(default_factory=dict)
+    annotation_formats: dict[str, str] = Field(default_factory=dict)
     features_count: int = 0
+    specificity_indexes: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
 
 class GenomeRenameRequest(BaseModel):
@@ -95,6 +103,7 @@ class PromoterDesignRequest(BaseModel):
 class GenomeFeatureQuery(BaseModel):
     genome_id: str
     feature_type: str | None = None  # cds/orf/gff/bed
+    annotation_track: Literal["reference", "repeat", "te"] | None = None
     seqid: str | None = None
     search: str | None = None
     min_length: int | None = None
