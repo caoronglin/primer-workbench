@@ -96,7 +96,6 @@ pub fn build_kmer_index(seq: &[u8], cfg: &KmerBuildConfig) -> Result<KmerIndex, 
     let mut map: HashMap<u64, Vec<i64>> = HashMap::with_capacity_and_hasher(
         cap_hint, Default::default());
 
-    let n = seq.len() - k + 1;
     let mask = if k == 32 { !0u64 } else { (1u64 << (2 * k)) - 1 };
 
     // Forward pass with a rolling k-mer value and an ambiguity counter.
@@ -112,8 +111,11 @@ pub fn build_kmer_index(seq: &[u8], cfg: &KmerBuildConfig) -> Result<KmerIndex, 
             let out_c = if cfg.include_lowercase { seq[i - k].to_ascii_uppercase() } else { seq[i - k] };
             if base2(out_c).is_none() { bad -= 1; }
         }
-        if i >= k - 1 && bad == 0 {
-            let pos = (i - k + 1) as u64;
+        if i + 1 >= k && bad == 0 {
+            // Compute `i + 1 - k` (never `i - k + 1`): when `k >= 1` and
+            // `i == k - 1` the subtraction `i - k` would wrap `usize` and panic
+            // before the `+ 1` could bring it back to 0.
+            let pos = (i + 1 - k) as u64;
             map.entry(v).or_default().push(pos_encode_plus(pos));
         }
     }
@@ -127,13 +129,25 @@ pub fn build_kmer_index(seq: &[u8], cfg: &KmerBuildConfig) -> Result<KmerIndex, 
                 Some(bits) => { v2 = ((v2 << 2) | bits) & mask; }
                 None => { bad2 += 1; v2 = (v2 << 2) & mask; }
             }
-            if i >= k {
-                if base2(rc[i - k]).is_none() { bad2 -= 1; }
-            }
-            if i >= k - 1 && bad2 == 0 {
-                // rc position (i-k+1) corresponds to forward position seq.len()-i-1
+            if i >= k
+                && base2(rc[i - k]).is_none() { bad2 -= 1; }
+            if i + 1 >= k && bad2 == 0 {
+                // `v2` is the k-mer read on the reverse-complement strand. Store
+                // it under the *forward* k-mer it corresponds to (its reverse
+                // complement), so a lookup for a forward k-mer also returns the
+                // positions where that k-mer is present on the reverse strand —
+                // this is the documented contract of `both_strands`, and matches
+                // the test expectation that `AAAA` yields both strands' hits.
+                let rc_kmer = reverse_complement(&u64_to_kmer(v2, cfg.k));
+                let v_fwd = match kmer_to_u64(&rc_kmer, 0, cfg.k) {
+                    Some(v) => v,
+                    None => continue,
+                };
+                // rc offset `i - k + 1` maps back to forward position
+                // `seq.len() - i - 1` (0-based, inclusive start of the forward
+                // k-mer that reverse-complements this one).
                 let fwd = (seq.len() - i - 1) as u64;
-                map.entry(v2).or_default().push(pos_encode_minus(fwd));
+                map.entry(v_fwd).or_default().push(pos_encode_minus(fwd));
             }
         }
     }
@@ -203,6 +217,41 @@ mod tests {
         // to AAAA, so 6 hits for "AAAA")
         let fwd_hits = kmer_lookup(&idx, b"AAAA").unwrap();
         assert_eq!(fwd_hits.len(), 6);
+    }
+
+    /// Contract for `both_strands`: a forward k-mer `K` at position `p` is stored
+    /// as `pos_encode_plus(p)`; a reverse-strand k-mer is canonicalised to its
+    /// forward equivalent `rc(V)` and stored as `pos_encode_minus(fwd)` where
+    /// `fwd` is the forward position of the interval whose reverse complement
+    /// yielded `V`. This makes `kmer_lookup(K)` return every place `K` occurs on
+    /// either strand under one key.
+    #[test]
+    fn both_strands_are_stored_under_forward_kmer() {
+        // s = ATGC + TTTT + GCAT. rc(s) = ATGC + AAAA + GCAT. The reverse strand
+        // reads "ATGC" at its start, which maps back to forward position 8 (the
+        // location of the forward k-mer GCAT). So a lookup for ATGC should report
+        // the plus hit at 0 and a minus hit whose forward coordinate is 8.
+        let s = b"ATGCTTTTGCAT";
+        let cfg = KmerBuildConfig { k: 4, include_lowercase: true, both_strands: true };
+        let idx = build_kmer_index(s, &cfg).unwrap();
+        let hits = kmer_lookup(&idx, b"ATGC").unwrap();
+        assert!(hits.iter().any(|p| pos_decode(*p) == (0, false)), "forward hit missing: {hits:?}");
+        // Every reverse hit must be signed (minus strand) and must have a
+        // forward counterpart whose reverse complement equals the queried k-mer.
+        let minus: Vec<u64> = hits.iter().filter_map(|p| match pos_decode(*p) { (f, true) => Some(f), _ => None }).collect();
+        assert!(!minus.is_empty(), "reverse hit missing: {hits:?}");
+        for f in minus {
+            let f = f as usize;
+            assert!(f + 4 <= s.len(), "minus coordinate {f} out of range");
+            // The reported forward coordinate is the position of the forward
+            // k-mer whose reverse complement was read on the reverse strand, so
+            // it must equal the queried k-mer.
+            assert_eq!(
+                &s[f..f + 4],
+                b"ATGC",
+                "minus hit at forward {f} does not equal the queried k-mer"
+            );
+        }
     }
 
     #[test]

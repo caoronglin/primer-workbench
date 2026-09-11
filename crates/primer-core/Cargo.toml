@@ -13,9 +13,13 @@ crate-type = ["rlib"]
 [features]
 default = []
 gpu = ["dep:wgpu", "dep:bytemuck"]
+# Enables serde Serialize/Deserialize for the FASTA index and ORF types so the
+# on-disk `fasta_index.json` sidecar round-trips through the same structs.
+serde = ["dep:serde"]
 
 [dependencies]
 thiserror = { workspace = true }
+serde = { version = "1", features = ["derive"], optional = true }
 rayon = { workspace = true, optional = true }
 wgpu = { workspace = true, optional = true }
 bytemuck = { workspace = true, optional = true }
