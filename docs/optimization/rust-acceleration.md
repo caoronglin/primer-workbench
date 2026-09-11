@@ -154,6 +154,51 @@ GitHub Actions 双平台）：
 Rust 门禁同时从 `cargo test --locked -p primer-core` 改为 `--all-features`，
 使 `serde` / `gpu` / `rayon` 路径也进入编译与测试范围。
 
+### 5.1 运行环境：clippy 不在发行版 cargo 里
+
+CNB 侧第一版门禁直接复用了 `python:3.14-slim` + `apt-get install cargo`，结果
+Rust stage 以 `error: no such command: clippy`（code 101）失败；后端、前端两个
+stage 全绿，失败信息看起来像代码问题，**实际是工具链问题**：
+
+- Debian 自己打包的 cargo（bookworm 上是 `0.66` / `rustc 1.63`）**不含
+  `cargo-clippy` 子命令**，也不认 `rustup component add`；
+- 该 rustc 还低于 workspace 声明的 `rust-version = 1.75`；
+- 与 GitHub Actions 的 `dtolnay/rust-toolchain@stable`（含 clippy 组件）不是同一
+  个工具链 —— 同一份代码在两个平台的门禁强度不一样，这本身就是隐患。
+
+因此 Rust stage 不再复用 Python 镜像，而是单独声明：
+
+```yaml
+.rust-build: &rust-build
+  docker:
+    image: rust:1-slim-bookworm      # 官方工具链，含 clippy
+```
+
+并在门禁里加了一道前置检查，让工具链退化时给出可读报错，而不是让 `cargo` 原生
+的 `no such command` 把失败伪装成代码问题：
+
+```bash
+if ! cargo clippy --version >/dev/null 2>&1; then
+  echo "ERROR: cargo-clippy 不可用（rustc: $(rustc --version 2>&1 || echo 'not found')）" >&2
+  exit 1
+fi
+```
+
+其它 stage 仍用 `.python-build`（已装好 `setup.py build_ext` 依赖的 gcc 与
+`build-essential`）；镜像的改动只对 Rust stage 生效。
+
+### 5.2 门禁在两个平台上的覆盖范围
+
+| 检查 | GitHub Actions | CNB |
+|---|---|---|
+| 模块接线 | `rust` job，PR + push/main | `Rust 质量门禁`（PR）+ `main-verify-rust`（push/main） |
+| `cargo test --all-features` | 同上 | 同上 |
+| `cargo clippy -D warnings` | 同上 | 同上 |
+| 工具链 | `dtolnay/rust-toolchain@stable` + `clippy` 组件 | `rust:1-slim-bookworm` |
+
+CNB 的 push 门禁此前只跑后端与前端，**main 上没有任何 Rust 检查**（与 GitHub 的
+`push: branches: [main]` 不一致）。本次补齐 `main-verify-rust`，使两条路径一致。
+
 ---
 
 ## 6. 验证方式

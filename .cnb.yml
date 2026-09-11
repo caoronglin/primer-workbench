@@ -49,6 +49,30 @@
 #
 # CMD-3：python:3.14-slim 不含 git / rustc / cargo，前端资源同步一致性校验依赖
 # git diff。这些工具统一在 .install-toolchain-script 里一次装好。
+#
+# CMD-4：**发行版自带的 cargo 没有 clippy**。debian bookworm 的 cargo 是
+# Debian 自己打包的（0.66 / rustc 1.63），没有 `cargo-clippy` 子命令，也不认
+# `rustup component add` —— Rust 质量门禁的 `cargo clippy` 会直接报
+# `error: no such command: clippy`（code 101），后端/前端 stage 全绿也没用。
+# 另外 bookworm 的 rustc 1.63 已经低于 workspace 声明的 `rust-version = 1.75`，
+# 与 GitHub Actions 的 `dtolnay/rust-toolchain@stable` 不是一个工具链。
+# 因此 Rust 相关 stage 单独用一个装好官方工具链的镜像，与 GitHub 对齐。
+
+# Rust 构建环境（官方工具链，含 clippy）：与 GitHub Actions 的 stable 一致。
+# 只用于 Rust 相关 stage；其余 stage 继续用 .python-build（cargo 由 apt 提供即可）。
+# `rust:1-slim-bookworm` 基于 debian bookworm，apt 源可用，因此仍能复用
+# .install-toolchain-script（git / python 等）。RUSTUP_HOME / CARGO_HOME 落在
+# /usr/local 下，root 可写，rustup 不会因为 HOME 权限报错。
+.rust-build: &rust-build
+  docker:
+    image: rust:1-slim-bookworm
+    volumes:
+      - /root/.cache/pip
+  env:
+    PYTHONUNBUFFERED: "1"
+    PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    BOWTIE_PREFIX: /opt/bowtie1
+    CARGO_TERM_COLOR: never
 
 # 一次性装好系统依赖（gcc / node / npm / git / Rust 工具链）+ Python 构建工具与运行时依赖。
 # 单行、不以管道结尾，可安全地被 !reference 与其它数组项用 ` && ` 拼接。
@@ -83,6 +107,23 @@
     cd "$CNB_BUILD_WORKSPACE"
     node scripts/sync-web-assets.mjs
     git diff --exit-code -- primer3/web_assets
+
+# 校验 Rust 模块接线：crates/ 下每个 *.rs 必须能从 crate root 经 `mod` 到达。
+# 单行、不以管道结尾，可被 !reference 安全拼接。
+.check-rust-modules-script: &check-rust-modules-script
+  - python scripts/check-rust-modules.py
+
+# clippy 必须存在：镜像或工具链退化时给出可读报错，而不是让 cargo 原生的
+# `no such command` 把失败伪装成“代码有问题”。
+.rust-clippy-script: &rust-clippy-script
+  - |
+    set -eu
+    if ! cargo clippy --version >/dev/null 2>&1; then
+      echo "ERROR: cargo-clippy 不可用（rustc: $(rustc --version 2>&1 || echo 'not found')）" >&2
+      echo "Rust 质量门禁需要官方 rustup 工具链（含 clippy 组件）。" >&2
+      exit 1
+    fi
+    cargo clippy --locked -p primer-core --all-targets --all-features -- -D warnings
 
 # 校验便携包：归档存在、校验和匹配、内容完整（含 Linux BLAST+ 归档）
 .verify-portable-script: &verify-portable-script
@@ -119,16 +160,20 @@ main:
         - name: 前端质量门禁（lint + 单测 + 构建 + 资源同步校验）
           script:
             - !reference [.frontend-gate-script]
+        # Rust 门禁跑在独立镜像里（CMD-4）：apt 的 cargo 没有 clippy，且版本低于
+        # workspace 的 rust-version = 1.75。
         - name: Rust 质量门禁
+          <<: *rust-build
           script:
             # 1) 模块接线检查：crates/ 下每个 *.rs 必须能从 crate root 经 `mod` 到达。
             #    历史上 primer-core 有 4 个模块（约 1.9k 行 / 31 个测试）从未声明，
             #    `cargo test` 只跑 10 个用例就“通过”，掩盖了 6 个真实缺陷。
-            # 2) 单元测试：`--no-fail-fast` 保证失败不会被短路掉。
+            # 2) 单元测试（全部特性）。
             # 3) clippy：警告即失败，避免风格问题累积。
-            - python scripts/check-rust-modules.py
+            # 对齐 GitHub Actions 的 rust job。
+            - !reference [.check-rust-modules-script]
             - cargo test --locked -p primer-core --all-features
-            - cargo clippy --locked -p primer-core --all-targets --all-features -- -D warnings
+            - !reference [.rust-clippy-script]
         - name: wheel / sdist 构建与校验
           script:
             - python -m pip install --quiet build
@@ -153,6 +198,20 @@ main:
         - name: 前端质量门禁
           script:
             - !reference [.frontend-gate-script]
+    # 与 GitHub Actions 的 `push: branches: [main]` 对齐：主分支推送也跑 Rust 门禁。
+    # 此前只有 PR 门禁检查 Rust，main 上即使模块失联或 clippy 回归也无人发现。
+    - name: main-verify-rust
+      <<: *rust-build
+      stages:
+        - name: 工具链
+          script:
+            - !reference [.install-toolchain-script]
+        - name: Rust 质量门禁（模块接线 + 测试 + clippy）
+          script:
+            - !reference [.check-rust-modules-script]
+            - cargo test --locked -p primer-core --all-features
+            - !reference [.rust-clippy-script]
+
     - name: main-package-linux
       label:
         type:

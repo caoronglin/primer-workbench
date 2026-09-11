@@ -77,9 +77,17 @@ crates/primer-core/src/
 > [`docs/optimization/rust-acceleration.md`](optimization/rust-acceleration.md)。
 > 改动任一侧前必须先读该文的 §2。
 
-CI 守卫：`scripts/check-rust-modules.py` 强制 `crates/*/src/**/*.rs` 都能从 crate root
-经 `mod` 到达。历史上曾有 4 个模块（约 1900 行 / 31 个测试）未声明，导致
-`cargo test` 只跑 10 个用例即通过，并掩盖了 6 个真实缺陷。
+CI 守卫（CNB 与 GitHub Actions 双平台，PR 与 push/main 均执行）：
+
+1. `scripts/check-rust-modules.py` 强制 `crates/*/src/**/*.rs` 都能从 crate root 经
+   `mod` 到达。历史上曾有 4 个模块（约 1900 行 / 31 个测试）未声明，导致
+   `cargo test` 只跑 10 个用例即通过，并掩盖了 6 个真实缺陷。
+2. `cargo test --locked -p primer-core --all-features`（含 `serde` / `gpu` / `rayon`）。
+3. `cargo clippy --locked -p primer-core --all-targets --all-features -- -D warnings`。
+
+Rust stage 使用官方 `rust:1-slim-bookworm` 镜像，而不是 Python 镜像 + apt 的
+`cargo`：发行版 cargo 不含 `clippy` 子命令，会把工具链问题伪装成代码失败
+（`error: no such command: clippy`），且版本低于 workspace 的 `rust-version`。
 
 ### 请求与任务流
 

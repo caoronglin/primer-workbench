@@ -38,6 +38,13 @@ is the richer implementation and `lib.rs` documents which to prefer.
 
 Install Rust (<https://rustup.rs>) and a C toolchain (`cc`) — build scripts need one.
 
+> **Use rustup, not a distribution package.** Debian/Ubuntu's `cargo` ships without
+> the `clippy` subcommand and may be older than the workspace's `rust-version`
+> (1.75), so `cargo clippy` fails with `error: no such command: clippy`. CI hit
+> exactly this on CNB: the Rust gate ran inside a Python image with
+> `apt-get install cargo`. The gate now runs in `rust:1-slim-bookworm` and fails
+> early with a readable message if clippy is missing.
+
 ```bash
 # Unit tests (all features: serde, gpu, rayon)
 cargo test --locked -p primer-core --all-features
