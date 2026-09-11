@@ -51,7 +51,9 @@ Artifacts-storage indirection.
 Artifact mapping:
 
 - **Candidate builds** (push to `main`) upload the archive and its `.sha256` as
-  *commit attachments* instead of Actions artifacts.
+  *commit attachments* instead of Actions artifacts. Each Linux package job first
+  re-verifies the archive and checksum and asserts the bundled BLAST+ archive is
+  present before uploading.
 - **Tag releases** upload the same files as *Release attachments* on the CNB
   Release created by `git:release`.
 - **Python distributions** (`*.whl`, `*.tar.gz`) are published to the CNB PyPI
@@ -63,8 +65,12 @@ Artifact mapping:
   carriers are not part of the default pipeline. Build them on a self-hosted
   runner (`runner: { namespace: group, tags: <label> }`) or continue to use the
   GitHub workflows for those two targets.
-- `Bowtie 1.3.1` comes from the distro package on the CNB runner rather than the
-  pinned bioconda environment used by GitHub Actions.
+- `Bowtie 1.3.1` is installed by `scripts/prepare_bowtie.sh`, which downloads the
+  upstream release bundle into `/opt/bowtie1` and exports
+  `PRIMER_BOWTIE_BIN` / `PRIMER_BOWTIE_BUILD`. This keeps the B1 benchmark's
+  `required_ci_source` contract (`configured`) identical to the pinned bioconda
+  environment used by GitHub Actions. Relying on the distribution package would
+  resolve as `system` and fail the gate, and could silently drift off 1.3.1.
 - The PyPI publish step needs no extra secrets: CNB injects
   `TWINE_USERNAME` / `TWINE_PASSWORD` for the build, and the repository URL is
   derived from `CNB_GROUP_SLUG_LOWERCASE`

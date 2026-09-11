@@ -4,12 +4,18 @@
 #   .github/workflows/quality-baseline.yml  质量门禁（backend / frontend / rust / wheel）
 #   .github/workflows/build-desktop.yml     便携包打包（linux / windows / macos）+ Release 发布
 #
+# 平台分工（已确认）：CNB 负责 Linux 便携包与 PyPI 制品库发布；
+# Windows / macOS 继续由 GitHub Actions 承担（CNB 官方节点均为 Linux 容器）。
+#
 # 与 GitHub Actions 的差异：
-#   1. GitHub 用 matrix 跨 OS；CNB 流水线运行在 Linux 容器中，
-#      Windows / macOS 打包需接入根组织自托管构建节点（见文末说明）。
+#   1. GitHub 用 matrix 跨 OS；CNB 流水线运行在 Linux 容器中，只出 Linux 目标。
 #   2. GitHub 用 actions/upload-artifact 存候选包 + gh release upload 传 Release；
-#      CNB 用 CNB Release 附件（cnbcool/attachments）承载最终产物，
+#      CNB 用 commit / Release 附件（cnbcool/attachments）承载产物，
 #      并用 CNB PyPI 制品库承载 Python wheel/sdist。
+#   3. Bowtie 1.3.1 在 GitHub 由 bioconda 固定版本提供；CNB 侧改用
+#      scripts/prepare_bowtie.sh 安装同一上游版本，并显式导出
+#      PRIMER_BOWTIE_BIN / PRIMER_BOWTIE_BUILD，使 B1 基准的来源为
+#      `configured`（与 tests/benchmark/baselines.json 的 required_ci_source 一致）。
 
 # 共享配置：Python 3.14 构建环境 + 依赖缓存
 .python-build: &python-build
@@ -20,10 +26,40 @@
   env:
     PYTHONUNBUFFERED: "1"
     PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    # 固定 Bowtie 安装前缀，便于命中数据卷缓存；不随构建目录变化
+    BOWTIE_PREFIX: /opt/bowtie1
 
 # 构建前端 + 编译原生扩展所需的系统依赖安装命令
 .install-system-deps-script: &install-system-deps-script
-  - apt-get update -qq && apt-get install -y -qq --no-install-recommends build-essential curl ca-certificates nodejs npm && rm -rf /var/lib/apt/lists/*
+  - apt-get update -qq && apt-get install -y -qq --no-install-recommends build-essential curl ca-certificates unzip nodejs npm && rm -rf /var/lib/apt/lists/*
+
+# 固定 Bowtie 1.3.1 并导出 PRIMER_BOWTIE_BIN / PRIMER_BOWTIE_BUILD。
+# script 数组在同一个 shell 中用 && 串联，用 eval 在当前 shell 生效变量。
+# 不能用 `bash -c '. script'`（子 shell 里 export 不会回传），
+# 也不能用 bash 专有的 source（python:3.14-slim 的 /bin/sh 是 dash）。
+.provision-bowtie-script: &provision-bowtie-script
+  - eval "$(bash scripts/prepare_bowtie.sh --print-env)"
+
+# Python 构建工具 + 运行时依赖安装（供多处复用）
+.install-python-deps-script: &install-python-deps-script
+  - python -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0"
+  - python -m pip install --quiet -e ".[dev]"
+
+# 校验便携包：归档存在、校验和匹配、内容完整（含 Linux BLAST+ 归档）
+.verify-portable-script: &verify-portable-script
+  - |
+    set -euo pipefail
+    ARCHIVE=dist/portable/primer-workbench-linux-x86_64.tar.gz
+    test -f "$ARCHIVE"
+    test -f "$ARCHIVE.sha256"
+    (cd dist/portable && sha256sum -c "$(basename "$ARCHIVE.sha256")")
+    tar -tzf "$ARCHIVE" >/dev/null
+    tar -tzf "$ARCHIVE" | grep -F 'primer-workbench-linux-x86_64/primer-backend/primer-backend'
+    if ! tar -tzf "$ARCHIVE" | grep -qE 'linux.*\.(gz|tgz)$'; then
+      echo "ERROR: 便携包缺少 Linux BLAST+ 归档" >&2
+      exit 1
+    fi
+    ls -lh "$ARCHIVE" "$ARCHIVE.sha256"
 
 # ============================ 主分支 ============================
 main:
@@ -38,10 +74,10 @@ main:
             PRIMER_DG_CRITERION: "1"
           script:
             - !reference [.install-system-deps-script]
-            - apt-get update -qq && apt-get install -y -qq --no-install-recommends bowtie && rm -rf /var/lib/apt/lists/*
-            - python -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0"
-            - python -m pip install --quiet -e ".[dev]"
-            - bowtie --version 2>&1 | grep -F '1.3.1'
+            - !reference [.install-python-deps-script]
+            # 固定 1.3.1 并导出 PRIMER_BOWTIE_*，使基线的 required_ci_source=configured 成立
+            - !reference [.provision-bowtie-script]
+            - '"$PRIMER_BOWTIE_BIN" --version 2>&1 | grep -F "1.3.1"'
             - make -C primer3/src/libprimer3 clean all
             - python setup.py build_ext --inplace
             - python -c "import primer3.p3helpers, primer3.thermoanalysis"
@@ -66,7 +102,7 @@ main:
             - python scripts/verify-wheel.py "$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
             - python scripts/verify-sdist.py "$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
 
-  # 主分支推送：对应 GitHub build-desktop 的 verify + 分支候选产物
+  # 主分支推送：verify（质量门禁）+ Linux 候选包
   push:
     - name: main-verify
       <<: *python-build
@@ -77,8 +113,8 @@ main:
             PRIMER_DG_CRITERION: "1"
           script:
             - !reference [.install-system-deps-script]
-            - python -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0"
-            - python -m pip install --quiet -e ".[dev]"
+            - !reference [.install-python-deps-script]
+            - !reference [.provision-bowtie-script]
             - make -C primer3/src/libprimer3 clean all
             - python setup.py build_ext --inplace
             - python -m pytest tests/ -q
@@ -95,15 +131,22 @@ main:
           - PREVIEW
       <<: *python-build
       stages:
-        - name: 准备 BLAST+ 与 Primer3 原生组件
+        - name: 准备 BLAST+ 与固定 Bowtie 1.3.1
           script:
             - !reference [.install-system-deps-script]
-            - python -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0"
+            - !reference [.install-python-deps-script]
+            - !reference [.provision-bowtie-script]
             - python scripts/prepare_tools.py --platform linux-x86_64
             - make -C primer3/src/libprimer3 clean all
             - python setup.py build_ext --inplace
-        - name: 打包 Linux x86_64 便携包
-          script: bash scripts/build-portable.sh
+        - name: 打包 Linux x86_64 便携包（含冒烟测试）
+          script:
+            # build-portable.sh 内部完成前端构建 / PyInstaller / 目录装配 /
+            # /api/v1/ready 冒烟 / tar + sha256 全流程
+            - bash scripts/build-portable.sh
+        - name: 校验候选包（归档与校验和）
+          script:
+            - !reference [.verify-portable-script]
         - name: 上传候选包为 commit 附件
           image: cnbcool/attachments:latest
           settings:
@@ -122,14 +165,20 @@ $:
         type: RELEASE
       <<: *python-build
       stages:
-        - name: 打包 Linux x86_64 便携包
+        - name: 准备 BLAST+ 与固定 Bowtie 1.3.1
           script:
             - !reference [.install-system-deps-script]
-            - python -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0"
+            - !reference [.install-python-deps-script]
+            - !reference [.provision-bowtie-script]
             - python scripts/prepare_tools.py --platform linux-x86_64
             - make -C primer3/src/libprimer3 clean all
             - python setup.py build_ext --inplace
+        - name: 打包 Linux x86_64 便携包（含冒烟测试）
+          script:
             - bash scripts/build-portable.sh
+        - name: 校验便携包（归档与校验和）
+          script:
+            - !reference [.verify-portable-script]
         - name: 发布 CNB Release
           type: git:release
           options:
@@ -163,7 +212,8 @@ $:
         - name: 打包便携包（$PACKAGE_TARGET）
           script:
             - !reference [.install-system-deps-script]
-            - python -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0"
+            - !reference [.install-python-deps-script]
+            - !reference [.provision-bowtie-script]
             - python scripts/prepare_tools.py --platform "$PACKAGE_TARGET"
             - make -C primer3/src/libprimer3 clean all
             - python setup.py build_ext --inplace
