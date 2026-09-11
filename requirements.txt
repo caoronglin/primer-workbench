@@ -8,3 +8,6 @@ python-multipart==0.0.32
 httpx==0.28.1
 pandas==2.3.3
 openpyxl==3.1.5
+# 便携包 / CI 校验脚本与 tests/test_packaging.py 需要解析 YAML；
+# 安装运行时依赖时一并装上，避免精简镜像里缺模块。
+pyyaml==6.0.3

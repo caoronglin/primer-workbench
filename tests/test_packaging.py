@@ -158,3 +158,137 @@ def test_cloud_dev_scripts_exist_and_bind_the_preview_port():
     assert "/api/v1/ready" in script
     assert "cloud-dev-setup.sh" in setup or "libprimer3" in setup
     assert Path("scripts/cloud-dev-setup.sh").is_file()
+
+
+def test_cloud_dev_launch_script_is_resilient_to_missing_backend_deps():
+    """launch 脚本必须在缺依赖时自愈，而不是直接以非 0 退出。
+
+    事故（2026-09-11，构建 cnb-74o-1k28dipun-001）：`.cnb.yml` 的
+    `$: vscode: -> options.launch` 会在 **Prepare 阶段**（stages 之前）
+    就执行 scripts/cloud-dev-start.sh，一旦它以非 0 退出，流水线立即报
+    "Preview launch script execution failed"，连「准备开发环境」stage 都会被
+    跳过。当时的实际输出只有：
+
+        ==> Starting Primer3 Workbench on 0.0.0.0:8686
+        ==> Backend exited early; last log lines:
+        /usr/local/bin/python3: No module named uvicorn
+
+    本用例把「启动前自检依赖 + 失败时给出可操作诊断」钉死为回归断言。
+    """
+    script = Path("scripts/cloud-dev-start.sh").read_text(encoding="utf-8")
+
+    # 启动前必须自检 uvicorn 可导入，并在缺失时就地安装。
+    assert "import uvicorn" in script
+    assert "ensure_backend_deps" in script
+    assert "requirements.txt" in script
+
+    # 失败路径要打印后端日志与提示，便于从平台日志定位。
+    assert "fail_with_logs" in script
+    assert "cloud-dev-setup.sh" in script
+
+
+def test_cloud_dev_setup_asserts_uvicorn_is_importable():
+    """环境准备脚本必须显式断言后端硬依赖，避免「装成功但没装上」静默通过。"""
+    setup = Path("scripts/cloud-dev-setup.sh").read_text(encoding="utf-8")
+
+    # 依赖声明必须写进 pyproject/requirements，供 setup 与 start 共同依赖。
+    pyproject = Path("pyproject.toml").read_text(encoding="utf-8")
+    requirements = Path("requirements.txt").read_text(encoding="utf-8")
+
+    assert "uvicorn" in pyproject
+    assert "uvicorn" in requirements
+
+    # setup 需要显式校验 uvicorn / fastapi / pydantic 可导入。
+    assert "REQUIRED" in setup
+    assert "uvicorn" in setup
+    assert "find_spec" in setup
+
+
+def test_dev_extras_declare_every_module_imported_by_the_test_suite():
+    """测试套件直接 import 的模块必须在 `[dev]` 声明，或由运行时依赖传递提供。
+
+    历史问题：tests/test_packaging.py 新增 `import yaml`（用于解析 .cnb.yml），
+    却没人把 PyYAML 写进 dev extras，于是精简镜像里的门禁会以
+    ModuleNotFoundError 失败——本地装了 pyyaml 的开发机完全无感。
+
+    判定规则：只有在依赖闭包里「谁都提供不了」的模块才算漏声明。
+    运行时依赖（pyproject 的 dependencies / requirements.txt）及其直接
+    传递依赖都视为已提供，避免把 click、pandas 这类传递依赖误报。
+    """
+    import ast
+    import re
+
+    pyproject = Path("pyproject.toml").read_text(encoding="utf-8")
+
+
+    def _requirements(block: str) -> set[str]:
+        names: set[str] = set()
+        for raw in block.splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or line.endswith("["):
+                continue
+            if line.startswith("["):
+                continue
+            line = line.rstrip(",").strip().strip('"').strip("'")
+            if not line:
+                continue
+            name = re.split(r"[<>=!\[;]", line)[0].strip().lower().replace("_", "-")
+            if name:
+                names.add(name)
+        return names
+
+    dev_block = re.search(r"^dev = \[(.*?)^\]", pyproject, re.S | re.M)
+    assert dev_block, "pyproject.toml 缺少 [project.optional-dependencies].dev"
+    declared = _requirements(dev_block.group(1))
+
+    runtime_block = re.search(r"^dependencies = \[(.*?)^\]", pyproject, re.S | re.M)
+    runtime = _requirements(runtime_block.group(1)) if runtime_block else set()
+    runtime |= _requirements(Path("requirements.txt").read_text(encoding="utf-8"))
+
+    # pytest 及其插件是测试运行器的基本盘；setuptools 由构建后端自带。
+    provided = declared | runtime | {
+        "pytest",
+        "pytest-asyncio",
+        "pytest-cov",
+        "setuptools",
+        "wheel",
+    }
+
+    imported: set[str] = set()
+    for path in sorted(Path("tests").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                imported.add(node.module.split(".")[0])
+
+    import sys
+
+    internal = {"primer3", "tests", "conftest", "scripts", "packaging"}
+    # tests/benchmark/ 下的辅助模块会被 benchmark 用例直接 import。
+    internal |= {p.stem for p in Path("tests").rglob("*.py") if p.parent != Path("tests")}
+    # import 名 -> 发行名 的常见映射。
+    aliases = {"yaml": "pyyaml", "pytest_asyncio": "pytest-asyncio", "PIL": "pillow"}
+
+    candidates = {
+        name
+        for name in imported
+        if name not in sys.stdlib_module_names
+        and name not in internal
+        and not name.startswith("_")
+    }
+    # 仓库内的顶层模块（如 tests 里直接 import 的同名包）不参与判定。
+    candidates = {name for name in candidates if not (Path(name) / "__init__.py").exists()}
+    # 这些只被 tests 下的独立运维脚本 import（checkdatasets.py / save_thermo_values.py），
+    # 不属于 pytest 用例依赖，不要求写进 dev extras。
+    ops_only = {"click", "tomli"}
+
+    undeclared = sorted(
+        name
+        for name in candidates
+        if name not in ops_only
+        and aliases.get(name, name).lower().replace("_", "-") not in provided
+    )
+    assert not undeclared, (
+        f"测试套件 import 但未在任何依赖声明中提供: {undeclared}"
+    )
