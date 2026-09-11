@@ -16,7 +16,7 @@ describe("apiClient", () => {
     delete window.__PRIMER_API_BASE__
   })
 
-  it("uses the Tauri-injected base at call time", async () => {
+  it("uses the launcher-injected base at call time", async () => {
     const result = await apiClient.get("/api/v1/health")
 
     expect(result).toEqual({ url: "http://127.0.0.1:4321/api/v1/health", method: "GET" })

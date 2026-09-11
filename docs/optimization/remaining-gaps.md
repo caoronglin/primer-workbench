@@ -84,7 +84,7 @@ observed = [fake_legacy_amplifies(case) for case in benchmark_cases]
 | 项 | 现状 | 证据 |
 |---|---|---|
 | **H3.1 hg38 全基因组内存门禁** | 未做。仅完成 B73 测量 1.676 GiB，文档已声明不可替代 hg38 | `w8-verification.md:71,81` |
-| **Rust k-mer 预筛** | 专用 `KmerIndex` 目前没有接入/导出；但 `kmer_counts` 已经通过 Rust/Python bridge 可用。现有候选预筛是 Python 分数阈值，而非该 index | `crates/primer-core/src/kmer.rs`；`primer3/_rust.py`；`design_service.py` |
+| **k-mer 预筛** | 尚未实现。现有候选预筛是 Python 分数阈值 | `design_service.py` |
 | **B2 公开数据集基准** | 不存在 | `tests/` 下无对应目录 |
 | **B3 湿实验回归** | 不存在 | 同上 |
 | **IMA 生物信息学知识库** | 没有仓库管理的 IMA 连接器；外部连接器状态无法由本仓库证明 | 参数校准文档 §8 |
@@ -132,5 +132,5 @@ observed = [fake_legacy_amplifies(case) for case in benchmark_cases]
 4. 补 B2 公开数据集基准。
 5. 建 IMA 生物信息学知识库（外部系统，需先定义仓库外连接契约）。
 
-Rust k-mer 预筛的优先级应下调：现有 Python 打分预筛已能限制候选规模，
-在 B1 门禁修好、能真正测出 hit 量之前，没有证据表明需要 k-mer 加速。
+k-mer 预筛的优先级应下调：现有 Python 打分预筛已能限制候选规模，
+在 B1 门禁修好、能真正测出 hit 量之前，没有证据表明需要额外加速。

@@ -2,8 +2,8 @@
 Entry point for the PyInstaller-built `primer-backend` sidecar binary.
 
 Reads PRIMER_PORT / PRIMER_HOST / PRIMER_DATA_DIR from the environment (set by
-the Tauri wrapper or the portable launcher script) and starts uvicorn on
-127.0.0.1. Passing --no-browser prevents auto-launching a browser (Tauri mode).
+the portable launcher script) and starts uvicorn on
+127.0.0.1. Passing --no-browser prevents auto-launching a browser.
 Passing --open-browser will launch the system default browser after startup.
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ def main() -> int:
     parser.add_argument("--open-browser", action="store_true",
                         help="Open the default web browser after startup")
     parser.add_argument("--no-browser", action="store_true",
-                        help="Do not open a web browser (Tauri/sidecar mode)")
+                        help="Do not open a web browser")
     args = parser.parse_args()
 
     # Ensure bundled Cython/Primer3 resources are importable

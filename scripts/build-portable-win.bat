@@ -96,8 +96,8 @@ if not defined BLAST_ARCHIVE (
 )
 copy /y packaging\portable\run-portable.bat "%PORT%\primer-workbench.bat" >nul || goto :fail
 copy /y packaging\portable\run-portable.sh "%PORT%\run-portable.sh" >nul || goto :fail
-copy /y src-tauri\icons\icon.png "%PORT%\icon.png" >nul || goto :fail
-copy /y src-tauri\icons\icon.ico "%PORT%\icon.ico" >nul || goto :fail
+copy /y packaging\icons\primer-workbench-1024.png "%PORT%\icon.png" >nul || goto :fail
+copy /y packaging\icons\primer-workbench.ico "%PORT%\icon.ico" >nul || goto :fail
 
 > "%PORT%\README.txt" (
   echo Primer3 Workbench — Windows Portable Edition

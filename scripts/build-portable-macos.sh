@@ -113,8 +113,8 @@ exec "$HERE/primer-backend/primer-backend" --no-browser --port "$PORT" --host 12
 EOSCRIPT
 chmod +x "$PORT/primer-workbench"
 
-cp src-tauri/icons/icon.png "$PORT/icon.png"
-[[ -f src-tauri/icons/icon.icns ]] && cp src-tauri/icons/icon.icns "$PORT/icon.icns"
+cp packaging/icons/primer-workbench-1024.png "$PORT/icon.png"
+[[ -f packaging/icons/primer-workbench.icns ]] && cp packaging/icons/primer-workbench.icns "$PORT/icon.icns"
 
 cat > "$PORT/README.txt" <<EOF
 Primer3 Workbench — macOS Portable Edition ($TRIPLE)

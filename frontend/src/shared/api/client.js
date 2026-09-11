@@ -3,12 +3,12 @@
  */
 
 // API base URL resolution order:
-//   1. window.__PRIMER_API_BASE__ (set by Tauri at runtime to the sidecar port)
+//   1. window.__PRIMER_API_BASE__ (injected by the launcher at runtime to the sidecar port)
 //   2. VITE_API_URL env var (dev proxy or custom endpoint)
 //   3. "" (same-origin, used for both dev proxy and PyInstaller-served static)
 function resolveBaseUrl() {
-  // Resolve at request time: Tauri injects the sidecar port during startup,
-  // after this module may already have been evaluated.
+  // Resolve at request time: the launcher injects the sidecar port during
+  // startup, after this module may already have been evaluated.
   if (typeof window !== "undefined" && window.__PRIMER_API_BASE__) {
     return window.__PRIMER_API_BASE__.replace(/\/$/, "")
   }

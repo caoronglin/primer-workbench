@@ -88,15 +88,6 @@ jobs:
           node scripts/sync-web-assets.mjs
           git diff --exit-code -- primer3/web_assets
 
-  rust:
-    name: rust
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo test --locked -p primer-core
-
   wheel:
     name: wheel
     runs-on: ubuntu-22.04
@@ -127,20 +118,18 @@ jobs:
   pr-gate:
     name: PR quality gate
     if: always()
-    needs: [backend, frontend, rust, wheel]
+    needs: [backend, frontend, wheel]
     runs-on: ubuntu-22.04
     steps:
       - name: Require all quality checks to pass
         env:
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
-          RUST: ${{ needs.rust.result }}
           WHEEL: ${{ needs.wheel.result }}
         shell: bash
         run: |
           set -euo pipefail
-          printf 'backend=%s frontend=%s rust=%s wheel=%s\n' "$BACKEND" "$FRONTEND" "$RUST" "$WHEEL"
+          printf 'backend=%s frontend=%s wheel=%s\n' "$BACKEND" "$FRONTEND" "$WHEEL"
           test "$BACKEND" = success
           test "$FRONTEND" = success
-          test "$RUST" = success
           test "$WHEEL" = success

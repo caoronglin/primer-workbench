@@ -67,7 +67,7 @@ def test_quality_workflow_is_a_pr_gate_and_builds_companion_binaries():
     assert "make -C primer3/src/libprimer3 clean all" in workflow
     assert "python -m pytest tests/ -q" in workflow
     assert "PR quality gate" in workflow
-    assert "needs: [backend, frontend, rust, wheel]" in workflow
+    assert "needs: [backend, frontend, wheel]" in workflow
 
 
 def test_platform_scripts_keep_platform_specific_native_boundaries():

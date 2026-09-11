@@ -70,11 +70,6 @@ tmp/
 *.sam
 *.vcf
 
-# Rust / Tauri products
-src-tauri/target/
-src-tauri/binaries/primer-backend-*
-crates/**/target/
-
 # Third-party tool payloads are downloaded/staged under bin by release builds.
 # Keep only the small layout notes and manifest in Git.
 /bin/bowtie/*
@@ -152,6 +147,3 @@ Thumbs.db
 /docs/architecture/primer-workbench-target-architecture.html
 /docs/architecture/server-multiuser-implementation-roadmap.md
 /docs/superpowers/
-
-# Rust build output (cargo writes ./target at the workspace root)
-/target/

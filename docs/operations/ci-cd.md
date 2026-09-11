@@ -4,7 +4,7 @@
 
 | Event | Workflow | Required outcome | Published result |
 |---|---|---|---|
-| Pull request targeting `main` | `Quality baseline` | `backend`, `frontend`, `rust`, `wheel`, and aggregate `PR quality gate` pass | None |
+| Pull request targeting `main` | `Quality baseline` | `backend`, `frontend`, `wheel`, and aggregate `PR quality gate` pass | None |
 | Push to `main` after merge | `Quality baseline` + `Portable packages` | Quality gate and three native portable builds pass | Build verification only; no long-lived candidate artifacts |
 | Push tag matching `v*` | `Portable packages` | Verification gate and all native BLAST-supported packages pass | One GitHub Release with all archives and `.sha256` files |
 | Manual dispatch | `Portable packages` | Verification gate and selected-ref packages pass | Downloadable Actions artifacts only; no Release mutation |

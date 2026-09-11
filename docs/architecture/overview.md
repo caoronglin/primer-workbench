@@ -102,17 +102,10 @@ Primer3 Web Workbench uses a **modular monolith** architecture: a FastAPI backen
 5. **Streaming FASTA**: Indexed random access avoids loading full genomes into memory.
 6. **TanStack Query**: Server state management on frontend with caching, deduplication, background refetch.
 7. **Code splitting**: React.lazy + Vite manualChunks for route-level code splitting.
-8. **Optional Rust acceleration**: `crates/primer-core` provides safe-Rust primitives
-   (FASTA indexing, k-mer index, ORF scanning, sliding GC), reached from Python through
-   `primer3/_rust.py` only when the `primer_py` extension is installed. Pure-Python
-   fallbacks keep the app working without it.
-
 ## Related documents
 
 | Document | Scope |
 |---|---|
 | [`backend.md`](backend.md) | Backend layering, services, workers |
 | [`frontend.md`](frontend.md) | React app structure and state handling |
-| [`rust-core.md`](rust-core.md) | Rust crate layout, features, error type, Python contract |
-| [`rust-core-remediation.md`](rust-core-remediation.md) | Defect log for the Rust acceleration layer |
 | [`../repository-cleanup.md`](../repository-cleanup.md) | Removed artifacts and `.gitignore` policy |

@@ -2,24 +2,21 @@
 
 ## [Unreleased]
 
-### Fixed
-
-- Declared the `fasta`, `kmer`, `orf` and `seq` modules in `primer-core`, which had never been part of the build: ~1900 lines of implementation and 29 unit tests were silently excluded, so `cargo test -p primer-core` only ever ran 10 tests. The crate now has a single `PrimerError` (the duplicate enum in `lib.rs` shadowed the one in `errors.rs` and blocked the modules from compiling at all).
-- Fixed the defects those modules were hiding: a `usize` underflow in the k-mer rolling index (`kmer.rs`), reverse-strand k-mers filed under a key no forward lookup could produce, a stop codon appended to translated protein products (`orf.rs`), and `read_sequence_region` returning silently wrong bases for valid FASTA records whose first sequence line is shorter than the rest (`fasta.rs`).
-- Fixed `gc_sliding` reporting drifting centers and dropping the final window when `step > 1`, which made the Rust path disagree with the `primer3/_rust.py` fallback; centers now advance by exactly `step` and match the Python contract.
-- Fixed ORF scanning discarding every in-frame start codon after the first one whenever a reading frame has no downstream stop codon.
-- Fixed `hamming` reporting length mismatches as `InvalidNucleotide(0)`, and made `primer-py` compile: it imported a `find_orfs` symbol that was never re-exported and used removed pyo3 APIs.
-- Changed the default web listen address from `0.0.0.0` to `127.0.0.1` in both the CLI `--host` flag and `Settings.web_host`. The application is local-first, single-user and unauthenticated, as documented in `README.md` and `SECURITY.md`, so the previous default exposed genome data and the API on every interface. `--host 0.0.0.0` and `PRIMER_WEB_HOST` still override it, and the Docker image keeps binding `0.0.0.0` explicitly.
-
 ### Removed
 
+- Removed the unused optional Rust acceleration layer. `primer3/_rust.py` was the only bridge and no business code ever imported it, so the acceleration never actually took effect; `src-tauri/` had no CI build task and was not a release carrier. Deleted `crates/` (`primer-core` / `primer-py`), `src-tauri/`, the root `Cargo.toml`/`Cargo.lock`, the bridge and guard scripts (`primer3/_rust.py`, `scripts/check-rust-modules.py`, `scripts/build-tauri.sh`, `scripts/generate-icns.py`), and the Rust-only docs.
+- Dropped the Rust/Tauri gates and toolchain steps from `.cnb.yml` and the GitHub workflows, and removed the `rust` job from the aggregate quality gate.
 - Removed the stray `generated-image.png` from the repository root (a mis-tracked, `.gitignore`d build artifact only ever copied into the portable bundle with `|| true`), along with its ignore rule and the no-op copy step in `scripts/build-portable.sh`.
-- Removed the duplicated `PrimerError` enum from `primer-core/src/lib.rs` and the dead `test_web.py` compatibility ignore target.
+- Removed the Rust / Tauri entries from `.gitignore`, `packaging/primer-backend.spec` and the packaging docs.
+
+### Changed
+
+- Changed the default web listen address from `0.0.0.0` to `127.0.0.1` in both the CLI `--host` flag and `Settings.web_host`. The application is local-first, single-user and unauthenticated, as documented in `README.md` and `SECURITY.md`, so the previous default exposed genome data and the API on every interface. `--host 0.0.0.0` and `PRIMER_WEB_HOST` still override it, and the Docker image keeps binding `0.0.0.0` explicitly.
+- Moved the release icon sources (`primer-workbench-1024.png`, `.ico`, `.icns`) from the deleted `src-tauri/icons/` into `packaging/icons/` and repointed the portable packaging scripts.
 
 ### Added
 
-- Added `serde` as a declared optional feature of `primer-core`, so the `cfg(feature = "serde")` serialization branches are actually compiled, and added `gpu`/`serde` regression coverage.
-- Added crate-level and API documentation for the Rust acceleration layer: `docs/architecture/rust-core.md` (layout, features, error type, Python contract) and `docs/architecture/rust-core-remediation.md` (defect log with root cause and verification), plus `docs/repository-cleanup.md`.
+- Added `docs/repository-cleanup.md` describing the cleanup scope and the deliberately retained items.
 
 ## [3.7.2] - 2026-09-10
 

@@ -41,7 +41,7 @@ compatibility without testing that target.
 
 ## CI/CD flow
 
-- **Pull request to `main`**: `Quality baseline` runs backend, frontend, Rust,
+- **Pull request to `main`**: `Quality baseline` runs backend, frontend,
   and wheel/sdist gates, then reports the stable **PR quality gate** check.
 - **Push to `main` after merge**: the same quality checks run, followed by a
   three-platform `Portable packages` build verification. Pushes to `main` do not
