@@ -150,9 +150,10 @@ $:
             - python -m build
             - python scripts/verify-wheel.py "$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
             - python scripts/verify-sdist.py "$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
-            # PYPI_REPOSITORY_URL 在「制品库 → 使用指引」中获取，形如
-            # https://pypi.cnb.cool/<group>/<repo>/-/packages/simple
-            - twine upload --repository-url "$PYPI_REPOSITORY_URL" -u "$CNB_TOKEN_USER_NAME" -p "$CNB_TOKEN" dist/*.whl dist/*.tar.gz
+            # CNB 已内置 PyPI 制品库凭据（TWINE_USERNAME / TWINE_PASSWORD），
+            # 仓库地址按「组织路径/<制品库名>/-/packages/simple」拼出，
+            # 无需再手工配置 PYPI_REPOSITORY_URL。
+            - twine upload --repository-url "https://pypi.cnb.cool/${CNB_GROUP_SLUG_LOWERCASE}/primer/-/packages/simple" dist/*.whl dist/*.tar.gz
 
   # 页面「手动触发」按钮：可选平台打包便携包，对应 GitHub workflow_dispatch
   web_trigger:

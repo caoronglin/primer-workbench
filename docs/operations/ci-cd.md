@@ -65,9 +65,12 @@ Artifact mapping:
   GitHub workflows for those two targets.
 - `Bowtie 1.3.1` comes from the distro package on the CNB runner rather than the
   pinned bioconda environment used by GitHub Actions.
-- The PyPI publish step reads `PYPI_REPOSITORY_URL` from the pipeline
-  environment; set it to the value shown under 制品库 → 使用指引
-  (`https://pypi.cnb.cool/<group>/<repo>/-/packages/simple`).
+- The PyPI publish step needs no extra secrets: CNB injects
+  `TWINE_USERNAME` / `TWINE_PASSWORD` for the build, and the repository URL is
+  derived from `CNB_GROUP_SLUG_LOWERCASE`
+  (`https://pypi.cnb.cool/<group>/primer/-/packages/simple`). The `primer` PyPI
+  registry is created on first push, as long as the build user has developer
+  rights in the organization.
 
 ### Maintainer controls on CNB
 
