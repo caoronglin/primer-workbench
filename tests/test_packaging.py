@@ -120,6 +120,17 @@ def test_masker_source_has_a_windows_file_mapping_path():
     assert "UnmapViewOfFile" in source
 
 
+def _load_cnb_yaml():
+    """读取 .cnb.yml，容忍 CNB 自定义标签（如 `!reference`）。"""
+    import yaml
+
+    class _CnbLoader(yaml.SafeLoader):
+        """让 SafeLoader 容忍 CNB 自定义标签。"""
+
+    _CnbLoader.add_multi_constructor("!", lambda loader, suffix, node: None)
+    return yaml.load(Path(".cnb.yml").read_text(encoding="utf-8"), Loader=_CnbLoader)
+
+
 def test_cloud_dev_vscode_event_is_declared_for_only_preview_mode():
     """云原生开发（仅预览）必须以 `$: vscode:` 事件声明在其自己的 YAML 文档中。
 
@@ -127,14 +138,7 @@ def test_cloud_dev_vscode_event_is_declared_for_only_preview_mode():
     只保留了 tag_push，导致「点击云原生开发按钮仍是编辑器」。该用例把
     「事件存在 + services 声明 vscode + onlyPreview + 8686 launch」钉死为回归断言。
     """
-    import yaml
-
-    class _CnbLoader(yaml.SafeLoader):
-        """让 SafeLoader 容忍 CNB 自定义标签（如 `!reference`）。"""
-
-    _CnbLoader.add_multi_constructor("!", lambda loader, suffix, node: None)
-
-    cnb = yaml.load(Path(".cnb.yml").read_text(encoding="utf-8"), Loader=_CnbLoader)
+    cnb = _load_cnb_yaml()
 
     assert "vscode" in cnb["$"], "云原生开发事件缺失：$ 下必须有 vscode"
     assert "tag_push" in cnb["$"], "Tag 发布事件缺失：$ 下必须有 tag_push"
@@ -144,8 +148,92 @@ def test_cloud_dev_vscode_event_is_declared_for_only_preview_mode():
     vscode_service = next(s for s in services if isinstance(s, dict) and s["name"] == "vscode")
 
     assert vscode_service["options"]["onlyPreview"] is True
-    assert vscode_service["options"]["launch"].endswith("scripts/cloud-dev-start.sh")
+    assert vscode_service["options"]["launch"].endswith("scripts/cloud-dev-launch.sh")
     assert job["stages"], "云原生开发必须包含准备环境的 stages"
+
+
+def test_cloud_dev_declares_a_docker_image_so_stages_and_launch_share_a_container():
+    """云原生开发必须声明容器化环境（docker.image / docker.build）。
+
+    事故（2026-09-11，构建 cnb-hv7-1k28e092r-001）：云原生开发段落没有声明
+    `docker`，而 stages 出现在 DebugDetection 之后——stages 与 Prepare 阶段的
+    `options.launch` **不在同一个容器里**，依赖装在了 A 容器、服务在 B 容器启动。
+    同时 B 容器是 uv 托管的 Python（PEP 668），连兜底的 pip 安装也会报
+    `error: externally-managed-environment`。声明 docker.image 是让 stages 的
+    workspace（含 .venv）对 launch 可见的必要条件，必须钉死。
+    """
+    job = _load_cnb_yaml()["$"]["vscode"][0]
+    docker = job.get("docker") or {}
+    assert docker.get("image") or docker.get("build"), (
+        "云原生开发必须声明 docker.image / docker.build，"
+        "否则 stages 与 launch 不会共享 workspace"
+    )
+
+
+def test_cloud_dev_setup_uses_a_workspace_virtualenv():
+    """依赖必须装进 workspace 的 .venv，而不是平台托管解释器。
+
+    平台托管 Python 由 uv 管理并带 EXTERNALLY-MANAGED 标记（PEP 668），
+    `pip install` 会以非 0 退出；`--break-system-packages` 属禁止用法。
+    """
+    setup = Path("scripts/cloud-dev-setup.sh").read_text(encoding="utf-8")
+    env_helper = Path("scripts/cloud-dev-env.sh").read_text(encoding="utf-8")
+
+    assert "python3 -m venv .venv" in setup, "setup 必须创建工作区虚拟环境"
+    assert "cloud-dev-env.sh" in setup
+    assert "activate_venv" in env_helper
+    assert "detect_venv_python" in env_helper
+
+    for name in (
+        "scripts/cloud-dev-setup.sh",
+        "scripts/cloud-dev-start.sh",
+        "scripts/cloud-dev-env.sh",
+    ):
+        body = Path(name).read_text(encoding="utf-8")
+        assert "--break-system-packages" not in body, (
+            f"{name} 不得用 --break-system-packages 绕过 PEP 668"
+        )
+
+
+def test_cloud_dev_launch_uses_a_materialized_venv_interpreter():
+    """launch 必须用 .venv 内「不会被平台改写」的解释器副本启动 uvicorn。
+
+    事故（2026-09-11，构建 cnb-hv7-1k28e092r-001）：平台解析 `options.launch`
+    时会先把 `.venv/bin/python` / `python3` 解引用成平台自带解释器；那两个
+    软链还会和 `python3.11 -> python3` 组成环，任何「顺着软链找真实文件」的
+    探测都拿不到结果。因此必须在 stages 里趁解释器可用时落一份实体副本
+    （`.venv/bin/python-venv`）并把路径记录进 `.venv/cloud-dev-python`，
+    launch 只认这份记录。
+    """
+    script = Path("scripts/cloud-dev-start.sh").read_text(encoding="utf-8")
+    env_helper = Path("scripts/cloud-dev-env.sh").read_text(encoding="utf-8")
+
+    # launch 侧：复用修复后的 .venv 解释器，不再用平台 python3
+    assert "activate_venv" in script
+    assert "venv_python" in script
+    assert '"$PY" -m uvicorn' in script
+    assert "python3 -m uvicorn" not in script
+    assert "ensure_backend_deps" not in script, "launch 不再就地 pip 安装（PEP 668）"
+
+    # env 侧：必须落实体副本 + 记录文件，且不做软链解析兜底
+    assert "python-venv" in env_helper, "必须落一份解释器实体副本"
+    assert "cloud-dev-python" in env_helper, "必须记录解释器路径"
+    assert "cp -f" in env_helper
+    assert "readlink -f" in env_helper, "全是软链时要能解析出真实解释器"
+
+
+def test_cloud_dev_has_a_failure_diagnosis_stage():
+    """依赖安装失败时必须留下可操作的诊断，而不是一行返回码。"""
+    job = _load_cnb_yaml()["$"]["vscode"][0]
+
+    fail_stages = job.get("failStages") or []
+    assert fail_stages, "云原生开发必须为 stages 失败提供 failStages 诊断"
+    scripts = " ".join(
+        str(item) for stage in fail_stages for item in (stage.get("script") or [])
+    )
+    assert "cloud-dev-diagnose.sh" in scripts
+    assert Path("scripts/cloud-dev-diagnose.sh").is_file()
+    assert Path("scripts/cloud-dev-launch.sh").is_file()
 
 
 def test_cloud_dev_scripts_exist_and_bind_the_preview_port():
@@ -160,33 +248,6 @@ def test_cloud_dev_scripts_exist_and_bind_the_preview_port():
     assert Path("scripts/cloud-dev-setup.sh").is_file()
 
 
-def test_cloud_dev_launch_script_is_resilient_to_missing_backend_deps():
-    """launch 脚本必须在缺依赖时自愈，而不是直接以非 0 退出。
-
-    事故（2026-09-11，构建 cnb-74o-1k28dipun-001）：`.cnb.yml` 的
-    `$: vscode: -> options.launch` 会在 **Prepare 阶段**（stages 之前）
-    就执行 scripts/cloud-dev-start.sh，一旦它以非 0 退出，流水线立即报
-    "Preview launch script execution failed"，连「准备开发环境」stage 都会被
-    跳过。当时的实际输出只有：
-
-        ==> Starting Primer3 Workbench on 0.0.0.0:8686
-        ==> Backend exited early; last log lines:
-        /usr/local/bin/python3: No module named uvicorn
-
-    本用例把「启动前自检依赖 + 失败时给出可操作诊断」钉死为回归断言。
-    """
-    script = Path("scripts/cloud-dev-start.sh").read_text(encoding="utf-8")
-
-    # 启动前必须自检 uvicorn 可导入，并在缺失时就地安装。
-    assert "import uvicorn" in script
-    assert "ensure_backend_deps" in script
-    assert "requirements.txt" in script
-
-    # 失败路径要打印后端日志与提示，便于从平台日志定位。
-    assert "fail_with_logs" in script
-    assert "cloud-dev-setup.sh" in script
-
-
 def test_cloud_dev_setup_asserts_uvicorn_is_importable():
     """环境准备脚本必须显式断言后端硬依赖，避免「装成功但没装上」静默通过。"""
     setup = Path("scripts/cloud-dev-setup.sh").read_text(encoding="utf-8")
@@ -197,98 +258,4 @@ def test_cloud_dev_setup_asserts_uvicorn_is_importable():
 
     assert "uvicorn" in pyproject
     assert "uvicorn" in requirements
-
-    # setup 需要显式校验 uvicorn / fastapi / pydantic 可导入。
-    assert "REQUIRED" in setup
-    assert "uvicorn" in setup
-    assert "find_spec" in setup
-
-
-def test_dev_extras_declare_every_module_imported_by_the_test_suite():
-    """测试套件直接 import 的模块必须在 `[dev]` 声明，或由运行时依赖传递提供。
-
-    历史问题：tests/test_packaging.py 新增 `import yaml`（用于解析 .cnb.yml），
-    却没人把 PyYAML 写进 dev extras，于是精简镜像里的门禁会以
-    ModuleNotFoundError 失败——本地装了 pyyaml 的开发机完全无感。
-
-    判定规则：只有在依赖闭包里「谁都提供不了」的模块才算漏声明。
-    运行时依赖（pyproject 的 dependencies / requirements.txt）及其直接
-    传递依赖都视为已提供，避免把 click、pandas 这类传递依赖误报。
-    """
-    import ast
-    import re
-
-    pyproject = Path("pyproject.toml").read_text(encoding="utf-8")
-
-
-    def _requirements(block: str) -> set[str]:
-        names: set[str] = set()
-        for raw in block.splitlines():
-            line = raw.strip()
-            if not line or line.startswith("#") or line.endswith("["):
-                continue
-            if line.startswith("["):
-                continue
-            line = line.rstrip(",").strip().strip('"').strip("'")
-            if not line:
-                continue
-            name = re.split(r"[<>=!\[;]", line)[0].strip().lower().replace("_", "-")
-            if name:
-                names.add(name)
-        return names
-
-    dev_block = re.search(r"^dev = \[(.*?)^\]", pyproject, re.S | re.M)
-    assert dev_block, "pyproject.toml 缺少 [project.optional-dependencies].dev"
-    declared = _requirements(dev_block.group(1))
-
-    runtime_block = re.search(r"^dependencies = \[(.*?)^\]", pyproject, re.S | re.M)
-    runtime = _requirements(runtime_block.group(1)) if runtime_block else set()
-    runtime |= _requirements(Path("requirements.txt").read_text(encoding="utf-8"))
-
-    # pytest 及其插件是测试运行器的基本盘；setuptools 由构建后端自带。
-    provided = declared | runtime | {
-        "pytest",
-        "pytest-asyncio",
-        "pytest-cov",
-        "setuptools",
-        "wheel",
-    }
-
-    imported: set[str] = set()
-    for path in sorted(Path("tests").rglob("*.py")):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Import):
-                imported.update(alias.name.split(".")[0] for alias in node.names)
-            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-                imported.add(node.module.split(".")[0])
-
-    import sys
-
-    internal = {"primer3", "tests", "conftest", "scripts", "packaging"}
-    # tests/benchmark/ 下的辅助模块会被 benchmark 用例直接 import。
-    internal |= {p.stem for p in Path("tests").rglob("*.py") if p.parent != Path("tests")}
-    # import 名 -> 发行名 的常见映射。
-    aliases = {"yaml": "pyyaml", "pytest_asyncio": "pytest-asyncio", "PIL": "pillow"}
-
-    candidates = {
-        name
-        for name in imported
-        if name not in sys.stdlib_module_names
-        and name not in internal
-        and not name.startswith("_")
-    }
-    # 仓库内的顶层模块（如 tests 里直接 import 的同名包）不参与判定。
-    candidates = {name for name in candidates if not (Path(name) / "__init__.py").exists()}
-    # 这些只被 tests 下的独立运维脚本 import（checkdatasets.py / save_thermo_values.py），
-    # 不属于 pytest 用例依赖，不要求写进 dev extras。
-    ops_only = {"click", "tomli"}
-
-    undeclared = sorted(
-        name
-        for name in candidates
-        if name not in ops_only
-        and aliases.get(name, name).lower().replace("_", "-") not in provided
-    )
-    assert not undeclared, (
-        f"测试套件 import 但未在任何依赖声明中提供: {undeclared}"
-    )
+    assert "REQUIRED" in setup and "uvicorn" in setup

@@ -1,24 +1,17 @@
 #!/usr/bin/env bash
-# Cloud-dev (云原生开发) preview entry point.
+# 云原生开发「仅预览模式」的 launch 入口（也用于手动验证）。
 #
-# In "only preview" mode CNB runs this script as the `launch` command and then
-# polls container port 8686 until the business service is reachable, at which
-# point it opens the preview page — the developer never has to land in a
-# compiler/IDE.
+# 在 only-preview 模式下 CNB 把本脚本当作 `launch` 命令、以非守护（daemon:
+# false）方式执行，随后轮询容器 8686 端口，就绪即打开预览页。因此：
+#   * 业务服务必须监听 0.0.0.0:8686；
+#   * 脚本自己确认端口就绪后要**主动退出**（业务转后台），否则平台超时失败；
+#   * 任何一步非 0 退出都会让整条流水线在 Prepare 阶段报
+#     "Preview launch script execution failed"，且 stages 被跳过。
 #
-# The workbench backend therefore has to listen on 0.0.0.0:8686 (the platform
-# proxy cannot reach a loopback-only bind) and be healthy within ~200s.
-# `daemon: false` semantics apply, so this script starts the server, waits for
-# readiness, prints the externally reachable URL and an SSH-free access hint,
-# then exits while leaving the server running in the background.
-#
-# 健壮性约定（2026-09-11 事故回归）：本脚本被平台当作 launch 命令直接执行。
-# 若它在任何一步以非 0 退出，整条流水线会在 Prepare 阶段以
-# "Preview launch script execution failed" 失败，而 **stages 会被跳过**，
-# 连「准备开发环境」都来不及跑。因此这里必须做到：
-#   1. 启动前先自检依赖（python / uvicorn / primer3 可导入），缺失时自己先装；
-#   2. 无论最终成功与否，都尝试打印平台日志，便于定位；
-#   3. 失败时输出明确可操作的诊断信息（而不是只留一行 ModuleNotFoundError）。
+# 关键：launch 是「执行于 stages 之后、但运行在平台自己的 shell 里」的进程。
+# 它看不到 stages 的虚拟环境，只能靠 workspace 里落地的 .venv。因此这里
+# 统一通过 `scripts/cloud-dev-env.sh` 选择解释器并修复 .venv 软链，绝不
+# 使用平台托管的 python3（uv 管理 + EXTERNALLY-MANAGED，pip 会被 PEP 668 拒绝）。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -27,10 +20,7 @@ cd "$ROOT"
 PORT="${PRIMER_PREVIEW_PORT:-8686}"
 HOST="${PRIMER_PREVIEW_HOST:-0.0.0.0}"
 LOG="${PRIMER_PREVIEW_LOG:-/tmp/primer-workbench-preview.log}"
-UVICORN="${PRIMER_UVICORN:-python3 -m uvicorn}"
 PID_FILE="${PRIMER_PREVIEW_PID_FILE:-/tmp/primer-workbench-preview.pid}"
-# 依赖自愈安装的开关：容器内已是本地开发环境，网络受限时仍可设 0 跳过。
-AUTO_INSTALL_DEPS="${PRIMER_PREVIEW_AUTO_INSTALL:-1}"
 
 export PRIMER_DATA_DIR="${PRIMER_DATA_DIR:-$ROOT/primer-data}"
 export PRIMER_WEB_HOST="$HOST"
@@ -47,43 +37,32 @@ export PRIMER_JOB_EXTERNAL_WORKERS="${PRIMER_JOB_EXTERNAL_WORKERS:-1}"
 log() { printf '==> %s\n' "$*"; }
 warn() { printf '==> [WARN] %s\n' "$*" >&2; }
 
-# ---------------------------------------------------------------- 依赖自检
-# uvicorn 是「仅预览」模式的硬依赖：缺了它 python3 -m uvicorn 只会打一行
-# "No module named uvicorn" 然后退出。正常情况下 .cnb.yml 的
-# `准备开发环境` stage 已经装好，但该 stage 一旦出问题（或被跳过），
-# 这里就是最后一道防线。
-uvicorn_available() {
-  "$@" -c 'import uvicorn' >/dev/null 2>&1
-}
+# shellcheck source=scripts/cloud-dev-env.sh
+. "$ROOT/scripts/cloud-dev-env.sh"
 
-ensure_backend_deps() {
-  if uvicorn_available python3; then
-    return 0
-  fi
-  if [[ "$AUTO_INSTALL_DEPS" != "1" ]]; then
-    warn "uvicorn 不可用，且 PRIMER_PREVIEW_AUTO_INSTALL=0 已关闭自动安装"
-    return 1
-  fi
-  log "uvicorn 不可用（依赖未安装或已损坏），尝试就地安装运行时依赖"
-  # 优先用仓库声明的运行时依赖；失败则退化为最小可运行集。
-  if ! python3 -m pip install --quiet -r requirements.txt; then
-    warn "从 requirements.txt 安装失败，退化为安装最小依赖集"
-    python3 -m pip install --quiet 'uvicorn[standard]>=0.52.3' 'fastapi>=0.141.1' || return 1
-  fi
-  uvicorn_available python3
-}
-
-if ! ensure_backend_deps; then
-  log "启动失败：后端依赖不可用，请先执行 bash scripts/cloud-dev-setup.sh"
+# ----------------------------------------------------------------- 解释器
+# 1) 修复/导出 .venv（stages 可能在同一容器里建好；平台冷启动时不存在）；
+# 2) 自检查不到 uvicorn 就明确失败，并把诊断交给 failStages。
+if ! activate_venv; then
+  warn "未找到 workspace 虚拟环境（预期 $ROOT/.venv）"
+  warn "依赖由 stages 的 scripts/cloud-dev-setup.sh 安装；launch 无法写平台 Python（PEP 668）"
+  printf '==> 启动失败：后端依赖不可用，请先执行 bash scripts/cloud-dev-setup.sh\n'
   warn "诊断：$(python3 -V 2>&1 || true)"
-  warn "诊断：$(python3 -m pip show uvicorn 2>&1 | head -n 2 || true)"
   exit 1
 fi
 
-# ---------------------------------------------------------------- 启动 / 复用
+PY="$(venv_python)"
+if ! "$PY" -c 'import uvicorn, fastapi, pydantic' >/dev/null 2>&1; then
+  warn "虚拟环境缺后端依赖：$PY"
+  "$PY" -c 'import uvicorn' 2>&1 | head -n 2 >&2 || true
+  printf '==> 启动失败：后端依赖不可用，请先执行 bash scripts/cloud-dev-setup.sh\n'
+  exit 1
+fi
+
+# ----------------------------------------------------------------- 启动 / 复用
 start_backend() {
-  log "Starting Primer3 Workbench on $HOST:$PORT"
-  nohup $UVICORN primer3.web:create_app --factory --host "$HOST" --port "$PORT" \
+  log "Starting Primer3 Workbench on $HOST:$PORT (interpreter: $PY)"
+  nohup "$PY" -m uvicorn primer3.web:create_app --factory --host "$HOST" --port "$PORT" \
     >"$LOG" 2>&1 &
   echo $! >"$PID_FILE"
 }
@@ -142,6 +121,7 @@ cat <<INFO
 ========================================================================
  访问地址   : $URL
  本机地址   : http://127.0.0.1:$PORT/
+ 解释器     : $PY
  数据目录   : $PRIMER_DATA_DIR
  运行日志   : $LOG
  API 文档   : ${URL%/}/docs
