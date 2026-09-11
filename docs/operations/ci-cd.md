@@ -32,3 +32,56 @@ Actions-artifact upload path for candidate inspection.
   checks have passed.
 - Treat generated workflow artifacts as candidates; distribute only artifacts
   attached to the matching GitHub Release with its checksum file.
+
+## CNB pipeline (`.cnb.yml`)
+
+The same gates run on CNB (Cloud Native Build), configured in `.cnb.yml`.
+It replaces the two GitHub Actions workflows one-for-one and removes the
+Artifacts-storage indirection.
+
+| GitHub Actions | CNB pipeline | Notes |
+|---|---|---|
+| `quality-baseline.yml` / pull_request | `main.pull_request` → `quality-gate` | First failing stage aborts the pipeline, so `pr-gate` becomes implicit |
+| `quality-baseline.yml` / push to `main` | `main.push` → `main-verify` | Backend + frontend gates |
+| `build-desktop.yml` / `verify` | `main.push` → `main-verify` | Same gate, no separate `needs` graph |
+| `build-desktop.yml` / `package` | `main.push` → `main-package-linux` | Linux portable carrier on `main` |
+| `build-desktop.yml` / `prepare_release` + `release` | `$` → `tag_push` → `release-linux` | `git:release` creates the Release, `cnbcool/attachments` uploads assets |
+| `workflow_dispatch` | `web_trigger` + `.cnb/web_trigger.yml` | "打包便携包" button with a platform selector |
+
+Artifact mapping:
+
+- **Candidate builds** (push to `main`) upload the archive and its `.sha256` as
+  *commit attachments* instead of Actions artifacts. Each Linux package job first
+  re-verifies the archive and checksum and asserts the bundled BLAST+ archive is
+  present before uploading.
+- **Tag releases** upload the same files as *Release attachments* on the CNB
+  Release created by `git:release`.
+- **Python distributions** (`*.whl`, `*.tar.gz`) are published to the CNB PyPI
+  artifact repository on tag push.
+
+### Deviations to be aware of
+
+- CNB pipelines run inside Linux containers, so the Windows and macOS portable
+  carriers are not part of the default pipeline. Build them on a self-hosted
+  runner (`runner: { namespace: group, tags: <label> }`) or continue to use the
+  GitHub workflows for those two targets.
+- `Bowtie 1.3.1` is installed by `scripts/prepare_bowtie.sh`, which downloads the
+  upstream release bundle into `/opt/bowtie1` and exports
+  `PRIMER_BOWTIE_BIN` / `PRIMER_BOWTIE_BUILD`. This keeps the B1 benchmark's
+  `required_ci_source` contract (`configured`) identical to the pinned bioconda
+  environment used by GitHub Actions. Relying on the distribution package would
+  resolve as `system` and fail the gate, and could silently drift off 1.3.1.
+- The PyPI publish step needs no extra secrets: CNB injects
+  `TWINE_USERNAME` / `TWINE_PASSWORD` for the build, and the repository URL is
+  derived from `CNB_GROUP_SLUG_LOWERCASE`
+  (`https://pypi.cnb.cool/<group>/primer/-/packages/simple`). The `primer` PyPI
+  registry is created on first push, as long as the build user has developer
+  rights in the organization.
+
+### Maintainer controls on CNB
+
+- Keep `quality-gate` as the required status check for `main` protection rules.
+- Release credentials stay on `tag_push` only; PR pipelines never receive the
+  write-capable token.
+- Verify the `.cnb.yml` and `.cnb/web_trigger.yml` files with the platform
+  validator before merging changes to them.
