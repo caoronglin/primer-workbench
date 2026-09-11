@@ -154,7 +154,7 @@ GitHub Actions 双平台）：
 Rust 门禁同时从 `cargo test --locked -p primer-core` 改为 `--all-features`，
 使 `serde` / `gpu` / `rayon` 路径也进入编译与测试范围。
 
-### 5.1 运行环境：clippy 不在发行版 cargo 里
+### 5.1 运行环境：CNB 上连踩三个坑（镜像字段 / 独立容器 / 组件缺失）
 
 CNB 侧第一版门禁直接复用了 `python:3.14-slim` + `apt-get install cargo`，结果
 Rust stage 以 `error: no such command: clippy`（code 101）失败；后端、前端两个
@@ -166,18 +166,67 @@ stage 全绿，失败信息看起来像代码问题，**实际是工具链问题
 - 与 GitHub Actions 的 `dtolnay/rust-toolchain@stable`（含 clippy 组件）不是同一
   个工具链 —— 同一份代码在两个平台的门禁强度不一样，这本身就是隐患。
 
-因此 Rust stage 不再复用 Python 镜像，而是单独声明：
+因此 Rust 门禁不再复用 Python 镜像，而是单独声明镜像。但**第一次改的时候改错了字段**，
+下面把三个坑依次记清楚。
+
+#### 5.1.1 坑一：Pipeline / Stage / Job 的镜像字段名不是同一个
+
+CNB 三层结构里环境镜像是**三个不同的字段名**（`docs.cnb.cool/zh/build/grammar.md`）：
+
+| 层级 | 字段 | 说明 |
+|---|---|---|
+| Pipeline | `docker: { image, volumes }` | 整个流水线的容器 |
+| Stage | `image` | 该阶段的容器；**没有** `docker` 字段 |
+| Job | `image` | 该任务的容器；「配置了 `image` 的任务在独立容器中执行」 |
+
+第一版把 Rust stage 写成 `<<: *rust-build`，而 `*rust-build` 里带的是 `docker:` 键。
+在 Stage 层这属于**未知字段，被平台静默丢弃** —— 没有报错、没有警告，Rust stage
+继续跑在流水线容器 `python:3.14-slim` 里。于是拿到的是 apt 装进去的
+`rustc 1.85.0 (built from a source tarball)`，门禁再次以 `cargo-clippy 不可用` 失败，
+**失败信息依然伪装成工具链问题**（那正是这次修复想消灭的东西）。
 
 ```yaml
-.rust-build: &rust-build
-  docker:
-    image: rust:1-slim-bookworm      # 官方工具链，含 clippy
+# ✗ 错：*rust-build 带的是 docker 键，Stage 层不认识，被静默忽略
+- name: Rust 质量门禁
+  <<: *rust-build
+
+# ✓ 对：Stage / Job 层用 image
+- name: Rust 质量门禁
+  image: rust:1-slim-bookworm
 ```
 
-并在门禁里加了一道前置检查，让工具链退化时给出可读报错，而不是让 `cargo` 原生
-的 `no such command` 把失败伪装成代码问题：
+#### 5.1.2 坑二：Job 指定 image 后在独立容器里跑
+
+「配置了 `image` 的任务在独立容器中执行」，只共享 `CNB_BUILD_WORKSPACE` 与
+`docker.volumes` 声明的目录。**流水线容器里装好的 python / git / gcc 在它内部不可见。**
+所以 Rust 任务必须自带全部依赖，不能指望 `.install-toolchain-script`。
+
+#### 5.1.3 坑三：官方 rust 镜像既没有 python3，也没有 clippy
+
+查 `rust:1-slim-bookworm` 的镜像 config 可以确认两件事：
+
+- 它只 `apt-get install` 了 `ca-certificates gcc libc6-dev wget`，**没有 python3**
+  —— 而模块接线检查是 Python 脚本，直接 `python scripts/...` 会以
+  `python: not found`（127）失败；
+- 它的 `rustup-init` 用的是 `--profile minimal`。按 rustup 文档，
+  **minimal = rustc + rust-std + cargo**，`clippy` 属于 `default` profile
+  —— 所以镜像里**同样没有 clippy**。这一点与「发行版 cargo 没有 clippy」是两个
+  独立的原因，第一版修复只考虑了后者。
+
+因此门禁脚本自己补齐这两项，并对每项都给出可读报错：
 
 ```bash
+# 1) 官方 rust 镜像不含 python3
+if ! command -v python3 >/dev/null 2>&1; then
+  apt-get update -qq
+  apt-get install -y -qq --no-install-recommends python3
+  rm -rf /var/lib/apt/lists/*
+fi
+
+# 2) minimal profile 不含 clippy，先尝试自愈
+if ! cargo clippy --version >/dev/null 2>&1; then
+  rustup component add clippy >/dev/null 2>&1 || true
+fi
 if ! cargo clippy --version >/dev/null 2>&1; then
   echo "ERROR: cargo-clippy 不可用（rustc: $(rustc --version 2>&1 || echo 'not found')）" >&2
   exit 1
@@ -194,7 +243,11 @@ fi
 | 模块接线 | `rust` job，PR + push/main | `Rust 质量门禁`（PR）+ `main-verify-rust`（push/main） |
 | `cargo test --all-features` | 同上 | 同上 |
 | `cargo clippy -D warnings` | 同上 | 同上 |
-| 工具链 | `dtolnay/rust-toolchain@stable` + `clippy` 组件 | `rust:1-slim-bookworm` |
+| 工具链 | `dtolnay/rust-toolchain@stable`（default profile，自带 clippy） | `rust:1-slim-bookworm` + `rustup component add clippy` |
+
+> 注意两边并不是天然等价：`dtolnay/rust-toolchain@stable` 默认装 default profile，
+> **自带 clippy**；而 `rust:1-*` 镜像走 minimal profile，**必须显式
+> `rustup component add clippy`**。只换镜像、不加这一步，门禁照样跑不起来。
 
 CNB 的 push 门禁此前只跑后端与前端，**main 上没有任何 Rust 检查**（与 GitHub 的
 `push: branches: [main]` 不一致）。本次补齐 `main-verify-rust`，使两条路径一致。

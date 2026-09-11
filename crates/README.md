@@ -42,8 +42,14 @@ Install Rust (<https://rustup.rs>) and a C toolchain (`cc`) — build scripts ne
 > the `clippy` subcommand and may be older than the workspace's `rust-version`
 > (1.75), so `cargo clippy` fails with `error: no such command: clippy`. CI hit
 > exactly this on CNB: the Rust gate ran inside a Python image with
-> `apt-get install cargo`. The gate now runs in `rust:1-slim-bookworm` and fails
-> early with a readable message if clippy is missing.
+> `apt-get install cargo`.
+>
+> **Switching to an official Rust image is not enough on its own.** `rust:1-slim-bookworm`
+> installs the rustup **minimal** profile (`rustc` + `rust-std` + `cargo` — no `clippy`,
+> which lives in the `default` profile) and has **no `python3`**, so the gate installs
+> `python3` and runs `rustup component add clippy` itself. Also note a Job with an
+> `image` runs in its own container, so the pipeline image's tooling is invisible to it.
+> See `docs/optimization/rust-acceleration.md` §5.1.
 
 ```bash
 # Unit tests (all features: serde, gpu, rayon)

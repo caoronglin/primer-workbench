@@ -85,9 +85,17 @@ CI 守卫（CNB 与 GitHub Actions 双平台，PR 与 push/main 均执行）：
 2. `cargo test --locked -p primer-core --all-features`（含 `serde` / `gpu` / `rayon`）。
 3. `cargo clippy --locked -p primer-core --all-targets --all-features -- -D warnings`。
 
-Rust stage 使用官方 `rust:1-slim-bookworm` 镜像，而不是 Python 镜像 + apt 的
-`cargo`：发行版 cargo 不含 `clippy` 子命令，会把工具链问题伪装成代码失败
-（`error: no such command: clippy`），且版本低于 workspace 的 `rust-version`。
+Rust 门禁使用官方 `rust:1-slim-bookworm` 镜像（Job 级 `image`，Stage 层没有
+`docker` 字段），而不是 Python 镜像 + apt 的 `cargo`：发行版 cargo 不含 `clippy`
+子命令，且版本低于 workspace 的 `rust-version`。
+
+但仅换镜像还不够 —— 该镜像**既没有 python3**（接线检查是 Python 脚本），其
+rustup 又走 **minimal profile，同样不含 clippy**（clippy 属于 default profile）；
+且 Job 指定 `image` 后在独立容器中执行，流水线容器的依赖不可见。因此门禁脚本
+自行安装 `python3` 并执行 `rustup component add clippy`。任一项缺失都会给出可读
+报错，而不是让 `error: no such command: clippy` 把工具链问题伪装成代码失败。
+
+见 [`docs/optimization/rust-acceleration.md`](optimization/rust-acceleration.md) §5.1。
 
 ### 请求与任务流
 

@@ -56,23 +56,26 @@
 # `error: no such command: clippy`（code 101），后端/前端 stage 全绿也没用。
 # 另外 bookworm 的 rustc 1.63 已经低于 workspace 声明的 `rust-version = 1.75`，
 # 与 GitHub Actions 的 `dtolnay/rust-toolchain@stable` 不是一个工具链。
-# 因此 Rust 相关 stage 单独用一个装好官方工具链的镜像，与 GitHub 对齐。
+# 因此 Rust 门禁单独用官方 rust 镜像 —— 但**换镜像本身并不够**，
+# 该镜像同样缺 clippy 与 python3，详见 CMD-5 / CMD-6 / CMD-7。
 
-# Rust 构建环境（官方工具链，含 clippy）：与 GitHub Actions 的 stable 一致。
-# 只用于 Rust 相关 stage；其余 stage 继续用 .python-build（cargo 由 apt 提供即可）。
-# `rust:1-slim-bookworm` 基于 debian bookworm，apt 源可用，因此仍能复用
-# .install-toolchain-script（git / python 等）。RUSTUP_HOME / CARGO_HOME 落在
-# /usr/local 下，root 可写，rustup 不会因为 HOME 权限报错。
-.rust-build: &rust-build
-  docker:
-    image: rust:1-slim-bookworm
-    volumes:
-      - /root/.cache/pip
-  env:
-    PYTHONUNBUFFERED: "1"
-    PIP_DISABLE_PIP_VERSION_CHECK: "1"
-    BOWTIE_PREFIX: /opt/bowtie1
-    CARGO_TERM_COLOR: never
+# CMD-5：**Pipeline/Stage/Job 的环境镜像是三个不同字段名**，合并错锚点会被
+# 静默忽略。平台语法里：
+#   - Pipeline 层：`docker: { image, volumes }`；
+#   - Stage 层：`image`（另有 env / jobs 等，**没有** docker）；
+#   - Job 层：`image`，且「配置了 image 的任务在独立容器中执行」。
+# 上一版把 Rust stage 写成 `<<: *rust-build`，而 *rust-build 里带的是 `docker:`
+# 键 —— 在 Stage 层属于未知字段，被平台直接丢弃。结果 Rust stage 仍跑在
+# 流水线容器 python:3.14-slim 中，拿到的是 apt 装进去的 rustc 1.85.0
+# （built from a source tarball，无 clippy），门禁又以
+# `ERROR: cargo-clippy 不可用` 失败，且失败信息仍伪装成工具链问题。
+# 正确做法：Rust 任务直接用 **Job 级 `image`**，不合并任何含 docker 的锚点。
+#
+# 注意 Job 指定 image 后是独立容器，只共享 CNB_BUILD_WORKSPACE 与声明的 volumes，
+# 流水线容器里装的工具链（python / git / gcc）在它内部**不可见**。而官方 rust 镜像
+# 既无 python3、其 rustup 又走 minimal profile（无 clippy），因此该任务必须自带依赖 ——
+# 见下方 .rust-gate-script（CMD-6 / CMD-7）。也正因如此，它不再引用
+# .install-toolchain-script（无需 gcc / node / npm）。
 
 # 一次性装好系统依赖（gcc / node / npm / git / Rust 工具链）+ Python 构建工具与运行时依赖。
 # 单行、不以管道结尾，可安全地被 !reference 与其它数组项用 ` && ` 拼接。
@@ -108,21 +111,55 @@
     node scripts/sync-web-assets.mjs
     git diff --exit-code -- primer3/web_assets
 
-# 校验 Rust 模块接线：crates/ 下每个 *.rs 必须能从 crate root 经 `mod` 到达。
-# 单行、不以管道结尾，可被 !reference 安全拼接。
-.check-rust-modules-script: &check-rust-modules-script
-  - python scripts/check-rust-modules.py
-
-# clippy 必须存在：镜像或工具链退化时给出可读报错，而不是让 cargo 原生的
-# `no such command` 把失败伪装成“代码有问题”。
-.rust-clippy-script: &rust-clippy-script
+# Rust 门禁的完整检查体（CMD-6 / CMD-7）。**单元素块标量**，一个数组项 =
+# 一个 shell 脚本，因此不受 `&&` 拼接规则影响（CMD-1）。
+#
+# 为什么必须自带依赖（CMD-6 / CMD-7）：
+#   官方 `rust:1-slim-bookworm` 镜像
+#     - 走 rustup **minimal** profile —— 只有 rustc / rust-std / cargo，
+#       **不含 clippy**（rustup 文档：minimal = rustc + rust-std + cargo；
+#       clippy 属于 default profile）；
+#     - 只 apt 装了 ca-certificates / gcc / libc6-dev / wget，**没有 python3**。
+#   而「Job 指定 image 后在独立容器中执行」，只共享 CNB_BUILD_WORKSPACE，
+#   流水线容器里装好的 python / git 等一概不可见。因此这里自己装 python3，
+#   并用 rustup component add 装 clippy，装不上就给出可读报错，而不是让 cargo
+#   原生的 `no such command` 把工具链问题伪装成代码问题。
+#
+# 对照（CMD-4）：发行版 apt 的 cargo 更低劣 —— 连 cargo-clippy 子命令都没有，
+# 也不认 rustup component add，且版本低于 workspace 的 rust-version = 1.75。
+.rust-gate-script: &rust-gate-script
   - |
     set -eu
+    export DEBIAN_FRONTEND=noninteractive
+
+    # 1) 官方 rust 镜像不含 python3，而模块接线检查是 Python 脚本。
+    if ! command -v python3 >/dev/null 2>&1; then
+      apt-get update -qq
+      apt-get install -y -qq --no-install-recommends python3
+      rm -rf /var/lib/apt/lists/*
+    fi
+    python3 --version
+
+    # 2) minimal profile 不含 clippy，先尝试自愈。
+    if ! cargo clippy --version >/dev/null 2>&1; then
+      echo "cargo-clippy 不可用，尝试通过 rustup 安装 clippy 组件……" >&2
+      rustup component add clippy >/dev/null 2>&1 || true
+    fi
     if ! cargo clippy --version >/dev/null 2>&1; then
       echo "ERROR: cargo-clippy 不可用（rustc: $(rustc --version 2>&1 || echo 'not found')）" >&2
-      echo "Rust 质量门禁需要官方 rustup 工具链（含 clippy 组件）。" >&2
+      echo "发行版 cargo（apt）没有 clippy；官方 rust:1-* 镜像走 minimal profile，同样不含。" >&2
+      echo "Rust 质量门禁需要 rustup 工具链并显式 rustup component add clippy。" >&2
       exit 1
     fi
+    cargo clippy --version
+
+    # 3) 模块接线：crates/ 下每个 *.rs 必须能从 crate root 经 `mod` 到达。
+    #    历史上 primer-core 有 4 个模块（约 1.9k 行 / 31 个测试）从未声明，
+    #    `cargo test` 只跑 10 个用例就“通过”，掩盖了 6 个真实缺陷。
+    python3 scripts/check-rust-modules.py
+
+    # 4) 单元测试（全部特性）+ 5) clippy（警告即失败）。对齐 GitHub Actions 的 rust job。
+    cargo test --locked -p primer-core --all-features
     cargo clippy --locked -p primer-core --all-targets --all-features -- -D warnings
 
 # 校验便携包：归档存在、校验和匹配、内容完整（含 Linux BLAST+ 归档）
@@ -160,20 +197,16 @@ main:
         - name: 前端质量门禁（lint + 单测 + 构建 + 资源同步校验）
           script:
             - !reference [.frontend-gate-script]
-        # Rust 门禁跑在独立镜像里（CMD-4）：apt 的 cargo 没有 clippy，且版本低于
-        # workspace 的 rust-version = 1.75。
+        # Rust 门禁跑在官方工具链镜像里（CMD-4 / CMD-5）：apt 的 cargo 没有 clippy，
+        # 且版本低于 workspace 的 rust-version = 1.75。这里用 **Job 级 `image`**，
+        # 不能用 Pipeline 的 `docker:` 字段（详见 CMD-5）。
         - name: Rust 质量门禁
-          <<: *rust-build
+          image: rust:1-slim-bookworm
+          env:
+            CARGO_TERM_COLOR: never
+          # 单一元素块标量：自装 python3 + clippy，再跑接线检查 / 测试 / clippy。
           script:
-            # 1) 模块接线检查：crates/ 下每个 *.rs 必须能从 crate root 经 `mod` 到达。
-            #    历史上 primer-core 有 4 个模块（约 1.9k 行 / 31 个测试）从未声明，
-            #    `cargo test` 只跑 10 个用例就“通过”，掩盖了 6 个真实缺陷。
-            # 2) 单元测试（全部特性）。
-            # 3) clippy：警告即失败，避免风格问题累积。
-            # 对齐 GitHub Actions 的 rust job。
-            - !reference [.check-rust-modules-script]
-            - cargo test --locked -p primer-core --all-features
-            - !reference [.rust-clippy-script]
+            - !reference [.rust-gate-script]
         - name: wheel / sdist 构建与校验
           script:
             - python -m pip install --quiet build
@@ -200,17 +233,19 @@ main:
             - !reference [.frontend-gate-script]
     # 与 GitHub Actions 的 `push: branches: [main]` 对齐：主分支推送也跑 Rust 门禁。
     # 此前只有 PR 门禁检查 Rust，main 上即使模块失联或 clippy 回归也无人发现。
+    #
+    # 该流水线只用 rust:1-slim-bookworm（CMD-5）：Job 指定 image 后在独立容器里跑，
+    # 流水线容器的工具链不可见，所以 Rust 门禁自带全部依赖，无需 .install-toolchain-script。
+    # 也正因为不必装 gcc/node/apt 包，这里比复用 python 镜像快得多。
     - name: main-verify-rust
-      <<: *rust-build
+      docker:
+        image: rust:1-slim-bookworm
       stages:
-        - name: 工具链
-          script:
-            - !reference [.install-toolchain-script]
         - name: Rust 质量门禁（模块接线 + 测试 + clippy）
+          env:
+            CARGO_TERM_COLOR: never
           script:
-            - !reference [.check-rust-modules-script]
-            - cargo test --locked -p primer-core --all-features
-            - !reference [.rust-clippy-script]
+            - !reference [.rust-gate-script]
 
     - name: main-package-linux
       label:
