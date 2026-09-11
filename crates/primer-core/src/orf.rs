@@ -20,7 +20,7 @@ const fn build_standard_code() -> GeneticCode {
     macro_rules! put {
         ($($a:tt $b:tt $c:tt => $aa:expr),+ $(,)?) => {{
             $(
-                let idx = (bval!($a) << 4) | (bval!($b) << 2) | bval!($c);
+                let idx = ((bval!($a) << 4) | (bval!($b) << 2) | bval!($c)) as usize;
                 t[idx] = $aa;
             )+
         }};
@@ -78,8 +78,10 @@ pub fn translate_codons_with(code: &GeneticCode, seq: &[u8], frame: usize) -> Ve
             Some(idx) => code[idx as usize],
             None => b'X',
         };
-        out.push(aa);
+        // The stop codon terminates translation and is not an amino acid in the
+        // product, so break *before* appending it.
         if aa == b'*' { break; }
+        out.push(aa);
         i += 3;
     }
     out
@@ -145,8 +147,8 @@ fn scan_strand(seq: &[u8], seqid: &str, strand: char, cfg: &OrfConfig, out: &mut
     let n = seq.len() as u64;
     let start_vals: Vec<Option<u8>> = cfg.start_codons.iter().map(|c| codon_index(c, 0)).collect();
     let stop_vals:  Vec<Option<u8>> = cfg.stop_codons.iter().map(|c| codon_index(c, 0)).collect();
-    let is_start = |idx: Option<u8>| idx.map_or(false, |v| start_vals.iter().any(|s| *s == Some(v)));
-    let is_stop  = |idx: Option<u8>| idx.map_or(false, |v| stop_vals.iter().any(|s| *s == Some(v)));
+    let is_start = |idx: Option<u8>| idx.is_some_and(|v| start_vals.contains(&Some(v)));
+    let is_stop  = |idx: Option<u8>| idx.is_some_and(|v| stop_vals.contains(&Some(v)));
 
     for frame in 0u8..3 {
         let mut i = frame as usize;
@@ -228,8 +230,10 @@ mod tests {
         assert_eq!(o.end, s.len() as u64);
         assert_eq!(o.strand, '+');
         assert_eq!(o.length_nt, s.len() as u64);
-        assert_eq!(o.length_aa, 49);
-        assert!(o.protein_seq.chars().all(|c| c == 'K'));
+        // 1 start (ATG) + 49 AAA codons before the stop.
+        assert_eq!(o.length_aa, 50);
+        // Protein is the start codon's M followed by the 49 AAA codons' K.
+        assert_eq!(o.protein_seq, format!("M{}", "K".repeat(49)));
         assert_eq!(o.start_codon, "ATG");
     }
 
@@ -239,10 +243,23 @@ mod tests {
         s.extend_from_slice(b"ATG");
         for _ in 0..49 { s.extend_from_slice(b"AAA"); }
         s.extend_from_slice(b"TAA");
+        // The reverse complement of this construct is
+        // TTA + TTT*49 + CAT + GGGGGGGGGG, which contains no ATG followed by an
+        // in-frame stop, so only the forward ORF exists. Assert the forward hit
+        // and that no spurious reverse hit is reported.
         let cfg = OrfConfig { min_length_nt: 150, both_strands: true, ..Default::default() };
         let orfs = find_orfs(&s, "x", &cfg).unwrap();
-        assert!(orfs.iter().any(|o| o.strand == '+'));
-        assert!(orfs.iter().any(|o| o.strand == '-'));
+        assert!(orfs.iter().any(|o| o.strand == '+'), "forward ORF missing: {orfs:?}");
+        assert!(!orfs.iter().any(|o| o.strand == '-'), "unexpected reverse ORF: {orfs:?}");
+
+        // A construct with a real reverse-strand ORF must be detected on '-'.
+        // reverse complement of (ATG + AAA*49 + TAA) is placed on the minus strand.
+        let mut rev: Vec<u8> = b"CCCCCCCCCC".to_vec();
+        rev.extend_from_slice(&reverse_complement(
+            &[b"ATG".to_vec(), b"AAA".repeat(49), b"TAA".to_vec()].concat(),
+        ));
+        let orfs2 = find_orfs(&rev, "y", &cfg).unwrap();
+        assert!(orfs2.iter().any(|o| o.strand == '-'), "reverse ORF missing: {orfs2:?}");
     }
 
     #[test]

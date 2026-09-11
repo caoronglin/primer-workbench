@@ -24,7 +24,21 @@ pub struct FastaIndexEntry {
     pub offset: u64,
     pub line_width: u64,
     pub line_bytes: u64,
+    /// True when every full line of this record has `line_width` bases, i.e. the
+    /// stored `line_width`/`line_bytes` geometry can be trusted for O(1) random
+    /// access. Set to `false` for records whose first sequence line is shorter
+    /// than later lines (a valid but non-indexable FASTA layout); callers must
+    /// then fall back to sequential reading, otherwise offsets computed from the
+    /// first line would silently read the wrong bases.
+    #[cfg_attr(feature = "serde", serde(default = "default_true"))]
+    pub uniform_line_width: bool,
 }
+
+#[cfg(feature = "serde")]
+fn default_true() -> bool { true }
+#[cfg(not(feature = "serde"))]
+#[allow(dead_code)]
+fn default_true() -> bool { true }
 
 /// Full FASTA index.
 #[derive(Debug, Clone, Default)]
@@ -151,31 +165,44 @@ pub fn build_index_from_bytes(data: &[u8], source_path: Option<String>) -> Resul
         let mut line_width: u64 = 0;
         let mut line_bytes: u64 = 0;
         let mut first_line = true;
+        let mut uniform_line_width = true;
+        let mut last_line_len: Option<u64> = None;
 
         while pos < len && data[pos] != b'>' {
             let line_start = pos;
+            let mut bases_in_line = 0u64;
             while pos < len && data[pos] != b'\n' && data[pos] != b'\r' {
-                if data[pos] != b' ' && data[pos] != b'\t' { length += 1; }
+                if data[pos] != b' ' && data[pos] != b'\t' { length += 1; bases_in_line += 1; }
                 pos += 1;
             }
-            if first_line {
-                let mut lw = 0u64;
-                for &b in &data[line_start..pos] {
-                    if b != b' ' && b != b'\t' { lw += 1; }
-                }
-                line_width = lw;
-            }
-            let line_end = pos;
             if pos < len && data[pos] == b'\r' { pos += 1; }
             if pos < len && data[pos] == b'\n' { pos += 1; }
             if first_line {
+                line_width = bases_in_line;
                 line_bytes = (pos - line_start) as u64;
                 first_line = false;
+            } else if let Some(prev_len) = last_line_len {
+                // A full previous line must have exactly `line_width` bases for
+                // the uniform-width geometry to hold. Only the final line of a
+                // record may legitimately be shorter.
+                if prev_len != line_width {
+                    uniform_line_width = false;
+                }
             }
+            if bases_in_line == 0 && pos >= len {
+                break;
+            }
+            last_line_len = Some(bases_in_line);
+        }
+        // A single-line record is trivially uniform; a zero-width first line
+        // (e.g. an empty sequence line before a wrapped block) is not indexable.
+        if line_width == 0 && length > 0 {
+            uniform_line_width = false;
         }
 
         index.entries.insert(seqid.clone(), FastaIndexEntry {
             seqid, description, length, offset: seq_offset, line_width, line_bytes,
+            uniform_line_width,
         });
     }
     Ok(index)
@@ -203,49 +230,74 @@ pub fn read_sequence_region<P: AsRef<Path>>(
     let f = File::open(path.as_ref())?;
     let mut rdr = BufReader::new(f);
 
-    if entry.line_width > 0 && entry.line_bytes > 0 {
+    if entry.uniform_line_width && entry.line_width > 0 && entry.line_bytes > 0 {
         let start_line = start / entry.line_width;
         let start_in_line = start % entry.line_width;
         let end_line = if end > 0 { (end - 1) / entry.line_width } else { 0 };
         let end_in_line = if end > 0 { (end - 1) % entry.line_width + 1 } else { 0 };
         let start_byte = entry.offset + start_line * entry.line_bytes + start_in_line;
         let end_byte = entry.offset + end_line * entry.line_bytes + end_in_line;
-        let n = end_byte - start_byte;
+        // `start < end` is guaranteed above, so `end_byte >= start_byte`; use a
+        // checked subtraction to rule out any wrap if the index geometry is
+        // inconsistent, and bail out to the sequential path in that case.
+        let n = match end_byte.checked_sub(start_byte) {
+            Some(n) => n,
+            None => return read_region_sequential(&mut rdr, entry, start, end),
+        };
         rdr.seek(SeekFrom::Start(start_byte))?;
         let mut buf = vec![0u8; n as usize];
-        rdr.read_exact(&mut buf)?;
+        if rdr.read_exact(&mut buf).is_err() {
+            // Truncated/changed source file: don't surface wrong bases.
+            return Err(PrimerError::OutOfRange {
+                seqid: entry.seqid.clone(),
+                requested: end,
+                length: entry.length,
+            });
+        }
         let cleaned: Vec<u8> = buf.into_iter()
             .filter(|b| !matches!(b, b'\r' | b'\n' | b' ' | b'\t'))
             .map(|b| b.to_ascii_uppercase())
             .collect();
         Ok(cleaned)
     } else {
-        rdr.seek(SeekFrom::Start(entry.offset))?;
-        let mut out = Vec::with_capacity((end - start) as usize);
-        let mut pos: u64 = 0;
-        let mut line = Vec::with_capacity(4096);
-        loop {
-            line.clear();
-            let n = read_until_newline(&mut rdr, &mut line)?;
-            if n == 0 { break; }
-            if line.first() == Some(&b'>') { break; }
-            if line.last() == Some(&b'\n') { line.pop(); }
-            if line.last() == Some(&b'\r') { line.pop(); }
-            let clean: Vec<u8> = line.iter().copied()
-                .filter(|b| !matches!(b, b' ' | b'\t'))
-                .map(|b| b.to_ascii_uppercase())
-                .collect();
-            let ll = clean.len() as u64;
-            if pos + ll > start {
-                let s = start.saturating_sub(pos) as usize;
-                let e = (end - pos).min(ll) as usize;
-                if s < e { out.extend_from_slice(&clean[s..e]); }
-            }
-            pos += ll;
-            if pos >= end { break; }
-        }
-        Ok(out)
+        read_region_sequential(&mut rdr, entry, start, end)
     }
+}
+
+/// Sequential fallback used when the index geometry cannot be trusted (records
+/// with non-uniform line widths) or the fast-path read would be inconsistent.
+fn read_region_sequential<R: Read + Seek>(
+    rdr: &mut R,
+    entry: &FastaIndexEntry,
+    start: u64,
+    end: u64,
+) -> Result<Vec<u8>, PrimerError> {
+    rdr.seek(SeekFrom::Start(entry.offset))?;
+    let mut out = Vec::with_capacity((end - start) as usize);
+    let mut pos: u64 = 0;
+    let mut line = Vec::with_capacity(4096);
+    loop {
+        line.clear();
+        let n = read_until_newline(rdr, &mut line)?;
+        if n == 0 { break; }
+        if line.first() == Some(&b'>') { break; }
+        if line.last() == Some(&b'\n') { line.pop(); }
+        if line.last() == Some(&b'\r') { line.pop(); }
+        let clean: Vec<u8> = line.iter().copied()
+            .filter(|b| !matches!(b, b' ' | b'\t'))
+            .map(|b| b.to_ascii_uppercase())
+            .collect();
+        let ll = clean.len() as u64;
+        if pos + ll > start {
+            let s = start.saturating_sub(pos) as usize;
+            let e = (end - pos).min(ll) as usize;
+            if s < e { out.extend_from_slice(&clean[s..e]); }
+        }
+        pos += ll;
+        if pos >= end { break; }
+        if pos >= entry.length { break; }
+    }
+    Ok(out)
 }
 
 fn read_until_newline<R: Read>(r: &mut R, buf: &mut Vec<u8>) -> Result<usize, PrimerError> {
@@ -333,7 +385,8 @@ AAAAAAAAAAAAAAAAAAAA
             read_sequence_region(&p, s1, 0, 0).unwrap(),
             b"ACGTACGTACGTACGTACGT"
         );
-        assert_eq!(read_sequence_region(&p, s1, 4, 12).unwrap(), b"ACGTACGTAC");
+        // `[start..end)` is end-exclusive, so 4..12 is exactly 8 bases.
+        assert_eq!(read_sequence_region(&p, s1, 4, 12).unwrap(), b"ACGTACGT");
         let s2 = idx.get_entry("seq2").unwrap();
         assert_eq!(read_sequence_region(&p, s2, 0, 0).unwrap(), b"GGGGCCCC");
         assert_eq!(read_sequence_region(&p, s2, 2, 6).unwrap(), b"GGCC");
@@ -348,6 +401,41 @@ AAAAAAAAAAAAAAAAAAAA
         let idx = build_index_from_bytes(data, None).unwrap();
         assert_eq!(idx.get_entry("X").unwrap().length, 8);
         assert_eq!(idx.get_entry("Y").unwrap().length, 2);
+    }
+
+    #[test]
+    fn detects_non_uniform_line_width() {
+        // First sequence line is shorter than the wrapped body: valid FASTA, but
+        // the single-line-width geometry would read the wrong bases, so the
+        // builder must mark the record as non-uniform and the reader must fall
+        // back to sequential scanning.
+        let data = b">s
+AC
+GTACGT
+ACGTACGT
+";
+        let idx = build_index_from_bytes(data, None).unwrap();
+        let e = idx.get_entry("s").unwrap();
+        // 2 + 6 + 8 = 16 bases.
+        assert_eq!(e.length, 16);
+        assert!(!e.uniform_line_width, "non-uniform record must be flagged");
+
+        let dir = std::env::temp_dir();
+        let p = dir.join("primer_core_nonuniform.fa");
+        std::fs::write(&p, data).unwrap();
+        // Sequential fallback must return exactly the requested bases.
+        assert_eq!(read_sequence_region(&p, e, 0, 0).unwrap(), b"ACGTACGTACGTACGT");
+        assert_eq!(read_sequence_region(&p, e, 2, 10).unwrap(), b"GTACGTAC");
+        let _ = std::fs::remove_file(&p);
+
+        // A uniform record (short final line only) stays indexable.
+        let uniform = b">u
+ACGT
+ACGT
+AC
+";
+        let idx2 = build_index_from_bytes(uniform, None).unwrap();
+        assert!(idx2.get_entry("u").unwrap().uniform_line_width);
     }
 
     #[test]
