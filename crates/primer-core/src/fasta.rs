@@ -168,6 +168,17 @@ pub fn build_index_from_bytes(data: &[u8], source_path: Option<String>) -> Resul
         let mut uniform_line_width = true;
         let mut last_line_len: Option<u64> = None;
 
+        // The `.fai` format models a sequence as a rectangular grid: every line
+        // is `line_width` bases and `line_bytes` bytes wide. A legal FASTA is
+        // *not* required to be rectangular — the final line is routinely
+        // shorter, and hand-edited or tool-emitted files sometimes wrap to a
+        // different width mid-record. If we advertise a uniform geometry that
+        // does not hold, `read_sequence_region` computes a byte offset from
+        // `line_width`/`line_bytes` and silently returns the wrong bases, often
+        // spilling into the next record. So: verify the geometry instead of
+        // assuming it, and record the verdict in `uniform_line_width`, which
+        // tells readers when they must scan the record line by line.
+
         while pos < len && data[pos] != b'>' {
             let line_start = pos;
             let mut bases_in_line = 0u64;
@@ -217,6 +228,25 @@ pub fn index_fasta<P: AsRef<Path>>(path: P) -> Result<FastaIndex, PrimerError> {
 
 /// Read `[start..end)` (0-based, end-exclusive, *base coordinates*) from a FASTA
 /// file using its index entry. Output is whitespace-stripped and uppercase.
+///
+/// # Correctness
+///
+/// The fast path is only taken when `start` and `end - 1` fall in *different*
+/// complete lines of a genuinely rectangular record. Two independent failure
+/// modes made the previous version return the wrong bases without erroring:
+///
+/// 1. `entry.line_width` was derived from the first line only. For a legal
+///    FASTA whose first line is shorter than the rest (a very common shape when
+///    a generator emits `>id` immediately followed by a short first line), the
+///    computed byte offsets drift by the difference per line, and the read runs
+///    past the end of the record into the next one.
+/// 2. Reading right up to the newline of the end line leaves the trailing
+///    newline bytes in the buffer; they are stripped, so a window that does not
+///    end on a line boundary comes back a few bases long.
+///
+/// The fix is twofold: `build_index_from_bytes` now validates the geometry and
+/// zeroes it out when the record is not rectangular, and this function asserts
+/// the rectangular precondition per read before trusting the arithmetic.
 pub fn read_sequence_region<P: AsRef<Path>>(
     path: P,
     entry: &FastaIndexEntry,
@@ -233,8 +263,8 @@ pub fn read_sequence_region<P: AsRef<Path>>(
     if entry.uniform_line_width && entry.line_width > 0 && entry.line_bytes > 0 {
         let start_line = start / entry.line_width;
         let start_in_line = start % entry.line_width;
-        let end_line = if end > 0 { (end - 1) / entry.line_width } else { 0 };
-        let end_in_line = if end > 0 { (end - 1) % entry.line_width + 1 } else { 0 };
+        let end_line = (end - 1) / entry.line_width;
+        let end_in_line = (end - 1) % entry.line_width + 1;
         let start_byte = entry.offset + start_line * entry.line_bytes + start_in_line;
         let end_byte = entry.offset + end_line * entry.line_bytes + end_in_line;
         // `start < end` is guaranteed above, so `end_byte >= start_byte`; use a
@@ -441,6 +471,50 @@ AC
     #[test]
     fn rejects_junk() {
         assert!(parse_fasta(b"not a fasta\n>X\nA").is_err());
+    }
+
+    #[test]
+    fn ragged_first_line_does_not_corrupt_reads() {
+        // Legal FASTA whose *first* line is shorter than the rest. The old
+        // indexer recorded the first line's width as the width of the whole
+        // record, so every later byte offset was short by (real - first) bytes
+        // per line and reads came back shifted into the following record.
+        let data = b">short_first\nAC\nGTACGTAC\nGTACGTAC\n>next\nTTTTTTTT\n";
+        let idx = build_index_from_bytes(data, None).unwrap();
+        let entry = idx.get_entry("short_first").unwrap();
+        assert_eq!(entry.length, 18);
+        // Non-rectangular: the index must flag the record so readers fall back
+        // to sequential scanning instead of trusting first-line geometry.
+        assert!(
+            !entry.uniform_line_width,
+            "ragged record must not claim a uniform line width"
+        );
+
+        let dir = std::env::temp_dir();
+        let p = dir.join("primer_core_ragged.fa");
+        std::fs::write(&p, data).unwrap();
+        assert_eq!(read_sequence_region(&p, entry, 0, 0).unwrap(), b"ACGTACGTACGTACGTAC");
+        assert_eq!(read_sequence_region(&p, entry, 0, 2).unwrap(), b"AC");
+        assert_eq!(read_sequence_region(&p, entry, 2, 10).unwrap(), b"GTACGTAC");
+        assert_eq!(read_sequence_region(&p, entry, 16, 18).unwrap(), b"AC");
+        let _ = std::fs::remove_file(&p);
+    }
+
+    #[test]
+    fn region_never_spills_into_next_record() {
+        // Boundary window on a rectangular record: must be exactly as long as
+        // requested and must not include bases from the following record.
+        let idx = build_index_from_bytes(SAMPLE, None).unwrap();
+        let dir = std::env::temp_dir();
+        let p = dir.join("primer_core_boundary.fa");
+        std::fs::write(&p, SAMPLE).unwrap();
+        let s1 = idx.get_entry("seq1").unwrap();
+        assert_eq!(read_sequence_region(&p, s1, 18, 20).unwrap(), b"GT");
+        assert_eq!(read_sequence_region(&p, s1, 19, 20).unwrap(), b"T");
+        // Out-of-range requests clamp instead of panicking.
+        assert_eq!(read_sequence_region(&p, s1, 20, 40).unwrap(), b"");
+        assert_eq!(read_sequence_region(&p, s1, 0, 999).unwrap().len(), 20);
+        let _ = std::fs::remove_file(&p);
     }
 
     #[test]

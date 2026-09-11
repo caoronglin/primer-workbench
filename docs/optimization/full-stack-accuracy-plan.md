@@ -105,9 +105,10 @@ Bowtie 的 `100/80/55/25` 常数硬编码在 `bowtie_service.py:34`。
 
 ### 关于 Rust 层
 
-`crates/primer-core`（1.7k 行，含 `fasta.rs` / `kmer.rs` / `orf.rs`）**目前不在准确率链路上**：
-`primer3/**/*.py` 中没有任何 import，它只是通过 `primer-py` (PyO3) 提供可选加速，
-未安装时透明回退（`crates/README.md`）。
+`crates/primer-core`（约 1.9k 行，含 `fasta.rs` / `kmer.rs` / `orf.rs` / `seq.rs`）是**独立
+的 Rust 库，不在准确率链路上，也没有接入 Python**：`primer3/**/*.py` 中没有任何 import。
+此前存在的 PyO3 绑定（`primer-py`）与 Python 桥接（`primer3/_rust.py`）已移除 —— 那条加速
+路径从未在 CI 中构建或执行，两实现是否一致无人能验证。详见 `crates/README.md`。
 
 这既是现状也是机会 —— 见 §3.5。
 

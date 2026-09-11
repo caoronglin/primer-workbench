@@ -56,6 +56,15 @@ pub fn is_iupac_dna(b: u8) -> bool {
     )
 }
 
+/// Single-byte complement via the compile-time lookup table.
+///
+/// The canonical implementation used by [`reverse_complement`] and re-exported
+/// as `primer_core::complement` for the PyO3 bridge.
+#[inline]
+pub fn complement(b: u8) -> u8 {
+    COMPLEMENT[b as usize]
+}
+
 /// Reverse-complement a DNA sequence into a freshly-allocated `Vec<u8>`.
 /// Output is always uppercase; unknown input bytes become `N`.
 pub fn reverse_complement(seq: &[u8]) -> Vec<u8> {
@@ -147,7 +156,11 @@ pub fn gc_sliding_window(seq: &[u8], window: usize) -> Vec<f32> {
     out
 }
 
-/// Branch-free variant using a precomputed 0/1 per-byte table.
+/// Table-driven variant of [`gc_sliding_window`].
+///
+/// Historically named `_simd`, but there is no SIMD here: the win is replacing
+/// four comparisons per base with one table load. Kept under the old name for
+/// API compatibility; the two functions are asserted to agree in tests.
 pub fn gc_sliding_window_simd(seq: &[u8], window: usize) -> Vec<f32> {
     if window == 0 || seq.len() < window {
         return Vec::new();
@@ -155,7 +168,7 @@ pub fn gc_sliding_window_simd(seq: &[u8], window: usize) -> Vec<f32> {
     let mut tbl = [0u8; 256];
     for (i, v) in tbl.iter_mut().enumerate() {
         let u = (i as u8).to_ascii_uppercase();
-        *v = if u == b'G' || u == b'C' || u == b'S' { 1 } else { 0 };
+        *v = u8::from(u == b'G' || u == b'C' || u == b'S');
     }
     let n = seq.len() - window + 1;
     let mut out = Vec::with_capacity(n);

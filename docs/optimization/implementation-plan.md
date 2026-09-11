@@ -249,10 +249,10 @@ bowtie -f -a --best -v 3 -p 8 -S hg38 primers.fasta | wc -l
 
 若峰值 > 2 GB，**先做 W2-A 再继续**：
 
-**W2-A（可选，视压测结果启用）· Rust k-mer 预筛**
-`crates/primer-core/src/kmer.rs` 已有实现，通过 `primer-py` 暴露后由 `bowtie_service` 调用，
-先剔除明显不可能的位点，再交给 Bowtie 精算。要求 Rust 与 Python 结果逐位一致
-（`cargo test` 的 CPU 实现即参考实现）。
+**W2-A（可选，视压测结果启用）· k-mer 预筛**
+先用纯 Python 在 `bowtie_service` 里做 k-mer 预筛，剔除明显不可能的位点，再交给
+Bowtie 精算。`crates/primer-core/src/kmer.rs` 有一份等价的 Rust 实现，但**没有接入
+Python**，不要在拿到实测收益前把它接进来（详见 `remaining-gaps.md`）。
 
 ### W2–W3 验收
 

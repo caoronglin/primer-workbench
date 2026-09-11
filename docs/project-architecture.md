@@ -29,7 +29,7 @@ primer3/
 │   │   ├── gff_parser.py       # GFF3/GTF/BED 解析与区间查询
 │   │   ├── feature_store.py    # 按 seqid 分区的注释持久化
 │   │   ├── promoter.py         # CDS/启动子区域和 Primer3 参数构造
-│   │   └── orf.py              # 序列方向和翻译工具
+│   │   └── orf.py              # 六框 ORF 扫描与翻译（纯 Python，独立于 Rust 实现）
 │   ├── primer3_adapter.py      # bindings/core 的统一 Primer3 runner
 │   ├── data/primer3_params.json# 内置参数注册表（随包发布）
 │   ├── workers.py              # CPU/外部命令任务、进度和取消
@@ -38,7 +38,7 @@ primer3/
 ├── frontend/src/
 │   ├── features/               # design、thermo、specificity、results 等页面
 │   └── shared/                 # API client、i18n、共用组件
-├── crates/                     # Rust 核心/绑定实验区，不是当前大 FASTA 默认路径
+├── crates/                     # 独立的 Rust 库（primer-core，未接入 Python）
 ├── src-tauri/                  # 桌面壳/打包集成
 ├── bin/                        # 第三方工具与平台发布资产
 │   ├── blast/                  # NCBI BLAST+ archives（仅构建时下载）
@@ -50,6 +50,29 @@ primer3/
 ├── tests/                      # backend/API/回归测试
 └── docs/                       # 设计、工具选型和实验说明
 ~~~
+
+### Rust 层
+
+`crates/primer-core` 是一个**独立、自包含的 Rust 库**，不参与 Web 应用的任何调用路径。
+
+~~~text
+crates/primer-core/src/
+├── lib.rs       # crate root + 扁平接口（gc_sliding/tm_wallace/pack_seq/…）
+├── seq.rs       # complement、reverse_complement、GC、Hamming
+├── kmer.rs      # 2-bit 打包 k-mer 索引，支持双链与符号化坐标
+├── fasta.rs     # 流式解析 + .fai 兼容索引 + 随机区间读取
+├── orf.rs       # 六框 ORF 扫描（可配置起始/终止密码子）
+├── errors.rs    # 唯一的 PrimerError
+└── gpu.rs       # wgpu 滑窗（当前为 CPU 桩，无加速）
+~~~
+
+**未接入 Python**：`primer3/**/*.py` 没有对它的任何 import。此前存在的 PyO3 绑定
+（`crates/primer-py`）与桥接层（`primer3/_rust.py`）已移除 —— 那条加速路径从未在 CI 中
+构建或执行，"两份实现逐位一致"只是设计承诺、无法被任何测试验证。相关缺陷修复保留在
+库内，由 `cargo test -p primer-core` 覆盖；详见 `crates/README.md`。
+
+> 注意 `primer3/web/genome/orf.py` 与 Rust 的 ORF 扫描是两套**独立实现**，前者是实际
+> 使用的那套。
 
 ### 请求与任务流
 
