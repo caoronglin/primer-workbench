@@ -178,9 +178,35 @@ main:
               - ./dist/portable/primer-workbench-linux-x86_64.tar.gz
               - ./dist/portable/primer-workbench-linux-x86_64.tar.gz.sha256
 
-# ============================ Tag 发布 ============================
-# tag_push 为仓库级事件，只能挂在 $ 兜底分支下
+# ============================ 兜底分支（$） ============================
+# 云原生开发（vscode）与 Tag 发布（tag_push）都是仓库级事件，必须挂在 $ 下。
+#
+# 云原生开发为「仅预览模式」：点击「云原生开发」按钮后直接启动工作台并打开
+# 预览页面，不落到 WebIDE/编译器。关键约束（见 CNB 文档「仅预览模式」）：
+#   1. `services` 必须声明 `vscode`，否则该事件不生效、按钮仍走平台默认行为；
+#   2. `onlyPreview: true` + `launch` 必填，业务服务必须监听 8686 端口；
+#   3. beta 版不支持代理，CNB_VSCODE_PROXY_URI 在仅预览模式下无效，
+#      因此启动脚本只打印本机地址与平台预览入口。
+#
+# 环境准备（stages）在进入预览前跑完：依赖、libprimer3、Cython 扩展、前端产物。
 $:
+  vscode:
+    - name: 云原生开发（仅预览）
+      runner:
+        cpus: 4
+      services:
+        - name: vscode
+          options:
+            onlyPreview: true
+            launch: bash scripts/cloud-dev-start.sh
+            backup: true
+            keepAliveTimeout: 30m
+      stages:
+        - name: 准备开发环境（依赖 + 原生扩展 + 前端产物）
+          script:
+            - bash scripts/cloud-dev-setup.sh
+
+  # tag_push 为仓库级事件，只能挂在 $ 兜底分支下
   tag_push:
     - name: release-linux
       label:

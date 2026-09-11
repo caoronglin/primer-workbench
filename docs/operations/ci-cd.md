@@ -47,6 +47,7 @@ Artifacts-storage indirection.
 | `build-desktop.yml` / `package` | `main.push` → `main-package-linux` | Linux portable carrier on `main` |
 | `build-desktop.yml` / `prepare_release` + `release` | `$` → `tag_push` → `release-linux` | `git:release` creates the Release, `cnbcool/attachments` uploads assets |
 | `workflow_dispatch` | `web_trigger` + `.cnb/web_trigger.yml` | "打包便携包" button with a platform selector |
+| dev container button | `$` → `vscode` → `云原生开发（仅预览）` | Only-preview cloud dev; opens the workbench preview directly instead of a WebIDE |
 
 Artifact mapping:
 
@@ -58,6 +59,29 @@ Artifact mapping:
   Release created by `git:release`.
 - **Python distributions** (`*.whl`, `*.tar.gz`) are published to the CNB PyPI
   artifact repository on tag push.
+
+### Cloud dev (`.cnb.yml` `$: vscode:`)
+
+The repository's "云原生开发" button is wired to an **only-preview** pipeline so
+clicking it lands on the running workbench rather than an editor:
+
+- `services: [{ name: vscode, options: { onlyPreview: true, launch: ... } }]` is
+  **required** — without the `vscode` service the event has no effect and the
+  button silently falls back to the platform default (a WebIDE), which is how the
+  cloud-dev configuration was lost in an earlier merge.
+- `stages` runs `scripts/cloud-dev-setup.sh` (system packages, Python deps,
+  `libprimer3`, Cython extensions, frontend bundle) before the preview opens.
+- `launch` runs `scripts/cloud-dev-start.sh`, which binds the backend to
+  `0.0.0.0:8686` (the platform proxy cannot reach a loopback-only bind), waits for
+  `/api/v1/ready`, prints the access hints and exits while leaving the server in
+  the background.
+- Only-preview is a beta capability and **does not support proxying**:
+  `CNB_VSCODE_PROXY_URI` is not set in this mode, so the platform opens the
+  preview page itself once it sees port `8686` listening.
+
+`tests/test_packaging.py` asserts the `$: vscode:` event, the `vscode` service,
+`onlyPreview`, and the `8686`-bound launch script, so this configuration cannot
+disappear again unnoticed.
 
 ### Deviations to be aware of
 

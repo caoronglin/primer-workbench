@@ -2,12 +2,9 @@
 
 ## [Unreleased]
 
-### Removed
+### Added
 
-- Removed the unused optional Rust acceleration layer. `primer3/_rust.py` was the only bridge and no business code ever imported it, so the acceleration never actually took effect; `src-tauri/` had no CI build task and was not a release carrier. Deleted `crates/` (`primer-core` / `primer-py`), `src-tauri/`, the root `Cargo.toml`/`Cargo.lock`, the bridge and guard scripts (`primer3/_rust.py`, `scripts/check-rust-modules.py`, `scripts/build-tauri.sh`, `scripts/generate-icns.py`), and the Rust-only docs.
-- Dropped the Rust/Tauri gates and toolchain steps from `.cnb.yml` and the GitHub workflows, and removed the `rust` job from the aggregate quality gate.
-- Removed the stray `generated-image.png` from the repository root (a mis-tracked, `.gitignore`d build artifact only ever copied into the portable bundle with `|| true`), along with its ignore rule and the no-op copy step in `scripts/build-portable.sh`.
-- Removed the Rust / Tauri entries from `.gitignore`, `packaging/primer-backend.spec` and the packaging docs.
+- Added `docs/repository-cleanup.md` describing the cleanup scope and the deliberately retained items.
 
 ### Changed
 
@@ -16,28 +13,18 @@
 - Memoised the per-primer and per-pair thermodynamic reports for the lifetime of a single design request. A 500-pair candidate pool resolves to a few dozen distinct primers, so hairpin / homodimer / heterodimer / end-stability results are computed once per distinct sequence instead of once per candidate pair.
 - Moved the release icon sources (`primer-workbench-1024.png`, `.ico`, `.icns`) from the deleted `src-tauri/icons/` into `packaging/icons/` and repointed the portable packaging scripts.
 
-### Added
-
-- Added `docs/repository-cleanup.md` describing the cleanup scope and the deliberately retained items.
-
 ### Fixed
 
+- Restored the cloud-dev (`云原生开发`) only-preview pipeline in `.cnb.yml`: the `$: vscode:` event (with the mandatory `vscode` service, `onlyPreview: true` and the `scripts/cloud-dev-start.sh` launch command) had been dropped, so the button fell back to the platform default WebIDE instead of opening the workbench preview. `scripts/cloud-dev-setup.sh` and `scripts/cloud-dev-start.sh` are now actually wired up.
+- Clarified that only-preview mode does not support proxying, so `scripts/cloud-dev-start.sh` no longer treats `CNB_VSCODE_PROXY_URI` as the only access address and prints a local fallback plus the platform-managed preview entry.
 - Skipped redundant `ThermoAnalysis.set_thermo_args` calls in the bindings runner when the resolved conditions are identical to the previously applied set. The single-primer Tm keeps its exact nearest-neighbour window; only the internal structure search uses the bounded 30 nt window.
+
 ### Removed
 
 - Removed the unused optional Rust acceleration layer. `primer3/_rust.py` was the only bridge and no business code ever imported it, so the acceleration never actually took effect; `src-tauri/` had no CI build task and was not a release carrier. Deleted `crates/` (`primer-core` / `primer-py`), `src-tauri/`, the root `Cargo.toml`/`Cargo.lock`, the bridge and guard scripts (`primer3/_rust.py`, `scripts/check-rust-modules.py`, `scripts/build-tauri.sh`, `scripts/generate-icns.py`), and the Rust-only docs.
 - Dropped the Rust/Tauri gates and toolchain steps from `.cnb.yml` and the GitHub workflows, and removed the `rust` job from the aggregate quality gate.
 - Removed the stray `generated-image.png` from the repository root (a mis-tracked, `.gitignore`d build artifact only ever copied into the portable bundle with `|| true`), along with its ignore rule and the no-op copy step in `scripts/build-portable.sh`.
 - Removed the Rust / Tauri entries from `.gitignore`, `packaging/primer-backend.spec` and the packaging docs.
-
-### Changed
-
-- Changed the default web listen address from `0.0.0.0` to `127.0.0.1` in both the CLI `--host` flag and `Settings.web_host`. The application is local-first, single-user and unauthenticated, as documented in `README.md` and `SECURITY.md`, so the previous default exposed genome data and the API on every interface. `--host 0.0.0.0` and `PRIMER_WEB_HOST` still override it, and the Docker image keeps binding `0.0.0.0` explicitly.
-- Moved the release icon sources (`primer-workbench-1024.png`, `.ico`, `.icns`) from the deleted `src-tauri/icons/` into `packaging/icons/` and repointed the portable packaging scripts.
-
-### Added
-
-- Added `docs/repository-cleanup.md` describing the cleanup scope and the deliberately retained items.
 
 ## [3.7.2] - 2026-09-10
 

@@ -65,7 +65,7 @@ jobs:
           make -C primer3/src/libprimer3 clean all
           python setup.py build_ext --inplace
           python -c "import primer3.p3helpers, primer3.thermoanalysis"
-      - name: Backend gate
+      - name: Backend gates
         run: python -m pytest tests/ -q
       - name: Frontend gates
         working-directory: frontend
