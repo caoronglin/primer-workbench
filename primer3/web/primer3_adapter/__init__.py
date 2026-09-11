@@ -71,6 +71,9 @@ class BindingsRunner(Primer3Runner):
             raise RuntimeError("Cython bindings not available")
         # Create a fresh ThermoAnalysis instance to avoid shared mutable state
         self._thermo = _thermoanalysis.ThermoAnalysis()
+        # Cache of the last applied thermo conditions (see _configure_thermo).
+        self._applied_thermo_args: tuple | None = None
+        self._thermo_args_applied = False
 
     def capabilities(self) -> dict[str, Any]:
         return {
@@ -131,10 +134,22 @@ class BindingsRunner(Primer3Runner):
         to attribute assignment keeps lightweight test doubles and older
         bindings usable while ensuring the installed 2.x bindings receive
         magnesium, dNTP, solvent, nearest-neighbor, and salt-model settings.
+
+        The arguments are identical for every default call, and a design
+        request issues thousands of thermo calls, so the resolved tuple is
+        compared against the last applied one before touching the native
+        structure.
         """
         salt_method = salt_correction_method or salt_corrections_method
         if dntp_conc is None:
             dntp_conc = 0.6 if os.getenv("PRIMER_LEGACY_DNTP") == "1" else 0.25
+        resolved = (
+            mv_conc, dv_conc, dntp_conc, dna_conc, dmso_conc, dmso_fact,
+            formamide_conc, annealing_temp_c, temp_c, max_nn_length, max_loop,
+            tm_method, salt_method,
+        )
+        if resolved == self._applied_thermo_args and self._thermo_args_applied:
+            return
         args = {
             "mv_conc": mv_conc,
             "dv_conc": dv_conc,
@@ -153,11 +168,13 @@ class BindingsRunner(Primer3Runner):
         setter = getattr(self._thermo, "set_thermo_args", None)
         if callable(setter):
             setter(**args)
-            return
-        for key, value in args.items():
-            if key == "salt_corrections_method":
-                key = "salt_correction_method"
-            setattr(self._thermo, key, value)
+        else:
+            for key, value in args.items():
+                if key == "salt_corrections_method":
+                    key = "salt_correction_method"
+                setattr(self._thermo, key, value)
+        self._applied_thermo_args = resolved
+        self._thermo_args_applied = True
 
 
 class SubprocessRunner(Primer3Runner):
