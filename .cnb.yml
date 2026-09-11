@@ -33,22 +33,27 @@
 .install-system-deps-script: &install-system-deps-script
   - apt-get update -qq && apt-get install -y -qq --no-install-recommends build-essential curl ca-certificates unzip nodejs npm && rm -rf /var/lib/apt/lists/*
 
-# 固定 Bowtie 1.3.1 并导出 PRIMER_BOWTIE_BIN / PRIMER_BOWTIE_BUILD。
-# script 数组在同一个 shell 中用 && 串联，用 eval 在当前 shell 生效变量。
-# 不能用 `bash -c '. script'`（子 shell 里 export 不会回传），
-# 也不能用 bash 专有的 source（python:3.14-slim 的 /bin/sh 是 dash）。
-.provision-bowtie-script: &provision-bowtie-script
-  - eval "$(bash scripts/prepare_bowtie.sh --print-env)"
+# CMD-1：script 数组项在同一个 shell 里用 `&&` 串联，而 `&&` 的优先级高于 `|`。
+# 因此 `python -m pip ... 2>&1 | grep ...` 这类带管道的条目，会把后面的
+# `&& next-cmd` 一起吞进管道右侧，导致下一条命令被当作 `grep` 的参数执行，
+# pip 会报 `no such option: -m`。多步命令一律用 YAML 块标量（单个数组项 =
+# 单个 shell 脚本），既不触发 `&&` 串联，也能明确失败语义。
+#
+# CMD-2：Stage 脚本由 /bin/sh 执行，而 python:3.14-slim 里 /bin/sh 是 dash，
+# dash 不认识 `set -o pipefail`（会直接报 Illegal option 退出）。因此块标量统一
+# 只用 `set -eu`；需要用管道的检查一律写成 if / 中间变量，不依赖 pipefail。
 
 # Python 构建工具 + 运行时依赖安装（供多处复用）
 .install-python-deps-script: &install-python-deps-script
-  - python -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0"
-  - python -m pip install --quiet -e ".[dev]"
+  - |
+    set -eu
+    python -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0"
+    python -m pip install --quiet -e ".[dev]"
 
 # 校验便携包：归档存在、校验和匹配、内容完整（含 Linux BLAST+ 归档）
 .verify-portable-script: &verify-portable-script
   - |
-    set -euo pipefail
+    set -eu
     ARCHIVE=dist/portable/primer-workbench-linux-x86_64.tar.gz
     test -f "$ARCHIVE"
     test -f "$ARCHIVE.sha256"
@@ -75,14 +80,18 @@ main:
           script:
             - !reference [.install-system-deps-script]
             - !reference [.install-python-deps-script]
-            # 固定 1.3.1 并导出 PRIMER_BOWTIE_*，使基线的 required_ci_source=configured 成立
-            - !reference [.provision-bowtie-script]
-            - '"$PRIMER_BOWTIE_BIN" --version 2>&1 | grep -F "1.3.1"'
-            - make -C primer3/src/libprimer3 clean all
-            - python setup.py build_ext --inplace
-            - python -c "import primer3.p3helpers, primer3.thermoanalysis"
-            - python -m pytest tests/benchmark/test_b1_offtarget.py -q -o addopts=''
-            - python -m pytest tests/ -q
+            # 固定 1.3.1 并导出 PRIMER_BOWTIE_*，使基线的 required_ci_source=configured 成立。
+            # 用 if 判断替代 `cmd | grep`，避免管道把后续 `&&` 吞进管道右侧而静默跳过后续步骤。
+            - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              eval "$(bash scripts/prepare_bowtie.sh --print-env)"
+              "$PRIMER_BOWTIE_BIN" --version | grep -F "1.3.1"
+              make -C primer3/src/libprimer3 clean all
+              python setup.py build_ext --inplace
+              python -c "import primer3.p3helpers, primer3.thermoanalysis"
+              python -m pytest tests/benchmark/test_b1_offtarget.py -q -o addopts=''
+              python -m pytest tests/ -q
         - name: 前端质量门禁（lint + 单测 + 构建 + 资源同步校验）
           script:
             - cd frontend && npm ci --no-audit --no-fund
@@ -114,10 +123,14 @@ main:
           script:
             - !reference [.install-system-deps-script]
             - !reference [.install-python-deps-script]
-            - !reference [.provision-bowtie-script]
-            - make -C primer3/src/libprimer3 clean all
-            - python setup.py build_ext --inplace
-            - python -m pytest tests/ -q
+            # 同上：显式定位工作区，保证 pyproject.toml 的 addopts/testpaths 生效
+            - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              eval "$(bash scripts/prepare_bowtie.sh --print-env)"
+              make -C primer3/src/libprimer3 clean all
+              python setup.py build_ext --inplace
+              python -m pytest tests/ -q
         - name: 前端质量门禁
           script:
             - cd frontend && npm ci --no-audit --no-fund
@@ -135,10 +148,13 @@ main:
           script:
             - !reference [.install-system-deps-script]
             - !reference [.install-python-deps-script]
-            - !reference [.provision-bowtie-script]
-            - python scripts/prepare_tools.py --platform linux-x86_64
-            - make -C primer3/src/libprimer3 clean all
-            - python setup.py build_ext --inplace
+            - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              eval "$(bash scripts/prepare_bowtie.sh --print-env)"
+              python scripts/prepare_tools.py --platform linux-x86_64
+              make -C primer3/src/libprimer3 clean all
+              python setup.py build_ext --inplace
         - name: 打包 Linux x86_64 便携包（含冒烟测试）
           script:
             # build-portable.sh 内部完成前端构建 / PyInstaller / 目录装配 /
@@ -169,10 +185,13 @@ $:
           script:
             - !reference [.install-system-deps-script]
             - !reference [.install-python-deps-script]
-            - !reference [.provision-bowtie-script]
-            - python scripts/prepare_tools.py --platform linux-x86_64
-            - make -C primer3/src/libprimer3 clean all
-            - python setup.py build_ext --inplace
+            - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              eval "$(bash scripts/prepare_bowtie.sh --print-env)"
+              python scripts/prepare_tools.py --platform linux-x86_64
+              make -C primer3/src/libprimer3 clean all
+              python setup.py build_ext --inplace
         - name: 打包 Linux x86_64 便携包（含冒烟测试）
           script:
             - bash scripts/build-portable.sh
@@ -213,11 +232,13 @@ $:
           script:
             - !reference [.install-system-deps-script]
             - !reference [.install-python-deps-script]
-            - !reference [.provision-bowtie-script]
-            - python scripts/prepare_tools.py --platform "$PACKAGE_TARGET"
-            - make -C primer3/src/libprimer3 clean all
-            - python setup.py build_ext --inplace
             - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              eval "$(bash scripts/prepare_bowtie.sh --print-env)"
+              python scripts/prepare_tools.py --platform "$PACKAGE_TARGET"
+              make -C primer3/src/libprimer3 clean all
+              python setup.py build_ext --inplace
               case "$PACKAGE_TARGET" in
                 linux-x86_64) bash scripts/build-portable.sh ;;
                 macos-x86_64) bash scripts/build-portable-macos.sh ;;
