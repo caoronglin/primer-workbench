@@ -147,3 +147,6 @@ Thumbs.db
 /docs/architecture/primer-workbench-target-architecture.html
 /docs/architecture/server-multiuser-implementation-roadmap.md
 /docs/superpowers/
+
+# Rust build output
+/target/

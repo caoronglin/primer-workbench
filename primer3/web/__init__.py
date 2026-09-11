@@ -20,7 +20,7 @@ def main():
 
     parser = argparse.ArgumentParser(description='Start Primer3 local Web UI')
     # Local-first, single-user application: bind to loopback by default so the
-    # workbench is not exposed on every interface. Pass `--host 0.0.0.0` (and put
+    # workbench is not exposed on every interface. Pass --host 0.0.0.0 (and put
     # it behind an authenticated TLS reverse proxy) deliberately.
     parser.add_argument('--host', default=os.environ.get('PRIMER_WEB_HOST', '127.0.0.1'))
     parser.add_argument('--port', default=8000, type=int)
