@@ -115,7 +115,6 @@ primer-web-hermes-prompt*.md
 frontend/*.exit
 frontend/.*-coord-check
 --full-page
-generated-image.png
 docs/*.pdf
 
 # Logs and editor/OS files
@@ -153,3 +152,6 @@ Thumbs.db
 /docs/architecture/primer-workbench-target-architecture.html
 /docs/architecture/server-multiuser-implementation-roadmap.md
 /docs/superpowers/
+
+# Rust build output (cargo writes ./target at the workspace root)
+/target/

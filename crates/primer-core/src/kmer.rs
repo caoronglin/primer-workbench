@@ -96,7 +96,6 @@ pub fn build_kmer_index(seq: &[u8], cfg: &KmerBuildConfig) -> Result<KmerIndex, 
     let mut map: HashMap<u64, Vec<i64>> = HashMap::with_capacity_and_hasher(
         cap_hint, Default::default());
 
-    let n = seq.len() - k + 1;
     let mask = if k == 32 { !0u64 } else { (1u64 << (2 * k)) - 1 };
 
     // Forward pass with a rolling k-mer value and an ambiguity counter.
@@ -112,8 +111,11 @@ pub fn build_kmer_index(seq: &[u8], cfg: &KmerBuildConfig) -> Result<KmerIndex, 
             let out_c = if cfg.include_lowercase { seq[i - k].to_ascii_uppercase() } else { seq[i - k] };
             if base2(out_c).is_none() { bad -= 1; }
         }
-        if i >= k - 1 && bad == 0 {
-            let pos = (i - k + 1) as u64;
+        if i + 1 >= k && bad == 0 {
+            // `i + 1 - k` encodes `i - k + 1` without a `usize` underflow: at
+            // `i == k - 1` (the first full k-mer) `i - k` would wrap around and
+            // panic in debug builds / silently wrap in release ones.
+            let pos = (i + 1 - k) as u64;
             map.entry(v).or_default().push(pos_encode_plus(pos));
         }
     }
@@ -127,13 +129,27 @@ pub fn build_kmer_index(seq: &[u8], cfg: &KmerBuildConfig) -> Result<KmerIndex, 
                 Some(bits) => { v2 = ((v2 << 2) | bits) & mask; }
                 None => { bad2 += 1; v2 = (v2 << 2) & mask; }
             }
-            if i >= k {
-                if base2(rc[i - k]).is_none() { bad2 -= 1; }
-            }
-            if i >= k - 1 && bad2 == 0 {
-                // rc position (i-k+1) corresponds to forward position seq.len()-i-1
+            if i >= k
+                && base2(rc[i - k]).is_none() { bad2 -= 1; }
+            if i + 1 >= k && bad2 == 0 {
+                // `v2` is the k-mer read on the reverse-complement strand.
+                // Canonicalise it to the *forward* k-mer it corresponds to
+                // (its own reverse complement) before storing, so one lookup
+                // key covers both strands — that is the documented contract of
+                // `both_strands` and what `kmer_lookup` callers rely on.
+                // Storing `v2` directly (as before) filed reverse hits under a
+                // key that no forward query could ever produce.
+                let fwd_kmer = reverse_complement(&u64_to_kmer(v2, cfg.k));
+                let v_fwd = match kmer_to_u64(&fwd_kmer, 0, cfg.k) {
+                    Some(v) => v,
+                    // Cannot happen for a well-formed rc window; skip rather
+                    // than silently filing the hit under the wrong key.
+                    None => continue,
+                };
+                // The rc k-mer starts at `i - k + 1`; the forward interval it
+                // reverse-complements starts at `seq.len() - i - 1`.
                 let fwd = (seq.len() - i - 1) as u64;
-                map.entry(v2).or_default().push(pos_encode_minus(fwd));
+                map.entry(v_fwd).or_default().push(pos_encode_minus(fwd));
             }
         }
     }

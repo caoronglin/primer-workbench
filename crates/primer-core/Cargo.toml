@@ -13,9 +13,14 @@ crate-type = ["rlib"]
 [features]
 default = []
 gpu = ["dep:wgpu", "dep:bytemuck"]
+# Enables serde Serialize/Deserialize for the FASTA/ORF/SPSC types that cross
+# process boundaries (e.g. a `fasta_index.json` sidecar). Kept opt-in so the
+# default build stays dependency-light.
+serde = ["dep:serde"]
 
 [dependencies]
 thiserror = { workspace = true }
+serde = { version = "1", features = ["derive"], optional = true }
 rayon = { workspace = true, optional = true }
 wgpu = { workspace = true, optional = true }
 bytemuck = { workspace = true, optional = true }

@@ -2701,6 +2701,7 @@ version = "3.7.2"
 dependencies = [
  "bytemuck",
  "rayon",
+ "serde",
  "thiserror 1.0.69",
  "wgpu",
 ]

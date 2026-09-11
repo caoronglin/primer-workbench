@@ -11,7 +11,11 @@ browser — everything runs locally on your machine, no data leaves your compute
 > it on `127.0.0.1`. A public or shared-network deployment requires an
 > authenticated TLS reverse proxy and request-rate/concurrency limits.
 
-Architecture, FASTA indexer selection, and BLAST evidence boundaries are documented in [`docs/project-architecture.md`](docs/project-architecture.md).
+Architecture, FASTA indexer selection, and BLAST evidence boundaries are documented in
+[`docs/project-architecture.md`](docs/project-architecture.md). The optional Rust
+acceleration layer (layout, features, Python contract, defect log) is documented in
+[`docs/architecture/rust-core.md`](docs/architecture/rust-core.md) and
+[`docs/architecture/rust-core-remediation.md`](docs/architecture/rust-core-remediation.md).
 
 ---
 

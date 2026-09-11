@@ -49,6 +49,12 @@
 #
 # CMD-3：python:3.14-slim 不含 git / rustc / cargo，前端资源同步一致性校验依赖
 # git diff。这些工具统一在 .install-toolchain-script 里一次装好。
+#
+# CMD-4：Rust 门禁跑 `--all-features`，并先跑 scripts/check-rust-modules.py。
+# 历史上 crates/primer-core/src 下的 fasta/kmer/orf/seq 四个模块从未被 lib.rs
+# 声明，约 1900 行实现与 29 个单测被静默排除在编译之外，`cargo test -p
+# primer-core` 只跑 10 个测试且长期全绿；serde feature 也从未在 Cargo.toml
+# 声明，cfg(feature = "serde") 恒不生效。两处都需要门禁兜住。
 
 # 一次性装好系统依赖（gcc / node / npm / git / Rust 工具链）+ Python 构建工具与运行时依赖。
 # 单行、不以管道结尾，可安全地被 !reference 与其它数组项用 ` && ` 拼接。
@@ -121,7 +127,16 @@ main:
             - !reference [.frontend-gate-script]
         - name: Rust 质量门禁
           script:
-            - cargo test --locked -p primer-core
+            # CMD-4：先校验「每个 src/*.rs 都已在 lib.rs 声明」。此前的缺陷正是
+            # fasta/kmer/orf/seq 四个模块文件存在但未被声明，实现与 29 个单测
+            # 全部不参与编译，CI 却全绿。
+            # `--all-features` 让 serde / gpu 分支也真实编译（serde 此前从未
+            # 在 Cargo.toml 中声明，cfg 恒不生效）。
+            - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              python scripts/check-rust-modules.py
+              cargo test --locked -p primer-core --all-features
         - name: wheel / sdist 构建与校验
           script:
             - python -m pip install --quiet build

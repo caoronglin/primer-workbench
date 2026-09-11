@@ -20,9 +20,19 @@ pub enum PrimerError {
     #[error("invalid DNA base: 0x{0:02x}")]
     InvalidBase(u8),
 
+    #[error("invalid FASTA header at byte {0}")]
+    InvalidFastaHeader(usize),
+
+    #[error("invalid nucleotide byte: {0}")]
+    InvalidNucleotide(u8),
+
     #[cfg(feature = "gpu")]
     #[error("GPU init failed: {0}")]
     GpuInit(String),
+
+    #[cfg(feature = "gpu")]
+    #[error("GPU error: {0}")]
+    Gpu(String),
 
     #[error("{0}")]
     Other(String),

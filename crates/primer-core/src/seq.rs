@@ -185,7 +185,7 @@ pub fn hamming_distance(a: &[u8], b: &[u8]) -> Result<usize, PrimerError> {
     }
     let mut d = 0usize;
     for i in 0..a.len() {
-        if a[i].to_ascii_uppercase() != b[i].to_ascii_uppercase() {
+        if !a[i].eq_ignore_ascii_case(&b[i]) {
             d += 1;
         }
     }

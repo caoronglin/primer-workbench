@@ -14,7 +14,10 @@
 
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyList};
-use primer_core::{complement, FastaParser, gc_content, gc_sliding, hamming, kmer_counts, reverse_complement, tm_wallace, pack_seq, find_orfs, Strand};
+use primer_core::{
+    complement, find_orfs, gc_content, gc_sliding, hamming, kmer_counts, pack_seq,
+    reverse_complement, tm_wallace, FastaParser, Strand,
+};
 
 /// Reverse complement of a bytes-like sequence; returns bytes.
 #[pyfunction]
@@ -65,7 +68,7 @@ fn py_gc_sliding<'py>(py: Python<'py>, seq: &[u8], window: usize, step: usize) -
     let list = PyList::empty_bound(py);
     for (c, g) in v {
         let t = (c as i64, g);
-        list.append(t).expect("append to empty list can't fail");
+        list.append(t).expect("append to a fresh list cannot fail");
     }
     list
 }
