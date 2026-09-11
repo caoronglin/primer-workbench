@@ -250,8 +250,9 @@ bowtie -f -a --best -v 3 -p 8 -S hg38 primers.fasta | wc -l
 若峰值 > 2 GB，**先做 W2-A 再继续**：
 
 **W2-A（可选，视压测结果启用）· k-mer 预筛**
-在 `bowtie_service` 前加一层 k-mer 索引预筛，先剔除明显不可能的位点，
-再交给 Bowtie 精算。要求预筛与精算结果一致，不改变已锁定的判定语义。
+先用纯 Python 在 `bowtie_service` 里做 k-mer 预筛，剔除明显不可能的位点，再交给
+Bowtie 精算。仓库里已没有 Rust 实现（`crates/` 已整体删除），不要为了这一步重新引入
+Rust —— 在拿到 B1 的实测收益前不做加速（详见 `remaining-gaps.md`）。
 
 ### W2–W3 验收
 

@@ -29,7 +29,7 @@ primer3/
 │   │   ├── gff_parser.py       # GFF3/GTF/BED 解析与区间查询
 │   │   ├── feature_store.py    # 按 seqid 分区的注释持久化
 │   │   ├── promoter.py         # CDS/启动子区域和 Primer3 参数构造
-│   │   └── orf.py              # 序列方向和翻译工具
+│   │   └── orf.py              # 六框 ORF 扫描与翻译（纯 Python）
 │   ├── primer3_adapter.py      # bindings/core 的统一 Primer3 runner
 │   ├── data/primer3_params.json# 内置参数注册表（随包发布）
 │   ├── workers.py              # CPU/外部命令任务、进度和取消
@@ -48,6 +48,14 @@ primer3/
 ├── tests/                      # backend/API/回归测试
 └── docs/                       # 设计、工具选型和实验说明
 ~~~
+
+### Rust 层
+
+**已移除，无残留。** 仓库中不再有 Rust 代码：`crates/`（`primer-core` / `primer-py`）、
+`src-tauri/`、根 `Cargo.toml` / `Cargo.lock` 均已删除；`primer3/**/*.py` 也从未 import
+过那条桥接层（`primer3/_rust.py`），加速路径实际从未生效。详见 `docs/repository-cleanup.md`。
+
+> 注意 `primer3/web/genome/orf.py` 是当前唯一的 ORF 扫描实现（纯 Python）。
 
 ### 请求与任务流
 

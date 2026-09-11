@@ -132,9 +132,6 @@ Thumbs.db
 /docs/operations/final-handoff.md
 /docs/operations/skill-usage-log.md
 
-# Deprecated compatibility crate; the supported desktop shell uses loopback HTTP.
-/crates/primer-tauri/
-
 # Retired monolithic application and its compatibility archaeology test.
 /primer3/web_legacy.py
 /tests/test_web.py
@@ -148,5 +145,6 @@ Thumbs.db
 /docs/architecture/server-multiuser-implementation-roadmap.md
 /docs/superpowers/
 
-# Rust build output
+# Rust build output, kept so a local `cargo build` in a checkout that still has
+# the historical layout cannot stage ~200 MB of artifacts.
 /target/

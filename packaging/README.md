@@ -146,6 +146,13 @@ The Docker builder downloads BLAST+ for `linux/amd64` and exposes the mature
 still build and run the web application, but BLAST remains unavailable until an
 architecture-compatible archive is staged.
 
+## No Rust code is packaged
+
+The optional Rust acceleration layer (`crates/`) was removed: no packaging step
+ever compiled it and nothing under `primer3/` imported it. The wheel, the
+portable carriers and the PyInstaller sidecar are pure Python plus the staged
+native extensions. See `docs/repository-cleanup.md`.
+
 ## Cross-compiling notes
 
 - **Windows:** Build and validate on a Windows runner; the GitHub Actions x86_64

@@ -52,17 +52,56 @@ def bisulfite_convert(sequence: str, methylated: bool) -> str:
     return "".join(converted)
 
 
+def _sliding_gc_percent(sequence: str, window_size: int, shift: int) -> list[float]:
+    """GC percent for every window of `window_size` bases, stepping `shift`.
+
+    Windows start at `0, shift, 2*shift, ...` while `start + window_size <= len`,
+    so the final window is included whenever it fits.
+
+    This is the CpG-island scan's hot loop: a whole-genome or long-amplicon
+    template walks millions of windows. Counting each window from scratch is
+    O(n*window); the rolling sum below is O(n), which keeps the scan linear
+    without depending on any native extension.
+
+    Returns the per-window GC percent in the same order and with the same
+    rounding as [`_region_stats`], so the two can be substituted for one another.
+    """
+    if window_size <= 0 or shift <= 0 or len(sequence) < window_size:
+        return []
+    step = max(1, shift)
+
+    def _is_gc(base: str) -> int:
+        return 1 if base in ("G", "C") else 0
+
+    gc = sum(_is_gc(base) for base in sequence[:window_size])
+    percents = [round(gc / window_size * 100.0, 3)]
+    for start in range(step, len(sequence) - window_size + 1, step):
+        for index in range(start - step, start):
+            gc -= _is_gc(sequence[index])
+            gc += _is_gc(sequence[index + window_size])
+        percents.append(round(gc / window_size * 100.0, 3))
+    return percents
+
+
 def _region_stats(sequence: str, start: int, end: int) -> dict[str, Any]:
     fragment = sequence[start:end]
     length = len(fragment)
+    if length == 0:
+        return {
+            "start": start,
+            "length": 0,
+            "gc_percent": 0.0,
+            "cpg_count": 0,
+            "obs_exp": 0.0,
+        }
     c_count = fragment.count("C")
     g_count = fragment.count("G")
-    cpg_count = sum(1 for i in range(max(0, length - 1)) if fragment[i:i + 2] == "CG")
-    expected = (c_count * g_count) / length if length else 0.0
+    cpg_count = sum(1 for i in range(length - 1) if fragment[i:i + 2] == "CG")
+    expected = (c_count * g_count) / length
     return {
         "start": start,
         "length": length,
-        "gc_percent": round((c_count + g_count) / length * 100.0, 3) if length else 0.0,
+        "gc_percent": round((c_count + g_count) / length * 100.0, 3),
         "cpg_count": cpg_count,
         "obs_exp": round(cpg_count / expected, 4) if expected else 0.0,
     }
@@ -83,9 +122,19 @@ def predict_cpg_islands(
     """
     if len(sequence) < window_size:
         return []
+    step = max(1, shift)
+
+    # Cheap pass: the rolling GC percent is O(n) instead of O(n*window), so use
+    # it to discard windows that cannot clear `min_gc` before paying for the
+    # CpG observed/expected count on the survivors. `gc_percent` is monotone in
+    # the count of C+G, and the pre-filter uses the identical threshold, so this
+    # rejects exactly the windows `_region_stats` would have rejected.
+    gc_percents = _sliding_gc_percent(sequence, window_size, step)
+
     windows: list[tuple[int, int]] = []
-    last_start = len(sequence) - window_size
-    for start in range(0, last_start + 1, max(1, shift)):
+    for index, start in enumerate(range(0, len(sequence) - window_size + 1, step)):
+        if index < len(gc_percents) and gc_percents[index] <= min_gc:
+            continue
         stats = _region_stats(sequence, start, start + window_size)
         if stats["gc_percent"] > min_gc and stats["obs_exp"] > min_obs_exp:
             windows.append((start, start + window_size))
