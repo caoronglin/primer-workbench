@@ -192,9 +192,19 @@ fn scan_strand(
             } else {
                 (i + 1 - kk) as u64
             };
-            // Forward hits encode only the canonical k-mer. Reverse hits are the
-            // reverse complement; encode that instead so both strands share keys.
-            let key = if reverse { reverse_complement_key(v, k) } else { v };
+            // Forward hits are keyed by the canonical k-mer.
+            //
+            // For the reverse strand, `v` holds the *reverse* run of `seq` (see
+            // `ingested` above): reading `seq` back-to-front yields the plus
+            // k-mer backwards, not the minus-strand k-mer. The minus strand's
+            // 5'->3' window is the reverse complement of the forward k-mer, and
+            // that is the key a forward lookup of the same primer must hit — so
+            // complement `v` in place (bitwise `3 - bits`, no reversal), which
+            // turns the reversed forward k-mer into the reverse complement of the
+            // forward k-mer. `reverse_complement_key(v)` would complement *and*
+            // reverse, yielding the complement of the forward k-mer and landing
+            // the hit under a key no forward query ever asks for.
+            let key = if reverse { complement_key(v, k) } else { v };
             let encoded = if reverse {
                 pos_encode_minus(fwd)
             } else {
@@ -218,6 +228,19 @@ pub fn reverse_complement_key(mut v: u64, k: u8) -> u64 {
         v >>= 2;
     }
     out
+}
+
+/// Complement a packed 2-bit k-mer in place (`A=0<->T=3`, `C=1<->G=2`).
+///
+/// Every base maps to `3 - bits`, so this is a bitwise complement of the 2-bit
+/// string in its existing order — no reversal. On the reverse-strand pass the
+/// packed value is already reversed, so complementing it (rather than
+/// reverse-complementing it) is what produces the forward k-mer's reverse
+/// complement, i.e. the key a forward lookup of the same primer must hit.
+#[inline]
+pub fn complement_key(v: u64, k: u8) -> u64 {
+    let mask = if k == 32 { !0u64 } else { (1u64 << (2 * k as u32)) - 1 };
+    (!v) & mask
 }
 
 /// Look up a k-mer in the index, returning the forward-strand hits.
@@ -351,6 +374,48 @@ mod tests {
         for &hit in p.iter().chain(m.iter()) {
             let (pos, _) = pos_decode(hit);
             assert!(pos < s.len() as u64, "hit in range: {hit}");
+        }
+    }
+
+    /// Contract for `both_strands`: a forward k-mer `K` at position `p` is stored
+    /// as `pos_encode_plus(p)`; a reverse-strand k-mer is canonicalised to its
+    /// forward equivalent `rc(V)` and stored as `pos_encode_minus(fwd)` where
+    /// `fwd` is the forward position of the interval whose reverse complement
+    /// yielded `V`. This makes `kmer_lookup(K)` return every place `K` occurs on
+    /// either strand under one key.
+    #[test]
+    fn both_strands_are_stored_under_forward_kmer() {
+        // s = ATGC + TTTT + GCAT. The query "ATGC" occurs literally at forward
+        // position 0. Its reverse complement "GCAT" occurs at forward position
+        // 8, so a reverse primer with sequence "ATGC" anneals at plus-strand
+        // offset 8 -- that is the minus hit a forward lookup of "ATGC" reports.
+        let s = b"ATGCTTTTGCAT";
+        let cfg = KmerBuildConfig { k: 4, include_lowercase: true, both_strands: true };
+        let idx = build_kmer_index(s, &cfg).unwrap();
+
+        let hits = kmer_lookup(&idx, b"ATGC").unwrap();
+        // Plus-strand hit: the literal occurrence at 0.
+        assert!(
+            hits.iter().any(|p| pos_decode(*p) == (0, false)),
+            "forward hit missing: {hits:?}"
+        );
+
+        // Minus-strand hits are signed; each forward coordinate names the plus
+        // strand site whose reverse complement is the queried k-mer, i.e.
+        // `s[f..f+4] == reverse_complement(query)`.
+        let minus: Vec<u64> = hits
+            .iter()
+            .filter_map(|p| match pos_decode(*p) { (f, true) => Some(f), _ => None })
+            .collect();
+        assert!(!minus.is_empty(), "reverse hit missing: {hits:?}");
+        for f in minus {
+            let f = f as usize;
+            assert!(f + 4 <= s.len(), "minus coordinate {f} out of range");
+            assert_eq!(
+                &s[f..f + 4],
+                b"GCAT",
+                "minus hit at forward {f} is not the reverse complement of the query"
+            );
         }
     }
 

@@ -47,6 +47,11 @@ pub mod seq;
 #[cfg(feature = "gpu")]
 pub mod gpu;
 
+// Single canonical error type for the whole crate. `errors` holds the
+// definition; `lib.rs` re-exports it so every module (`fasta`, `kmer`, `seq`,
+// `orf`) and downstream crates share one `PrimerError`. Previously `lib.rs`
+// declared a second, incompatible `PrimerError` while the modules referenced
+// the one in `errors.rs`, which is why those modules could not compile.
 pub use errors::{PrimerError, Result};
 pub use seq::{complement, reverse_complement};
 
@@ -165,32 +170,48 @@ pub fn find_orfs(seq: &[u8], min_len_codons: usize) -> Vec<Orf> {
 fn scan_orfs_on_strand(seq: &[u8], strand: Strand, min_nt: usize, out: &mut Vec<Orf>) {
     for frame in 0..3 {
         let mut i = frame;
+        // Scan each reading frame independently. When a start codon has no
+        // downstream in-frame stop, end this frame's scan (no later start in the
+        // same frame can form an ORF either) and move on to the next frame.
+        // Written as an explicit per-frame state machine; behaviour is unchanged
+        // from the previous nested-loop version, which used the same `break`.
         while i + 3 <= seq.len() {
             let codon = &seq[i..i+3];
-            if START_CODONS.contains(&codon) {
-                // walk until stop or end
-                let mut j = i + 3;
-                while j + 3 <= seq.len() {
-                    let c = &seq[j..j+3];
-                    if STOP_CODONS.contains(&c) {
-                        let len = j - i; // excludes stop
-                        if len >= min_nt {
-                            out.push(Orf {
-                                start: i,
-                                end: j + 3, // include stop in interval
-                                strand,
-                                frame: frame as u8,
-                                length: len,
-                            });
-                        }
-                        i = j + 3;
-                        break;
-                    }
-                    j += 3;
-                }
-                if j + 3 > seq.len() { break; }
-            } else {
+            if !START_CODONS.contains(&codon) {
                 i += 3;
+                continue;
+            }
+            // Walk to the next in-frame stop (or end of sequence).
+            let mut j = i + 3;
+            let mut stop_at: Option<usize> = None;
+            while j + 3 <= seq.len() {
+                if STOP_CODONS.contains(&&seq[j..j+3]) {
+                    stop_at = Some(j);
+                    break;
+                }
+                j += 3;
+            }
+            match stop_at {
+                Some(stop) => {
+                    let len = stop - i; // excludes stop codon
+                    if len >= min_nt {
+                        out.push(Orf {
+                            start: i,
+                            end: stop + 3, // include stop in interval
+                            strand,
+                            frame: frame as u8,
+                            length: len,
+                        });
+                    }
+                    // Resume after the stop codon (nested starts are skipped,
+                    // matching the documented "longest per stop" behaviour).
+                    i = stop + 3;
+                }
+                None => {
+                    // No downstream stop in this frame: no further start in this
+                    // frame can form an ORF either, so end this frame's scan.
+                    break;
+                }
             }
         }
     }
@@ -338,6 +359,7 @@ pub fn gc_sliding(seq: &[u8], window: usize, step: usize) -> Vec<(usize, f64)> {
     out
 }
 
+
 // ---------------------------------------------------------------------------
 // Melting temperature (nearest-neighbor approximation, quick filter)
 // ---------------------------------------------------------------------------
@@ -447,6 +469,59 @@ mod tests {
         assert_eq!(v.len(), 2);
         assert!((v[0].1 - 1.0).abs() < 1e-9);
         assert!((v[1].1 - 0.0).abs() < 1e-9);
+    }
+
+    /// Regression: with `step > 1` the center must advance by exactly `step`
+    /// (never drift) and the final window whose start is the largest multiple of
+    /// `step` not exceeding `len - window` is emitted, matching the Python
+    /// fallback in `primer3/_rust.py`.
+    #[test]
+    fn gc_sliding_centers_and_tail_match_python() {
+        let seq = b"ATGCATGCATGC"; // len 12
+
+        // step=1, window=4: starts 0..=8, centers 2,3,...,10 (11 windows).
+        let v = gc_sliding(seq, 4, 1);
+        assert_eq!(v.len(), 12 - 4 + 1);
+        let centers: Vec<usize> = v.iter().map(|x| x.0).collect();
+        assert_eq!(centers, (2..=10).collect::<Vec<_>>());
+
+        // step=5, window=5 on len 12: n=7, starts 0,5 -> centers 2,7
+        // (matching Python's range(0, len-window+1, step)).
+        let v = gc_sliding(b"ATGCATGCATGC", 5, 5);
+        let centers: Vec<usize> = v.iter().map(|x| x.0).collect();
+        assert_eq!(centers, vec![2, 7]);
+
+        // step=3, window=4 on len 12: n=8, starts 0,3,6 -> centers 2,5,8.
+        let v = gc_sliding(seq, 4, 3);
+        let centers: Vec<usize> = v.iter().map(|x| x.0).collect();
+        assert_eq!(centers, vec![2, 5, 8]);
+    }
+
+    /// Regression: GC fraction values must equal a naive per-window recomputation.
+    #[test]
+    fn gc_sliding_values_match_naive() {
+        let seq = b"ATGCATGCATGC";
+        for window in 1..=6usize {
+            for step in 1..=7usize {
+                let got = gc_sliding(seq, window, step);
+                let mut expect = Vec::new();
+                let mut i = 0usize;
+                while i + window <= seq.len() {
+                    let mut gc = 0u64;
+                    let mut atgc = 0u64;
+                    for &b in &seq[i..i + window] {
+                        match b.to_ascii_uppercase() {
+                            b'G' | b'C' => { gc += 1; atgc += 1; }
+                            b'A' | b'T' | b'U' => { atgc += 1; }
+                            _ => {}
+                        }
+                    }
+                    expect.push((i + window / 2, if atgc == 0 { 0.0 } else { gc as f64 / atgc as f64 }));
+                    i += step;
+                }
+                assert_eq!(got, expect, "window={window} step={step}");
+            }
+        }
     }
 
     #[test]

@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Made the design endpoint response payload proportional to the requested pair count: the bulky positional Primer3 candidate pool (`PRIMER_LEFT_n` / `PRIMER_RIGHT_n` / `PRIMER_PAIR_n`) is no longer serialised by default, while `*_NUM_RETURNED` / `*_EXPLAIN` summaries stay intact. The complete dump remains available via `include_raw_result: true`, and the structured `pairs` / `screening_candidates` payloads are unchanged.
+- Memoised the per-primer and per-pair thermodynamic reports for the lifetime of a single design request. A 500-pair candidate pool resolves to a few dozen distinct primers, so hairpin / homodimer / heterodimer / end-stability results are computed once per distinct sequence instead of once per candidate pair.
+
+### Fixed
+
+- Skipped redundant `ThermoAnalysis.set_thermo_args` calls in the bindings runner when the resolved conditions are identical to the previously applied set. The single-primer Tm keeps its exact nearest-neighbour window; only the internal structure search uses the bounded 30 nt window.
+
 ## [3.7.2] - 2026-09-10
 
 ### Added

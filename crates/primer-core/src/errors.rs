@@ -20,6 +20,15 @@ pub enum PrimerError {
     #[error("invalid FASTA header at byte {0}")]
     InvalidFastaHeader(usize),
 
+    /// A raw byte that is not a valid nucleotide/ambiguity code.
+    ///
+    /// Kept as a distinct variant from [`PrimerError::InvalidBase`] because the
+    /// two are raised at different layers: this one rejects an input byte before
+    /// any strand handling, while `InvalidBase` is raised by the sequence
+    /// primitives once a base has been read.
+    #[error("invalid nucleotide byte: {0}")]
+    InvalidNucleotide(u8),
+
     #[error("region out of range on {seqid}: requested {requested} of length {length}")]
     OutOfRange { seqid: String, requested: u64, length: u64 },
 
@@ -27,7 +36,7 @@ pub enum PrimerError {
     InvalidKmerSize(usize),
 
     #[error("invalid DNA base: 0x{0:02x}")]
-    InvalidNucleotide(u8),
+    InvalidBase(u8),
 
     #[error("length mismatch: {left} vs {right}")]
     LengthMismatch { left: usize, right: usize },
@@ -35,6 +44,10 @@ pub enum PrimerError {
     #[cfg(feature = "gpu")]
     #[error("GPU init failed: {0}")]
     GpuInit(String),
+
+    #[cfg(feature = "gpu")]
+    #[error("GPU error: {0}")]
+    Gpu(String),
 
     #[error("{0}")]
     Other(String),

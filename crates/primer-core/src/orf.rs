@@ -85,6 +85,8 @@ pub fn translate_codons_with(code: &GeneticCode, seq: &[u8], frame: usize) -> Ve
             Some(idx) => code[idx as usize],
             None => b'X',
         };
+        // The stop codon terminates translation and is not an amino acid in the
+        // product, so break *before* appending it.
         if aa == b'*' { break; }
         out.push(aa);
         i += 3;
