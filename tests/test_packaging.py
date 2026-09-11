@@ -67,7 +67,7 @@ def test_quality_workflow_is_a_pr_gate_and_builds_companion_binaries():
     assert "make -C primer3/src/libprimer3 clean all" in workflow
     assert "python -m pytest tests/ -q" in workflow
     assert "PR quality gate" in workflow
-    assert "needs: [backend, frontend, rust, wheel]" in workflow
+    assert "needs: [backend, frontend, wheel]" in workflow
 
 
 def test_platform_scripts_keep_platform_specific_native_boundaries():
@@ -118,3 +118,43 @@ def test_masker_source_has_a_windows_file_mapping_path():
     assert "CreateFileMappingA" in source
     assert "MapViewOfFile" in source
     assert "UnmapViewOfFile" in source
+
+
+def test_cloud_dev_vscode_event_is_declared_for_only_preview_mode():
+    """云原生开发（仅预览）必须以 `$: vscode:` 事件声明在其自己的 YAML 文档中。
+
+    历史问题：`$: vscode:` 段与 `$: tag_push:` 曾被分别写入两份配置，合并时
+    只保留了 tag_push，导致「点击云原生开发按钮仍是编辑器」。该用例把
+    「事件存在 + services 声明 vscode + onlyPreview + 8686 launch」钉死为回归断言。
+    """
+    import yaml
+
+    class _CnbLoader(yaml.SafeLoader):
+        """让 SafeLoader 容忍 CNB 自定义标签（如 `!reference`）。"""
+
+    _CnbLoader.add_multi_constructor("!", lambda loader, suffix, node: None)
+
+    cnb = yaml.load(Path(".cnb.yml").read_text(encoding="utf-8"), Loader=_CnbLoader)
+
+    assert "vscode" in cnb["$"], "云原生开发事件缺失：$ 下必须有 vscode"
+    assert "tag_push" in cnb["$"], "Tag 发布事件缺失：$ 下必须有 tag_push"
+
+    job = cnb["$"]["vscode"][0]
+    services = job["services"]
+    vscode_service = next(s for s in services if isinstance(s, dict) and s["name"] == "vscode")
+
+    assert vscode_service["options"]["onlyPreview"] is True
+    assert vscode_service["options"]["launch"].endswith("scripts/cloud-dev-start.sh")
+    assert job["stages"], "云原生开发必须包含准备环境的 stages"
+
+
+def test_cloud_dev_scripts_exist_and_bind_the_preview_port():
+    script = Path("scripts/cloud-dev-start.sh").read_text(encoding="utf-8")
+    setup = Path("scripts/cloud-dev-setup.sh").read_text(encoding="utf-8")
+
+    # 平台要求业务服务监听 8686，否则只会停在 loading 页
+    assert "8686" in script
+    assert "0.0.0.0" in script
+    assert "/api/v1/ready" in script
+    assert "cloud-dev-setup.sh" in setup or "libprimer3" in setup
+    assert Path("scripts/cloud-dev-setup.sh").is_file()

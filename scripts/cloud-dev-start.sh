@@ -66,12 +66,16 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
-# Platform-provided external URL ({{port}} placeholders map to the preview host).
+# 仅预览模式（onlyPreview）是 beta 能力，平台**不支持代理**：
+# CNB_VSCODE_PROXY_URI 在该模式下不生效，因此不能把它当唯一的访问地址。
+# 兼容处理：变量存在且在标准开发模式时用它拼出外部 URL，否则回退本机地址 ——
+# 仅预览模式下真正的访问入口由平台在探测到 8686 监听后自动打开。
 PROXY_URI="${CNB_VSCODE_PROXY_URI:-}"
 if [[ -n "$PROXY_URI" ]]; then
   URL="${PROXY_URI//\{\{port\}\}/$PORT}"
 else
   URL="http://127.0.0.1:$PORT/"
+  log "CNB_VSCODE_PROXY_URI 未设置（仅预览模式正常现象），平台将自动打开预览页面"
 fi
 
 cat <<INFO
