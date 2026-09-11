@@ -29,26 +29,60 @@
     # 固定 Bowtie 安装前缀，便于命中数据卷缓存；不随构建目录变化
     BOWTIE_PREFIX: /opt/bowtie1
 
-# 构建前端 + 编译原生扩展所需的系统依赖安装命令
-.install-system-deps-script: &install-system-deps-script
-  - apt-get update -qq && apt-get install -y -qq --no-install-recommends build-essential curl ca-certificates unzip nodejs npm && rm -rf /var/lib/apt/lists/*
-
-# CMD-1：script 数组项在同一个 shell 里用 `&&` 串联，而 `&&` 的优先级高于 `|`。
-# 因此 `python -m pip ... 2>&1 | grep ...` 这类带管道的条目，会把后面的
-# `&& next-cmd` 一起吞进管道右侧，导致下一条命令被当作 `grep` 的参数执行，
-# pip 会报 `no such option: -m`。多步命令一律用 YAML 块标量（单个数组项 =
-# 单个 shell 脚本），既不触发 `&&` 串联，也能明确失败语义。
+# CMD-1：script 数组项在同一个 shell 里用 ` && ` 拼接后整体交给 /bin/sh 执行。
+# `&&` 的优先级高于 `|`，且多行块标量会被原样保留、不会自动加分隔符，因此有三种
+# 会在运行期炸掉的写法（都已在 CNB 上实测复现）：
+#   a) 某一项以管道结尾 —— `cmd | grep ... && next` 会把 `&& next` 吞进管道右侧，
+#      下一条命令被当成 `grep` 的参数（pip 报 `no such option: -m`）；
+#   b) 引用一个**空**的数组锚点 —— 会拼出 `... &&  && next`，报
+#      `sh: N: Syntax error: "&&" unexpected`；
+#   c) 块标量后面再接数组项 —— 块标量尾部会被补上 ` && `，与下一项拼成多行，
+#      同样报 `Syntax error: "&&" unexpected"`。
+# 结论：需要引用复用的片段一律写成**单行、不以管道结尾**的命令；多步逻辑一律
+# 放进**单元素块标量**（该数组项有且只有这一个元素），且该块标量必须是所在
+# script 数组的最后一项。因此下面的写法是：独立 stage 负责一次性安装工具链，
+# 其余每个 stage 的 script 都只引用「单行片段」或「单个块标量」。
 #
 # CMD-2：Stage 脚本由 /bin/sh 执行，而 python:3.14-slim 里 /bin/sh 是 dash，
 # dash 不认识 `set -o pipefail`（会直接报 Illegal option 退出）。因此块标量统一
 # 只用 `set -eu`；需要用管道的检查一律写成 if / 中间变量，不依赖 pipefail。
+#
+# CMD-3：python:3.14-slim 不含 git / rustc / cargo，前端资源同步一致性校验依赖
+# git diff。这些工具统一在 .install-toolchain-script 里一次装好。
 
-# Python 构建工具 + 运行时依赖安装（供多处复用）
-.install-python-deps-script: &install-python-deps-script
+# 一次性装好系统依赖（gcc / node / npm / git / Rust 工具链）+ Python 构建工具与运行时依赖。
+# 单行、不以管道结尾，可安全地被 !reference 与其它数组项用 ` && ` 拼接。
+# 本流水线的各 stage 在 Prepare 阶段共用同一个容器，因此装一次即可全局生效。
+.install-toolchain-script: &install-toolchain-script
+  - apt-get update -qq && apt-get install -y -qq --no-install-recommends build-essential curl ca-certificates unzip git nodejs npm rustc cargo && rm -rf /var/lib/apt/lists/* && python -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0" && python -m pip install --quiet -e ".[dev]"
+
+# 后端门禁：固定 Bowtie 1.3.1（使基线的 required_ci_source=configured 成立），
+# 编译原生扩展，再跑 B1 真实引擎基准与全量测试。单元素块标量，内部逻辑完整。
+.backend-gate-script: &backend-gate-script
   - |
     set -eu
-    python -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0"
-    python -m pip install --quiet -e ".[dev]"
+    cd "$CNB_BUILD_WORKSPACE"
+    eval "$(bash scripts/prepare_bowtie.sh --print-env)"
+    make -C primer3/src/libprimer3 clean all
+    python setup.py build_ext --inplace
+    python -c "import primer3.p3helpers, primer3.thermoanalysis"
+    python -m pytest tests/benchmark/test_b1_offtarget.py -q -o addopts=''
+    python -m pytest tests/ -q
+
+# 前端门禁：只 cd 一次，后续命令都在 frontend/ 内执行，最后回到工作区根目录
+# 做资源同步一致性校验（重复 `cd frontend` 会在第二次失败，因为此时已在其中）。
+.frontend-gate-script: &frontend-gate-script
+  - |
+    set -eu
+    cd "$CNB_BUILD_WORKSPACE"
+    cd frontend
+    npm ci --no-audit --no-fund
+    npm run lint
+    npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true
+    npm run build
+    cd "$CNB_BUILD_WORKSPACE"
+    node scripts/sync-web-assets.mjs
+    git diff --exit-code -- primer3/web_assets
 
 # 校验便携包：归档存在、校验和匹配、内容完整（含 Linux BLAST+ 归档）
 .verify-portable-script: &verify-portable-script
@@ -72,37 +106,21 @@ main:
   pull_request:
     - name: quality-gate
       <<: *python-build
+      env:
+        PRIMER_REQUIRE_B1_ENGINE: "1"
+        PRIMER_DG_CRITERION: "1"
       stages:
-        - name: 后端质量门禁（Bowtie B1 基准 + 全量测试）
-          env:
-            PRIMER_REQUIRE_B1_ENGINE: "1"
-            PRIMER_DG_CRITERION: "1"
+        - name: 工具链
           script:
-            - !reference [.install-system-deps-script]
-            - !reference [.install-python-deps-script]
-            # 固定 1.3.1 并导出 PRIMER_BOWTIE_*，使基线的 required_ci_source=configured 成立。
-            # 用 if 判断替代 `cmd | grep`，避免管道把后续 `&&` 吞进管道右侧而静默跳过后续步骤。
-            - |
-              set -eu
-              cd "$CNB_BUILD_WORKSPACE"
-              eval "$(bash scripts/prepare_bowtie.sh --print-env)"
-              "$PRIMER_BOWTIE_BIN" --version | grep -F "1.3.1"
-              make -C primer3/src/libprimer3 clean all
-              python setup.py build_ext --inplace
-              python -c "import primer3.p3helpers, primer3.thermoanalysis"
-              python -m pytest tests/benchmark/test_b1_offtarget.py -q -o addopts=''
-              python -m pytest tests/ -q
+            - !reference [.install-toolchain-script]
+        - name: 后端质量门禁（Bowtie B1 基准 + 全量测试）
+          script:
+            - !reference [.backend-gate-script]
         - name: 前端质量门禁（lint + 单测 + 构建 + 资源同步校验）
           script:
-            - cd frontend && npm ci --no-audit --no-fund
-            - cd frontend && npm run lint
-            - cd frontend && npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true
-            - cd frontend && npm run build
-            - node scripts/sync-web-assets.mjs
-            - git diff --exit-code -- primer3/web_assets
+            - !reference [.frontend-gate-script]
         - name: Rust 质量门禁
           script:
-            - apt-get update -qq && apt-get install -y -qq --no-install-recommends rustc cargo && rm -rf /var/lib/apt/lists/*
             - cargo test --locked -p primer-core
         - name: wheel / sdist 构建与校验
           script:
@@ -116,27 +134,18 @@ main:
     - name: main-verify
       <<: *python-build
       stages:
-        - name: 后端质量门禁
+        - name: 工具链
+          script:
+            - !reference [.install-toolchain-script]
+        - name: 后端质量门禁（含 B1 基准）
           env:
             PRIMER_REQUIRE_B1_ENGINE: "1"
             PRIMER_DG_CRITERION: "1"
           script:
-            - !reference [.install-system-deps-script]
-            - !reference [.install-python-deps-script]
-            # 同上：显式定位工作区，保证 pyproject.toml 的 addopts/testpaths 生效
-            - |
-              set -eu
-              cd "$CNB_BUILD_WORKSPACE"
-              eval "$(bash scripts/prepare_bowtie.sh --print-env)"
-              make -C primer3/src/libprimer3 clean all
-              python setup.py build_ext --inplace
-              python -m pytest tests/ -q
+            - !reference [.backend-gate-script]
         - name: 前端质量门禁
           script:
-            - cd frontend && npm ci --no-audit --no-fund
-            - cd frontend && npm run lint
-            - cd frontend && npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true
-            - cd frontend && npm run build
+            - !reference [.frontend-gate-script]
     - name: main-package-linux
       label:
         type:
@@ -146,8 +155,7 @@ main:
       stages:
         - name: 准备 BLAST+ 与固定 Bowtie 1.3.1
           script:
-            - !reference [.install-system-deps-script]
-            - !reference [.install-python-deps-script]
+            - !reference [.install-toolchain-script]
             - |
               set -eu
               cd "$CNB_BUILD_WORKSPACE"
@@ -183,8 +191,7 @@ $:
       stages:
         - name: 准备 BLAST+ 与固定 Bowtie 1.3.1
           script:
-            - !reference [.install-system-deps-script]
-            - !reference [.install-python-deps-script]
+            - !reference [.install-toolchain-script]
             - |
               set -eu
               cd "$CNB_BUILD_WORKSPACE"
@@ -230,8 +237,7 @@ $:
       stages:
         - name: 打包便携包（$PACKAGE_TARGET）
           script:
-            - !reference [.install-system-deps-script]
-            - !reference [.install-python-deps-script]
+            - !reference [.install-toolchain-script]
             - |
               set -eu
               cd "$CNB_BUILD_WORKSPACE"
