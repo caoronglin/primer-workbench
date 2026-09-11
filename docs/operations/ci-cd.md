@@ -83,6 +83,29 @@ clicking it lands on the running workbench rather than an editor:
 `onlyPreview`, and the `8686`-bound launch script, so this configuration cannot
 disappear again unnoticed.
 
+#### 为什么 launch 脚本必须「可失败之外还留后路」
+
+`options.launch` 在 **Prepare 阶段**就执行——比 `stages` 更早。因此
+`scripts/cloud-dev-start.sh` 一旦以非 0 退出，整条流水线立即报
+`Preview launch script execution failed`，**`stages` 会被整体跳过**，
+连「准备开发环境」都来不及跑。
+
+2026-09-11 的构建 `cnb-74o-1k28dipun-001` 就是这样一个事故：运行时依赖
+（`uvicorn`）没有真正装进容器，`python3 -m uvicorn` 只打了一行
+`No module named uvicorn` 就退出，平台侧只看到返回码 1。
+
+因此两个脚本都按「先自检、再自愈、失败可诊断」实现：
+
+| 脚本 | 职责 | 失败行为 |
+|---|---|---|
+| `scripts/cloud-dev-setup.sh` | 装系统包 / Python 依赖 / 原生扩展 / 前端产物 | 硬依赖（uvicorn、fastapi、pydantic）缺失时 **显式报错**；前端产物失败只告警 |
+| `scripts/cloud-dev-start.sh` | Prepare 阶段的 launch | 启动前自检 `import uvicorn`，缺失时按 `requirements.txt` 就地补装；失败时打印后端日志与修复提示 |
+
+`tests/test_packaging.py` 额外钉死：start 脚本包含依赖自检与诊断输出、
+setup 脚本断言 `uvicorn` 可导入、且测试套件 `import` 的第三方模块（如
+`yaml`）必须出现在 `[dev]` 或运行时依赖声明里——后者正是本次依赖缺失的
+同类根因。
+
 ### Deviations to be aware of
 
 - CNB pipelines run inside Linux containers, so the Windows and macOS portable
