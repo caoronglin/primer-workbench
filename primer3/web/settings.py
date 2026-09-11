@@ -16,8 +16,14 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # Server
-    web_host: str = "0.0.0.0"
+    # Server.
+    #
+    # Default to loopback. The workbench is local-first and single-user with no
+    # built-in authentication (see SECURITY.md / README), so binding to all
+    # interfaces by default would expose sequence data and the unauthenticated
+    # API. Set PRIMER_WEB_HOST explicitly (e.g. 0.0.0.0) only behind an
+    # authenticated TLS reverse proxy with rate limiting.
+    web_host: str = "127.0.0.1"
     web_port: int = 8000
 
     # Data directory
