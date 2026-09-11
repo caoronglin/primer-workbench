@@ -1,0 +1,275 @@
+# CNB 流水线配置（由 .github/workflows/* 适配而来）
+#
+# 对应关系：
+#   .github/workflows/quality-baseline.yml  质量门禁（backend / frontend / rust / wheel）
+#   .github/workflows/build-desktop.yml     便携包打包（linux / windows / macos）+ Release 发布
+#
+# 平台分工（已确认）：CNB 负责 Linux 便携包与 PyPI 制品库发布；
+# Windows / macOS 继续由 GitHub Actions 承担（CNB 官方节点均为 Linux 容器）。
+#
+# 与 GitHub Actions 的差异：
+#   1. GitHub 用 matrix 跨 OS；CNB 流水线运行在 Linux 容器中，只出 Linux 目标。
+#   2. GitHub 用 actions/upload-artifact 存候选包 + gh release upload 传 Release；
+#      CNB 用 commit / Release 附件（cnbcool/attachments）承载产物，
+#      并用 CNB PyPI 制品库承载 Python wheel/sdist。
+#   3. Bowtie 1.3.1 在 GitHub 由 bioconda 固定版本提供；CNB 侧改用
+#      scripts/prepare_bowtie.sh 安装同一上游版本，并显式导出
+#      PRIMER_BOWTIE_BIN / PRIMER_BOWTIE_BUILD，使 B1 基准的来源为
+#      `configured`（与 tests/benchmark/baselines.json 的 required_ci_source 一致）。
+
+# 共享配置：Python 3.14 构建环境 + 依赖缓存
+.python-build: &python-build
+  docker:
+    image: python:3.14-slim
+    volumes:
+      - /root/.cache/pip
+  env:
+    PYTHONUNBUFFERED: "1"
+    PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    # 固定 Bowtie 安装前缀，便于命中数据卷缓存；不随构建目录变化
+    BOWTIE_PREFIX: /opt/bowtie1
+
+# 构建前端 + 编译原生扩展所需的系统依赖安装命令
+.install-system-deps-script: &install-system-deps-script
+  - |
+    set -eu
+    apt-get update -qq
+    apt-get install -y -qq --no-install-recommends build-essential curl ca-certificates unzip nodejs npm
+    rm -rf /var/lib/apt/lists/*
+
+# CMD-1：script 数组项会被合成到**同一个 shell**里，项与项之间用 `&&` 串联。
+# 因此只要某个数组项内部出现 `|`、`||`、`&&`（尤其是单引号包裹的使用），
+# 它就会跳出本项的边界，与本项的 `&&` 交替结合，改写整段脚本的语义。
+# 已观测到两类后果：
+#   - `sh: 4: Syntax error: "&&" unexpected`；
+#   - `cmd | grep x && python -m pip ...` 把下一条命令当成 grep 的参数，
+#     pip 报 `no such option: -m`。
+# 规则：**除单个简单命令外，一律写成 YAML 块标量**（一个数组项 = 一个完整 shell
+# 脚本），项内使用 `;` 或换行分句，永不向该项之外泄漏 `&&` / `|`。
+#
+# CMD-2：Stage 脚本由 /bin/sh 执行，而 python:3.14-slim 里 /bin/sh 是 dash，
+# dash 不认识 `set -o pipefail`（会直接报 Illegal option 退出）。因此块标量统一
+# 只用 `set -eu`；需要用管道的检查一律写成 if / 中间变量，不依赖 pipefail。
+
+# Python 构建工具 + 运行时依赖安装（供多处复用）
+.install-python-deps-script: &install-python-deps-script
+  - |
+    set -eu
+    python -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0"
+    python -m pip install --quiet -e ".[dev]"
+
+# 校验便携包：归档存在、校验和匹配、内容完整（含 Linux BLAST+ 归档）
+.verify-portable-script: &verify-portable-script
+  - |
+    set -eu
+    ARCHIVE=dist/portable/primer-workbench-linux-x86_64.tar.gz
+    test -f "$ARCHIVE"
+    test -f "$ARCHIVE.sha256"
+    (cd dist/portable && sha256sum -c "$(basename "$ARCHIVE.sha256")")
+    tar -tzf "$ARCHIVE" >/dev/null
+    tar -tzf "$ARCHIVE" | grep -F 'primer-workbench-linux-x86_64/primer-backend/primer-backend'
+    if ! tar -tzf "$ARCHIVE" | grep -qE 'linux.*\.(gz|tgz)$'; then
+      echo "ERROR: 便携包缺少 Linux BLAST+ 归档" >&2
+      exit 1
+    fi
+    ls -lh "$ARCHIVE" "$ARCHIVE.sha256"
+
+# ============================ 主分支 ============================
+main:
+  # PR 门禁：对应 GitHub quality-baseline 的 backend/frontend/rust/wheel + pr-gate
+  pull_request:
+    - name: quality-gate
+      <<: *python-build
+      stages:
+        - name: 后端质量门禁（Bowtie B1 基准 + 全量测试）
+          env:
+            PRIMER_REQUIRE_B1_ENGINE: "1"
+            PRIMER_DG_CRITERION: "1"
+          script:
+            - !reference [.install-system-deps-script]
+            - !reference [.install-python-deps-script]
+            # 固定 1.3.1 并导出 PRIMER_BOWTIE_*，使基线的 required_ci_source=configured 成立。
+            # 整段合并为单个块标量：script 数组项会被外层用 `&&` 串联，项内出现
+            # `|` / `||` / `&&` 时优先级会改变语义，足以让整条门禁静默失败。
+            - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              eval "$(bash scripts/prepare_bowtie.sh --print-env)"
+              "$PRIMER_BOWTIE_BIN" --version | grep -F "1.3.1"
+              make -C primer3/src/libprimer3 clean all
+              python setup.py build_ext --inplace
+              python -c "import primer3.p3helpers, primer3.thermoanalysis"
+              python -m pytest tests/benchmark/test_b1_offtarget.py -q -o addopts=''
+              python -m pytest tests/ -q
+        - name: 前端质量门禁（lint + 单测 + 构建 + 资源同步校验）
+          script:
+            - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              cd frontend
+              npm ci --no-audit --no-fund
+              npm run lint
+              npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true
+              npm run build
+              cd "$CNB_BUILD_WORKSPACE"
+              node scripts/sync-web-assets.mjs
+              git diff --exit-code -- primer3/web_assets
+        - name: Rust 质量门禁
+          script:
+            - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              apt-get update -qq
+              apt-get install -y -qq --no-install-recommends rustc cargo
+              rm -rf /var/lib/apt/lists/*
+              cargo test --locked -p primer-core
+        - name: wheel / sdist 构建与校验
+          script:
+            - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              python -m pip install --quiet build
+              python -m build
+              python scripts/verify-wheel.py "$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
+              python scripts/verify-sdist.py "$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
+
+  # 主分支推送：verify（质量门禁）+ Linux 候选包
+  push:
+    - name: main-verify
+      <<: *python-build
+      stages:
+        - name: 后端质量门禁
+          env:
+            PRIMER_REQUIRE_B1_ENGINE: "1"
+            PRIMER_DG_CRITERION: "1"
+          script:
+            - !reference [.install-system-deps-script]
+            - !reference [.install-python-deps-script]
+            # 同上：显式定位工作区，保证 pyproject.toml 的 addopts/testpaths 生效
+            - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              eval "$(bash scripts/prepare_bowtie.sh --print-env)"
+              make -C primer3/src/libprimer3 clean all
+              python setup.py build_ext --inplace
+              python -m pytest tests/ -q
+        - name: 前端质量门禁
+          script:
+            - cd frontend && npm ci --no-audit --no-fund
+            - cd frontend && npm run lint
+            - cd frontend && npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true
+            - cd frontend && npm run build
+    - name: main-package-linux
+      label:
+        type:
+          - MAIN
+          - PREVIEW
+      <<: *python-build
+      stages:
+        - name: 准备 BLAST+ 与固定 Bowtie 1.3.1
+          script:
+            - !reference [.install-system-deps-script]
+            - !reference [.install-python-deps-script]
+            - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              eval "$(bash scripts/prepare_bowtie.sh --print-env)"
+              python scripts/prepare_tools.py --platform linux-x86_64
+              make -C primer3/src/libprimer3 clean all
+              python setup.py build_ext --inplace
+        - name: 打包 Linux x86_64 便携包（含冒烟测试）
+          script:
+            # build-portable.sh 内部完成前端构建 / PyInstaller / 目录装配 /
+            # /api/v1/ready 冒烟 / tar + sha256 全流程
+            - bash scripts/build-portable.sh
+        - name: 校验候选包（归档与校验和）
+          script:
+            - !reference [.verify-portable-script]
+        - name: 上传候选包为 commit 附件
+          image: cnbcool/attachments:latest
+          settings:
+            type: UPLOAD
+            commit: $CNB_COMMIT
+            attachments:
+              - ./dist/portable/primer-workbench-linux-x86_64.tar.gz
+              - ./dist/portable/primer-workbench-linux-x86_64.tar.gz.sha256
+
+# ============================ Tag 发布 ============================
+# tag_push 为仓库级事件，只能挂在 $ 兜底分支下
+$:
+  tag_push:
+    - name: release-linux
+      label:
+        type: RELEASE
+      <<: *python-build
+      stages:
+        - name: 准备 BLAST+ 与固定 Bowtie 1.3.1
+          script:
+            - !reference [.install-system-deps-script]
+            - !reference [.install-python-deps-script]
+            - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              eval "$(bash scripts/prepare_bowtie.sh --print-env)"
+              python scripts/prepare_tools.py --platform linux-x86_64
+              make -C primer3/src/libprimer3 clean all
+              python setup.py build_ext --inplace
+        - name: 打包 Linux x86_64 便携包（含冒烟测试）
+          script:
+            - bash scripts/build-portable.sh
+        - name: 校验便携包（归档与校验和）
+          script:
+            - !reference [.verify-portable-script]
+        - name: 发布 CNB Release
+          type: git:release
+          options:
+            title: Primer Web Workbench $CNB_BRANCH
+            latest: "true"
+        - name: 上传 Release 附件（便携包 + 校验和）
+          image: cnbcool/attachments:latest
+          settings:
+            type: UPLOAD
+            attachments:
+              - ./dist/portable/primer-workbench-linux-x86_64.tar.gz
+              - ./dist/portable/primer-workbench-linux-x86_64.tar.gz.sha256
+        - name: 发布 wheel / sdist 到 CNB PyPI 制品库
+          script:
+            - python -m pip install --quiet build twine
+            - python -m build
+            - python scripts/verify-wheel.py "$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
+            - python scripts/verify-sdist.py "$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
+            # CNB 已内置 PyPI 制品库凭据（TWINE_USERNAME / TWINE_PASSWORD），
+            # 仓库地址按「组织路径/<制品库名>/-/packages/simple」拼出，
+            # 无需再手工配置 PYPI_REPOSITORY_URL。
+            - twine upload --repository-url "https://pypi.cnb.cool/${CNB_GROUP_SLUG_LOWERCASE}/primer/-/packages/simple" dist/*.whl dist/*.tar.gz
+
+  # 页面「手动触发」按钮：可选平台打包便携包，对应 GitHub workflow_dispatch
+  web_trigger:
+    - name: manual-package
+      <<: *python-build
+      env:
+        PACKAGE_TARGET: linux-x86_64
+      stages:
+        - name: 打包便携包（$PACKAGE_TARGET）
+          script:
+            - !reference [.install-system-deps-script]
+            - !reference [.install-python-deps-script]
+            - |
+              set -eu
+              cd "$CNB_BUILD_WORKSPACE"
+              eval "$(bash scripts/prepare_bowtie.sh --print-env)"
+              python scripts/prepare_tools.py --platform "$PACKAGE_TARGET"
+              make -C primer3/src/libprimer3 clean all
+              python setup.py build_ext --inplace
+              case "$PACKAGE_TARGET" in
+                linux-x86_64) bash scripts/build-portable.sh ;;
+                macos-x86_64) bash scripts/build-portable-macos.sh ;;
+                *) echo "未配置该平台打包脚本: $PACKAGE_TARGET" >&2; exit 1 ;;
+              esac
+        - name: 上传候选包为 commit 附件
+          image: cnbcool/attachments:latest
+          settings:
+            type: UPLOAD
+            commit: $CNB_COMMIT
+            attachments:
+              - ./dist/portable/*
