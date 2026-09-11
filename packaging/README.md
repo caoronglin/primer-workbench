@@ -169,20 +169,12 @@ The Docker builder downloads BLAST+ for `linux/amd64` and exposes the mature
 still build and run the web application, but BLAST remains unavailable until an
 architecture-compatible archive is staged.
 
-## Rust acceleration layer (optional)
+## Rust code is not part of a package
 
-The Rust hot-path library is fully optional. The Python wheel can be built with:
-
-```bash
-pip install maturin
-cd crates/primer-py && maturin build --release
-pip install target/wheels/primer_py-*.whl
-```
-
-When the wheel is installed, `primer3._rust._HAVE_RUST` becomes `True` and
-FASTA parsing / k-mer indexing / GC sliding windows / ORF scanning
-automatically use the Rust implementations (2–10× faster on long genomes).
-Without the wheel, pure-Python fallbacks are used.
+`crates/primer-core` is a standalone Rust library and is **not** linked or
+imported by the distributed wheel, the portable carriers, or the PyInstaller
+sidecar. No packaging step compiles it, and nothing under `primer3/` imports it.
+See `crates/README.md`.
 
 ## Cross-compiling notes
 

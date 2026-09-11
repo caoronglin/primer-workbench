@@ -1,7 +1,10 @@
 //! primer-core — high-performance bioinformatics primitives for Primer3 Workbench.
 //!
-//! Hot paths that would otherwise be Python loops are implemented here in safe
-//! Rust and exposed through the optional PyO3 Python extension (`primer-py`).
+//! A self-contained, safe-Rust library. Nothing in the Python application links
+//! against it today: the PyO3 bridge crate (`primer-py`) and its `primer3/_rust.py`
+//! counterpart were removed because the accelerated path was never exercised in
+//! CI and therefore could not be trusted. The module is kept — with the defects
+//! found while wiring it up fixed — as a standalone library with its own tests.
 //!
 //! # Module map
 //!
@@ -14,8 +17,9 @@
 //! | [`errors`] | the single shared [`PrimerError`] type |
 //! | `gpu` | optional wgpu GC sliding window (feature `gpu`) |
 //!
-//! This module additionally hosts the small "glue" helpers that the Python
-//! bridge calls directly (`gc_sliding`, `tm_wallace`, `pack_seq`, `hmmer`…).
+//! This module additionally hosts small flat helpers (`gc_sliding`,
+//! `tm_wallace`, `pack_seq`, `gc_content`, `hamming`, `kmer_counts`) for callers
+//! that want a single entry point rather than the per-module API.
 //!
 //! # Features
 //!
@@ -28,7 +32,7 @@
 //! Every module declared below is part of the compiled crate. A module that is
 //! present on disk but *not* declared here is invisible to `cargo test`, which
 //! is exactly how ~1.9k lines of primitives previously shipped untested — see
-//! `docs/optimization/rust-acceleration.md`.
+//! `crates/README.md`.
 
 #![forbid(unsafe_code)]
 
@@ -47,19 +51,17 @@ pub use errors::{PrimerError, Result};
 pub use seq::{complement, reverse_complement};
 
 // ---------------------------------------------------------------------------
-// Glue helpers shared by the PyO3 bridge (primer-py)
+// Flat helpers
 //
 // The canonical byte-level primitives live in `seq` and are re-exported above.
-// The helpers below are thin wrappers that fix the *contract* of the bridge;
-// they exist here so that `primer3/_rust.py` has exactly one Rust implementation
-// to mirror, and so the Python fallback can be verified against it.
+// The helpers below are thin, allocation-light wrappers over the per-module
+// API, kept for callers that prefer a flat surface.
 // ---------------------------------------------------------------------------
 
 /// GC fraction in `0.0..=1.0`, computed over A/C/G/T/U only.
 ///
 /// Ambiguity codes (`N`, `R`, `Y`, …) are skipped entirely: they count neither
-/// as G/C nor towards the denominator. This matches the Python fallback in
-/// `primer3/_rust.py::_py_gc_content` byte-for-byte.
+/// as G/C nor towards the denominator.
 #[inline]
 pub fn gc_content(seq: &[u8]) -> f64 {
     let mut gc = 0u64;
@@ -133,15 +135,13 @@ const STOP_CODONS: &[&[u8]] = &[b"TAA", b"TAG", b"TGA"];
 /// Minimal six-frame ORF scan: both strands, fixed ATG/TAA/TAG/TGA codons,
 /// returns `(start, end, strand, frame, length)` sorted by length descending.
 ///
-/// This is the shape the PyO3 bridge exposes (`primer_py.py_find_orfs`) and is
-/// intentionally small. For anything that needs the translated protein, the
+/// Intentionally small. For anything that needs the translated protein, the
 /// start codon, the originating `seqid`, configurable start/stop codons, or
 /// 1-based coordinates, use [`orf::find_orfs`] with an [`orf::OrfConfig`] — it
-/// is a strict superset. Keeping both is deliberate: the bridge stays cheap,
-/// and the rich API lives where it belongs.
+/// is a strict superset, so prefer it unless you specifically need this shape.
 ///
 /// NOTE: the two returned `Orf` types are distinct (`crate::Orf` here,
-/// `orf::Orf` there) because the bridge's fields are a subset. Do not mix them.
+/// `orf::Orf` there). Do not mix them.
 pub fn find_orfs(seq: &[u8], min_len_codons: usize) -> Vec<Orf> {
     let upper: Vec<u8> = seq.iter().map(|b| b.to_ascii_uppercase()).collect();
     let min_nt = min_len_codons.saturating_mul(3);
@@ -374,9 +374,9 @@ mod tests {
 
     #[test]
     fn revcomp_uppercases() {
-        // Contract change: `seq::reverse_complement` normalises to uppercase
-        // (see the module docs in `seq.rs`). The placeholder implementation that
-        // used to live in this file preserved case, and the two disagreed.
+        // `seq::reverse_complement` normalises to uppercase (see the module docs
+        // in `seq.rs`). The placeholder implementation that used to live in this
+        // file preserved case, and the two disagreed.
         assert_eq!(reverse_complement(b"aCgT"), b"ACGT");
         assert_eq!(reverse_complement(b"AaCc"), b"GGTT");
         assert_eq!(reverse_complement(b"acgt"), b"ACGT");

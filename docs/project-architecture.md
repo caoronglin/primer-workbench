@@ -38,7 +38,7 @@ primer3/
 ├── frontend/src/
 │   ├── features/               # design、thermo、specificity、results 等页面
 │   └── shared/                 # API client、i18n、共用组件
-├── crates/                     # Rust 原生加速层（primer-core + PyO3 primer-py）
+├── crates/                     # 独立的 Rust 库（primer-core，未接入 Python）
 ├── src-tauri/                  # 桌面壳/打包集成
 ├── bin/                        # 第三方工具与平台发布资产
 │   ├── blast/                  # NCBI BLAST+ archives（仅构建时下载）
@@ -51,14 +51,13 @@ primer3/
 └── docs/                       # 设计、工具选型和实验说明
 ~~~
 
-### Rust 加速层
+### Rust 层
 
-`crates/` 是可选的原生加速层，**不是**大 FASTA 的默认路径（默认仍是
-samtools/SeqKit/Python 三级后端，见 §3）。
+`crates/primer-core` 是一个**独立、自包含的 Rust 库**，不参与 Web 应用的任何调用路径。
 
 ~~~text
 crates/primer-core/src/
-├── lib.rs       # crate root + 桥接用扁平接口（gc_sliding/tm_wallace/pack_seq/…）
+├── lib.rs       # crate root + 扁平接口（gc_sliding/tm_wallace/pack_seq/…）
 ├── seq.rs       # complement、reverse_complement、GC、Hamming
 ├── kmer.rs      # 2-bit 打包 k-mer 索引，支持双链与符号化坐标
 ├── fasta.rs     # 流式解析 + .fai 兼容索引 + 随机区间读取
@@ -67,35 +66,13 @@ crates/primer-core/src/
 └── gpu.rs       # wgpu 滑窗（当前为 CPU 桩，无加速）
 ~~~
 
-接入方式：`primer3/_rust.py` 是唯一入口，有原生 wheel 时调用 `primer_py`，
-否则回退到纯 Python。调用点不需要知道自己走的是哪条路径。
+**未接入 Python**：`primer3/**/*.py` 没有对它的任何 import。此前存在的 PyO3 绑定
+（`crates/primer-py`）与桥接层（`primer3/_rust.py`）已移除 —— 那条加速路径从未在 CI 中
+构建或执行，"两份实现逐位一致"只是设计承诺、无法被任何测试验证。相关缺陷修复保留在
+库内，由 `cargo test -p primer-core` 覆盖；详见 `crates/README.md`。
 
-当前唯一接入的真实调用点是 `services/methylation_service.py` 的 CpG 岛扫描：
-用 O(n) 滚动 GC 窗口替代 O(n·window) 的逐窗重算，作为 `obs_exp` 计算前的预筛。
-
-> 契约（两实现必须一致的行为）、缺陷修复记录与已知限制见
-> [`docs/optimization/rust-acceleration.md`](optimization/rust-acceleration.md)。
-> 改动任一侧前必须先读该文的 §2。
-
-CI 守卫（CNB 与 GitHub Actions 双平台，PR 与 push/main 均执行）：
-
-1. `scripts/check-rust-modules.py` 强制 `crates/*/src/**/*.rs` 都能从 crate root 经
-   `mod` 到达。历史上曾有 4 个模块（约 1900 行 / 31 个测试）未声明，导致
-   `cargo test` 只跑 10 个用例即通过，并掩盖了 6 个真实缺陷。
-2. `cargo test --locked -p primer-core --all-features`（含 `serde` / `gpu` / `rayon`）。
-3. `cargo clippy --locked -p primer-core --all-targets --all-features -- -D warnings`。
-
-Rust 门禁使用官方 `rust:1-slim-bookworm` 镜像（Job 级 `image`，Stage 层没有
-`docker` 字段），而不是 Python 镜像 + apt 的 `cargo`：发行版 cargo 不含 `clippy`
-子命令，且版本低于 workspace 的 `rust-version`。
-
-但仅换镜像还不够 —— 该镜像**既没有 python3**（接线检查是 Python 脚本），其
-rustup 又走 **minimal profile，同样不含 clippy**（clippy 属于 default profile）；
-且 Job 指定 `image` 后在独立容器中执行，流水线容器的依赖不可见。因此门禁脚本
-自行安装 `python3` 并执行 `rustup component add clippy`。任一项缺失都会给出可读
-报错，而不是让 `error: no such command: clippy` 把工具链问题伪装成代码失败。
-
-见 [`docs/optimization/rust-acceleration.md`](optimization/rust-acceleration.md) §5.1。
+> 注意 `primer3/web/genome/orf.py` 与 Rust 的 ORF 扫描是两套**独立实现**，前者是实际
+> 使用的那套。
 
 ### 请求与任务流
 

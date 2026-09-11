@@ -14,7 +14,7 @@ crate-type = ["rlib"]
 default = []
 # `gpu` is currently a CPU-equivalent stub: it enables the module and the
 # dependency, but `gpu::gc_sliding_gpu` still delegates to the CPU path. See
-# docs/optimization/rust-acceleration.md before enabling it in a release.
+# crates/README.md before enabling it in a release.
 gpu = ["dep:wgpu", "dep:bytemuck"]
 # `rayon` is reserved for the parallel k-mer build; enabling it does not yet
 # change behaviour.

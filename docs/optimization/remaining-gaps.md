@@ -84,7 +84,7 @@ observed = [fake_legacy_amplifies(case) for case in benchmark_cases]
 | 项 | 现状 | 证据 |
 |---|---|---|
 | **H3.1 hg38 全基因组内存门禁** | 未做。仅完成 B73 测量 1.676 GiB，文档已声明不可替代 hg38 | `w8-verification.md:71,81` |
-| **Rust k-mer 预筛** | 未接入设计/筛查链路。`kmer::build_kmer_index` 现已声明、编译并通过测试（`both_strands` 的正/反链键已修正），但**没有任何业务调用者**，只被自身测试覆盖。`design_service` 的候选预筛仍是 Python 分数阈值。接入前需先拿到 B1 的实测 hit 量，见 [rust-acceleration.md](rust-acceleration.md) §7 | `crates/primer-core/src/kmer.rs`；`primer3/_rust.py`；`design_service.py` |
+| **k-mer 预筛** | 未接入设计/筛查链路。`crates/primer-core/src/kmer.rs` 有一份 Rust 实现（已声明、编译并通过测试），但**没有任何业务调用者**，Rust 也不再接入 Python。`design_service` 的候选预筛仍是 Python 分数阈值。接入前需先拿到 B1 的实测 hit 量 | `crates/primer-core/src/kmer.rs`；`design_service.py` |
 | **B2 公开数据集基准** | 不存在 | `tests/` 下无对应目录 |
 | **B3 湿实验回归** | 不存在 | 同上 |
 | **IMA 生物信息学知识库** | 没有仓库管理的 IMA 连接器；外部连接器状态无法由本仓库证明 | 参数校准文档 §8 |

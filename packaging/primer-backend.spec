@@ -59,7 +59,6 @@ hiddenimports = [
     "primer3.web.storage",
     "primer3.web.primer3_adapter",
     "primer3.web.genome",
-    "primer3._rust",
     "primer3.analysis",
 ]
 

@@ -12,7 +12,6 @@ import hashlib
 import math
 from typing import Any
 
-from ..._rust import gc_sliding as _gc_sliding
 from ..errors import InvalidSequenceError
 from ..primer3_adapter import get_runner
 from .design_service import (
@@ -60,20 +59,28 @@ def _sliding_gc_percent(sequence: str, window_size: int, shift: int) -> list[flo
     so the final window is included whenever it fits.
 
     This is the CpG-island scan's hot loop: a whole-genome or long-amplicon
-    template walks millions of windows, and the naive version re-slices and
-    re-counts every window from scratch (O(n*window)). The Rust helper in
-    `crates/primer-core` does it with one rolling sum (O(n)), and this function
-    is the only caller — `primer3/_rust.py` transparently falls back to the
-    pure-Python implementation when the native wheel is absent, so behaviour is
-    identical either way and only the constant differs.
+    template walks millions of windows. Counting each window from scratch is
+    O(n*window); the rolling sum below is O(n), which keeps the scan linear
+    without depending on any native extension.
 
     Returns the per-window GC percent in the same order and with the same
     rounding as [`_region_stats`], so the two can be substituted for one another.
     """
     if window_size <= 0 or shift <= 0 or len(sequence) < window_size:
         return []
-    raw = _gc_sliding(sequence.encode("ascii", errors="replace"), window_size, max(1, shift))
-    return [round(fraction * 100.0, 3) for _centre, fraction in raw]
+    step = max(1, shift)
+
+    def _is_gc(base: str) -> int:
+        return 1 if base in ("G", "C") else 0
+
+    gc = sum(_is_gc(base) for base in sequence[:window_size])
+    percents = [round(gc / window_size * 100.0, 3)]
+    for start in range(step, len(sequence) - window_size + 1, step):
+        for index in range(start - step, start):
+            gc -= _is_gc(sequence[index])
+            gc += _is_gc(sequence[index + window_size])
+        percents.append(round(gc / window_size * 100.0, 3))
+    return percents
 
 
 def _region_stats(sequence: str, start: int, end: int) -> dict[str, Any]:
@@ -117,7 +124,7 @@ def predict_cpg_islands(
         return []
     step = max(1, shift)
 
-    # Cheap pass: the sliding GC percent is O(n) instead of O(n*window), so use
+    # Cheap pass: the rolling GC percent is O(n) instead of O(n*window), so use
     # it to discard windows that cannot clear `min_gc` before paying for the
     # CpG observed/expected count on the survivors. `gc_percent` is monotone in
     # the count of C+G, and the pre-filter uses the identical threshold, so this

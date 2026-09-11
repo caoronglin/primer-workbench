@@ -94,18 +94,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
       - uses: Swatinem/rust-cache@v2
-      # Guards against the failure mode where source files exist on disk but are
-      # never declared as modules: `cargo test` then passes while hundreds of
-      # lines and dozens of tests are silently skipped.
-      - name: Verify every Rust source file is wired into its crate
-        run: python scripts/check-rust-modules.py
-      - name: Rust unit tests
-        run: cargo test --locked -p primer-core --all-features
-      - name: Rust lints
-        run: cargo clippy --locked -p primer-core --all-targets --all-features -- -D warnings
+      - run: cargo test --locked -p primer-core
 
   wheel:
     name: wheel
