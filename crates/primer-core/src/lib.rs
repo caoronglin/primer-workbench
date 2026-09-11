@@ -1,80 +1,65 @@
 //! primer-core — high-performance bioinformatics primitives for Primer3 Workbench.
 //!
 //! Hot paths that would otherwise be Python loops are implemented here in safe
-//! Rust and exposed through the optional PyO3 Python extension.
+//! Rust and exposed through the optional PyO3 Python extension (`primer-py`).
+//!
+//! # Module map
+//!
+//! | Module | Responsibility |
+//! |---|---|
+//! | [`seq`] | byte-level sequence primitives: complement, reverse complement, GC, Hamming |
+//! | [`kmer`] | 2-bit packed k-mer index for seed/off-target pre-screening |
+//! | [`fasta`] | streaming FASTA parser plus a `.fai`-compatible random-access index |
+//! | [`orf`] | six-frame ORF scanning and codon translation |
+//! | [`errors`] | the single shared [`PrimerError`] type |
+//! | `gpu` | optional wgpu GC sliding window (feature `gpu`) |
+//!
+//! This module additionally hosts the small "glue" helpers that the Python
+//! bridge calls directly (`gc_sliding`, `tm_wallace`, `pack_seq`, `hmmer`…).
 //!
 //! # Features
 //!
 //! - `gpu` *(optional, default off)*: wgpu-accelerated GC sliding window.
+//! - `rayon` *(optional, default off)*: reserved for parallel k-mer builds.
+//! - `serde` *(optional, default off)*: `Serialize`/`Deserialize` for the FASTA index.
 //!
-//! All public functions are `#[inline]` where useful, take `&[u8]` / `&str` to
-//! avoid copies when called across FFI, and are fully `#[test]`-covered.
+//! # Invariant
+//!
+//! Every module declared below is part of the compiled crate. A module that is
+//! present on disk but *not* declared here is invisible to `cargo test`, which
+//! is exactly how ~1.9k lines of primitives previously shipped untested — see
+//! `docs/optimization/rust-acceleration.md`.
 
 #![forbid(unsafe_code)]
 
 use std::collections::HashMap;
-use thiserror::Error;
+
+pub mod errors;
+pub mod fasta;
+pub mod kmer;
+pub mod orf;
+pub mod seq;
 
 #[cfg(feature = "gpu")]
 pub mod gpu;
 
-#[derive(Error, Debug)]
-pub enum PrimerError {
-    #[error("invalid nucleotide byte: {0}")]
-    InvalidNucleotide(u8),
-    #[error("invalid FASTA header at line {0}")]
-    InvalidFastaHeader(usize),
-    #[error("I/O error: {0}")]
-    Io(#[from] std::io::Error),
-    #[cfg(feature = "gpu")]
-    #[error("GPU error: {0}")]
-    Gpu(String),
-}
-
-pub type Result<T> = std::result::Result<T, PrimerError>;
+pub use errors::{PrimerError, Result};
+pub use seq::{complement, reverse_complement};
 
 // ---------------------------------------------------------------------------
-// Sequence utilities
+// Glue helpers shared by the PyO3 bridge (primer-py)
+//
+// The canonical byte-level primitives live in `seq` and are re-exported above.
+// The helpers below are thin wrappers that fix the *contract* of the bridge;
+// they exist here so that `primer3/_rust.py` has exactly one Rust implementation
+// to mirror, and so the Python fallback can be verified against it.
 // ---------------------------------------------------------------------------
 
-/// Reverse complement of an IUPAC nucleotide sequence. Preserves case of input:
-/// ACGTNacgtn and IUPAC ambiguity codes (RYSWKMBDHV) are mapped; all other
-/// bytes pass through unchanged (so FASTA headers are not corrupted).
-#[inline]
-pub fn reverse_complement(seq: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(seq.len());
-    for &b in seq.iter().rev() {
-        out.push(complement(b));
-    }
-    out
-}
-
-/// Single-byte complement, preserving case and IUPAC ambiguity codes.
-#[inline]
-pub fn complement(b: u8) -> u8 {
-    match b {
-        b'A' => b'T', b'a' => b't',
-        b'T' | b'U' => b'A', b't' | b'u' => b'a',
-        b'C' => b'G', b'c' => b'g',
-        b'G' => b'C', b'g' => b'c',
-        b'N' => b'N', b'n' => b'n',
-        // IUPAC ambiguity
-        b'R' => b'Y', b'r' => b'y', // R=A/G, Y=C/T
-        b'Y' => b'R', b'y' => b'r',
-        b'S' => b'S', b's' => b's', // S=C/G (self-complementary palindrome)
-        b'W' => b'W', b'w' => b'w', // W=A/T
-        b'K' => b'M', b'k' => b'm', // K=G/T, M=A/C
-        b'M' => b'K', b'm' => b'k',
-        b'B' => b'V', b'b' => b'v', // B=C/G/T, V=G/C/A
-        b'V' => b'B', b'v' => b'b',
-        b'D' => b'H', b'd' => b'h', // D=A/G/T, H=A/C/T
-        b'H' => b'D', b'h' => b'd',
-        _ => b,
-    }
-}
-
-/// GC fraction in 0.0..=1.0. Non-ACGT letters are skipped but counted towards
-/// length only if they are A/C/G/T/N/IUPAC? — simple count: GC / (A+C+G+T).
+/// GC fraction in `0.0..=1.0`, computed over A/C/G/T/U only.
+///
+/// Ambiguity codes (`N`, `R`, `Y`, …) are skipped entirely: they count neither
+/// as G/C nor towards the denominator. This matches the Python fallback in
+/// `primer3/_rust.py::_py_gc_content` byte-for-byte.
 #[inline]
 pub fn gc_content(seq: &[u8]) -> f64 {
     let mut gc = 0u64;
@@ -89,17 +74,19 @@ pub fn gc_content(seq: &[u8]) -> f64 {
     if atgc == 0 { 0.0 } else { gc as f64 / atgc as f64 }
 }
 
-/// Hamming distance between two equal-length byte strings.
-/// Returns `Err` if lengths differ.
+/// Hamming distance between two equal-length byte strings, case-insensitive.
+///
+/// Returns [`PrimerError::LengthMismatch`] when the lengths differ. The previous
+/// implementation reported a bogus `InvalidNucleotide(0)` here, which made a
+/// calling-convention bug indistinguishable from a bad base.
 #[inline]
 pub fn hamming(a: &[u8], b: &[u8]) -> Result<usize> {
     if a.len() != b.len() {
-        return Err(PrimerError::InvalidNucleotide(0));
+        return Err(PrimerError::LengthMismatch { left: a.len(), right: b.len() });
     }
     let mut d = 0usize;
-    // Use 64-bit chunk compare for long strings (auto-vectorized).
     for (x, y) in a.iter().zip(b.iter()) {
-        if x.to_ascii_uppercase() != y.to_ascii_uppercase() { d += 1; }
+        if !x.eq_ignore_ascii_case(y) { d += 1; }
     }
     Ok(d)
 }
@@ -116,17 +103,12 @@ pub fn kmer_counts(seq: &[u8], k: usize) -> HashMap<Vec<u8>, u32> {
     counts
 }
 
-/// Build a k-mer lookup index: maps each k-mer to sorted list of positions.
-/// Used for fast primer off-target scanning.
-pub fn kmer_index(seq: &[u8], k: usize) -> HashMap<Vec<u8>, Vec<usize>> {
-    let mut idx: HashMap<Vec<u8>, Vec<usize>> = HashMap::new();
-    if k == 0 || seq.len() < k { return idx; }
-    let upper: Vec<u8> = seq.iter().map(|b| b.to_ascii_uppercase()).collect();
-    for (i, win) in upper.windows(k).enumerate() {
-        idx.entry(win.to_vec()).or_default().push(i);
-    }
-    idx
-}
+// NOTE: a `kmer_index(seq, k) -> HashMap<Vec<u8>, Vec<usize>>` helper used to live
+// here. It had no caller anywhere in the workspace and was strictly dominated by
+// [`kmer::build_kmer_index`], which packs k-mers into `u64` (no per-k-mer
+// allocation), models both strands, and caps `k` at 32. It was removed rather
+// than left as a second, subtly different k-mer API for the next reader to pick
+// by accident. Use the [`kmer`] module.
 
 // ---------------------------------------------------------------------------
 // ORF scanning
@@ -148,9 +130,18 @@ pub struct Orf {
 const START_CODONS: &[&[u8]] = &[b"ATG"];
 const STOP_CODONS: &[&[u8]] = &[b"TAA", b"TAG", b"TGA"];
 
-/// Scan both strands for ORFs longer than `min_len_codons` (amino acids, so
-/// nt length is `min_len_codons * 3`; stop codon excluded from length).
-/// Returns ORFs sorted by length descending.
+/// Minimal six-frame ORF scan: both strands, fixed ATG/TAA/TAG/TGA codons,
+/// returns `(start, end, strand, frame, length)` sorted by length descending.
+///
+/// This is the shape the PyO3 bridge exposes (`primer_py.py_find_orfs`) and is
+/// intentionally small. For anything that needs the translated protein, the
+/// start codon, the originating `seqid`, configurable start/stop codons, or
+/// 1-based coordinates, use [`orf::find_orfs`] with an [`orf::OrfConfig`] — it
+/// is a strict superset. Keeping both is deliberate: the bridge stays cheap,
+/// and the rich API lives where it belongs.
+///
+/// NOTE: the two returned `Orf` types are distinct (`crate::Orf` here,
+/// `orf::Orf` there) because the bridge's fields are a subset. Do not mix them.
 pub fn find_orfs(seq: &[u8], min_len_codons: usize) -> Vec<Orf> {
     let upper: Vec<u8> = seq.iter().map(|b| b.to_ascii_uppercase()).collect();
     let min_nt = min_len_codons.saturating_mul(3);
@@ -167,7 +158,7 @@ pub fn find_orfs(seq: &[u8], min_len_codons: usize) -> Vec<Orf> {
         o.start = s;
         o.end = e;
     }
-    orfs.sort_by(|a, b| b.length.cmp(&a.length));
+    orfs.sort_by_key(|o| std::cmp::Reverse(o.length));
     orfs
 }
 
@@ -302,28 +293,47 @@ pub fn gc_sliding(seq: &[u8], window: usize, step: usize) -> Vec<(usize, f64)> {
         b'A' | b'T' | b'U' => 0,
         _ => 255, // sentinel for ambiguous/unknown
     }).collect();
+
+    // Window start offsets. The last window *starts* at `seq.len() - window`,
+    // which is reachable by `step` from 0 only when `(len - window) % step == 0`.
+    // The old loop condition `i + step <= seq.len()` required a full extra step
+    // of sequence beyond the last window and therefore dropped that final
+    // window whenever `(len - window) % step != 0` — i.e. for most inputs.
+    let n_windows = (seq.len() - window) / step + 1;
+    let mut out = Vec::with_capacity(n_windows);
+
     let mut gc = 0u64;
     let mut atgc = 0u64;
+    let push_window = |start: usize, gc: u64, atgc: u64, out: &mut Vec<(usize, f64)>| {
+        out.push((
+            start + window / 2,
+            if atgc == 0 { 0.0 } else { gc as f64 / atgc as f64 },
+        ));
+    };
+
     for &b in &is_gc[..window] {
         if b == 1 { gc += 1; atgc += 1; }
         else if b == 0 { atgc += 1; }
     }
-    let mut out = Vec::with_capacity((seq.len() - window) / step + 1);
-    out.push((window / 2, if atgc == 0 { 0.0 } else { gc as f64 / atgc as f64 }));
-    let mut i = window;
-    while i + step <= seq.len() {
-        for j in 0..step {
-            // remove left
-            let lb = is_gc[i - window + j];
+    push_window(0, gc, atgc, &mut out);
+
+    // Roll forward `step` bases at a time. The reported centre must follow the
+    // window, so it advances by `step` per iteration; the old code added
+    // `step / 2` to the absolute offset and so drifted as `i` grew.
+    let mut start = 0usize;
+    for w in 1..n_windows {
+        let next = w * step;
+        for j in start..next {
+            let lb = is_gc[j];
             if lb == 1 { gc -= 1; atgc -= 1; }
             else if lb == 0 { atgc -= 1; }
-            // add right
-            let rb = is_gc[i + j];
+
+            let rb = is_gc[j + window];
             if rb == 1 { gc += 1; atgc += 1; }
             else if rb == 0 { atgc += 1; }
         }
-        out.push(((i + step / 2), if atgc == 0 { 0.0 } else { gc as f64 / atgc as f64 }));
-        i += step;
+        start = next;
+        push_window(start, gc, atgc, &mut out);
     }
     out
 }
@@ -363,9 +373,25 @@ mod tests {
     }
 
     #[test]
-    fn revcomp_mixed_case() {
-        assert_eq!(reverse_complement(b"aCgT"), b"AcGt");
-        assert_eq!(reverse_complement(b"AaCc"), b"gGtT");
+    fn revcomp_uppercases() {
+        // Contract change: `seq::reverse_complement` normalises to uppercase
+        // (see the module docs in `seq.rs`). The placeholder implementation that
+        // used to live in this file preserved case, and the two disagreed.
+        assert_eq!(reverse_complement(b"aCgT"), b"ACGT");
+        assert_eq!(reverse_complement(b"AaCc"), b"GGTT");
+        assert_eq!(reverse_complement(b"acgt"), b"ACGT");
+    }
+
+    #[test]
+    fn revcomp_recovers_reverse_copy() {
+        // The point of the uppercase normalisation: take an uppercase sequence,
+        // synthesize its reverse copy the way the k-mer index does, and check we
+        // get the original back.
+        let original = b"ACGTGGTACCTAGCTAGCTA";
+        let rc = reverse_complement(original);
+        assert_eq!(reverse_complement(&rc), original);
+        assert_eq!(complement(b'A'), b'T');
+        assert_eq!(complement(b'N'), b'N');
     }
 
     #[test]
@@ -421,6 +447,79 @@ mod tests {
         assert_eq!(v.len(), 2);
         assert!((v[0].1 - 1.0).abs() < 1e-9);
         assert!((v[1].1 - 0.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn gc_sliding_covers_the_last_window() {
+        // 10 nt, window 4, step 3 -> starts 0, 3, 6; the last one *is* reachable
+        // and the old `i + step <= len` loop condition dropped it.
+        let seq = b"GGCCAAAAAA";
+        let v = gc_sliding(seq, 4, 3);
+        assert_eq!(v.len(), 3, "windows at starts 0, 3, 6: {v:?}");
+        assert_eq!(v.iter().map(|(c, _)| *c).collect::<Vec<_>>(), vec![2, 5, 8]);
+    }
+
+    #[test]
+    fn gc_sliding_centres_advance_by_step() {
+        // The centre must move by exactly `step` per window; the old code added
+        // `step / 2` to an absolute offset, so the spacing drifted.
+        let seq = b"GGCCGGCCGGCCGGCCGGCC";
+        for step in 1..=4usize {
+            let v = gc_sliding(seq, 6, step);
+            let centres: Vec<usize> = v.iter().map(|(c, _)| *c).collect();
+            for pair in centres.windows(2) {
+                assert_eq!(
+                    pair[1] - pair[0], step,
+                    "step={step} produced drifted centres {centres:?}"
+                );
+            }
+            assert_eq!(centres[0], 3, "first centre is window/2");
+        }
+    }
+
+    #[test]
+    fn gc_sliding_matches_naive_definition() {
+        // Reference: for every start in 0..=(len-window), emit the GC fraction of
+        // `seq[start..start+window]` restricted to A/C/G/T/U, keyed by the window
+        // centre `start + window/2`.
+        let seq = b"ACGTNNGGCCTAAGGCCTTAC";
+        let naive = |window: usize, step: usize| -> Vec<(usize, f64)> {
+            let mut out = Vec::new();
+            let mut start = 0usize;
+            while start + window <= seq.len() {
+                let win = &seq[start..start + window];
+                let gc = win.iter().filter(|b| matches!(b.to_ascii_uppercase(), b'G' | b'C')).count();
+                let atgc = win.iter()
+                    .filter(|b| matches!(b.to_ascii_uppercase(), b'A' | b'C' | b'G' | b'T' | b'U'))
+                    .count();
+                out.push((start + window / 2, if atgc == 0 { 0.0 } else { gc as f64 / atgc as f64 }));
+                start += step;
+            }
+            out
+        };
+        for window in 1..=6usize {
+            for step in 1..=5usize {
+                let got = gc_sliding(seq, window, step);
+                let want = naive(window, step);
+                assert_eq!(got.len(), want.len(), "window={window} step={step}");
+                for (g, w) in got.iter().zip(want.iter()) {
+                    assert_eq!(g.0, w.0, "centre window={window} step={step}");
+                    assert!((g.1 - w.1).abs() < 1e-12, "value {g:?} != {w:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn gc_sliding_handles_degenerate_inputs() {
+        assert!(gc_sliding(b"ACGT", 4, 0).is_empty(), "step 0 is rejected");
+        assert!(gc_sliding(b"ACGT", 0, 1).is_empty(), "window 0 is rejected");
+        assert!(gc_sliding(b"ACG", 4, 1).is_empty(), "window longer than seq");
+        // Exact-fit single window.
+        assert_eq!(gc_sliding(b"GGCC", 4, 1).len(), 1);
+        assert_eq!(gc_sliding(b"GGCC", 4, 7).len(), 1);
+        // All-ambiguous window reports 0.0 rather than dividing by zero.
+        assert_eq!(gc_sliding(b"NNNN", 2, 1)[0].1, 0.0);
     }
 
     #[test]

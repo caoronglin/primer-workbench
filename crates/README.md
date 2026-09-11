@@ -1,59 +1,92 @@
 # Rust crates (primer-core acceleration)
 
-This directory contains the native Rust acceleration layer for Primer3 Workbench.
+Native acceleration layer for Primer3 Workbench. See
+[`docs/optimization/rust-acceleration.md`](../docs/optimization/rust-acceleration.md)
+for the full contract, the defect history, and what is still incomplete.
 
 ## Structure
 
 | Crate | Purpose |
 |---|---|
-| `primer-core` | Pure-Rust library: FASTA streaming parser, reverse-complement, k-mer index, Hamming distance, ORF scanning, GC sliding window, Wallace Tm. All safe Rust, no unsafe, with unit tests. |
-| `primer-py` | PyO3 bindings exposing `primer_core` to Python as `import primer_py`. Build with `maturin develop` / `maturin build`. Falls back transparently if the wheel is not installed (Python code paths are still present). |
+| `primer-core` | Pure-Rust primitives: byte-level sequence ops, a 2-bit packed k-mer index, a streaming FASTA parser with a `.fai`-compatible index, six-frame ORF scanning, and a rolling GC window. All safe Rust (`#![forbid(unsafe_code)]`), unit-tested. |
+| `primer-py` | PyO3 bindings exposing `primer_core` as `import primer_py`. Built with `maturin`; `primer3/_rust.py` falls back to pure Python when it is absent. |
+
+### Module map (`primer-core`)
+
+| Module | Responsibility |
+|---|---|
+| `seq` | `complement`, `reverse_complement` (+ in-place), GC count/fraction, Hamming distance, fixed-window GC |
+| `kmer` | `build_kmer_index`, `kmer_lookup`, `kmer_lookup_both_strands` — 2-bit packed keys, strand-signed positions, `k <= 32` |
+| `fasta` | streaming parser, `build_index_from_bytes`, `read_sequence_region` (random access) |
+| `orf` | `find_orfs` with a configurable `OrfConfig`, `translate_codons` |
+| `errors` | the single `PrimerError` type |
+| `gpu` | optional wgpu GC window — **CPU stub, no speedup** |
+
+`lib.rs` additionally exposes a flat surface (`gc_content`, `hamming`, `gc_sliding`,
+`tm_wallace`, `pack_seq`, `find_orfs`, `kmer_counts`) because that is the shape the
+PyO3 bridge calls. Where a flat helper and a module function overlap, the module
+is the richer implementation and `lib.rs` documents which to prefer.
+
+> **Invariant enforced by CI.** Every `*.rs` file under `crates/*/src/` must be
+> reachable from its crate root through `mod` declarations
+> (`scripts/check-rust-modules.py`). Four modules once sat undeclared here, so
+> `cargo test` passed while ~1900 lines and 31 tests were never compiled — and six
+> real defects hid behind that. A file can opt out with `// not-a-module: <reason>`
+> as its first line.
 
 ## Build
 
-Install Rust (via <https://rustup.rs>), then:
+Install Rust (<https://rustup.rs>) and a C toolchain (`cc`) — build scripts need one.
 
 ```bash
-# Build just the core library + run unit tests
-cargo test -p primer-core
+# Unit tests (all features: serde, gpu, rayon)
+cargo test --locked -p primer-core --all-features
 
-# Build Python extension (requires maturin)
+# Lints
+cargo clippy --locked -p primer-core --all-targets --all-features -- -D warnings
+
+# Verify module wiring
+python ../scripts/check-rust-modules.py
+
+# Python extension (requires maturin)
 pip install maturin
 cd crates/primer-py && maturin develop --release
 
-# Build the optional desktop shell from the top-level checkout
-bash scripts/build-tauri.sh
+# Optional desktop shell
+bash ../scripts/build-tauri.sh
 ```
 
-## GPU acceleration
+## Features
 
-`primer-core` has an optional `gpu` feature using `wgpu` (WebGPU) to parallelise
-GC sliding windows across the GPU. It falls back transparently to CPU if no
-compatible GPU/driver is present. Enable with:
+| Feature | Default | Effect |
+|---|---|---|
+| `serde` | off | `Serialize`/`Deserialize` for the FASTA index types |
+| `rayon` | off | reserved; enabling it does not yet change behaviour |
+| `gpu` | off | compiles the `gpu` module and pulls in `wgpu`, but `gc_sliding_gpu` still delegates to the CPU path. **No speedup.** Do not enable it in a release build until `try_gpu_dispatch` is implemented. |
 
-```bash
-cargo build -p primer-core --features gpu --release
-```
+The CPU implementations are the reference: any GPU path must match them bit for bit,
+and `gc_sliding_gpu` is asserted equal to `gc_sliding` in a unit test.
 
-The GPU path is purely a performance optimisation; the CPU implementation is
-always correct and used as the reference for tests.
+## Calling from Python
 
-## Calling from Python with graceful fallback
+`primer3/_rust.py` is the only supported entry point. It imports `primer_py` when
+available and otherwise uses the pure-Python implementations, so call sites never
+need to know which path is live:
 
 ```python
-try:
-    import primer_py as _rust     # type: ignore
-    _have_rust = True
-except ImportError:
-    _rust = None
-    _have_rust = False
+from primer3._rust import gc_sliding          # uses Rust when present
 
-def revcomp(seq: bytes) -> bytes:
-    if _have_rust:
-        return bytes(_rust.py_reverse_complement(seq))
-    # pure-Python fallback
-    comp = bytes.maketrans(b'ACGTacgt', b'TGCAtgca')
-    return seq.translate(comp)[::-1]
+percents = gc_sliding(seq.encode(), window=200, step=1)
 ```
 
-This pattern is used throughout `primer3/web/genome/` for hot loops.
+`primer3._rust._HAVE_RUST` reports which path is active. **Never branch on it for
+correctness** — both paths implement the same contract, and `tests/test_rust_bridge.py`
+holds them to it. Note also that this repository's CI never builds the native wheel,
+so the pure-Python path is the one under test; a divergence introduced only in Rust
+would not be caught by the Python suite.
+
+Read the contract in `docs/optimization/rust-acceleration.md` §2 before changing
+either implementation. The two most easily-mistaken points:
+
+- `S` (C/G) and `W` (A/T) are **self-complementary**: they complement to themselves.
+- `gc_content` excludes ambiguity codes from the denominator, so `GCCTNN` is `0.5`.

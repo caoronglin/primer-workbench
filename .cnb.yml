@@ -121,7 +121,14 @@ main:
             - !reference [.frontend-gate-script]
         - name: Rust 质量门禁
           script:
-            - cargo test --locked -p primer-core
+            # 1) 模块接线检查：crates/ 下每个 *.rs 必须能从 crate root 经 `mod` 到达。
+            #    历史上 primer-core 有 4 个模块（约 1.9k 行 / 31 个测试）从未声明，
+            #    `cargo test` 只跑 10 个用例就“通过”，掩盖了 6 个真实缺陷。
+            # 2) 单元测试：`--no-fail-fast` 保证失败不会被短路掉。
+            # 3) clippy：警告即失败，避免风格问题累积。
+            - python scripts/check-rust-modules.py
+            - cargo test --locked -p primer-core --all-features
+            - cargo clippy --locked -p primer-core --all-targets --all-features -- -D warnings
         - name: wheel / sdist 构建与校验
           script:
             - python -m pip install --quiet build

@@ -12,12 +12,24 @@ crate-type = ["rlib"]
 
 [features]
 default = []
+# `gpu` is currently a CPU-equivalent stub: it enables the module and the
+# dependency, but `gpu::gc_sliding_gpu` still delegates to the CPU path. See
+# docs/optimization/rust-acceleration.md before enabling it in a release.
 gpu = ["dep:wgpu", "dep:bytemuck"]
+# `rayon` is reserved for the parallel k-mer build; enabling it does not yet
+# change behaviour.
+rayon = ["dep:rayon"]
+# `serde` derives (De)Serialize for the FASTA index types. It was referenced by
+# `cfg_attr(feature = "serde")` in `fasta.rs` without ever being declared, so the
+# serialisation path had never been compiled.
+serde = ["dep:serde"]
 
 [dependencies]
 thiserror = { workspace = true }
 rayon = { workspace = true, optional = true }
 wgpu = { workspace = true, optional = true }
 bytemuck = { workspace = true, optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
 
 [dev-dependencies]
+serde_json = "1"

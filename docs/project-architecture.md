@@ -29,7 +29,7 @@ primer3/
 │   │   ├── gff_parser.py       # GFF3/GTF/BED 解析与区间查询
 │   │   ├── feature_store.py    # 按 seqid 分区的注释持久化
 │   │   ├── promoter.py         # CDS/启动子区域和 Primer3 参数构造
-│   │   └── orf.py              # 序列方向和翻译工具
+│   │   └── orf.py              # 六框 ORF 扫描与翻译（纯 Python，独立于 Rust 实现）
 │   ├── primer3_adapter.py      # bindings/core 的统一 Primer3 runner
 │   ├── data/primer3_params.json# 内置参数注册表（随包发布）
 │   ├── workers.py              # CPU/外部命令任务、进度和取消
@@ -38,7 +38,7 @@ primer3/
 ├── frontend/src/
 │   ├── features/               # design、thermo、specificity、results 等页面
 │   └── shared/                 # API client、i18n、共用组件
-├── crates/                     # Rust 核心/绑定实验区，不是当前大 FASTA 默认路径
+├── crates/                     # Rust 原生加速层（primer-core + PyO3 primer-py）
 ├── src-tauri/                  # 桌面壳/打包集成
 ├── bin/                        # 第三方工具与平台发布资产
 │   ├── blast/                  # NCBI BLAST+ archives（仅构建时下载）
@@ -50,6 +50,36 @@ primer3/
 ├── tests/                      # backend/API/回归测试
 └── docs/                       # 设计、工具选型和实验说明
 ~~~
+
+### Rust 加速层
+
+`crates/` 是可选的原生加速层，**不是**大 FASTA 的默认路径（默认仍是
+samtools/SeqKit/Python 三级后端，见 §3）。
+
+~~~text
+crates/primer-core/src/
+├── lib.rs       # crate root + 桥接用扁平接口（gc_sliding/tm_wallace/pack_seq/…）
+├── seq.rs       # complement、reverse_complement、GC、Hamming
+├── kmer.rs      # 2-bit 打包 k-mer 索引，支持双链与符号化坐标
+├── fasta.rs     # 流式解析 + .fai 兼容索引 + 随机区间读取
+├── orf.rs       # 六框 ORF 扫描（可配置起始/终止密码子）
+├── errors.rs    # 唯一的 PrimerError
+└── gpu.rs       # wgpu 滑窗（当前为 CPU 桩，无加速）
+~~~
+
+接入方式：`primer3/_rust.py` 是唯一入口，有原生 wheel 时调用 `primer_py`，
+否则回退到纯 Python。调用点不需要知道自己走的是哪条路径。
+
+当前唯一接入的真实调用点是 `services/methylation_service.py` 的 CpG 岛扫描：
+用 O(n) 滚动 GC 窗口替代 O(n·window) 的逐窗重算，作为 `obs_exp` 计算前的预筛。
+
+> 契约（两实现必须一致的行为）、缺陷修复记录与已知限制见
+> [`docs/optimization/rust-acceleration.md`](optimization/rust-acceleration.md)。
+> 改动任一侧前必须先读该文的 §2。
+
+CI 守卫：`scripts/check-rust-modules.py` 强制 `crates/*/src/**/*.rs` 都能从 crate root
+经 `mod` 到达。历史上曾有 4 个模块（约 1900 行 / 31 个测试）未声明，导致
+`cargo test` 只跑 10 个用例即通过，并掩盖了 6 个真实缺陷。
 
 ### 请求与任务流
 

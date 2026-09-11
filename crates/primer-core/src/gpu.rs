@@ -1,23 +1,30 @@
 //! Optional GPU acceleration for GC sliding windows using wgpu (WebGPU).
 //!
-//! When compiled with `--features gpu`, `gc_sliding_gpu` dispatches a compute
-//! shader that processes the packed (A=0,C=1,G=2,T=3) sequence in workgroups of
-//! 64 threads. On machines without a usable GPU (headless servers, no Vulkan/
-//! Metal/DX12), the function falls back transparently to the CPU
-//! implementation so callers can always rely on it returning a result.
+//! # Status: stub
 //!
-//! NOTE: this module is stubbed out to a CPU fallback unless the `gpu` feature
-//! is enabled; the actual shader is in `shaders/gc_sliding.wgsl` and is
-//! compiled at build time via `include_wgsl!`.
+//! The `gpu` feature compiles this module and pulls in wgpu, but
+//! [`gc_sliding_gpu`] **always delegates to the CPU implementation**. There is
+//! no compute-shader dispatch yet: `try_gpu_dispatch` returns an error, and the
+//! caller falls through.
+//!
+//! Enabling the feature therefore costs a wgpu dependency and buys no speedup.
+//! It is kept because the module boundary and the `Result` signature are the
+//! parts downstream callers depend on, and because the CPU implementation is
+//! defined to be the reference the GPU path must match bit for bit. Do not
+//! enable `gpu` in a release build until `try_gpu_dispatch` is implemented.
+//!
+//! The comment that previously claimed the shader was in
+//! `shaders/gc_sliding.wgsl` and "compiled at build time via `include_wgsl!`"
+//! was inaccurate on both counts: that path does not exist in this crate, and
+//! nothing includes it.
 
 use crate::Result;
 
-/// Compute GC sliding windows on GPU if available, else fall back to CPU.
+/// Compute GC sliding windows on the GPU when one is available, else on the CPU.
 ///
-/// Return signature matches `primer_core::gc_sliding`.
+/// The return signature matches [`crate::gc_sliding`], and the two are
+/// interchangeable: today they are the same computation.
 pub fn gc_sliding_gpu(seq: &[u8], window: usize, step: usize) -> Result<Vec<(usize, f64)>> {
-    // Without the `gpu` feature (or on headless CI / containers without a
-    // GPU driver), we transparently fall back to the CPU implementation.
     #[cfg(feature = "gpu")]
     {
         if let Ok(via_gpu) = try_gpu_dispatch(seq, window, step) {
@@ -29,10 +36,26 @@ pub fn gc_sliding_gpu(seq: &[u8], window: usize, step: usize) -> Result<Vec<(usi
 
 #[cfg(feature = "gpu")]
 fn try_gpu_dispatch(seq: &[u8], window: usize, step: usize) -> Result<Vec<(usize, f64)>> {
-    // TODO: full wgpu implementation — instance -> adapter -> device -> queue ->
-    // bind groups -> dispatch compute -> read staging buffer. For now return
-    // Err so the caller falls through to CPU. This is safe and preserves
-    // correctness; the GPU path is purely a future optimisation.
+    // Instance -> adapter -> device -> queue -> bind groups -> dispatch ->
+    // read staging buffer is not implemented. Returning `Err` here is the
+    // documented contract: the caller falls through to the CPU path and
+    // correctness is preserved regardless.
     let _ = (seq, window, step);
-    Err(crate::PrimerError::Gpu("GPU dispatch not yet implemented; falling back to CPU".into()))
+    Err(crate::PrimerError::GpuInit(
+        "GPU dispatch not implemented; using the CPU reference path".into(),
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gpu_path_matches_cpu_reference() {
+        let seq = b"ACGTACGTGGCCNNACGT";
+        assert_eq!(
+            gc_sliding_gpu(seq, 4, 1).unwrap(),
+            crate::gc_sliding(seq, 4, 1)
+        );
+    }
 }

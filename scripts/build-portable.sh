@@ -80,9 +80,6 @@ for sz in 16 32 48 64 128 256 512; do
   cp packaging/icons/hicolor/${sz}x${sz}/apps/primer-workbench.png "$d/primer-workbench.png"
 done
 
-# Copy generated screenshot/splash
-cp generated-image.png "$PORT/generated-image.png" 2>/dev/null || true
-
 # README
 cat > "$PORT/README.txt" << 'EOF'
 Primer3 Workbench — Portable Edition

@@ -153,3 +153,8 @@ Thumbs.db
 /docs/architecture/primer-workbench-target-architecture.html
 /docs/architecture/server-multiuser-implementation-roadmap.md
 /docs/superpowers/
+
+# Rust build output. The workspace builds `target/` at the repository root, so a
+# single entry here covers `crates/*` and `src-tauri/` too. Without it, running
+# `cargo test -p primer-core` locally leaves ~200 MB of build artifacts staged.
+/target/

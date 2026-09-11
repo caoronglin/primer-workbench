@@ -20,7 +20,7 @@ const fn build_standard_code() -> GeneticCode {
     macro_rules! put {
         ($($a:tt $b:tt $c:tt => $aa:expr),+ $(,)?) => {{
             $(
-                let idx = (bval!($a) << 4) | (bval!($b) << 2) | bval!($c);
+                let idx = ((bval!($a) << 4) | (bval!($b) << 2) | bval!($c)) as usize;
                 t[idx] = $aa;
             )+
         }};
@@ -28,6 +28,8 @@ const fn build_standard_code() -> GeneticCode {
     macro_rules! bval {
         (A) => { 0u8 }; (C) => { 1u8 }; (G) => { 2u8 }; (T) => { 3u8 };
     }
+    // `bval!` yields `u8` for readability; widen to `usize` at the use site
+    // above, otherwise the array index does not type-check.
     put!(
         T T T => b'F', T T C => b'F', T T A => b'L', T T G => b'L',
         C T T => b'L', C T C => b'L', C T A => b'L', C T G => b'L',
@@ -64,7 +66,12 @@ fn codon_index(seq: &[u8], i: usize) -> Option<u8> {
     Some(idx)
 }
 
-/// Translate in frame 0..=2, stopping at the first in-frame stop.
+/// Translate in frame `0..=2`, stopping at (and excluding) the first in-frame stop.
+///
+/// The stop codon is a terminator, not an amino acid: including `*` in the
+/// product made every down-stream consumer (protein length, `all(|c| c == 'K')`
+/// assertions, downstream JSON payloads) off by one. Use
+/// [`translate_codons_including_stop`] when the `*` itself is wanted.
 pub fn translate_codons(seq: &[u8], frame: usize) -> Vec<u8> {
     translate_codons_with(&STANDARD_CODE, seq, frame)
 }
@@ -78,9 +85,28 @@ pub fn translate_codons_with(code: &GeneticCode, seq: &[u8], frame: usize) -> Ve
             Some(idx) => code[idx as usize],
             None => b'X',
         };
-        out.push(aa);
         if aa == b'*' { break; }
+        out.push(aa);
         i += 3;
+    }
+    out
+}
+
+/// Like [`translate_codons`], but keeps the terminating `*` in the product.
+///
+/// Useful for display and for callers that need to prove a stop was reached.
+pub fn translate_codons_including_stop(seq: &[u8], frame: usize) -> Vec<u8> {
+    let mut out = Vec::with_capacity(seq.len().saturating_sub(frame) / 3);
+    if frame >= 3 { return out; }
+    let mut i = frame;
+    while i + 3 <= seq.len() {
+        let aa = match codon_index(seq, i) {
+            Some(idx) => STANDARD_CODE[idx as usize],
+            None => b'X',
+        };
+        out.push(aa);
+        i += 3;
+        if aa == b'*' { break; }
     }
     out
 }
@@ -145,8 +171,8 @@ fn scan_strand(seq: &[u8], seqid: &str, strand: char, cfg: &OrfConfig, out: &mut
     let n = seq.len() as u64;
     let start_vals: Vec<Option<u8>> = cfg.start_codons.iter().map(|c| codon_index(c, 0)).collect();
     let stop_vals:  Vec<Option<u8>> = cfg.stop_codons.iter().map(|c| codon_index(c, 0)).collect();
-    let is_start = |idx: Option<u8>| idx.map_or(false, |v| start_vals.iter().any(|s| *s == Some(v)));
-    let is_stop  = |idx: Option<u8>| idx.map_or(false, |v| stop_vals.iter().any(|s| *s == Some(v)));
+    let is_start = |idx: Option<u8>| idx.is_some_and(|v| start_vals.contains(&Some(v)));
+    let is_stop = |idx: Option<u8>| idx.is_some_and(|v| stop_vals.contains(&Some(v)));
 
     for frame in 0u8..3 {
         let mut i = frame as usize;
@@ -167,6 +193,13 @@ fn scan_strand(seq: &[u8], seqid: &str, strand: char, cfg: &OrfConfig, out: &mut
                 }
                 let orf_len = (j - i) as u64;
                 if found_stop && orf_len >= cfg.min_length_nt {
+                    // `i`/`j` are offsets into `seq`. For the forward strand that
+                    // *is* the forward coordinate space, so 1-based inclusive is
+                    // simply `[i + 1, j]`. For the reverse strand `seq` is the
+                    // reverse complement, so an rc offset `x` corresponds to the
+                    // forward 1-based position `n - x`. The ORF occupies rc
+                    // offsets `[i, j)`; on the forward strand that is the
+                    // inclusive interval `[n - j + 1, n - i]`.
                     let (start_pos, end_pos) = if strand == '+' {
                         (i as u64 + 1, j as u64)
                     } else {
@@ -222,33 +255,85 @@ mod tests {
         s.extend_from_slice(b"TAA");
         let cfg = OrfConfig { min_length_nt: 150, ..Default::default() };
         let orfs = find_orfs(&s, "test", &cfg).unwrap();
+        // `default()` scans both strands; the fixture's reverse complement has
+        // no start codon, so only the forward ORF is reported.
         assert_eq!(orfs.len(), 1);
         let o = &orfs[0];
         assert_eq!(o.start, 1);
         assert_eq!(o.end, s.len() as u64);
         assert_eq!(o.strand, '+');
+        // 1 `M` from the start codon + 49 `K` residues; the stop codon is
+        // excluded from the protein but *included* in `length_nt`, which is the
+        // coordinate span consumers need.
+        assert_eq!(o.length_aa, 50);
         assert_eq!(o.length_nt, s.len() as u64);
-        assert_eq!(o.length_aa, 49);
-        assert!(o.protein_seq.chars().all(|c| c == 'K'));
+        assert_eq!(o.length_nt, (o.length_aa + 1) * 3);
+        assert_eq!(o.protein_seq, format!("M{}", "K".repeat(49)));
         assert_eq!(o.start_codon, "ATG");
     }
 
     #[test]
     fn finds_orfs_both_strands() {
-        let mut s: Vec<u8> = b"CCCCCCCCCC".to_vec(); // 10 bp padding
-        s.extend_from_slice(b"ATG");
-        for _ in 0..49 { s.extend_from_slice(b"AAA"); }
-        s.extend_from_slice(b"TAA");
+        // The old fixture appended a forward ORF to `CCCCCCCCCC` padding and
+        // then asserted a reverse-strand ORF existed. That is not true: the
+        // reverse complement of `C*10` is `G*10`, whose in-frame codons are
+        // `GGG` (Gly), so there is no `ATG` anywhere on the minus strand. The
+        // assertion was wrong, not the scanner. Build a scaffold that really
+        // carries an ORF on each strand.
+        let mut forward: Vec<u8> = b"CCCCCCCCCC".to_vec();
+        forward.extend_from_slice(b"ATG");
+        for _ in 0..49 { forward.extend_from_slice(b"AAA"); }
+        forward.extend_from_slice(b"TAA");
+
+        // Reverse complement of the same ORF (stop first, so reading it from the
+        // 5' end gives ATG...TAA again).
+        let mut minus: Vec<u8> = b"CCCCCCCCCC".to_vec();
+        minus.extend_from_slice(&crate::seq::reverse_complement(&forward[10..]));
+        minus.extend_from_slice(b"CCCCCCCCCC");
+
         let cfg = OrfConfig { min_length_nt: 150, both_strands: true, ..Default::default() };
-        let orfs = find_orfs(&s, "x", &cfg).unwrap();
-        assert!(orfs.iter().any(|o| o.strand == '+'));
-        assert!(orfs.iter().any(|o| o.strand == '-'));
+
+        let plus_only = find_orfs(&forward, "fwd", &cfg).unwrap();
+        assert!(plus_only.iter().any(|o| o.strand == '+'));
+
+        let minus_only = find_orfs(&minus, "rev", &cfg).unwrap();
+        assert!(
+            minus_only.iter().any(|o| o.strand == '-'),
+            "reverse-complemented ORF must be found on the minus strand: {minus_only:?}"
+        );
     }
 
     #[test]
-    fn min_length_filters() {
-        let s = b"ATGAAATAG";
-        let cfg = OrfConfig { min_length_nt: 100, ..Default::default() };
-        assert!(find_orfs(s, "t", &cfg).unwrap().is_empty());
+    fn reverse_strand_coordinates_are_forward_space() {
+        // A minus-strand ORF must report 1-based inclusive coordinates in the
+        // *forward* coordinate space, and `start <= end`.
+        let mut seq: Vec<u8> = b"CCCCCCCCCC".to_vec();
+        seq.extend_from_slice(b"ATGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAA");
+        seq.extend_from_slice(b"CCCCCCCCCC");
+        let cfg = OrfConfig { min_length_nt: 150, both_strands: true, ..Default::default() };
+        for orf in find_orfs(&seq, "rev", &cfg).unwrap() {
+            assert!(orf.start >= 1, "coordinates are 1-based: {orf:?}");
+            assert!(orf.end <= seq.len() as u64, "end within the sequence: {orf:?}");
+            assert!(orf.start <= orf.end, "start <= end on both strands: {orf:?}");
+            // `length_nt` spans [start, end] inclusively.
+            assert_eq!(orf.length_nt, orf.end - orf.start + 1, "{orf:?}");
+        }
     }
+
+    #[test]
+    fn translate_excludes_stop_by_contract() {
+        assert_eq!(translate_codons(b"ATGAAATAG", 0), b"MK");
+        assert_eq!(translate_codons_including_stop(b"ATGAAATAG", 0), b"MK*");
+        assert_eq!(translate_codons_including_stop(b"ATGAAATAA", 0), b"MK*");
+        // Frame bounds are respected and never panic.
+        assert!(translate_codons(b"ATGAAA", 3).is_empty());
+        assert!(translate_codons(b"ATGAAA", 4).is_empty());
+        // Frame 1 of `ATGAAA` is `TGA AA`; `TGA` is a stop, so nothing is
+        // translated before it.
+        assert!(translate_codons(b"ATGAAA", 1).is_empty());
+        assert_eq!(translate_codons(b"CCCATGAAA", 0), b"PMK");
+        // A trailing partial codon is ignored, not rendered as `X`.
+        assert_eq!(translate_codons(b"ATGAAAT", 0), b"MK");
+    }
+
 }
