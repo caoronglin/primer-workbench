@@ -70,11 +70,6 @@ tmp/
 *.sam
 *.vcf
 
-# Rust / Tauri products
-src-tauri/target/
-src-tauri/binaries/primer-backend-*
-crates/**/target/
-
 # Third-party tool payloads are downloaded/staged under bin by release builds.
 # Keep only the small layout notes and manifest in Git.
 /bin/bowtie/*
@@ -115,7 +110,6 @@ primer-web-hermes-prompt*.md
 frontend/*.exit
 frontend/.*-coord-check
 --full-page
-generated-image.png
 docs/*.pdf
 
 # Logs and editor/OS files
@@ -138,9 +132,6 @@ Thumbs.db
 /docs/operations/final-handoff.md
 /docs/operations/skill-usage-log.md
 
-# Deprecated compatibility crate; the supported desktop shell uses loopback HTTP.
-/crates/primer-tauri/
-
 # Retired monolithic application and its compatibility archaeology test.
 /primer3/web_legacy.py
 /tests/test_web.py
@@ -154,7 +145,6 @@ Thumbs.db
 /docs/architecture/server-multiuser-implementation-roadmap.md
 /docs/superpowers/
 
-# Rust build output. The workspace builds `target/` at the repository root, so a
-# single entry here covers `crates/*` and `src-tauri/` too. Without it, running
-# `cargo test -p primer-core` locally leaves ~200 MB of build artifacts staged.
+# Rust build output, kept so a local `cargo build` in a checkout that still has
+# the historical layout cannot stage ~200 MB of artifacts.
 /target/

@@ -8,7 +8,7 @@
 
 ## 0. 结论先行
 
-排查了 15k 行后端 Python、12.9k 行前端 JSX、1.7k 行 Rust，准确率问题的根因不是"某一层算错了"，而是三个系统性问题：
+排查了 15k 行后端 Python、12.9k 行前端 JSX，准确率问题的根因不是"某一层算错了"，而是三个系统性问题：
 
 ### 根因 A：准确率没有被度量，所以任何"优化"都无法证明有效
 
@@ -105,12 +105,10 @@ Bowtie 的 `100/80/55/25` 常数硬编码在 `bowtie_service.py:34`。
 
 ### 关于 Rust 层
 
-`crates/primer-core`（约 1.9k 行，含 `fasta.rs` / `kmer.rs` / `orf.rs` / `seq.rs`）是**独立
-的 Rust 库，不在准确率链路上，也没有接入 Python**：`primer3/**/*.py` 中没有任何 import。
-此前存在的 PyO3 绑定（`primer-py`）与 Python 桥接（`primer3/_rust.py`）已移除 —— 那条加速
-路径从未在 CI 中构建或执行，两实现是否一致无人能验证。详见 `crates/README.md`。
-
-这既是现状也是机会 —— 见 §3.5。
+仓库中已无 Rust 代码。此前存在的 PyO3 绑定（`crates/primer-py`）与 Python 桥接
+（`primer3/_rust.py`）已整体删除 —— `primer3/**/*.py` 中没有任何 import，那条加速路径
+从未在 CI 中构建或执行，两实现是否一致无人能验证，因此它本来就不在准确率链路上。
+故后续优化全部在 Python 侧进行 —— 见 §3.5。
 
 ---
 
@@ -231,8 +229,8 @@ if hard_fail:
 | 配对边界 | 三处 | 不一致 | 统一 `rp >= left.end` |
 | 单调性 | `blast_service.py:598` | 依赖 `right.end` 对 `right.start` 单调（`break`） | 改为按 `right.start` 上界二分，或建 `end` 前缀索引 |
 
-> `--strata` 去掉后 hit 数会显著上升。用 `crates/primer-core` 的 k-mer 预筛先过滤
-> （见 §3.5），或把 `site_limit` 提高并加 `-k` 上限，避免内存爆炸。
+> `--strata` 去掉后 hit 数会显著上升。用 k-mer 预筛先过滤候选位点，
+> 或把 `site_limit` 提高并加 `-k` 上限，避免内存爆炸。
 
 **验收**：B1 上脱靶召回率从基线提升，且精确率不下降（用 `baselines.json` 卡）。
 
@@ -379,20 +377,17 @@ KCl 50 mM / Mg²⁺ 1.5 mM / dNTP 0.6 mM」+ 可覆盖入口（参数已在
 
 ---
 
-### 3.5 P2：把 Rust 层从"可选加速"变成准确率链路的一部分
+### 3.5 P2：用 k-mer / Hamming 预筛把候选规模压下来
 
-`crates/primer-core` 已有 `kmer.rs`（k-mer 索引）、`seq.rs`（Hamming 距离）、
-`orf.rs`、`fasta.rs`，但完全没接入（`primer3/**/*.py` 零 import）。
-
-建议按此顺序接入，**用 Rust 承担能并行化的热点，把省下的预算投给更准的算法**：
+建议在 Python 侧按此顺序补齐，**先压候选规模，再把预算投给更准的算法**：
 
 1. **k-mer 预筛**（收益最高）—— 去 `--strata` 后 hit 数暴涨，先用 k-mer 索引
    剔除明显不候选的位点，再交给 Bowtie/BLAST 精算。
 2. **全基因组 Hamming 滑动窗口** —— 直接算 0–3 错配位点，不依赖 Bowtie 的 `-v` 语义限制，
    可作为 Bowtie 未安装时的**一等公民降级路径**（当前降级是直接不检测，属静默通过）。
-3. **GC 滑动窗口 / ORF 扫描** —— 替换对应 Python 热点。
+3. **GC 滑动窗口 / ORF 扫描** —— 收敛为单一 Python 实现。
 
-验收：Rust 与 Python 结果必须逐位一致（cargo test 已有 CPU 参考实现，GPU 路径以 CPU 为准）。
+验收：预筛与精算结果一致，且不改变已锁定的判定语义。
 
 ---
 
@@ -419,7 +414,7 @@ KCl 50 mM / Mg²⁺ 1.5 mM / dNTP 0.6 mM」+ 可覆盖入口（参数已在
           └─ 门禁：B1 脱靶召回率 ≥ 基线，精确率不下降
 第 4–6 周 [P1+]     ΔG + 3′ 匹配长度判据，网格搜索定阈值；启动 B2 公开集建设
 第 5–7 周 [P2]      坐标单一真源 / promoter / transcript / FASTA / chemistry
-第 6–8 周 [P3]      前端判读透明化；Rust k-mer 预筛接入
+第 6–8 周 [P3]      前端判读透明化；k-mer 预筛接入
 持续      [B3]      导出结果加实验反馈字段，累积湿实验数据用于模型校准
 ```
 

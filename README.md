@@ -11,7 +11,8 @@ browser — everything runs locally on your machine, no data leaves your compute
 > it on `127.0.0.1`. A public or shared-network deployment requires an
 > authenticated TLS reverse proxy and request-rate/concurrency limits.
 
-Architecture, FASTA indexer selection, and BLAST evidence boundaries are documented in [`docs/project-architecture.md`](docs/project-architecture.md).
+Architecture, FASTA indexer selection, and BLAST evidence boundaries are documented in
+[`docs/project-architecture.md`](docs/project-architecture.md).
 
 ---
 
@@ -288,7 +289,7 @@ node scripts/sync-web-assets.mjs
 
 Vite writes the canonical bundle to `frontend/dist/`. Release/build scripts then
 sync that exact bundle into `primer3/web_assets/`, which is served by FastAPI.
-This keeps Docker, Tauri, and the Python package on one frontend artifact.
+This keeps Docker and the Python package on one frontend artifact.
 
 ### Running tests
 

@@ -96,21 +96,6 @@ The verifiers check the canonical hashed frontend bundle, native extensions,
 license metadata, generated C sources, and exclusion of stale/compiled backup
 files.
 
-## Tauri desktop shell
-
-Tauri is an HTTP-only shell: it starts the bundled FastAPI sidecar and injects
-its loopback base URL; it does not expose a second Rust computation API. Run:
-
-```bash
-./scripts/build-tauri.sh
-```
-
-The Linux build additionally requires the system WebKit/GTK/D-Bus development
-packages documented by [Tauri](https://v2.tauri.app/start/prerequisites/),
-including `pkg-config`, `libdbus-1-dev`, GTK/WebKit development headers, and
-`librsvg2-dev`. This environment does not provide those system libraries, so a
-Linux Tauri bundle is intentionally **not claimed as verified here**.
-
 ## Docker
 
 ```bash

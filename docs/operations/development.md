@@ -78,8 +78,8 @@ node scripts/sync-web-assets.mjs
 ```
 
 Vite's canonical output is `frontend/dist/`. The sync step embeds the same
-bundle in `primer3/web_assets/` for FastAPI/PyInstaller consumption. Docker and
-Tauri consume `frontend/dist/` directly before packaging.
+bundle in `primer3/web_assets/` for FastAPI/PyInstaller consumption. Docker also
+consumes `frontend/dist/` directly before packaging.
 
 ## Environment Variables
 

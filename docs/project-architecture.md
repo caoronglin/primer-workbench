@@ -29,7 +29,7 @@ primer3/
 │   │   ├── gff_parser.py       # GFF3/GTF/BED 解析与区间查询
 │   │   ├── feature_store.py    # 按 seqid 分区的注释持久化
 │   │   ├── promoter.py         # CDS/启动子区域和 Primer3 参数构造
-│   │   └── orf.py              # 六框 ORF 扫描与翻译（纯 Python，独立于 Rust 实现）
+│   │   └── orf.py              # 六框 ORF 扫描与翻译（纯 Python）
 │   ├── primer3_adapter.py      # bindings/core 的统一 Primer3 runner
 │   ├── data/primer3_params.json# 内置参数注册表（随包发布）
 │   ├── workers.py              # CPU/外部命令任务、进度和取消
@@ -38,8 +38,6 @@ primer3/
 ├── frontend/src/
 │   ├── features/               # design、thermo、specificity、results 等页面
 │   └── shared/                 # API client、i18n、共用组件
-├── crates/                     # 独立的 Rust 库（primer-core，未接入 Python）
-├── src-tauri/                  # 桌面壳/打包集成
 ├── bin/                        # 第三方工具与平台发布资产
 │   ├── blast/                  # NCBI BLAST+ archives（仅构建时下载）
 │   ├── bowtie/                 # 可选 Bowtie 1 staged payload
@@ -53,26 +51,11 @@ primer3/
 
 ### Rust 层
 
-`crates/primer-core` 是一个**独立、自包含的 Rust 库**，不参与 Web 应用的任何调用路径。
+**已移除，无残留。** 仓库中不再有 Rust 代码：`crates/`（`primer-core` / `primer-py`）、
+`src-tauri/`、根 `Cargo.toml` / `Cargo.lock` 均已删除；`primer3/**/*.py` 也从未 import
+过那条桥接层（`primer3/_rust.py`），加速路径实际从未生效。详见 `docs/repository-cleanup.md`。
 
-~~~text
-crates/primer-core/src/
-├── lib.rs       # crate root + 扁平接口（gc_sliding/tm_wallace/pack_seq/…）
-├── seq.rs       # complement、reverse_complement、GC、Hamming
-├── kmer.rs      # 2-bit 打包 k-mer 索引，支持双链与符号化坐标
-├── fasta.rs     # 流式解析 + .fai 兼容索引 + 随机区间读取
-├── orf.rs       # 六框 ORF 扫描（可配置起始/终止密码子）
-├── errors.rs    # 唯一的 PrimerError
-└── gpu.rs       # wgpu 滑窗（当前为 CPU 桩，无加速）
-~~~
-
-**未接入 Python**：`primer3/**/*.py` 没有对它的任何 import。此前存在的 PyO3 绑定
-（`crates/primer-py`）与桥接层（`primer3/_rust.py`）已移除 —— 那条加速路径从未在 CI 中
-构建或执行，"两份实现逐位一致"只是设计承诺、无法被任何测试验证。相关缺陷修复保留在
-库内，由 `cargo test -p primer-core` 覆盖；详见 `crates/README.md`。
-
-> 注意 `primer3/web/genome/orf.py` 与 Rust 的 ORF 扫描是两套**独立实现**，前者是实际
-> 使用的那套。
+> 注意 `primer3/web/genome/orf.py` 是当前唯一的 ORF 扫描实现（纯 Python）。
 
 ### 请求与任务流
 
@@ -106,8 +89,6 @@ PRIMER_FASTA_INDEXER=auto 的实际顺序为：
 ### 3.2 为什么不是直接用 SeqKit
 
 SeqKit 很适合 FASTA/Q 清理、统计、抽取和 faidx，但它不是短引物比对器，也不提供 BLAST 的 e-value、HSP、query coverage 或产物几何。故它是索引/文件处理的可选成熟组件，而不是 BLAST、Bowtie 或 GFF 区间索引的替代品。当前环境未假设 SeqKit 必然安装；生产部署应在依赖清单中显式安装并在启动检查中展示版本。
-
-Rust FASTA 实现仍可作为未来优化方向，但当前实现的 index_fasta 会一次性读取文件，不适合成为大型基因组默认索引器。因此本阶段不把它提升为默认后端。
 
 ## 4. BLAST 特异性流程
 
@@ -173,7 +154,6 @@ primer3/web/data/*.json 与 bin/ 的小型 manifest/README 已加入 source dist
 - 为 BLAST 目标坐标和产品尺寸提供前端输入/可视化；
 - 在启动/设置页显示 samtools、SeqKit、BLAST+、Bowtie 和 Primer3 的可用性/版本；
 - 为 .fai 与 JSON metadata 增加更强的内容指纹（不改变日常任务的 bounded-memory 特性）；
-- Rust 侧改成真正的 streaming/random-access indexer 后，再以 benchmark 结果评估是否替换 Python fallback。
 
 ## 参考资料
 

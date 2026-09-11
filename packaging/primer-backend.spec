@@ -1,9 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
 """
-PyInstaller spec for primer-backend (Tauri sidecar binary).
+PyInstaller spec for primer-backend.
 
-Produces a standalone `primer-backend` executable that Tauri launches on a
-random local port; Tauri reads the port from env PRIMER_PORT and proxies /api.
+Produces a standalone `primer-backend` executable that the portable release
+scripts bundle as the local server entry point.
 
 Usage:
     pyinstaller packaging/primer-backend.spec --clean --noconfirm
@@ -11,9 +11,6 @@ Usage:
 Output:
     dist/primer-backend/primer-backend   (Linux/macOS)
     dist/primer-backend/primer-backend.exe (Windows)
-
-Copy the binary to src-tauri/binaries/ (with Tauri target triple suffix, e.g.
-primer-backend-x86_64-unknown-linux-gnu) before running `tauri build`.
 """
 
 import platform
@@ -204,7 +201,7 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
-    console=True,  # console for logging; Tauri captures or hides on Windows
+    console=True,  # console for logging; the carrier captures or hides it on Windows
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,

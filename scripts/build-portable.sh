@@ -73,7 +73,7 @@ chmod +x "$PORT/primer-workbench"
 cp packaging/portable/run-portable.bat "$PORT/run-portable.bat"
 
 # Copy icons
-cp src-tauri/icons/icon.png "$PORT/icon.png"
+cp packaging/icons/primer-workbench-1024.png "$PORT/icon.png"
 for sz in 16 32 48 64 128 256 512; do
   d="$PORT/icons/hicolor/${sz}x${sz}/apps"
   mkdir -p "$d"

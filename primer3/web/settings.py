@@ -18,11 +18,11 @@ class Settings(BaseSettings):
 
     # Server.
     #
-    # Default to loopback. The workbench is local-first and single-user with no
-    # built-in authentication (see SECURITY.md / README), so binding to all
-    # interfaces by default would expose sequence data and the unauthenticated
-    # API. Set PRIMER_WEB_HOST explicitly (e.g. 0.0.0.0) only behind an
-    # authenticated TLS reverse proxy with rate limiting.
+    # Default to loopback: the workbench is local-first and single-user with no
+    # built-in authentication (see SECURITY.md and README), so binding to every
+    # interface by default exposes sequence data and the unauthenticated API to
+    # the whole network. Set PRIMER_WEB_HOST explicitly (e.g. 0.0.0.0) only
+    # behind an authenticated TLS reverse proxy with rate limiting.
     web_host: str = "127.0.0.1"
     web_port: int = 8000
 

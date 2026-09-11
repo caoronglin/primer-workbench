@@ -49,6 +49,7 @@
 #
 # CMD-3：python:3.14-slim 不含 git，前端资源同步一致性校验依赖
 # git diff。这些工具统一在 .install-toolchain-script 里一次装好。
+#
 
 # 一次性装好系统依赖（gcc / node / npm / git）+ Python 构建工具与运行时依赖。
 # 单行、不以管道结尾，可安全地被 !reference 与其它数组项用 ` && ` 拼接。

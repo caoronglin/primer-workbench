@@ -23,7 +23,7 @@
 
 | 编号 | 约束 | 理由 |
 |---|---|---|
-| H1.1 | **`/api/v1/*` 现有字段只增不改、只放宽不收紧**。新语义一律用新字段（如 `specificity_status`），旧字段保留并在下一个主版本标记 deprecated | 前端、Tauri、PyInstaller 三端共用同一 API |
+| H1.1 | **`/api/v1/*` 现有字段只增不改、只放宽不收紧**。新语义一律用新字段（如 `specificity_status`），旧字段保留并在下一个主版本标记 deprecated | 前端、PyInstaller 两端共用同一 API |
 | H1.2 | **已落盘的 job JSON 必须能被新版本读出**。读取层要做向后兼容：旧记录没有 `validation_status="not_screened"`，读时按 `null → not_screened` 归一，不得报错 | `PRIMER_DATA_DIR/jobs` 是用户资产，README §"History, restart recovery" 明确承诺过 |
 | H1.3 | **Bowtie/BLAST 报告输出格式变更必须同时更新 `tests/` 中的解析器用例**，不得只改生产代码让测试自己适配 | 防止测试反向追随实现 |
 | H1.4 | **不引入新的必需外部依赖**。Bowtie/BLAST 仍是可选，缺失时必须明确报告 `unavailable` 而非静默跳过 | README 承诺"UI continues without it and reports the unavailable status" |
@@ -251,8 +251,8 @@ bowtie -f -a --best -v 3 -p 8 -S hg38 primers.fasta | wc -l
 
 **W2-A（可选，视压测结果启用）· k-mer 预筛**
 先用纯 Python 在 `bowtie_service` 里做 k-mer 预筛，剔除明显不可能的位点，再交给
-Bowtie 精算。`crates/primer-core/src/kmer.rs` 有一份等价的 Rust 实现，但**没有接入
-Python**，不要在拿到实测收益前把它接进来（详见 `remaining-gaps.md`）。
+Bowtie 精算。仓库里已没有 Rust 实现（`crates/` 已整体删除），不要为了这一步重新引入
+Rust —— 在拿到 B1 的实测收益前不做加速（详见 `remaining-gaps.md`）。
 
 ### W2–W3 验收
 

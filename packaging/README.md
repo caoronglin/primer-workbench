@@ -2,8 +2,7 @@
 
 Primer3 Workbench supports several distribution modes. The three portable carriers
 are self-contained and do not require end users to install Python or Node; Docker
-contains its runtime dependencies, while the Tauri source scaffold still follows
-target-OS packaging requirements.
+contains its runtime dependencies.
 
 ## Table of packages
 
@@ -12,7 +11,6 @@ target-OS packaging requirements.
 | **Portable folder (Linux)** | Linux x86_64 local users | `primer-workbench-linux-x86_64.tar.gz` | GitHub tag workflow / `scripts/build-portable.sh` |
 | **Portable folder (macOS)** | Intel local users | `primer-workbench-macos-x86_64.tar.gz` | GitHub Actions / `scripts/build-portable-macos.sh` |
 | **Portable folder (Windows)** | Windows x86_64 local users | `primer-workbench-windows-x86_64.zip` | GitHub Actions / `scripts/build-portable-win.bat` |
-| **Tauri shell** | Not a release carrier | — | Source scaffolding; validate on target OS before publishing |
 | **Docker image** | Local host or protected deployment | `primer-workbench:3.7.2` | `docker build -t primer-workbench:3.7.2 .` |
 
 ## Third-party tool staging
@@ -132,27 +130,6 @@ The archive is unsigned and not notarized. Gatekeeper may require Finder’s
 right-click **Open** confirmation on first run. Only do that for artifacts
 obtained from a trusted release.
 
-## Tauri build (not a v3.7.2 release carrier)
-
-The Tauri shell is included as source scaffolding but has not been validated as
-a v3.7.2 release carrier. Build and test it on the target OS before publishing
-an installer. It requires Rust 1.75+ (`rustup`), Node 20+, and Tauri OS deps:
-
-**Ubuntu/Debian:**
-```bash
-sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
-  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-```
-
-**macOS:** `xcode-select --install`
-
-**Windows:** Visual Studio Build Tools + WebView2 runtime.
-
-```bash
-bash scripts/build-tauri.sh
-# produces src-tauri/target/release/bundle/ (dmg/msi/deb/AppImage/nsis)
-```
-
 ## Docker
 
 ```bash
@@ -169,12 +146,12 @@ The Docker builder downloads BLAST+ for `linux/amd64` and exposes the mature
 still build and run the web application, but BLAST remains unavailable until an
 architecture-compatible archive is staged.
 
-## Rust code is not part of a package
+## No Rust code is packaged
 
-`crates/primer-core` is a standalone Rust library and is **not** linked or
-imported by the distributed wheel, the portable carriers, or the PyInstaller
-sidecar. No packaging step compiles it, and nothing under `primer3/` imports it.
-See `crates/README.md`.
+The optional Rust acceleration layer (`crates/`) was removed: no packaging step
+ever compiled it and nothing under `primer3/` imported it. The wheel, the
+portable carriers and the PyInstaller sidecar are pure Python plus the staged
+native extensions. See `docs/repository-cleanup.md`.
 
 ## Cross-compiling notes
 
