@@ -23,9 +23,7 @@
 
 # 构建前端 + 编译原生扩展所需的系统依赖安装命令
 .install-system-deps-script: &install-system-deps-script
-  - apt-get update -qq
-  - apt-get install -y -qq --no-install-recommends build-essential curl ca-certificates nodejs npm
-  - rm -rf /var/lib/apt/lists/*
+  - apt-get update -qq && apt-get install -y -qq --no-install-recommends build-essential curl ca-certificates nodejs npm && rm -rf /var/lib/apt/lists/*
 
 # ============================ 主分支 ============================
 main:
