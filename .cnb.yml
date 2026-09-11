@@ -22,7 +22,9 @@
   docker:
     image: python:3.14-slim
     volumes:
+      # 缓存 pip 下载与 .venv 站点包，避免每次构建重装依赖
       - /root/.cache/pip
+      - /workspace/.venv
   env:
     PYTHONUNBUFFERED: "1"
     PIP_DISABLE_PIP_VERSION_CHECK: "1"
@@ -187,6 +189,16 @@ main:
 #   2. `onlyPreview: true` + `launch` 必填，业务服务必须监听 8686 端口；
 #   3. beta 版不支持代理，CNB_VSCODE_PROXY_URI 在仅预览模式下无效，
 #      因此启动脚本只打印本机地址与平台预览入口。
+#   4. `options.launch` 在 Prepare 阶段执行，**早于 stages**，且**不在**
+#      `stages` 所用的容器里；launch 只能通过两阶段安装的共享 workspace
+#      （.venv）复用 stages 装好的依赖。脚本分工：
+#        工具链阶段 → scripts/cloud-dev-setup.sh      （一次性安装依赖）
+#        Prepare    → scripts/cloud-dev-launch.sh     （激活 .venv，启动服务）
+#        失败时     → scripts/cloud-dev-diagnose.sh   （打印可操作诊断）
+#      三者必须成对修改，`tests/test_packaging.py` 已钉死该约束。
+#   5. 云原生开发容器是 uv 托管的 Python，pip 直接写站点包会报
+#      `error: externally-managed-environment`（PEP 668）；依赖必须装进
+#      workspace 内的 .venv，禁止用 --break-system-packages 绕过。
 #
 # 环境准备（stages）在进入预览前跑完：依赖、libprimer3、Cython 扩展、前端产物。
 $:
@@ -194,17 +206,36 @@ $:
     - name: 云原生开发（仅预览）
       runner:
         cpus: 4
+      docker:
+        # 声明与「工具链 / 构建」阶段一致的 Python 镜像，确保 `stages` 与
+        # `options.launch` 运行在同一个容器里，避免出现「在 A 容器装依赖、
+        # 在 B 容器启动服务」的错配（PEP 668 事故根因，见下方注释）。
+        image: python:3.14-slim
+        volumes:
+          - /root/.cache/pip
+          - /workspace/.venv
       services:
         - name: vscode
           options:
             onlyPreview: true
-            launch: bash scripts/cloud-dev-start.sh
+            # 仅预览模式的 launch 必需「以非 0 退出即视为失败」，因此这里只能
+            # 调用一个一定会自己退出的脚本；业务服务由脚本转入后台运行。
+            launch: bash scripts/cloud-dev-launch.sh
             backup: true
             keepAliveTimeout: 30m
       stages:
+        # CNB 仅在 Docker Job（有 docker.image / docker.build）中，才会把
+        # stages 的 workspace 同步给承担 launch 的 vscode 容器。因此必须显式
+        # 声明 docker.image，否则 setup 装的 .venv 在 launch 时不可见。
         - name: 准备开发环境（依赖 + 原生扩展 + 前端产物）
           script:
             - bash scripts/cloud-dev-setup.sh
+      # Prepare 失败时不会执行 failStages（平台行为），这里的诊断主要用于
+      # stages 自身失败（如依赖装不上）时给出可操作结论。
+      failStages:
+        - name: 失败诊断（解释器 / 依赖 / 预览日志）
+          script:
+            - bash scripts/cloud-dev-diagnose.sh
 
   # tag_push 为仓库级事件，只能挂在 $ 兜底分支下
   tag_push:

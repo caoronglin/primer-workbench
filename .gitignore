@@ -14,6 +14,9 @@ htmlcov/
 .venv/
 venv/
 env/
+# 云原生开发在 .venv 内落下的解释器记录 / 备份（运行时产物）
+.venv/cloud-dev-python
+.venv/bin/python-venv
 
 # Native build products: release scripts build these from source.
 primer3/*.so

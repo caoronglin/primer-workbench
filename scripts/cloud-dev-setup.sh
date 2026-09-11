@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
-# Prepare the cloud-dev (云原生开发) workspace: system packages, Python/npm
-# dependencies and native extensions, so the preview service can start fast.
+# 准备云原生开发工作区：系统包、Python 依赖、原生扩展与前端产物。
 #
-# Run by `.cnb.yml` (`$: vscode:`) before `scripts/cloud-dev-start.sh`.
+# 由 `.cnb.yml` 的 `$: vscode: -> stages` 在「进入预览前」执行。
 #
-# 健壮性约定（2026-09-11 事故回归）：
-#   1. 环境准备工作必须「尽力而为」——单个可选项（如前端产物）失败时不应让
-#      整条流水线在 Prepare 阶段炸掉，从而连一步都跑不到。
-#   2. 硬依赖（uvicorn / fastapi / 原生扩展）必须显式断言，缺失时明确报错，
-#      而不是让用户在启动阶段看到一行 "No module named uvicorn"。
+# 设计约束（2026-09-11 两次事故的回归结论）：
+#   1. 「同一个解释器」原则：依赖只装进 workspace 里的 .venv，之后所有脚本
+#      （launch、测试、手动命令）都通过 `scripts/cloud-dev-env.sh` 取用它。
+#      绝不把 .venv/bin/python 换成 python3 —— 平台会重建该软链，
+#      指向平台自带的、**没有 uvicorn** 的解释器。
+#   2. 不往平台托管解释器里 pip install：那台 Python 由 uv 管理，
+#      装有 EXTERNALLY-MANAGED 标记，会直接报
+#      `error: externally-managed-environment`（PEP 668）并以非 0 退出。
+#   3. 环境准备「尽力而为」：前端产物失败只告警，硬依赖缺失必须显式报错。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -37,32 +40,38 @@ if command -v apt-get >/dev/null 2>&1; then
   rm -rf /var/lib/apt/lists/*
 fi
 
-log "Installing Python dependencies"
-python3 -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0"
+log "Creating the workspace virtualenv (.venv)"
+python3 -m venv .venv >/dev/null
+
+# shellcheck source=scripts/cloud-dev-env.sh
+. "$ROOT/scripts/cloud-dev-env.sh"
+PY_ABS="$(detect_venv_python)" || {
+  warn "无法定位 .venv 解释器：$(ls -l .venv/bin/python 2>&1 || true)"
+  exit 1
+}
+log "Using interpreter: $PY_ABS ($("$PY_ABS" -V 2>&1))"
 
 log "Building libprimer3 from source"
 if [[ ! -x primer3/src/libprimer3/primer3_core ]]; then
   make -C primer3/src/libprimer3 clean all >/dev/null
 fi
 
-log "Building Cython extensions"
-python3 setup.py build_ext --inplace >/dev/null
+log "Installing Python dependencies into .venv"
+"$PY_ABS" -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0"
+# 先装运行时依赖（含 uvicorn），再装本包：这样即使 -e 安装因原生扩展失败，
+# 平台托管解释器也不会被牵连，错误信息也更集中。
+"$PY_ABS" -m pip install --quiet -r requirements.txt
+"$PY_ABS" -m pip install --quiet -e ".[dev]"
 
-log "Installing the package with dev extras"
-# `-e .[dev]` 会把 pyproject.toml 的 dependencies 一并装上（含 uvicorn）。
-# 这里显式断言，确保安装真的生效，而不是被缓存 / 别名静默跳过。
-python3 -m pip install --quiet -e ".[dev]"
+log "Building Cython extensions"
+"$PY_ABS" setup.py build_ext --inplace >/dev/null
 
 log "Verifying the backend runtime dependencies"
-if ! python3 -c 'import uvicorn, fastapi, pydantic' >/dev/null 2>&1; then
-  warn "声明式依赖未生效，就地补装运行时依赖"
-  python3 -m pip install --quiet -r requirements.txt
-fi
 python3 - <<'PY'
 import importlib.util
 
-# 仅预览模式的「硬依赖」：缺任何一个，cloud-dev-start.sh 的
-# `python3 -m uvicorn` 都会立刻退出，并让流水线在 Prepare 阶段失败。
+# 仅预览模式的「硬依赖」：缺任何一个，cloud-dev-start.sh 拉起 uvicorn 都会
+# 立刻退出，并让流水线在 Prepare 阶段失败。
 REQUIRED = ("uvicorn", "fastapi", "pydantic")
 missing = [name for name in REQUIRED if importlib.util.find_spec(name) is None]
 if missing:
@@ -80,4 +89,4 @@ if [[ ! -f primer3/web_assets/index.html ]]; then
   fi
 fi
 
-log "Cloud-dev workspace is ready"
+log "Cloud-dev workspace is ready (interpreter: $PY_ABS)"

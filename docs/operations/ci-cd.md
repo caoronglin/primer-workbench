@@ -71,10 +71,17 @@ clicking it lands on the running workbench rather than an editor:
   cloud-dev configuration was lost in an earlier merge.
 - `stages` runs `scripts/cloud-dev-setup.sh` (system packages, Python deps,
   `libprimer3`, Cython extensions, frontend bundle) before the preview opens.
-- `launch` runs `scripts/cloud-dev-start.sh`, which binds the backend to
-  `0.0.0.0:8686` (the platform proxy cannot reach a loopback-only bind), waits for
-  `/api/v1/ready`, prints the access hints and exits while leaving the server in
-  the background.
+- The pipeline declares `docker.image: python:3.14-slim`. CNB only syncs the
+  `stages` workspace (which carries `.venv`) to the container that carries
+  `launch` for **Docker jobs**, so without an explicit `docker` block the two
+  run in different containers — the exact mismatch behind the
+  `externally-managed-environment` incident below.
+- `launch` runs `scripts/cloud-dev-launch.sh`, which hands over to
+  `scripts/cloud-dev-start.sh`: it binds the backend to `0.0.0.0:8686` (the
+  platform proxy cannot reach a loopback-only bind), waits for `/api/v1/ready`,
+  prints the access hints and exits while leaving the server in the background.
+- `failStages` runs `scripts/cloud-dev-diagnose.sh` so a failed `stages` leaves
+  an actionable diagnosis instead of a bare exit code.
 - Only-preview is a beta capability and **does not support proxying**:
   `CNB_VSCODE_PROXY_URI` is not set in this mode, so the platform opens the
   preview page itself once it sees port `8686` listening.
@@ -94,17 +101,41 @@ disappear again unnoticed.
 （`uvicorn`）没有真正装进容器，`python3 -m uvicorn` 只打了一行
 `No module named uvicorn` 就退出，平台侧只看到返回码 1。
 
-因此两个脚本都按「先自检、再自愈、失败可诊断」实现：
+第二次事故（同日，构建 `cnb-hv7-1k28e092r-001`）说明「就地补装」这条路同样不成立：
+
+```
+==> uvicorn 不可用（依赖未安装或已损坏），尝试就地安装运行时依赖
+error: externally-managed-environment
+╰─> This Python installation is managed by uv and should not be modified.
+==> [WARN] 从 requirements.txt 安装失败，退化为安装最小依赖集
+error: externally-managed-environment
+==> 启动失败：后端依赖不可用，请先执行 bash scripts/cloud-dev-setup.sh
+```
+
+平台托管解释器由 **uv** 管理并带 `EXTERNALLY-MANAGED` 标记（PEP 668），
+`pip install` 一律以非 0 退出；launch 又运行在平台自己的容器里，
+看不到 stages 装的站点包。因此现在的约定是：
+
+1. **同一个解释器原则** —— 依赖只装进 workspace 的 `.venv`；
+2. **解释器实体化** —— stages 里把 `.venv/bin` 的解释器复制成
+   `.venv/bin/python-venv`（平台会解引用并改写 `python` / `python3` 软链，
+   只有实体文件不会被改写），路径记录在 `.venv/cloud-dev-python`；
+3. **禁止 `--break-system-packages`** —— 那只是把 PEP 668 的保护关掉，
+   并不能解决「容器错配」。
 
 | 脚本 | 职责 | 失败行为 |
 |---|---|---|
-| `scripts/cloud-dev-setup.sh` | 装系统包 / Python 依赖 / 原生扩展 / 前端产物 | 硬依赖（uvicorn、fastapi、pydantic）缺失时 **显式报错**；前端产物失败只告警 |
-| `scripts/cloud-dev-start.sh` | Prepare 阶段的 launch | 启动前自检 `import uvicorn`，缺失时按 `requirements.txt` 就地补装；失败时打印后端日志与修复提示 |
+| `scripts/cloud-dev-env.sh` | 解释器选择 / `.venv` 修复（被其它脚本 source） | 找不到可用解释器时返回非 0 |
+| `scripts/cloud-dev-setup.sh` | 装系统包 / 建 `.venv` / 装依赖 / 原生扩展 / 前端产物 | 硬依赖（uvicorn、fastapi、pydantic）缺失时 **显式报错**；前端产物失败只告警 |
+| `scripts/cloud-dev-launch.sh` | `options.launch` 入口 | 交给 `cloud-dev-start.sh` |
+| `scripts/cloud-dev-start.sh` | 激活 `.venv`、启动服务并等待 8686 就绪 | 依赖缺失或后端早退时打印日志 + 可操作提示后非 0 退出 |
+| `scripts/cloud-dev-diagnose.sh` | `failStages` 诊断（零依赖，只用 shell 内建 + coreutils） | 永远 `exit 0`，只负责把话说清楚 |
 
-`tests/test_packaging.py` 额外钉死：start 脚本包含依赖自检与诊断输出、
-setup 脚本断言 `uvicorn` 可导入、且测试套件 `import` 的第三方模块（如
-`yaml`）必须出现在 `[dev]` 或运行时依赖声明里——后者正是本次依赖缺失的
-同类根因。
+`tests/test_packaging.py` 额外钉死：云原生开发段落必须声明 `docker.image`、
+依赖必须装进 workspace 的 `.venv`、launch 必须使用实体化的解释器副本
+（`python-venv`）、任何脚本都不许出现 `--break-system-packages`、
+以及 `failStages` 必须挂诊断脚本。测试套件 `import` 的第三方模块（如
+`yaml`）也必须出现在 `[dev]` 或运行时依赖声明里。
 
 ### Deviations to be aware of
 
