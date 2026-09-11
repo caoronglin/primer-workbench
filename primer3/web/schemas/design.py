@@ -58,6 +58,14 @@ class PrimerDesignRequest(BaseModel):
     auto_optimize: bool = Field(default=False, description="Retry with relaxed constraints when no primers are found")
     prefer_terminal_gc: bool = Field(default=False, description="Prefer C/G at both 5′ and 3′ ends of each primer")
     explain_results: bool = Field(default=False, description="Keep Primer3 rejection explanations")
+    include_raw_result: bool = Field(
+        default=False,
+        description=(
+            "Return the complete positional Primer3 candidate pool in `raw`. "
+            "Disabled by default: the structured `pairs` list already carries the "
+            "selected candidates, and the raw pool can exceed 700 KB per response."
+        ),
+    )
     screen_specificity: bool = False
     specificity_max_mismatches: int = Field(default=2, ge=0, le=5)
     specificity_prefilter_min_primer3_score: float = Field(

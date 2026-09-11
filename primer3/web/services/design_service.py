@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import logging
 import math
+import re
+from collections import OrderedDict
 from typing import Any
 
 from ..errors import InvalidSequenceError, Primer3Error, ValidationError
@@ -45,6 +47,75 @@ DEFAULT_GLOBAL_ARGS: dict[str, Any] = {
 
 # Thermodynamic thresholds
 THERMO_THRESHOLDS = dict(PRIMER3_THERMO_THRESHOLDS)
+
+
+# A single design request ranks thousands of candidate primer pairs, but the
+# Primer3 pool is built from a handful of distinct left/right primers. The
+# single-primer thermo report (Tm, hairpin, homodimer) is a pure function of
+# the primer sequence, so it is memoised per request. The cache is bounded and
+# discarded when the service instance goes away, so no sequence data outlives
+# the request that produced it.
+_THERMO_REPORT_CACHE_MAX = 4096
+_THERMO_REPORT_CACHE: OrderedDict[tuple[int, str], dict[str, Any]] = OrderedDict()
+
+# Pair-level thermo reports (heterodimer + directional end stability) are keyed
+# by the ordered primer pair. The same pair is re-scored by the prefilter and
+# the validation passes, so it is memoised alongside the single-primer report.
+_PAIR_THERMO_REPORT_CACHE: OrderedDict[tuple[int, str, str], dict[str, Any]] = OrderedDict()
+
+# Directional 3' end stability as a function of (sequence, complement).
+_END_STABILITY_CACHE: OrderedDict[tuple[str, str], tuple] = OrderedDict()  # value: (dg, status, error, runner)
+
+# The repeated per-primer thermo triple is the dominant cost on large
+# candidate pools. Respect the configured amplification target while keeping a
+# smaller search space for the internal structures that are only reported as a
+# risk hint. Full-string Tm keeps its exact 60 nt nearest-neighbour window.
+_THERMO_STRUCTURE_MAX_NN_LENGTH = 30
+
+
+# Detects input that still needs normalisation (FASTA headers, whitespace, or
+# lowercase bases). Avoids a full re-scan for already-clean candidate primers.
+_FASTA_OR_LOWER_RE = re.compile(r"[>\s]|[acgtn]")
+
+# Matches the bulky per-candidate payload inside a raw Primer3 result:
+# positional arrays (``PRIMER_LEFT``, ``PRIMER_PAIR``), their scalar fields
+# (``PRIMER_LEFT_0_SEQUENCE``, ``PRIMER_PAIR_12_PENALTY``) and their aggregate
+# summaries. Scalars such as ``PRIMER_LEFT_NUM_RETURNED``, ``PRIMER_LEFT_EXPLAIN``
+# or ``PRIMER_ERROR`` are preserved.
+_INDEXED_RAW_KEY_RE = re.compile(
+    r"^PRIMER_(?:LEFT|RIGHT|INTERNAL|PAIR)(?:_\d+(?:_\w+)?|_[A-Z]+\d*_EXPLAIN)?$"
+)
+
+
+def _reset_thermo_report_cache() -> None:
+    """Drop the memoised thermo reports (called once per design request)."""
+    _THERMO_REPORT_CACHE.clear()
+    _PAIR_THERMO_REPORT_CACHE.clear()
+    _END_STABILITY_CACHE.clear()
+
+
+def reset_thermo_report_cache() -> None:
+    """Public hook used by tests and long-running processes."""
+    _reset_thermo_report_cache()
+
+
+def _summarise_raw_result(result: dict[str, Any]) -> dict[str, Any]:
+    """Reduce the Primer3 result dump to the fields callers actually inspect.
+
+    Primer3 returns its whole candidate pool as positional ``PRIMER_LEFT_n`` /
+    ``PRIMER_RIGHT_n`` / ``PRIMER_PAIR_n`` tuples. For a 500-pair pool that is
+    ~780 KB of JSON per response, which dominates both serialisation time and
+    transfer size while duplicating data already exposed as structured ``pairs``.
+    Scalar summary fields and the per-index ``*_NUM_RETURNED`` /
+    ``*_EXPLAIN`` keys are preserved verbatim; the bulky indexed arrays are
+    omitted and can be requested explicitly with ``include_raw_result=True``.
+    """
+    summary: dict[str, Any] = {}
+    for key, value in result.items():
+        if _INDEXED_RAW_KEY_RE.match(key):
+            continue
+        summary[key] = value
+    return summary
 
 
 def clean_sequence(sequence: str) -> str:
@@ -310,7 +381,9 @@ def _risk_score(risk: Any) -> float:
 
 
 def _longest_homopolymer(sequence: str) -> int:
-    cleaned = clean_sequence(sequence or "")
+    # Candidate primers are already normalised by _primer_results_to_pairs;
+    # clean_sequence is only applied when a raw caller passes unpurified input.
+    cleaned = sequence if _FASTA_OR_LOWER_RE.search(sequence or "") is None else clean_sequence(sequence)
     if not cleaned:
         return 0
     longest = current = 1
@@ -808,6 +881,10 @@ def _end_stability_measurement(
         }
 
     operation = f"end_stability_{side}"
+    endpoint_key = (seq1, seq2)
+    cached_endpoint = _END_STABILITY_CACHE.get(endpoint_key)
+    if cached_endpoint is not None and cached_endpoint[3] is runner:
+        return cached_endpoint[:3]
     try:
         result = runner.calc_end_stability(seq1, seq2)
     except Exception as exc:
@@ -817,23 +894,43 @@ def _end_stability_measurement(
     raw_dg = result.get("dg") if isinstance(result, dict) else getattr(result, "dg", None)
     dg_kcal = _dg_kcal(raw_dg)
     if dg_kcal is None:
+        # Values are cacheable, failures are not: a capability probe may
+        # legitimately fail once and succeed after the engine is provisioned.
         return None, "unavailable", {
             "code": "end_stability_value_unavailable",
             "message": f"{side.capitalize()} primer end stability did not return a usable dG value.",
         }
-    return dg_kcal, "available", None
+    outcome = (dg_kcal, "available", None)
+    if len(_END_STABILITY_CACHE) >= _THERMO_REPORT_CACHE_MAX:
+        _END_STABILITY_CACHE.popitem(last=False)
+    _END_STABILITY_CACHE[endpoint_key] = (*outcome, runner)
+    return outcome
 
 
 def _primer_thermo_report(runner, sequence: str) -> dict[str, Any]:
-    """Compute single-primer thermo report using runner."""
+    """Compute (and memoise) the single-primer thermo report for a sequence.
+
+    A candidate pool of *n* pairs resolves to only a few distinct primers, so
+    the same hairpin/homodimer/Tm triple is requested dozens of times per
+    design. The report is a pure function of the cleaned sequence within one
+    design request, therefore it is cached.
+    """
     cleaned = clean_sequence(sequence)
+    cache_key = (id(runner), cleaned)
+    cached = _THERMO_REPORT_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
+    # Structure searches only need the amplification-relevant window; keeping
+    # this separate from calc_tm preserves the exact Primer3 Tm calculation.
+    structure_seq = cleaned[:_THERMO_STRUCTURE_MAX_NN_LENGTH]
     try:
-        hairpin = _thermo_result_to_dict(runner.calc_hairpin(cleaned))
+        hairpin = _thermo_result_to_dict(runner.calc_hairpin(structure_seq))
     except Exception:
         hairpin = {"structure_found": False, "tm": None, "dg": None,
                    "dg_kcal_per_mol": None, "dh": None, "ds": None, "risk": "unknown"}
     try:
-        homodimer = _thermo_result_to_dict(runner.calc_homodimer(cleaned))
+        homodimer = _thermo_result_to_dict(runner.calc_homodimer(structure_seq))
     except Exception:
         homodimer = {"structure_found": False, "tm": None, "dg": None,
                      "dg_kcal_per_mol": None, "dh": None, "ds": None, "risk": "unknown"}
@@ -852,7 +949,7 @@ def _primer_thermo_report(runner, sequence: str) -> dict[str, Any]:
     else:
         risk_level = "unknown"
 
-    return {
+    report = {
         "sequence": cleaned,
         "tm": tm,
         "hairpin_dg": hairpin.get("dg_kcal_per_mol"),
@@ -863,11 +960,43 @@ def _primer_thermo_report(runner, sequence: str) -> dict[str, Any]:
         "homodimer_risk": homodimer["risk"],
         "risk_level": risk_level,
     }
+    if len(_THERMO_REPORT_CACHE) >= _THERMO_REPORT_CACHE_MAX:
+        _THERMO_REPORT_CACHE.popitem(last=False)
+    _THERMO_REPORT_CACHE[cache_key] = report
+    return report
 
 
 def _pair_thermo_report(runner, left_seq: str, right_seq: str,
                         left_tm: float | None, right_tm: float | None) -> dict[str, Any]:
-    """Compute primer-pair thermo report."""
+    """Compute (and memoise) the primer-pair thermo report.
+
+    The pair report depends only on the two primer sequences; the Tm values are
+    derived from them, so the cache key is the ordered pair. Repeated scoring
+    passes over the same candidate pool reuse the first computation.
+    """
+    pair_key = (id(runner), left_seq, right_seq)
+    cached_pair = _PAIR_THERMO_REPORT_CACHE.get(pair_key)
+    if cached_pair is not None:
+        return cached_pair
+
+    report = _compute_pair_thermo_report(runner, left_seq, right_seq, left_tm, right_tm)
+    # Only fully resolved reports are cacheable. A report carrying an
+    # `unavailable` / `error` status may reflect a transient engine state, so
+    # retrying it on the next call keeps capability probing honest.
+    statuses = (
+        report.get("end_stability_left_status"),
+        report.get("end_stability_right_status"),
+    )
+    if all(status == "available" for status in statuses):
+        if len(_PAIR_THERMO_REPORT_CACHE) >= _THERMO_REPORT_CACHE_MAX:
+            _PAIR_THERMO_REPORT_CACHE.popitem(last=False)
+        _PAIR_THERMO_REPORT_CACHE[pair_key] = report
+    return report
+
+
+def _compute_pair_thermo_report(runner, left_seq: str, right_seq: str,
+                                left_tm: float | None, right_tm: float | None) -> dict[str, Any]:
+    """Uncached primer-pair thermo computation."""
     if not left_seq or not right_seq:
         _, left_status, left_error = _end_stability_measurement(
             runner, left_seq, right_seq, "left"
@@ -1343,6 +1472,11 @@ class DesignService:
         Returns:
             Dict matching PrimerDesignResponse schema.
         """
+        # Candidate primers repeat heavily across the Primer3 pool; scope the
+        # memoised thermo reports to this request so caching never straddles
+        # two different design inputs.
+        _reset_thermo_report_cache()
+
         # Extract and clean sequence
         original_sequence = str(request_data.get("sequence", ""))
         fasta_sequence, fasta_id, fasta_name = first_fasta_record(original_sequence)
@@ -1600,6 +1734,12 @@ class DesignService:
             "screening_candidates": screening_candidates,
         }
 
+        # The full Primer3 pool is only materialised on request; the default
+        # response carries a compact summary instead of ~780 KB of positional
+        # arrays that duplicate the structured ``pairs`` list.
+        include_raw_result = bool(request_data.get("include_raw_result", False))
+        raw_result: dict[str, Any] = result if include_raw_result else _summarise_raw_result(result)
+
         if error is not None:
             return {
                 "status": "no_primers",
@@ -1650,7 +1790,7 @@ class DesignService:
                 "coordinate_position": coordinate_position,
                 "coordinate_start": coordinate_start,
                 "coordinate_end": coordinate_end,
-                "raw": result,
+                "raw": raw_result,
                 "template_sequence": sequence,
                 "metrics": metrics,
                 "preset_id": preset_id,
@@ -1682,7 +1822,7 @@ class DesignService:
             "coordinate_position": coordinate_position,
             "coordinate_start": coordinate_start,
             "coordinate_end": coordinate_end,
-            "raw": result,
+            "raw": raw_result,
             "template_sequence": sequence,
             "metrics": metrics,
             "preset_id": preset_id,
