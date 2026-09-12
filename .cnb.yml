@@ -189,18 +189,24 @@ main:
 #   2. `onlyPreview: true` + `launch` 必填，业务服务必须监听 8686 端口；
 #   3. beta 版不支持代理，CNB_VSCODE_PROXY_URI 在仅预览模式下无效，
 #      因此启动脚本只打印本机地址与平台预览入口。
-#   4. `options.launch` 在 Prepare 阶段执行，**早于 stages**，且**不在**
-#      `stages` 所用的容器里；launch 只能通过两阶段安装的共享 workspace
-#      （.venv）复用 stages 装好的依赖。脚本分工：
-#        工具链阶段 → scripts/cloud-dev-setup.sh      （一次性安装依赖）
-#        Prepare    → scripts/cloud-dev-launch.sh     （激活 .venv，启动服务）
+#   4. `options.launch` 在 **Prepare 阶段、且早于 stages** 执行，此时
+#      workspace 里既没有 .venv、也没有同步完成的脚本源码，**也不能**在这里
+#      长驻业务服务（Prepare 一结束进程就没了，8686 探测必然失败）。
+#      因此 launch 只做不依赖任何文件的可读性探测并正常退出（幂等），
+#      环境准备与「真正启动服务」都放在 stages：
+#        Prepare    → scripts/cloud-dev-launch.sh     （探测 + exit 0，不启服务）
+#        stages     → scripts/cloud-dev-serve.sh      （setup → start，自检 8686）
 #        失败时     → scripts/cloud-dev-diagnose.sh   （打印可操作诊断）
 #      三者必须成对修改，`tests/test_packaging.py` 已钉死该约束。
+#      事故（2026-09-12，构建 cnb-578-1k29q9kq8）：launch 里激活 .venv 并启动
+#      uvicorn，Prepare 阶段必然拿不到 stages 的 workspace，报「未找到
+#      workspace 虚拟环境」→ Prepare 失败 → stages 全被跳过。
 #   5. 云原生开发容器是 uv 托管的 Python，pip 直接写站点包会报
 #      `error: externally-managed-environment`（PEP 668）；依赖必须装进
 #      workspace 内的 .venv，禁止用 --break-system-packages 绕过。
 #
-# 环境准备（stages）在进入预览前跑完：依赖、libprimer3、Cython 扩展、前端产物。
+# 环境准备（stages）在进入预览前跑完：依赖、libprimer3、Cython 扩展、前端产物，
+# 随后由同一 stages 项启动后端并等待 8686 就绪。
 $:
   vscode:
     - name: 云原生开发（仅预览）
@@ -218,18 +224,21 @@ $:
         - name: vscode
           options:
             onlyPreview: true
-            # 仅预览模式的 launch 必需「以非 0 退出即视为失败」，因此这里只能
-            # 调用一个一定会自己退出的脚本；业务服务由脚本转入后台运行。
+            # 仅预览模式的 launch 必需「以非 0 退出即视为失败」。Prepare 阶段
+            # 早于 stages，脚本只做探测并正常退出，服务由 stages 启动。
             launch: bash scripts/cloud-dev-launch.sh
             backup: true
             keepAliveTimeout: 30m
       stages:
         # CNB 仅在 Docker Job（有 docker.image / docker.build）中，才会把
-        # stages 的 workspace 同步给承担 launch 的 vscode 容器。因此必须显式
-        # 声明 docker.image，否则 setup 装的 .venv 在 launch 时不可见。
-        - name: 准备开发环境（依赖 + 原生扩展 + 前端产物）
+        # stages 的 workspace 同步给 vscode 容器。因此必须显式声明 docker.image。
+        # 单元素块标量：先准备环境，再启动服务并自检 8686（详见 CMD-1/CMD-2）。
+        - name: 准备开发环境并启动预览服务（依赖 + 原生扩展 + 前端产物 + 8686 自检）
           script:
-            - bash scripts/cloud-dev-setup.sh
+            - |
+              set -u
+              cd "$CNB_BUILD_WORKSPACE"
+              bash scripts/cloud-dev-serve.sh
       # Prepare 失败时不会执行 failStages（平台行为），这里的诊断主要用于
       # stages 自身失败（如依赖装不上）时给出可操作结论。
       failStages:

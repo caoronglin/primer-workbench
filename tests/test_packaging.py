@@ -151,6 +151,15 @@ def test_cloud_dev_vscode_event_is_declared_for_only_preview_mode():
     assert vscode_service["options"]["launch"].endswith("scripts/cloud-dev-launch.sh")
     assert job["stages"], "云原生开发必须包含准备环境的 stages"
 
+    # 服务必须在 stages 里启动：launch 位于 Prepare（早于 stages），
+    # 在那里起的进程会随 Prepare 结束而消失，8686 探测必然失败。
+    scripts = " ".join(
+        str(item) for stage in job["stages"] for item in (stage.get("script") or [])
+    )
+    assert "cloud-dev-serve.sh" in scripts, (
+        "stages 必须调用 scripts/cloud-dev-serve.sh（setup → start → 8686 自检）"
+    )
+
 
 def test_cloud_dev_declares_a_docker_image_so_stages_and_launch_share_a_container():
     """云原生开发必须声明容器化环境（docker.image / docker.build）。
@@ -208,12 +217,19 @@ def test_cloud_dev_launch_uses_a_materialized_venv_interpreter():
     script = Path("scripts/cloud-dev-start.sh").read_text(encoding="utf-8")
     env_helper = Path("scripts/cloud-dev-env.sh").read_text(encoding="utf-8")
 
-    # launch 侧：复用修复后的 .venv 解释器，不再用平台 python3
+    # stages 侧：复用修复后的 .venv 解释器，不再用平台 python3
     assert "activate_venv" in script
     assert "venv_python" in script
     assert '"$PY" -m uvicorn' in script
     assert "python3 -m uvicorn" not in script
-    assert "ensure_backend_deps" not in script, "launch 不再就地 pip 安装（PEP 668）"
+    assert "ensure_backend_deps" not in script, "不再就地 pip 安装（PEP 668）"
+
+    # launch 侧：Prepare 阶段不依赖任何 workspace 文件、且不启动服务。
+    launch = Path("scripts/cloud-dev-launch.sh").read_text(encoding="utf-8")
+    assert "uvicorn" not in launch, "launch 不得在 Prepare 阶段启动后端服务"
+    assert "cloud-dev-env.sh" not in launch, "launch 不得 source 尚未同步的 workspace 脚本"
+    assert "exit 0" in launch, "launch 必须正常退出，避免 Prepare 失败跳过 stages"
+    assert "cloud-dev-start.sh" in launch, "launch 只提示服务由 stages 启动"
 
     # env 侧：必须落实体副本 + 记录文件，且不做软链解析兜底
     assert "python-venv" in env_helper, "必须落一份解释器实体副本"
@@ -246,6 +262,10 @@ def test_cloud_dev_scripts_exist_and_bind_the_preview_port():
     assert "/api/v1/ready" in script
     assert "cloud-dev-setup.sh" in setup or "libprimer3" in setup
     assert Path("scripts/cloud-dev-setup.sh").is_file()
+
+    serve = Path("scripts/cloud-dev-serve.sh").read_text(encoding="utf-8")
+    assert "cloud-dev-setup.sh" in serve, "stages 入口必须先装依赖"
+    assert "cloud-dev-start.sh" in serve, "stages 入口必须启动服务并自检 8686"
 
 
 def test_cloud_dev_setup_asserts_uvicorn_is_importable():
