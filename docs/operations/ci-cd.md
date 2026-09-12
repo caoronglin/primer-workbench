@@ -121,21 +121,61 @@ error: externally-managed-environment
    `.venv/bin/python-venv`（平台会解引用并改写 `python` / `python3` 软链，
    只有实体文件不会被改写），路径记录在 `.venv/cloud-dev-python`；
 3. **禁止 `--break-system-packages`** —— 那只是把 PEP 668 的保护关掉，
-   并不能解决「容器错配」。
+   并不能解决「容器错配」；
+4. **脚本必须自洽于镜像与 shell** —— 见下节。
+
+#### 预览启动脚本的两条硬约束（2026-09-12，构建 `cnb-578-1k29q9kq8-001`）
+
+同一次构建还暴露了两个「环境假设错误」。它们都会让**后端已经起来之后**
+脚本仍然失败，症状是 `Backend did not become ready in time` / 非 0 退出，
+很容易被误判成「服务起不来」，实际是**探测或解析环节挂了**。
+
+**约束 1：探测不得依赖 `curl` / `wget`。**
+`python:3.14-slim` 里两者都不提供（`command -v curl` → MISSING）。原先
+`scripts/cloud-dev-start.sh` 用 `curl -sf` 轮询 `/api/v1/ready`，探测恒为失败：
+
+```
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8686 (Press CTRL+C to quit)
+==> Backend did not become ready in time; last log lines:
+START_EXIT=1
+```
+
+后端日志明明已经就绪，脚本还是空等超时。现在统一用 `.venv` 解释器的 stdlib
+`urllib` 做探测（零额外依赖），并且「进程已退出 + 端口不可达」时立刻失败，
+不空等超时。超时可经 `PRIMER_PREVIEW_READY_TIMEOUT` 调整。
+
+**约束 2：脚本必须能被 POSIX shell（dash）执行。**
+平台执行 `stages` 脚本用的是 `/bin/sh`，在预览镜像里是 dash。bash 专有语法
+会直接中断：
+
+| 写法 | dash 下的结果 |
+|---|---|
+| `${VAR//pat/rep}` | `sh: 1: Bad substitution`（退出码 2） |
+| `[[ ... ]]` | `sh: [[: not found` |
+
+原先拼预览地址的 `${PROXY_URI//\{\{port\}\}/$PORT}` 就会让脚本死在
+`Bad substitution`。现在地址拼接改用 `sed`、条件判断改用 `[ ]`。
+
+> 注意 `dash -n` **只查语法错误**，查不出 `${var//pat/rep}` 这类运行期
+> `Bad substitution`。回归测试因此额外把地址拼接片段真跑一遍。
 
 | 脚本 | 职责 | 失败行为 |
 |---|---|---|
 | `scripts/cloud-dev-env.sh` | 解释器选择 / `.venv` 修复（被其它脚本 source） | 找不到可用解释器时返回非 0 |
 | `scripts/cloud-dev-setup.sh` | 装系统包 / 建 `.venv` / 装依赖 / 原生扩展 / 前端产物 | 硬依赖（uvicorn、fastapi、pydantic）缺失时 **显式报错**；前端产物失败只告警 |
-| `scripts/cloud-dev-launch.sh` | `options.launch` 入口 | 交给 `cloud-dev-start.sh` |
+| `scripts/cloud-dev-launch.sh` | `options.launch` 入口（Prepare 阶段，只做可读性探测后 `exit 0`，不启动服务） | 一律 `exit 0`，避免 Prepare 失败连带跳过 `stages` |
+| `scripts/cloud-dev-serve.sh` | `stages` 入口：先 `setup` 再 `start` | 任一步失败即以真实错误码退出，触发 `failStages` 诊断 |
 | `scripts/cloud-dev-start.sh` | 激活 `.venv`、启动服务并等待 8686 就绪 | 依赖缺失或后端早退时打印日志 + 可操作提示后非 0 退出 |
 | `scripts/cloud-dev-diagnose.sh` | `failStages` 诊断（零依赖，只用 shell 内建 + coreutils） | 永远 `exit 0`，只负责把话说清楚 |
 
 `tests/test_packaging.py` 额外钉死：云原生开发段落必须声明 `docker.image`、
 依赖必须装进 workspace 的 `.venv`、launch 必须使用实体化的解释器副本
 （`python-venv`）、任何脚本都不许出现 `--break-system-packages`、
-以及 `failStages` 必须挂诊断脚本。测试套件 `import` 的第三方模块（如
-`yaml`）也必须出现在 `[dev]` 或运行时依赖声明里。
+就绪探测不得出现 `curl` / `wget`、`cloud-dev-start.sh` 必须能在 dash 下执行
+（含真跑一遍地址拼接片段）、以及 `failStages` 必须挂诊断脚本。
+测试套件 `import` 的第三方模块（如 `yaml`）也必须出现在 `[dev]`
+或运行时依赖声明里。
 
 ### Deviations to be aware of
 

@@ -8,10 +8,23 @@
 #   * 任何一步非 0 退出都会让整条流水线在 Prepare 阶段报
 #     "Preview launch script execution failed"，且 stages 被跳过。
 #
-# 关键：launch 是「执行于 stages 之后、但运行在平台自己的 shell 里」的进程。
-# 它看不到 stages 的虚拟环境，只能靠 workspace 里落地的 .venv。因此这里
-# 统一通过 `scripts/cloud-dev-env.sh` 选择解释器并修复 .venv 软链，绝不
-# 使用平台托管的 python3（uv 管理 + EXTERNALLY-MANAGED，pip 会被 PEP 668 拒绝）。
+# 关键：本脚本在 workspace 里落地 .venv 并通过 `scripts/cloud-dev-env.sh`
+# 选择解释器，绝不使用平台托管的 python3（uv 管理 + EXTERNALLY-MANAGED，
+# pip 会被 PEP 668 拒绝）。
+#
+# 就绪探测为什么不用 curl / wget（2026-09-12，构建 cnb-578-1k29q9kq8-001）：
+#   预览容器镜像 python:3.14-slim 里**既没有 curl 也没有 wget**，原先的
+#   `curl -sf` 恒为失败。后果是后端明明已经
+#   `Application startup complete` + `Uvicorn running on 0.0.0.0:8686`，
+#   脚本仍然空等到 120s 超时，报 "Backend did not become ready in time"
+#   并以非 0 退出 —— 整个 stages 随之失败，预览页打不开。
+#   现在探测统一走 .venv 解释器的 stdlib（urllib），零额外依赖。
+#
+# 另外，本脚本必须能被 POSIX shell（dash）执行：平台执行 stages 脚本用的是
+#   /bin/sh。bash 专有语法会直接中断：
+#     `${VAR//pat/rep}` → `sh: 1: Bad substitution`（退出码 2）
+#     `[[ ... ]]`       → `sh: [[: not found`
+#   因此地址拼接用 sed、条件判断用 [ ]。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -21,6 +34,7 @@ PORT="${PRIMER_PREVIEW_PORT:-8686}"
 HOST="${PRIMER_PREVIEW_HOST:-0.0.0.0}"
 LOG="${PRIMER_PREVIEW_LOG:-/tmp/primer-workbench-preview.log}"
 PID_FILE="${PRIMER_PREVIEW_PID_FILE:-/tmp/primer-workbench-preview.pid}"
+READY_TIMEOUT="${PRIMER_PREVIEW_READY_TIMEOUT:-120}"
 
 export PRIMER_DATA_DIR="${PRIMER_DATA_DIR:-$ROOT/primer-data}"
 export PRIMER_WEB_HOST="$HOST"
@@ -59,6 +73,20 @@ if ! "$PY" -c 'import uvicorn, fastapi, pydantic' >/dev/null 2>&1; then
   exit 1
 fi
 
+# ------------------------------------------------------- 就绪探测（零外部依赖）
+# 镜像里没有 curl / wget，用 .venv 解释器的 stdlib 完成 HTTP 探测。
+probe() {
+  "$PY" - "$1" "$PORT" <<'PYEOF' >/dev/null 2>&1
+import sys
+import urllib.request
+
+path, port = sys.argv[1], sys.argv[2]
+url = f"http://127.0.0.1:{port}{path}"
+with urllib.request.urlopen(url, timeout=5) as response:
+    raise SystemExit(0 if response.status == 200 else 1)
+PYEOF
+}
+
 # ----------------------------------------------------------------- 启动 / 复用
 start_backend() {
   log "Starting Primer3 Workbench on $HOST:$PORT (interpreter: $PY)"
@@ -68,7 +96,7 @@ start_backend() {
 }
 
 # Reuse a still-running server so re-clicking the cloud-dev button is instant.
-if curl -sf "http://127.0.0.1:$PORT/api/v1/health" >/dev/null 2>&1; then
+if probe /api/v1/health; then
   log "Primer3 Workbench is already serving on port $PORT"
 else
   start_backend
@@ -77,7 +105,7 @@ fi
 # 失败收尾：打印后端日志 + 可操作提示，避免平台只见一行返回码。
 fail_with_logs() {
   log "$1"
-  if [[ -f "$LOG" ]]; then
+  if [ -f "$LOG" ]; then
     tail -n 40 "$LOG" >&2 || true
   else
     warn "日志文件 $LOG 不存在，后端可能压根没起来"
@@ -86,20 +114,22 @@ fail_with_logs() {
 }
 
 ready=0
-for _ in $(seq 1 120); do
-  if curl -sf "http://127.0.0.1:$PORT/api/v1/ready" >/dev/null 2>&1; then
+i=0
+while [ "$i" -lt "$READY_TIMEOUT" ]; do
+  i=$((i + 1))
+  if probe /api/v1/ready; then
     ready=1
     break
   fi
-  if ! kill -0 "$(cat "$PID_FILE" 2>/dev/null)" 2>/dev/null \
-     && [[ "$ready" -eq 0 ]] && ! curl -sf "http://127.0.0.1:$PORT/api/v1/health" >/dev/null 2>&1; then
+  # 后端进程已退出、且没有任何实例在服务：立刻失败，不空等超时。
+  if ! kill -0 "$(cat "$PID_FILE" 2>/dev/null)" 2>/dev/null && ! probe /api/v1/health; then
     fail_with_logs "Backend exited early; last log lines:"
   fi
   sleep 1
 done
 
-if [[ "$ready" -ne 1 ]]; then
-  fail_with_logs "Backend did not become ready in time; last log lines:"
+if [ "$ready" -ne 1 ]; then
+  fail_with_logs "Backend did not become ready in ${READY_TIMEOUT}s; last log lines:"
 fi
 
 # 仅预览模式（onlyPreview）是 beta 能力，平台**不支持代理**：
@@ -107,10 +137,11 @@ fi
 # 兼容处理：变量存在且在标准开发模式时用它拼出外部 URL，否则回退本机地址 ——
 # 仅预览模式下真正的访问入口由平台在探测到 8686 监听后自动打开。
 PROXY_URI="${CNB_VSCODE_PROXY_URI:-}"
-if [[ -n "$PROXY_URI" ]]; then
-  URL="${PROXY_URI//\{\{port\}\}/$PORT}"
+URL="http://127.0.0.1:$PORT/"
+if [ -n "$PROXY_URI" ]; then
+  # 兼容 dash：不用 bash 专有的 ${var//pat/rep}，改用 sed 替换 {{port}}。
+  URL="$(printf '%s' "$PROXY_URI" | sed "s/{{port}}/$PORT/g")"
 else
-  URL="http://127.0.0.1:$PORT/"
   log "CNB_VSCODE_PROXY_URI 未设置（仅预览模式正常现象），平台将自动打开预览页面"
 fi
 
