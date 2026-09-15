@@ -16,24 +16,24 @@
 # 结论：launch 只做两件事 —— 「可读性探测」+「正常退出」，把环境准备与真正
 # 的启动都留给 stages（见 .cnb.yml 的 `$: vscode:` 段落）：
 #   1. launch（本脚本）：不依赖任何 workspace 文件，打印诊断并 exit 0；
-#   2. stages：cloud-dev-setup.sh 装依赖、cloud-dev-start.sh 启动并自检 8686。
-# 这样 Prepare 不再失败，stages 才会被执行。
+#   2. stages：cloud-dev-serve.sh（setup 装依赖 → start 启动并自检 8686）；
+#   3. stages 最后一项 `type: vscode:go`：把「进入开发环境」推迟到 stages 之后，
+#      平台的 8686 探测才会等 stages 跑完再开始。
+#
+# 为什么第 3 条是必须的（2026-09-12 事故，构建 cnb-ef8-1k29qvmlm）：
+#   仅预览模式下 8686 探测属于 **Prepare 阶段**，stages 是**异步**跑的。
+#   不加 `vscode:go` 时，平台「进入开发环境」的时机是「prepare 完成后、
+#   stages 执行前」，于是 launch 一退出就开始轮询 8686，而 stages 才刚开
+#   始装依赖；准备耗时超过 ~200s 就会报
+#     `Preview startup detection timed out: no service listening on port 8686`
+#   并把 stages 一并取消（日志里 stages 全为 0ms/skipped）。
 set -u
-
-ROOT="$(cd "$(dirname "$0")/.." 2>/dev/null && pwd || printf '%s' "${CNB_BUILD_WORKSPACE:-/workspace}")"
 
 log() { printf '==> %s\n' "$*"; }
 
 log "[cloud-dev] launch 阶段（Prepare，早于 stages）：只做可读性探测，不启动服务"
-
-# 诊断性探测，全部允许失败；不建议在这里做任何「必须成功」的动作。
-if [ -r "$ROOT/scripts/cloud-dev-setup.sh" ]; then
-  log "[cloud-dev] workspace 已可见：$ROOT（剩余准备交给 stages）"
-else
-  log "[cloud-dev] workspace 尚未同步完成：$ROOT（正常现象，stages 会准备环境）"
-fi
-
-log "[cloud-dev] 服务启动与 8686 自检由 stages 的 scripts/cloud-dev-start.sh 负责"
+log "[cloud-dev] 环境准备与 8686 自检由 stages 的 scripts/cloud-dev-serve.sh 负责"
+log "[cloud-dev] 8686 探测由 stages 末尾的 vscode:go 推迟到环境就绪之后"
 log "[cloud-dev] launch 正常退出，交给 stages"
 
 exit 0

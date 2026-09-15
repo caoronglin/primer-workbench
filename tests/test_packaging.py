@@ -160,6 +160,57 @@ def test_cloud_dev_vscode_event_is_declared_for_only_preview_mode():
         "stages 必须调用 scripts/cloud-dev-serve.sh（setup → start → 8686 自检）"
     )
 
+    # 8686 探测属于 Prepare，而 stages 异步执行；stages 最后一项必须是
+    # `type: vscode:go`，否则探测会在环境就绪前开始并超时（见下方用例）。
+    assert job["stages"][-1].get("type") == "vscode:go", (
+        "stages 最后一项必须是 type: vscode:go，用于把 8686 探测推迟到环境就绪之后"
+    )
+
+
+def test_cloud_dev_defers_port_8686_probe_by_reaching_vscode_go_last():
+    """stages 必须以 `type: vscode:go` 收尾，否则 Prepare 会先于环境就绪探测 8686。
+
+    事故（2026-09-12，构建 cnb-ef8-1k29qvmlm）：仅预览模式下 8686 探测属于
+    **Prepare 阶段**，stages 是**异步**跑的。没有 `vscode:go` 时，平台「进入
+    开发环境」的时机为「prepare 完成后、stages 执行前」（官方文档「自定义可用
+    时机」），Prepare 会在 launch 退出后立即轮询 8686，而此刻 stages 才刚开始
+    装依赖（首次安装 + 编译 libprimer3 / Cython 常超过 5 分钟）：
+
+      * 侥幸在窗口内就绪 → Prepare 成功（表现为 Prepare 单独耗时约 213s）；
+      * 起不来 → 轮询约 200s 后报
+        `Preview startup detection timed out: no service listening on port 8686
+        within the expected time`，stages 被一并取消（日志里全为 0ms/skipped）。
+
+    `vscode:go` 把「进入开发环境」推迟到 stages 之后，平台随之等 stages 结束
+    才开始探测 8686；同时它之前的 stages 失败会销毁开发环境，语义也更合理。
+    """
+    job = _load_cnb_yaml()["$"]["vscode"][0]
+    stages = job["stages"]
+
+    assert stages, "云原生开发必须包含准备环境的 stages"
+    assert stages[-1].get("type") == "vscode:go", (
+        "stages 最后一项必须是 `type: vscode:go`（平台仅支持 vscode 事件）"
+    )
+    assert str(stages[-1].get("name") or ""), "vscode:go 这一项应当有可读的 name"
+
+    # 启动服务的 tasks 必须排在 vscode:go 之前，否则探测依然会先开始。
+    serve_index = next(
+        index
+        for index, stage in enumerate(stages)
+        if "cloud-dev-serve.sh"
+        in " ".join(str(item) for item in (stage.get("script") or []))
+    )
+    assert serve_index < len(stages) - 1, "cloud-dev-serve.sh 必须排在 vscode:go 之前"
+
+    launch = Path("scripts/cloud-dev-launch.sh").read_text(encoding="utf-8")
+    assert "vscode:go" in launch, "launch 注释必须说明 vscode:go 的存在理由"
+
+    serve = Path("scripts/cloud-dev-serve.sh").read_text(encoding="utf-8")
+    assert "vscode:go" in serve, "serve 脚本必须提示调用方追加 vscode:go"
+
+    diagnose = Path("scripts/cloud-dev-diagnose.sh").read_text(encoding="utf-8")
+    assert "port 8686" in diagnose, "诊断脚本必须覆盖 8686 探测超时这一类失败"
+
 
 def test_cloud_dev_declares_a_docker_image_so_stages_and_launch_share_a_container():
     """云原生开发必须声明容器化环境（docker.image / docker.build）。
@@ -229,7 +280,7 @@ def test_cloud_dev_launch_uses_a_materialized_venv_interpreter():
     assert "uvicorn" not in launch, "launch 不得在 Prepare 阶段启动后端服务"
     assert "cloud-dev-env.sh" not in launch, "launch 不得 source 尚未同步的 workspace 脚本"
     assert "exit 0" in launch, "launch 必须正常退出，避免 Prepare 失败跳过 stages"
-    assert "cloud-dev-start.sh" in launch, "launch 只提示服务由 stages 启动"
+    assert "cloud-dev-serve.sh" in launch, "launch 只提示服务由 stages 启动"
 
     # env 侧：必须落实体副本 + 记录文件，且不做软链解析兜底
     assert "python-venv" in env_helper, "必须落一份解释器实体副本"

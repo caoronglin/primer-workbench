@@ -39,6 +39,11 @@ cat <<'HINT'
    scripts/cloud-dev-start.sh 使用同一个解释器（.venv）。
 3. 端口未就绪
    `options.launch` 要求业务服务监听 0.0.0.0:8686，且脚本必须自行退出。
+4. `Preview startup detection timed out: ... port 8686`（Prepare 超时）
+   说明平台在 8686 还没起来时就开始轮询了：仅预览模式的探测属于 Prepare
+   阶段，而 stages 异步执行。必须确保 `$: vscode:` 的 stages **最后一项**
+   是 `type: vscode:go`，用于把探测推迟到环境就绪之后。
+   若 stages 显示 0ms / skipped，通常是探测超时后 stages 被取消所致。
 HINT
 
 exit 0
