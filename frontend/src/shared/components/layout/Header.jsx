@@ -74,7 +74,7 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
         {engineInfo && (
           <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-success/20 bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success">
             <span className="h-1.5 w-1.5 rounded-full bg-success" />
-            Primer3 Web · {engineInfo.version || "3.7.2"}
+            Primer3 Web · {engineInfo.version || __APP_VERSION__}
           </span>
         )}
 

@@ -32,6 +32,16 @@ export function genomeHasRepeatAnnotation(genome) {
   return Boolean(genome?.has_repeat || genome?.annotation_filenames?.repeat)
 }
 
+// Workflow demo only: a short GAPDH fragment to try the design flow without
+// preparing a sequence first. It is not a validated assay design.
+export const EXAMPLE_SEQUENCE =
+  "GGAGCGAGATCCCTCCAAAATCAAGTGGGGCGATGCTGGCGCTGAGTACGTCGTGGAGTCCACTGGCGTCTTC" +
+  "ACCACCATGGAGAAGGCTGGGGCTCATTTGCAGGGGGGAGCCAAAAGGGTCATCATCTCTGCCCCCTCTGCTGA" +
+  "TGCCCCCATGTTCCCGTATGACAACGAATTTGGCTACAGCAACAGGGTGGTGGACCTCATGGCCTACATGGCCT" +
+  "CCAAGGAGTAAGACCCCTGGACCACCAGCCCCAGCAAGAGCACAAGAGGAAGAGAGAGACCCTCACTGCTGGG" +
+  "AGTCCCTGCCACACTCAGTCCCCCACCACACTGAATCTCCCCTCCTCACAGTTGCCATGTAGACCCCTTGAAGA" +
+  "GGGAGGGGGCCTAGGGAGCCGCACCTTGTCATGTACCATCAATAAAGTACCCTGTGCTCAACC"
+
 export function getSpecificityCandidates(result) {
   return Array.isArray(result?.screening_candidates) && result.screening_candidates.length > 0
     ? result.screening_candidates
@@ -1106,6 +1116,12 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       .filter((feature) => feature.end > 0 && feature.start < (cleaned?.length || Number.MAX_SAFE_INTEGER))
       .map((feature) => ({ ...feature, start: Math.max(0, feature.start), end: Math.min(cleaned?.length || feature.end, feature.end) }))
   }, [featureData?.items, featureDataLoading, featureRegion, coordinateSeqid, coordinateOffset, cleaned?.length])
+
+  function loadExampleSequence() {
+    setValue("sequence", EXAMPLE_SEQUENCE, { shouldValidate: true })
+    onSequenceChange?.(EXAMPLE_SEQUENCE)
+  }
+
   return (
     <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,480px)_1fr]">
       {/* Left: form */}
@@ -1117,7 +1133,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
               <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
                 <Upload className="h-4 w-4" /> {t("upload")}
               </Button>
-              <input ref={fileRef} type="file" accept=".fa,.fasta,.fastq,.fq,.txt,.seq" className="hidden" onChange={handleFileUpload} />
+              <input ref={fileRef} type="file" accept=".fa,.fasta,.fastq,.fq,.txt,.seq" className="hidden" aria-label={t("upload")} onChange={handleFileUpload} />
               <Button variant="ghost" size="sm" onClick={resetForm}>
                 <RotateCcw className="h-4 w-4" /> {t("reset")}
               </Button>
@@ -1182,7 +1198,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 )}
               </div>
               <div className="rounded-lg border p-3">
-                <div className="mb-2 flex items-center justify-between gap-2"><div className="flex items-center gap-2 text-sm font-semibold"><MapPin className="h-4 w-4" />{t("genome.coordinateDesign")}</div><Controller control={control} name="coordinate_mode" render={({ field }) => <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} />} /></div>
+                <div className="mb-2 flex items-center justify-between gap-2"><div className="flex items-center gap-2 text-sm font-semibold"><MapPin className="h-4 w-4" />{t("genome.coordinateDesign")}</div><Controller control={control} name="coordinate_mode" render={({ field }) => <Switch aria-label={t("genome.coordinateDesign")} checked={Boolean(field.value)} onCheckedChange={field.onChange} />} /></div>
                 <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">{t("genome.coordinateHint")}</p>
                 {coordinateMode && <div className="grid gap-2 sm:grid-cols-2">
                   <FormField label={t("genome.chromosome")} htmlFor="coordinate-seqid">
@@ -1235,11 +1251,11 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                     </>
                   ) : (
                     <>
-                      <FormField label={t("genome.upstream")}>
-                        <Input type="number" min="0" {...register("coordinate_upstream")} />
+                      <FormField label={t("genome.upstream")} htmlFor="design-coordinate-upstream">
+                        <Input id="design-coordinate-upstream" type="number" min="0" {...register("coordinate_upstream")} />
                       </FormField>
-                      <FormField label={t("genome.downstream")}>
-                        <Input type="number" min="0" {...register("coordinate_downstream")} />
+                      <FormField label={t("genome.downstream")} htmlFor="design-coordinate-downstream">
+                        <Input id="design-coordinate-downstream" type="number" min="0" {...register("coordinate_downstream")} />
                       </FormField>
                     </>
                   )}
@@ -1259,8 +1275,14 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                   </Button>
                 </div>}
               </div>
-              <FormField label={t("design.sequenceLabel")}>
+              <FormField label={t("design.sequenceLabel")} htmlFor="design-sequence">
+                <div className="flex justify-end">
+                  <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={loadExampleSequence}>
+                    {t("design.loadExampleSequence")}
+                  </Button>
+                </div>
                 <Textarea
+                  id="design-sequence"
                   className="mono min-h-[140px] resize-y text-sm"
                   placeholder={t("sequence.placeholder")}
                   spellCheck={false}
@@ -1292,14 +1314,14 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
               <input type="hidden" {...register("sequence_id")} />
               <input type="hidden" {...register("sequence_name")} />
 
-              <FormField label={t("design.numReturn")}>
-                <Input type="number" min={1} max={100} {...register("num_return")} />
+              <FormField label={t("design.numReturn")} htmlFor="design-num-return">
+                <Input id="design-num-return" type="number" min={1} max={100} {...register("num_return")} />
                 <p className="mt-1 text-[11px] text-muted-foreground">{t("design.numReturnHint")}</p>
               </FormField>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <FormField label={t("design.taskMode")}>
-                  <Select {...register("task_mode")}>
+                <FormField label={t("design.taskMode")} htmlFor="design-task-mode">
+                  <Select id="design-task-mode" {...register("task_mode")}>
                     <option value="pick_pcr_primers">{t("design.task.pickPcr")}</option>
                     <option value="generic">{t("design.task.generic")}</option>
                     <option value="pick_pcr_primers_and_hybridization_probe">{t("design.task.pickProbe")}</option>
@@ -1309,8 +1331,8 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                     <option value="check_primers">{t("design.task.check")}</option>
                   </Select>
                 </FormField>
-                <FormField label={t("design.primerType")}>
-                  <Select {...register("primer_type")}>
+                <FormField label={t("design.primerType")} htmlFor="design-primer-type">
+                  <Select id="design-primer-type" {...register("primer_type")}>
                     <option value="pair">{t("design.primerType.pair")}</option>
                     <option value="left">{t("design.primerType.left")}</option>
                     <option value="right">{t("design.primerType.right")}</option>
@@ -1321,67 +1343,67 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
               <div className="rounded-md border bg-muted/30 p-3 space-y-3">
                 <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("design.basicParams")}</div>
-                <FormField label={t("design.productSize")} hint={t("design.productSizeHint")}>
+                <FormField label={t("design.productSize")} hint={t("design.productSizeHint")} labelId="design-product-size-label">
                   <Controller
                     control={control}
                     name="product_size"
                     render={({ field }) => (
-                      <NumberRangeInput pair value={field.value} onChange={field.onChange} min={40} max={1000000} />
+                      <NumberRangeInput pair labelId="design-product-size-label" value={field.value} onChange={field.onChange} min={40} max={1000000} />
                     )}
                   />
                 </FormField>
-                <FormField label={t("design.primerSize")}>
+                <FormField label={t("design.primerSize")} labelId="design-primer-size-label">
                   <Controller
                     control={control}
                     name="primer_size"
                     render={({ field }) => (
-                      <NumberRangeInput value={field.value} onChange={field.onChange} min={10} max={50} />
+                      <NumberRangeInput labelId="design-primer-size-label" value={field.value} onChange={field.onChange} min={10} max={50} />
                     )}
                   />
                 </FormField>
-                <FormField label={t("design.primerTm")}>
+                <FormField label={t("design.primerTm")} labelId="design-primer-tm-label">
                   <Controller
                     control={control}
                     name="primer_tm"
                     render={({ field }) => (
-                      <NumberRangeInput value={field.value} onChange={field.onChange} min={30} max={80} step={0.5} />
+                      <NumberRangeInput labelId="design-primer-tm-label" value={field.value} onChange={field.onChange} min={30} max={80} step={0.5} />
                     )}
                   />
                 </FormField>
-                <FormField label={t("design.primerGc")}>
+                <FormField label={t("design.primerGc")} labelId="design-primer-gc-label">
                   <Controller
                     control={control}
                     name="primer_gc"
                     render={({ field }) => (
-                      <NumberRangeInput pair value={field.value} onChange={field.onChange} min={0} max={100} step={1} />
+                      <NumberRangeInput pair labelId="design-primer-gc-label" value={field.value} onChange={field.onChange} min={0} max={100} step={1} />
                     )}
                   />
                 </FormField>
-                <FormField label={t("design.terminalGc") } hint={t("design.terminalGcHint")}>
-                  <Controller control={control} name="prefer_terminal_gc" render={({ field }) => <Switch checked={!!field.value} onCheckedChange={field.onChange} />} />
+                <FormField label={t("design.terminalGc") } hint={t("design.terminalGcHint")} htmlFor="design-terminal-gc">
+                  <Controller control={control} name="prefer_terminal_gc" render={({ field }) => <Switch id="design-terminal-gc" checked={!!field.value} onCheckedChange={field.onChange} />} />
                 </FormField>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <FormField label={t("design.autoOptimize")} hint={t("design.autoOptimizeHint")}>
+                <FormField label={t("design.autoOptimize")} hint={t("design.autoOptimizeHint")} htmlFor="design-auto-optimize">
                   <div className="flex items-center gap-2">
                     <Controller
                       control={control}
                       name="auto_optimize"
                       render={({ field }) => (
-                        <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                        <Switch id="design-auto-optimize" checked={!!field.value} onCheckedChange={field.onChange} />
                       )}
                     />
                     <span className="text-sm text-muted-foreground">{watch("auto_optimize") ? (language === "zh" ? "已启用" : "Enabled") : (language === "zh" ? "关闭" : "Off")}</span>
                   </div>
                 </FormField>
-                <FormField label={t("design.boundaryProtection")} hint={t("design.boundaryProtectionHint")}>
+                <FormField label={t("design.boundaryProtection")} hint={t("design.boundaryProtectionHint")} htmlFor="design-boundary-protection">
                   <div className="flex items-center gap-2">
                     <Controller
                       control={control}
                       name="boundary_protection"
                       render={({ field }) => (
-                        <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                        <Switch id="design-boundary-protection" checked={!!field.value} onCheckedChange={field.onChange} />
                       )}
                     />
                     <span className="text-sm text-muted-foreground">{watch("boundary_protection") ? (language === "zh" ? "已启用" : "Enabled") : (language === "zh" ? "关闭" : "Off")}</span>
@@ -1391,14 +1413,14 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
               <div className="space-y-3">
                 <p className="text-[11px] leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p>
-                <FormField label={t("design.includedRegions")}>
-                  <Input placeholder={t("design.includedRegionsExample")} {...register("included_regions")} />
+                <FormField label={t("design.includedRegions")} htmlFor="design-included-regions">
+                  <Input id="design-included-regions" placeholder={t("design.includedRegionsExample")} {...register("included_regions")} />
                 </FormField>
-                <FormField label={t("design.targetRegions")}>
-                  <Input placeholder={t("design.targetRegionsExample")} {...register("target_regions")} />
+                <FormField label={t("design.targetRegions")} htmlFor="design-target-regions">
+                  <Input id="design-target-regions" placeholder={t("design.targetRegionsExample")} {...register("target_regions")} />
                 </FormField>
-                <FormField label={t("design.excludedRegions")}>
-                  <Input placeholder={t("design.excludedRegionsExample")} {...register("excluded_regions")} />
+                <FormField label={t("design.excludedRegions")} htmlFor="design-excluded-regions">
+                  <Input id="design-excluded-regions" placeholder={t("design.excludedRegionsExample")} {...register("excluded_regions")} />
                 </FormField>
                 <details className="group rounded-md border border-primary/15 bg-primary/5 text-[11px] leading-relaxed">
                   <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 marker:hidden [&::-webkit-details-marker]:hidden">
@@ -1415,19 +1437,19 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <FormField label={t("design.explainResults")}>
+                <FormField label={t("design.explainResults")} htmlFor="design-explain-results">
                   <Controller
                     control={control}
                     name="explain_results"
-                    render={({ field }) => <Switch checked={!!field.value} onCheckedChange={field.onChange} />}
+                    render={({ field }) => <Switch id="design-explain-results" checked={!!field.value} onCheckedChange={field.onChange} />}
                   />
                 </FormField>
-                <FormField label={t("design.screenSpecificity")} hint={t("design.screenSpecificityHint")}>
+                <FormField label={t("design.screenSpecificity")} hint={t("design.screenSpecificityHint")} htmlFor="design-screen-specificity">
                   <div className="space-y-2">
                     <Controller
                       control={control}
                       name="screen_specificity"
-                      render={({ field }) => <Switch checked={Boolean(selectedGenome?.indexed) || !!field.value} disabled={Boolean(selectedGenome?.indexed)} onCheckedChange={field.onChange} />}
+                      render={({ field }) => <Switch id="design-screen-specificity" checked={Boolean(selectedGenome?.indexed) || !!field.value} disabled={Boolean(selectedGenome?.indexed)} onCheckedChange={field.onChange} />}
                     />
                     {(watch("screen_specificity") || selectedGenome?.indexed) && (
                       <>
@@ -1440,17 +1462,17 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                           <div className="space-y-2 border-t border-primary/10 px-2.5 pb-2.5 pt-2">
                             <p className="text-[10px] text-muted-foreground">{t("design.screeningPolicyHint")}</p>
                             <div className="grid gap-2 sm:grid-cols-2">
-                              <FormField label={t("design.minPrimer3ScreenScore")}>
-                                <Input type="number" min={0} max={100} step={1} {...register("specificity_prefilter_min_primer3_score")} />
+                              <FormField label={t("design.minPrimer3ScreenScore")} htmlFor="design-min-primer3-score">
+                                <Input id="design-min-primer3-score" type="number" min={0} max={100} step={1} {...register("specificity_prefilter_min_primer3_score")} />
                               </FormField>
-                              <FormField label={t("design.minValidationScreenScore")}>
-                                <Input type="number" min={0} max={100} step={1} {...register("specificity_prefilter_min_validation_score")} />
+                              <FormField label={t("design.minValidationScreenScore")} htmlFor="design-min-validation-score">
+                                <Input id="design-min-validation-score" type="number" min={0} max={100} step={1} {...register("specificity_prefilter_min_validation_score")} />
                               </FormField>
-                              <FormField label={t("design.specificityCandidateMultiplier")}>
-                                <Input type="number" min={1} max={20} step={1} {...register("specificity_candidate_multiplier")} />
+                              <FormField label={t("design.specificityCandidateMultiplier")} htmlFor="design-candidate-multiplier">
+                                <Input id="design-candidate-multiplier" type="number" min={1} max={20} step={1} {...register("specificity_candidate_multiplier")} />
                               </FormField>
-                              <FormField label={t("design.specificityCandidateCap")}>
-                                <Input type="number" min={Math.max(1, Number(watch("num_return")) || 1)} max={200} step={1} {...register("specificity_candidate_cap")} />
+                              <FormField label={t("design.specificityCandidateCap")} htmlFor="design-candidate-cap">
+                                <Input id="design-candidate-cap" type="number" min={Math.max(1, Number(watch("num_return")) || 1)} max={200} step={1} {...register("specificity_candidate_cap")} />
                               </FormField>
                             </div>
                           </div>

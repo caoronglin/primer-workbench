@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor, cleanup } from "@testing-library/react"
 import { LanguageProvider } from "@/shared/lib/i18n"
 import BatchPage from "./BatchPage"
+import { findA11yViolations } from "@/test-utils/a11y"
 
 const mocks = vi.hoisted(() => ({
   downloadExport: vi.fn(),
@@ -59,5 +60,16 @@ describe("batch export controls", () => {
 
     expect(mocks.downloadExport).toHaveBeenNthCalledWith(1, "batch-123456", "xlsx")
     expect(mocks.downloadExport).toHaveBeenNthCalledWith(2, "batch-123456", "json")
+  })
+})
+
+describe("batch page accessibility", () => {
+  afterEach(() => cleanup())
+
+  it("has no axe violations in text-input mode", async () => {
+    const { container } = renderBatch()
+    fireEvent.click(screen.getByRole("button", { name: "Text input" }))
+    const violations = await findA11yViolations(container)
+    expect(violations).toEqual([])
   })
 })

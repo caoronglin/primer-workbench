@@ -185,6 +185,7 @@ const STRINGS = {
   "design.designingHint": { zh: "Primer3 正在生成候选引物并进行质量评估，请勿重复提交。", en: "Primer3 is generating and evaluating candidate primers. Please do not submit again." },
   "design.designProgressLabel": { zh: "引物设计进度", en: "Primer design progress" },
   "design.sequenceLabel": { zh: "模板序列", en: "Template Sequence" },
+  "design.loadExampleSequence": { zh: "载入示例序列", en: "Load example sequence" },
   "design.sequenceValid": { zh: "序列有效", en: "Valid sequence" },
   "design.sequenceInvalid": { zh: "序列无效：仅允许 A、C、G、T、N；原始文本未被修改", en: "Invalid sequence: only A, C, G, T, N are allowed; the original text was not modified" },
   "design.invalidSequence": { zh: "序列包含不支持的碱基", en: "Sequence contains unsupported bases" },
@@ -700,6 +701,12 @@ const STRINGS = {
   "presets.confirmDelete": { zh: "确定删除此模板？", en: "Delete this preset?" },
   "presets.templateType": { zh: "模板类型", en: "Template type" },
   "presets.count": { zh: "共 {count} 个模板", en: "{count} preset(s) total" },
+  "presets.badgeBuiltin": { zh: "内置", en: "Built-in" },
+  "presets.badgeCustom": { zh: "自定义", en: "Custom" },
+  "presets.nameRequired": { zh: "请至少填写一个名称。", en: "Please provide at least one name." },
+  "presets.created": { zh: "模板已创建。", en: "Preset created." },
+  "presets.deleted": { zh: "模板已删除。", en: "Preset deleted." },
+  "presets.selected": { zh: "已选择模板：{name}", en: "Selected preset: {name}" },
 
   // Common labels
   "common.bp": { zh: "bp", en: "bp" },

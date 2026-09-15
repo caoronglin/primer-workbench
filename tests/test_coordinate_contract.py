@@ -11,9 +11,6 @@ any conversion helper to generate themselves.
 """
 from __future__ import annotations
 
-import pytest
-
-
 # A realistic 1000-bp template (human GAPDH promoter + exon region, repeated).
 # This is chosen so Primer3 can actually design primers against it.
 REALISTIC_1KB = (

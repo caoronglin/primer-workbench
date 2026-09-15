@@ -160,5 +160,7 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD curl -fsS http://localhost:8000/api/v1/ready || exit 1
 
-# Run uvicorn directly (bypasses CLI browser-launch logic)
+# Run uvicorn directly (bypasses CLI browser-launch logic). The internal port
+# is fixed at 8000; publish it with a Compose/host port mapping instead of
+# setting PRIMER_WEB_PORT, which only feeds the `primer` CLI default.
 CMD ["uvicorn", "primer3.web:create_app", "--host", "0.0.0.0", "--port", "8000", "--factory"]

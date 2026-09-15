@@ -1,6 +1,9 @@
 """Pytest fixtures for primer-web v2 tests."""
-import sys, os, pytest
+import os
+import sys
 from pathlib import Path
+
+import pytest
 
 # Ensure project root is on path
 ROOT = Path(__file__).resolve().parent.parent
@@ -14,6 +17,7 @@ os.environ.setdefault("PRIMER_DATA_DIR", str(ROOT / "primer-data-test"))
 def client():
     """FastAPI TestClient that can be reused across the test session."""
     from fastapi.testclient import TestClient
+
     from primer3.web import create_app
     with TestClient(create_app()) as c:
         yield c

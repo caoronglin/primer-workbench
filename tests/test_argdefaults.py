@@ -97,7 +97,7 @@ class TestDesignBindings(unittest.TestCase):
         ]
         for fn_root in test_file_roots:
             fp = op.join(TEST_INPUT_DIR, f'{fn_root}_input')
-            with open(fp, 'r') as fd:
+            with open(fp) as fd:
                 boulder_str_init = fd.read()
 
             data_dict_list = argdefaults.parse_multirecord_boulder_io(

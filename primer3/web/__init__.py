@@ -7,44 +7,71 @@ The package __init__ re-exports create_app and main for backward compatibility.
 from .app import create_app
 
 
-# Import main CLI entry point
-def main():
-    """CLI entry point - delegates to the new app."""
-    import argparse
+def _resolve_data_dir() -> None:
+    """Preserve the CLI default-data-dir rule used before the settings layer."""
     import os
     import sys
-    import webbrowser
     from pathlib import Path
 
-    import uvicorn
+    if "PRIMER_DATA_DIR" in os.environ:
+        return
+    if getattr(sys, "frozen", False):
+        base = Path(sys.executable).parent
+    else:
+        base = Path.cwd()
+    os.environ["PRIMER_DATA_DIR"] = str(base / "primer-data")
 
-    parser = argparse.ArgumentParser(description='Start Primer3 local Web UI')
+
+def build_arg_parser(settings):
+    """Build the CLI parser with Settings as the source of defaults."""
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="primer", description="Start Primer3 local Web UI")
     # Local-first, single-user application: bind to loopback by default so the
     # workbench is not exposed on every interface. Pass --host 0.0.0.0 (and put
     # it behind an authenticated TLS reverse proxy) deliberately.
-    parser.add_argument('--host', default=os.environ.get('PRIMER_WEB_HOST', '127.0.0.1'))
-    parser.add_argument('--port', default=8000, type=int)
-    parser.add_argument('--no-browser', action='store_true')
-    parser.add_argument('--reload', action='store_true')
-    args = parser.parse_args()
+    parser.add_argument("--host", default=settings.web_host)
+    # PRIMER_WEB_PORT supplies the default port; an explicit --port still wins.
+    parser.add_argument("--port", default=settings.web_port, type=int)
+    parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--reload", action="store_true")
+    return parser
 
-    if 'PRIMER_DATA_DIR' not in os.environ:
-        if getattr(sys, 'frozen', False):
-            base = Path(sys.executable).parent
-        else:
-            base = Path.cwd()
-        os.environ['PRIMER_DATA_DIR'] = str(base / 'primer-data')
 
-    url = f'http://{args.host}:{args.port}'
-    print(f'Primer3 Web Workbench 3.7.2: {url}')
-    print(f'Data directory: {os.environ["PRIMER_DATA_DIR"]}')
-    if not args.no_browser:
+def parse_cli_args(argv, settings):
+    """Parse CLI args with precedence: explicit flag > environment > default."""
+    return build_arg_parser(settings).parse_args(argv)
+
+
+def should_open_browser(args, settings) -> bool:
+    """Honor PRIMER_OPEN_BROWSER unless the explicit --no-browser flag is set."""
+    return bool(settings.open_browser) and not args.no_browser
+
+
+def main(argv=None):
+    """CLI entry point - delegates to the new app."""
+    import os
+    import webbrowser
+
+    import uvicorn
+
+    from ._version import app_version
+    from .settings import Settings
+
+    _resolve_data_dir()
+    settings = Settings()
+    args = parse_cli_args(argv, settings)
+
+    url = f"http://{args.host}:{args.port}"
+    print(f"Primer3 Web Workbench {app_version()}: {url}")
+    print(f"Data directory: {os.environ['PRIMER_DATA_DIR']}")
+    if should_open_browser(args, settings):
         try:
             webbrowser.open(url)
         except Exception:
             pass
     uvicorn.run(
-        'primer3.web:create_app',
+        "primer3.web:create_app",
         host=args.host,
         port=args.port,
         reload=args.reload,

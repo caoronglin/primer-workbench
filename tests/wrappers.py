@@ -24,7 +24,6 @@ only be used for testing / comparison purposes.
 
 '''
 
-from __future__ import print_function
 
 import io
 import os
@@ -35,10 +34,6 @@ from collections import namedtuple
 from os.path import join as pjoin
 from typing import (
     Any,
-    Dict,
-    Optional,
-    Tuple,
-    Union,
 )
 
 from primer3.argdefaults import (
@@ -79,10 +74,10 @@ _salt_corrections_methods = {
 
 def calc_tm(
         seq: str,
-        mv_conc: Union[float, int] = DEFAULT_P3_ARGS.mv_conc,
-        dv_conc: Union[float, int] = DEFAULT_P3_ARGS.dv_conc,
-        dntp_conc: Union[float, int] = DEFAULT_P3_ARGS.dntp_conc,
-        dna_conc: Union[float, int] = DEFAULT_P3_ARGS.dna_conc,
+        mv_conc: float | int = DEFAULT_P3_ARGS.mv_conc,
+        dv_conc: float | int = DEFAULT_P3_ARGS.dv_conc,
+        dntp_conc: float | int = DEFAULT_P3_ARGS.dntp_conc,
+        dna_conc: float | int = DEFAULT_P3_ARGS.dna_conc,
         dmso_conc: float = DEFAULT_P3_ARGS.dmso_conc,
         dmso_fact: float = DEFAULT_P3_ARGS.dmso_fact,
         formamide_conc: float = DEFAULT_P3_ARGS.formamide_conc,
@@ -147,10 +142,10 @@ calcTm = calc_tm
 
 
 _NTTHAL_RE = re.compile(
-    r'dS\s+=\s+(\S+)\s+'
-    r'dH\s+=\s+(\S+)\s+'
-    r'dG\s+=\s+(\S+)\s+'
-    r't\s+=\s+(\S+)'.encode('utf8'),
+    br'dS\s+=\s+(\S+)\s+'
+    br'dH\s+=\s+(\S+)\s+'
+    br'dG\s+=\s+(\S+)\s+'
+    br't\s+=\s+(\S+)',
 )
 
 THERMORESULT = namedtuple(  # type: ignore
@@ -191,13 +186,13 @@ def calc_thermo(
         seq1: str,
         seq2: str,
         calc_type: str = DEFAULT_P3_ARGS.calc_type_wrapper,
-        mv_conc: Union[float, int] = DEFAULT_P3_ARGS.mv_conc,
-        dv_conc: Union[float, int] = DEFAULT_P3_ARGS.dv_conc,
-        dntp_conc: Union[float, int] = DEFAULT_P3_ARGS.dntp_conc,
-        dna_conc: Union[float, int] = DEFAULT_P3_ARGS.dna_conc,
-        temp_c: Union[float, int] = DEFAULT_P3_ARGS.temp_c,
+        mv_conc: float | int = DEFAULT_P3_ARGS.mv_conc,
+        dv_conc: float | int = DEFAULT_P3_ARGS.dv_conc,
+        dntp_conc: float | int = DEFAULT_P3_ARGS.dntp_conc,
+        dna_conc: float | int = DEFAULT_P3_ARGS.dna_conc,
+        temp_c: float | int = DEFAULT_P3_ARGS.temp_c,
         max_loop: int = DEFAULT_P3_ARGS.max_loop,
-        temp_only: Union[bool, int] = DEFAULT_P3_ARGS.temp_only,
+        temp_only: bool | int = DEFAULT_P3_ARGS.temp_only,
 ) -> THERMORESULT:
     '''Main subprocess wrapper for calls to the ntthal executable.
 
@@ -244,13 +239,13 @@ def calc_thermo(
 
 def calc_hairpin(
         seq: str,
-        mv_conc: Union[float, int] = DEFAULT_P3_ARGS.mv_conc,
-        dv_conc: Union[float, int] = DEFAULT_P3_ARGS.dv_conc,
-        dntp_conc: Union[float, int] = DEFAULT_P3_ARGS.dntp_conc,
-        dna_conc: Union[float, int] = DEFAULT_P3_ARGS.dna_conc,
-        temp_c: Union[float, int] = DEFAULT_P3_ARGS.temp_c,
+        mv_conc: float | int = DEFAULT_P3_ARGS.mv_conc,
+        dv_conc: float | int = DEFAULT_P3_ARGS.dv_conc,
+        dntp_conc: float | int = DEFAULT_P3_ARGS.dntp_conc,
+        dna_conc: float | int = DEFAULT_P3_ARGS.dna_conc,
+        temp_c: float | int = DEFAULT_P3_ARGS.temp_c,
         max_loop: int = DEFAULT_P3_ARGS.max_loop,
-        temp_only: Union[bool, int] = DEFAULT_P3_ARGS.temp_only,
+        temp_only: bool | int = DEFAULT_P3_ARGS.temp_only,
 ) -> THERMORESULT:
     ''' Return a namedtuple of the dS, dH, dG, and Tm of any hairpin struct
     present.
@@ -288,13 +283,13 @@ calcHairpin = calc_hairpin
 def calc_heterodimer(
         seq1: str,
         seq2: str,
-        mv_conc: Union[float, int] = DEFAULT_P3_ARGS.mv_conc,
-        dv_conc: Union[float, int] = DEFAULT_P3_ARGS.dv_conc,
-        dntp_conc: Union[float, int] = DEFAULT_P3_ARGS.dntp_conc,
-        dna_conc: Union[float, int] = DEFAULT_P3_ARGS.dna_conc,
-        temp_c: Union[float, int] = DEFAULT_P3_ARGS.temp_c,
+        mv_conc: float | int = DEFAULT_P3_ARGS.mv_conc,
+        dv_conc: float | int = DEFAULT_P3_ARGS.dv_conc,
+        dntp_conc: float | int = DEFAULT_P3_ARGS.dntp_conc,
+        dna_conc: float | int = DEFAULT_P3_ARGS.dna_conc,
+        temp_c: float | int = DEFAULT_P3_ARGS.temp_c,
         max_loop: int = DEFAULT_P3_ARGS.max_loop,
-        temp_only: Union[bool, int] = DEFAULT_P3_ARGS.temp_only,
+        temp_only: bool | int = DEFAULT_P3_ARGS.temp_only,
 ) -> THERMORESULT:
     '''Returns a tuple of the dS, dH, dG, and Tm of any predicted heterodimer.
 
@@ -332,13 +327,13 @@ calcHeterodimer = calc_heterodimer
 
 def calc_homodimer(
         seq: str,
-        mv_conc: Union[float, int] = DEFAULT_P3_ARGS.mv_conc,
-        dv_conc: Union[float, int] = DEFAULT_P3_ARGS.dv_conc,
-        dntp_conc: Union[float, int] = DEFAULT_P3_ARGS.dntp_conc,
-        dna_conc: Union[float, int] = DEFAULT_P3_ARGS.dna_conc,
-        temp_c: Union[float, int] = DEFAULT_P3_ARGS.temp_c,
+        mv_conc: float | int = DEFAULT_P3_ARGS.mv_conc,
+        dv_conc: float | int = DEFAULT_P3_ARGS.dv_conc,
+        dntp_conc: float | int = DEFAULT_P3_ARGS.dntp_conc,
+        dna_conc: float | int = DEFAULT_P3_ARGS.dna_conc,
+        temp_c: float | int = DEFAULT_P3_ARGS.temp_c,
         max_loop: int = DEFAULT_P3_ARGS.max_loop,
-        temp_only: Union[bool, int] = DEFAULT_P3_ARGS.temp_only,
+        temp_only: bool | int = DEFAULT_P3_ARGS.temp_only,
 ) -> THERMORESULT:
     ''' Return a tuple of the dS, dH, dG, and Tm of any predicted homodimer.
 
@@ -376,13 +371,13 @@ calcHomodimer = calc_homodimer
 def calc_end_stability(
         seq1: str,
         seq2: str,
-        mv_conc: Union[float, int] = DEFAULT_P3_ARGS.mv_conc,
-        dv_conc: Union[float, int] = DEFAULT_P3_ARGS.dv_conc,
-        dntp_conc: Union[float, int] = DEFAULT_P3_ARGS.dntp_conc,
-        dna_conc: Union[float, int] = DEFAULT_P3_ARGS.dna_conc,
-        temp_c: Union[float, int] = DEFAULT_P3_ARGS.temp_c,
+        mv_conc: float | int = DEFAULT_P3_ARGS.mv_conc,
+        dv_conc: float | int = DEFAULT_P3_ARGS.dv_conc,
+        dntp_conc: float | int = DEFAULT_P3_ARGS.dntp_conc,
+        dna_conc: float | int = DEFAULT_P3_ARGS.dna_conc,
+        temp_c: float | int = DEFAULT_P3_ARGS.temp_c,
         max_loop: int = DEFAULT_P3_ARGS.max_loop,
-        temp_only: Union[bool, int] = DEFAULT_P3_ARGS.temp_only,
+        temp_only: bool | int = DEFAULT_P3_ARGS.temp_only,
 ) -> THERMORESULT:
     ''' Return a tuple of the dS, dH, dG, and Tm of any predicted heterodimer
     end stability
@@ -419,7 +414,7 @@ def calc_end_stability(
 calcEndStability = calc_end_stability
 
 
-def assess_oligo(seq: str) -> Tuple[THERMORESULT, THERMORESULT]:
+def assess_oligo(seq: str) -> tuple[THERMORESULT, THERMORESULT]:
     '''
     Return the thermodynamic characteristics of hairpin/homodimer structures.
 
@@ -437,11 +432,11 @@ def assess_oligo(seq: str) -> Tuple[THERMORESULT, THERMORESULT]:
 
 
 def design_primers(
-        p3_args: Dict[str, Any],
-        input_log: Optional[io.BufferedWriter] = None,
-        output_log: Optional[io.BufferedWriter] = None,
-        err_log: Optional[io.BufferedWriter] = None,
-) -> Dict[str, Any]:
+        p3_args: dict[str, Any],
+        input_log: io.BufferedWriter | None = None,
+        output_log: io.BufferedWriter | None = None,
+        err_log: io.BufferedWriter | None = None,
+) -> dict[str, Any]:
     ''' Return the raw primer3_core output for the provided primer3 args.
 
     Args:

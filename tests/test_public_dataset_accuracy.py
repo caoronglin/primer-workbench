@@ -5,7 +5,6 @@ import pytest
 from primer3 import argdefaults, bindings
 from tests import _simulatedbindings as simulatedbindings
 
-
 PUBLIC_DATASET_CASES = [
     "primer1_input",
     "primer_gc_end_input",

@@ -18,6 +18,7 @@ import {
   limitRequestedPairs,
   reduceCandidateSelection,
   DESIGN_RESULT_STORAGE_KEY,
+  EXAMPLE_SEQUENCE,
 } from "./PrimerDesignPage"
 
 function findParameter(sections, name) {
@@ -308,5 +309,12 @@ describe("PrimerDesignPage full global parameter registry", () => {
       values: { PRIMER_CUSTOM_OBJECT: { source: "manual" } },
       errors: [],
     })
+  })
+})
+
+describe("example sequence", () => {
+  it("is a plain DNA template long enough for a demo design", () => {
+    expect(EXAMPLE_SEQUENCE).toMatch(/^[ACGT]+$/)
+    expect(EXAMPLE_SEQUENCE.length).toBeGreaterThanOrEqual(200)
   })
 })

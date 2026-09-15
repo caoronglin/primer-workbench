@@ -212,23 +212,23 @@ export default function MethylationDesignPage({ initialSequence = "", onSequence
                   <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-foreground"><Database className="h-3.5 w-3.5 text-primary" />{t("methylation.referenceTitle")}</div>
                   <p className="text-[11px] leading-relaxed text-muted-foreground">{t("methylation.referenceHint")}</p>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <FormField label={t("methylation.referenceGenome")}>
-                      <Select value={referenceGenomeId} onChange={(event) => { setReferenceGenomeId(event.target.value); setReferenceSeqid("") }} disabled={indexedGenomes.length === 0}>
+                    <FormField label={t("methylation.referenceGenome")} htmlFor="methylation-reference-genome">
+                      <Select id="methylation-reference-genome" value={referenceGenomeId} onChange={(event) => { setReferenceGenomeId(event.target.value); setReferenceSeqid("") }} disabled={indexedGenomes.length === 0}>
                         <option value="">{indexedGenomes.length ? t("methylation.referenceGenomePlaceholder") : t("methylation.referenceNoGenomes")}</option>
                         {indexedGenomes.map((genome) => <option key={genome.genome_id} value={genome.genome_id}>{genome.name || genome.genome_id}</option>)}
                       </Select>
                     </FormField>
-                    <FormField label={t("methylation.referenceSeqid")}>
-                      <Select value={referenceSeqid} onChange={(event) => setReferenceSeqid(event.target.value)} disabled={!referenceGenome?.seqids?.length}>
+                    <FormField label={t("methylation.referenceSeqid")} htmlFor="methylation-reference-seqid">
+                      <Select id="methylation-reference-seqid" value={referenceSeqid} onChange={(event) => setReferenceSeqid(event.target.value)} disabled={!referenceGenome?.seqids?.length}>
                         <option value="">{t("methylation.referenceSeqidPlaceholder")}</option>
                         {(referenceGenome?.seqids || []).map((seqid) => <option key={seqid} value={seqid}>{seqid}</option>)}
                       </Select>
                     </FormField>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <FormField label={t("methylation.referencePosition")}><Input type="number" min={1} value={referencePosition} onChange={(event) => setReferencePosition(event.target.value)} /></FormField>
-                    <FormField label={t("methylation.referenceUpstream")}><Input type="number" min={0} value={referenceUpstream} onChange={(event) => setReferenceUpstream(event.target.value)} /></FormField>
-                    <FormField label={t("methylation.referenceDownstream")}><Input type="number" min={0} value={referenceDownstream} onChange={(event) => setReferenceDownstream(event.target.value)} /></FormField>
+                    <FormField label={t("methylation.referencePosition")} htmlFor="methylation-reference-position"><Input id="methylation-reference-position" type="number" min={1} value={referencePosition} onChange={(event) => setReferencePosition(event.target.value)} /></FormField>
+                    <FormField label={t("methylation.referenceUpstream")} htmlFor="methylation-reference-upstream"><Input id="methylation-reference-upstream" type="number" min={0} value={referenceUpstream} onChange={(event) => setReferenceUpstream(event.target.value)} /></FormField>
+                    <FormField label={t("methylation.referenceDownstream")} htmlFor="methylation-reference-downstream"><Input id="methylation-reference-downstream" type="number" min={0} value={referenceDownstream} onChange={(event) => setReferenceDownstream(event.target.value)} /></FormField>
                   </div>
                   <Button type="button" variant="outline" className="w-full gap-2" onClick={extractReferenceSequence} disabled={referenceMutation.isPending || !referenceGenomeId || !referenceSeqid}>
                     {referenceMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
@@ -236,44 +236,44 @@ export default function MethylationDesignPage({ initialSequence = "", onSequence
                   </Button>
                 </div>
 
-                <FormField label={t("methylation.sequence")} hint={t("methylation.sequenceHint")}>
-                  <Textarea className="mono min-h-[180px] text-xs" value={sequence} onChange={(event) => updateSequence(event.target.value)} placeholder=">promoter\nACGT..." spellCheck={false} />
+                <FormField label={t("methylation.sequence")} hint={t("methylation.sequenceHint")} htmlFor="methylation-sequence">
+                  <Textarea id="methylation-sequence" className="mono min-h-[180px] text-xs" value={sequence} onChange={(event) => updateSequence(event.target.value)} placeholder=">promoter\nACGT..." spellCheck={false} />
                 </FormField>
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <FormField label={t("methylation.mode")} hint={isMsp ? t("methylation.mspHint") : t("methylation.bspHint")}>
-                    <Select value={mode} onChange={(event) => setMode(event.target.value)}>
+                  <FormField label={t("methylation.mode")} hint={isMsp ? t("methylation.mspHint") : t("methylation.bspHint")} htmlFor="methylation-mode">
+                    <Select id="methylation-mode" value={mode} onChange={(event) => setMode(event.target.value)}>
                       <option value="bsp">{t("methylation.modeBsp")}</option>
                       <option value="msp">{t("methylation.modeMsp")}</option>
                     </Select>
                   </FormField>
-                  <FormField label={t("methylation.targetRegion")} hint={t("methylation.targetHint")}>
-                    <Input value={targetRegion} onChange={(event) => setTargetRegion(event.target.value)} placeholder="e.g. 240,30" />
+                  <FormField label={t("methylation.targetRegion")} hint={t("methylation.targetHint")} htmlFor="methylation-target-region">
+                    <Input id="methylation-target-region" value={targetRegion} onChange={(event) => setTargetRegion(event.target.value)} placeholder="e.g. 240,30" />
                   </FormField>
                 </div>
 
                 <div className="rounded-md border bg-muted/20 p-3 space-y-3">
                   <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("methylation.cpgTitle")}</div>
-                  <FormField label={t("methylation.autoCpgIsland")} hint={t("methylation.autoCpgHint")}>
-                    <div className="flex items-center gap-2"><Switch checked={autoCpgIsland} onCheckedChange={setAutoCpgIsland} /><ToggleText checked={autoCpgIsland} t={t} /></div>
+                  <FormField label={t("methylation.autoCpgIsland")} hint={t("methylation.autoCpgHint")} htmlFor="methylation-auto-cpg">
+                    <div className="flex items-center gap-2"><Switch id="methylation-auto-cpg" checked={autoCpgIsland} onCheckedChange={setAutoCpgIsland} /><ToggleText checked={autoCpgIsland} t={t} /></div>
                   </FormField>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <FormField label={t("methylation.windowSize")}><Input type="number" min={50} value={cpgWindowSize} onChange={(event) => setCpgWindowSize(event.target.value)} /></FormField>
-                    <FormField label={t("methylation.windowShift")}><Input type="number" min={1} value={cpgWindowShift} onChange={(event) => setCpgWindowShift(event.target.value)} /></FormField>
-                    <FormField label={t("methylation.minGc")}><Input type="number" min={0} max={100} step="any" value={cpgMinGc} onChange={(event) => setCpgMinGc(event.target.value)} /></FormField>
-                    <FormField label={t("methylation.minObsExp")}><Input type="number" min={0} step="any" value={cpgMinObsExp} onChange={(event) => setCpgMinObsExp(event.target.value)} /></FormField>
-                    <FormField label={t("methylation.maxIslands")}><Input type="number" min={1} max={50} value={maxIslands} onChange={(event) => setMaxIslands(event.target.value)} /></FormField>
+                    <FormField label={t("methylation.windowSize")} htmlFor="methylation-window-size"><Input id="methylation-window-size" type="number" min={50} value={cpgWindowSize} onChange={(event) => setCpgWindowSize(event.target.value)} /></FormField>
+                    <FormField label={t("methylation.windowShift")} htmlFor="methylation-window-shift"><Input id="methylation-window-shift" type="number" min={1} value={cpgWindowShift} onChange={(event) => setCpgWindowShift(event.target.value)} /></FormField>
+                    <FormField label={t("methylation.minGc")} htmlFor="methylation-min-gc"><Input id="methylation-min-gc" type="number" min={0} max={100} step="any" value={cpgMinGc} onChange={(event) => setCpgMinGc(event.target.value)} /></FormField>
+                    <FormField label={t("methylation.minObsExp")} htmlFor="methylation-min-obsexp"><Input id="methylation-min-obsexp" type="number" min={0} step="any" value={cpgMinObsExp} onChange={(event) => setCpgMinObsExp(event.target.value)} /></FormField>
+                    <FormField label={t("methylation.maxIslands")} htmlFor="methylation-max-islands"><Input id="methylation-max-islands" type="number" min={1} max={50} value={maxIslands} onChange={(event) => setMaxIslands(event.target.value)} /></FormField>
                   </div>
                 </div>
 
                 <div className="rounded-md border bg-muted/20 p-3 space-y-3">
                   <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("methylation.primerTitle")}</div>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <FormField label={t("design.numReturn")}><Input type="number" min={1} max={100} value={numReturn} onChange={(event) => setNumReturn(event.target.value)} /></FormField>
-                    <FormField label={t("design.productSize")} hint={t("design.productSizeHint")}><NumberRangeInput pair value={productSize} onChange={setProductSize} min={40} max={1000000} /></FormField>
-                    <FormField label={t("design.primerSize")}><NumberRangeInput value={primerSize} onChange={setPrimerSize} min={10} max={50} /></FormField>
-                    <FormField label={t("design.primerTm")}><NumberRangeInput value={primerTm} onChange={setPrimerTm} min={30} max={80} step={0.5} /></FormField>
-                    <FormField label={t("design.primerGc")}><NumberRangeInput pair value={primerGc} onChange={setPrimerGc} min={0} max={100} /></FormField>
+                    <FormField label={t("design.numReturn")} htmlFor="methylation-num-return"><Input id="methylation-num-return" type="number" min={1} max={100} value={numReturn} onChange={(event) => setNumReturn(event.target.value)} /></FormField>
+                    <FormField label={t("design.productSize")} hint={t("design.productSizeHint")} labelId="methylation-product-size-label"><NumberRangeInput pair labelId="methylation-product-size-label" value={productSize} onChange={setProductSize} min={40} max={1000000} /></FormField>
+                    <FormField label={t("design.primerSize")} labelId="methylation-primer-size-label"><NumberRangeInput labelId="methylation-primer-size-label" value={primerSize} onChange={setPrimerSize} min={10} max={50} /></FormField>
+                    <FormField label={t("design.primerTm")} labelId="methylation-primer-tm-label"><NumberRangeInput labelId="methylation-primer-tm-label" value={primerTm} onChange={setPrimerTm} min={30} max={80} step={0.5} /></FormField>
+                    <FormField label={t("design.primerGc")} labelId="methylation-primer-gc-label"><NumberRangeInput pair labelId="methylation-primer-gc-label" value={primerGc} onChange={setPrimerGc} min={0} max={100} /></FormField>
                   </div>
                 </div>
 
@@ -281,11 +281,11 @@ export default function MethylationDesignPage({ initialSequence = "", onSequence
                   <div className="rounded-md border border-warning/50 bg-warning/5 p-3 space-y-3">
                     <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("methylation.mspTitle")}</div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <FormField label={t("methylation.msp3primeDistance")} hint={t("methylation.msp3primeHint")}><Input type="number" min={1} max={20} value={mspDistance} onChange={(event) => setMspDistance(event.target.value)} /></FormField>
-                      <FormField label={t("methylation.mspTmDifference")} hint={t("methylation.mspTmHint")}><Input type="number" min={0} max={30} step="any" value={mspTmDifference} onChange={(event) => setMspTmDifference(event.target.value)} /></FormField>
+                      <FormField label={t("methylation.msp3primeDistance")} hint={t("methylation.msp3primeHint")} htmlFor="methylation-msp-distance"><Input id="methylation-msp-distance" type="number" min={1} max={20} value={mspDistance} onChange={(event) => setMspDistance(event.target.value)} /></FormField>
+                      <FormField label={t("methylation.mspTmDifference")} hint={t("methylation.mspTmHint")} htmlFor="methylation-msp-tm-difference"><Input id="methylation-msp-tm-difference" type="number" min={0} max={30} step="any" value={mspTmDifference} onChange={(event) => setMspTmDifference(event.target.value)} /></FormField>
                     </div>
-                    <FormField label={t("methylation.relaxedMatching")} hint={t("methylation.relaxedHint")}>
-                      <div className="flex items-center gap-2"><Switch checked={allowRelaxed} onCheckedChange={setAllowRelaxed} /><ToggleText checked={allowRelaxed} t={t} /></div>
+                    <FormField label={t("methylation.relaxedMatching")} hint={t("methylation.relaxedHint")} htmlFor="methylation-relaxed-matching">
+                      <div className="flex items-center gap-2"><Switch id="methylation-relaxed-matching" checked={allowRelaxed} onCheckedChange={setAllowRelaxed} /><ToggleText checked={allowRelaxed} t={t} /></div>
                     </FormField>
                   </div>
                 )}

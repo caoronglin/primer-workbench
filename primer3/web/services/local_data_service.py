@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from ..errors import ValidationError
@@ -63,7 +63,7 @@ def catalog_local_data(directory: str | None = None) -> dict:
             "relative_path": relative.as_posix(),
             "kind": _kind_for(path),
             "size": stat.st_size,
-            "modified_at": datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc),
+            "modified_at": datetime.fromtimestamp(stat.st_mtime, tz=UTC),
         })
     counts = dict(Counter(entry["kind"] for entry in entries))
     return {

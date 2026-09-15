@@ -1,0 +1,130 @@
+{
+  "note": "Frontend gzip budget baseline. Rebaseline intentionally with: node scripts/check-frontend-budget.mjs --update",
+  "baseline_commit": "43d4958ce2e86c62cd5bf0192c394375c0eea2b3-dirty",
+  "total_gzip_bytes": 243630,
+  "increment_limit_bytes": 15360,
+  "updated_at": "2026-09-15T05:38:03.951Z",
+  "tools": {
+    "node": "v26.8.1",
+    "vite": "5.4.21",
+    "vitest": "2.1.9"
+  },
+  "files": [
+    {
+      "path": "assets/AlertDialog-DJCcyr2J.js",
+      "gzip_bytes": 900
+    },
+    {
+      "path": "assets/BatchPage-JSGBqth5.js",
+      "gzip_bytes": 6512
+    },
+    {
+      "path": "assets/ConfirmDialog-Db6s98wd.js",
+      "gzip_bytes": 819
+    },
+    {
+      "path": "assets/GenomeWorkspace-BulZG0Iy.js",
+      "gzip_bytes": 7342
+    },
+    {
+      "path": "assets/JobHistoryPage-DrYhLPXk.js",
+      "gzip_bytes": 4387
+    },
+    {
+      "path": "assets/MethylationDesignPage-BIl7cBIt.js",
+      "gzip_bytes": 5129
+    },
+    {
+      "path": "assets/NumberRangeInput-AnG6qVAg.js",
+      "gzip_bytes": 950
+    },
+    {
+      "path": "assets/PrimerDesignPage-ClPnoNBJ.js",
+      "gzip_bytes": 49502
+    },
+    {
+      "path": "assets/ProgressBar-60v0s3vr.js",
+      "gzip_bytes": 486
+    },
+    {
+      "path": "assets/QualityReviewPage-BbumaBpd.js",
+      "gzip_bytes": 6479
+    },
+    {
+      "path": "assets/SpecificityPage-DhRTNBvg.js",
+      "gzip_bytes": 7206
+    },
+    {
+      "path": "assets/StatusMessage-D5Oo3ufk.js",
+      "gzip_bytes": 568
+    },
+    {
+      "path": "assets/ThermoPage-rIMhBt-4.js",
+      "gzip_bytes": 4256
+    },
+    {
+      "path": "assets/UsagePage-BiIqTcPa.js",
+      "gzip_bytes": 7121
+    },
+    {
+      "path": "assets/badge-y_0PYzW4.js",
+      "gzip_bytes": 460
+    },
+    {
+      "path": "assets/card-C8eB3fde.js",
+      "gzip_bytes": 467
+    },
+    {
+      "path": "assets/forms-Clmbg_Em.js",
+      "gzip_bytes": 11158
+    },
+    {
+      "path": "assets/index-Djs85YA4.css",
+      "gzip_bytes": 13429
+    },
+    {
+      "path": "assets/index-VWrpuIJV.js",
+      "gzip_bytes": 36986
+    },
+    {
+      "path": "assets/input-C5aiZUZd.js",
+      "gzip_bytes": 363
+    },
+    {
+      "path": "assets/label-IaF9_iIY.js",
+      "gzip_bytes": 394
+    },
+    {
+      "path": "assets/react-vendor-BTkAB1hz.js",
+      "gzip_bytes": 49868
+    },
+    {
+      "path": "assets/select-PXZH5f4F.js",
+      "gzip_bytes": 733
+    },
+    {
+      "path": "assets/sequence-utils-BwdSy2SB.js",
+      "gzip_bytes": 1058
+    },
+    {
+      "path": "assets/tanstack-B25-xlX7.js",
+      "gzip_bytes": 12302
+    },
+    {
+      "path": "assets/useJobHistory-iDwGm3qm.js",
+      "gzip_bytes": 710
+    },
+    {
+      "path": "assets/vendor-B4ctSKZf.js",
+      "gzip_bytes": 8455
+    },
+    {
+      "path": "index.html",
+      "gzip_bytes": 718
+    },
+    {
+      "path": "static/guide.html",
+      "gzip_bytes": 4872
+    }
+  ]
+}

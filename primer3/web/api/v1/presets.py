@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter
 
-from ...services.preset_service import get_preset_service
 from ...errors import NotFoundError
+from ...services.preset_service import get_preset_service
 
 router = APIRouter(tags=["presets"])
 

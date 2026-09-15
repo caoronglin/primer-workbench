@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from ._version import app_version
 from .api.v1 import api_router
 from .errors import register_error_handlers
 from .job_owner import JOB_OWNER_COOKIE, new_owner_token, reset_job_owner, set_job_owner
@@ -80,7 +81,7 @@ def _get_web_assets_dir() -> Path:
 async def lifespan(app: FastAPI):
     settings = get_settings()
     setup_logging()
-    logger.info("Primer Web v3.7.2 starting...")
+    logger.info("Primer Web v%s starting...", app_version())
     logger.info("Data directory: %s", settings.data_dir)
     settings.ensure_dirs()
     executor = get_executor()
@@ -116,7 +117,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Primer3 Web Workbench",
         description="Local primer design workbench for PCR/qPCR/cloning/sequencing/CDS/promoter applications",
-        version="3.7.2",
+        version=app_version(),
         lifespan=lifespan,
     )
 
@@ -186,7 +187,7 @@ def create_app() -> FastAPI:
             p = assets_dir / "index.html"
             if p.exists():
                 return FileResponse(str(p), headers={"Cache-Control": "no-cache"})
-            return JSONResponse({"message": "Primer Web 3.7.2 API", "docs": "/docs"})
+            return JSONResponse({"message": f"Primer Web {app_version()} API", "docs": "/docs"})
 
         @app.get("/index.html")
         async def serve_index_html():
@@ -203,7 +204,7 @@ def create_app() -> FastAPI:
     else:
         @app.get("/")
         async def serve_index_dev():
-            return JSONResponse({"message": "Primer Web 3.7.2 API", "docs": "/docs"})
+            return JSONResponse({"message": f"Primer Web {app_version()} API", "docs": "/docs"})
 
     @app.get("/favicon.ico")
     async def favicon():

@@ -28,7 +28,6 @@ from ..genome import (
 from ..genome.feature_store import (
     build_feature_partitions_from_json,
     iter_feature_json,
-    iter_feature_partition,
     load_feature_partition,
     partition_feature_count,
     partition_manifest_exists,

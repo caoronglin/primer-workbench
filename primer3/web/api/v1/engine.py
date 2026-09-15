@@ -1,6 +1,8 @@
 """Primer3 engine info endpoint."""
 from fastapi import APIRouter
 
+from ..._version import app_version
+
 router = APIRouter(tags=["engine"])
 
 _engine_cache = None
@@ -15,7 +17,7 @@ async def engine_info():
 
     info = {
         "name": "primer-web",
-        "version": "3.7.2",
+        "version": app_version(),
         "bindings_available": False,
         "subprocess_available": False,
         "default_engine": "bindings",

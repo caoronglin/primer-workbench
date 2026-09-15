@@ -14,8 +14,8 @@ services:
     volumes:
       - primer-data:/data/primer-data
     environment:
-      - PRIMER_WEB_HOST=0.0.0.0
-      - PRIMER_WEB_PORT=8000
+      # The image CMD listens on 0.0.0.0:8000 (fixed). Expose a different
+      # host port by changing the ports mapping below, not these variables.
       - PRIMER_DATA_DIR=/data/primer-data
       - PRIMER_OPEN_BROWSER=false
       - PRIMER_MAX_UPLOAD_SIZE=524288000

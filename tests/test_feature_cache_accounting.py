@@ -8,9 +8,6 @@ made resident; nested attributes are accounted for (approximation, not RSS).
 """
 from __future__ import annotations
 
-import json
-import sys
-import uuid
 from pathlib import Path
 
 import pytest

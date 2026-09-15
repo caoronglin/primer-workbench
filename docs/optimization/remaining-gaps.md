@@ -85,14 +85,16 @@ observed = [fake_legacy_amplifies(case) for case in benchmark_cases]
 |---|---|---|
 | **H3.1 hg38 全基因组内存门禁** | 未做。仅完成 B73 测量 1.676 GiB，文档已声明不可替代 hg38 | `w8-verification.md:71,81` |
 | **k-mer 预筛** | 尚未实现。`design_service` 的候选预筛仍是 Python 分数阈值；仓库已无 Rust 实现（`crates/` 已删除），实现前需先拿到 B1 的实测 hit 量 | `design_service.py` |
-| **B2 公开数据集基准** | 不存在 | `tests/` 下无对应目录 |
+| **B2 公开数据集基准** | 部分覆盖。`tests/test_public_dataset_accuracy.py` 只验证 Primer3 自带输入与 vendored bindings / 模拟实现的一致性；RTPrimerDB、论文脱靶案例、重复序列数据集仍不存在 | `tests/test_public_dataset_accuracy.py` |
 | **B3 湿实验回归** | 不存在 | 同上 |
 | **IMA 生物信息学知识库** | 没有仓库管理的 IMA 连接器；外部连接器状态无法由本仓库证明 | 参数校准文档 §8 |
 | **BED 坐标解析** | `bed_parser.py` 是 compatibility shim，但实际 0-based 半开到内部 1-based 的解析在 `gff_parser.py`；仍缺直接坐标语义回归 | `bed_parser.py`；`gff_parser.py:104-147` |
 
 ---
 
-## 在途未提交改动（WC diff，非 mode 变更）
+## 历史在途改动（已并入 v3.7.2）
+
+以下 searchable-select 工作树改动已随 v3.7.2 提交，表格保留为历史记录。
 
 | 文件 | 行数 | 内容 |
 |---|---:|---|
@@ -106,11 +108,13 @@ observed = [fake_legacy_amplifies(case) for case in benchmark_cases]
 | `frontend/src/components/ui/select.jsx` | +14/−5 | `appearance: none` 相关 |
 | `frontend/src/components/ui/searchable-select.jsx` | 新增 | 带测试的独立组件 |
 
-**2026-08-30 复测**：当前未提交 searchable-select 工作树的 gzip 总增量为 **15,231 B / 14.874 KiB**，低于 15 KiB 上限 **129 B**。该结果只适用于当前 Vite/toolchain/working tree，余量很窄；任何后续前端修改仍必须重测，且当前没有 CI 自动门禁。
+**2026-08-30 历史复测**：当时未提交工作树的 gzip 总增量为 **15,231 B / 14.874 KiB**，低于 15 KiB 上限 **129 B**。该数字只适用于当时的工作树；v3.7.2 的最终口径与当前基线见 [phase-3-verification.md](phase-3-verification.md) 与 [current-baseline-2026-09-15.md](current-baseline-2026-09-15.md)。前端 Bundle 仍无 CI 自动门禁。
 
 ---
 
-## 环境限制（非代码缺陷，但影响验证可信度）
+## 环境限制（历史记录：SMB 挂载环境）
+
+以下观察来自当时的 SMB 工作区，仅作历史记录；当前机器上的复测见 [current-baseline-2026-09-15.md](current-baseline-2026-09-15.md)。
 
 - **vitest 在当前 SMB 挂载上不可用**：本次执行 17 分 30 秒仅完成 **5/18 个测试文件、7 个用例**，
   伴随 15 个 `[vitest-worker]: Timeout calling "fetch"`（collect 511 s、environment 2650 s）。
@@ -127,7 +131,7 @@ observed = [fake_legacy_amplifies(case) for case in benchmark_cases]
 ## 建议优先级
 
 1. **补 B1 的 indel 覆盖**—— Bowtie 真实门禁已修复，但 3 个 gapped case 仍明确是 `not_screened`；应以 BLAST 或经过审查的 gapped criterion 覆盖。
-2. 提交在途前端改动前，保留 H3.4 的 **129 B** 余量警示；每次前端变更重测 gzip 增量。
+2. 前端 Bundle 预算以 [phase-3-verification.md](phase-3-verification.md) 的 v3.6.0 基线口径为准（当前 HEAD 总量 238,056 B）；任何前端变更重测并记录基线提交，不再引用历史 129 B 余量。
 3. hg38 H3.1 压测（无 Docker，按用户范围）。
 4. 补 B2 公开数据集基准。
 5. 建 IMA 生物信息学知识库（外部系统，需先定义仓库外连接契约）。

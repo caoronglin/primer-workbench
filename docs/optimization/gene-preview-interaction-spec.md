@@ -1,6 +1,6 @@
 # 基因预览交互与验收细则
 
-日期：2026-09-08。待实施规格；与 [PI agent 执行合同](pi-agent-optimization-contract.md) 一起使用。示例数字仅用于布局及确定性用例。
+日期：2026-09-08。状态：**已被取代**（2026-09-15 核对）。轨道合并相关要求由 [gene-preview-merged-tracks-design.md](gene-preview-merged-tracks-design.md) 与 v3.7.2 实现取代；本文件保留原始交互与验收依据。
 
 ## 1. 实施优先决策
 

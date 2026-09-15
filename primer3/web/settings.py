@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pydantic import model_validator
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -91,7 +91,12 @@ class Settings(BaseSettings):
 
 
     # Primer3 and optional external aligners
-    primer3_core_path: str | None = None
+    # PRIMER3_CORE_PATH is the documented override name; the derived
+    # PRIMER_PRIMER3_CORE_PATH spelling is accepted for backward compatibility.
+    primer3_core_path: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("PRIMER3_CORE_PATH", "PRIMER_PRIMER3_CORE_PATH"),
+    )
     bowtie_bin: str | None = None
     bowtie_build: str | None = None
     # First-time whole-genome index construction can exceed a one-hour tool run.
@@ -114,7 +119,12 @@ class Settings(BaseSettings):
     open_browser: bool = True
 
     # Cache
-    thermo_cache_size: int = 10000
+    # PRIMER_THERMO_CACHE_SIZE is the documented name; PRIMER_THERMO_CACHE is
+    # accepted for backward compatibility only.
+    thermo_cache_size: int = Field(
+        default=10000,
+        validation_alias=AliasChoices("PRIMER_THERMO_CACHE_SIZE", "PRIMER_THERMO_CACHE"),
+    )
 
     # Cleanup and compact history retention. Terminal job envelopes older than
     # this are pruned; large immutable result payloads use compressed sidecars.

@@ -21,21 +21,16 @@ tests._simulatedbindings
 import io
 from typing import (
     Any,
-    Dict,
-    List,
-    Optional,
-    Tuple,
-    Union,
 )
 
 from primer3 import argdefaults
 
 from . import wrappers
 
-P3_ARGS: Dict[str, Any] = {}
+P3_ARGS: dict[str, Any] = {}
 
-Sequence_T = Union[List[Any], Tuple[Any, ...]]
-Str_Bytes_T = Union[str, bytes]
+Sequence_T = list[Any] | tuple[Any, ...]
+Str_Bytes_T = str | bytes
 
 
 def convert_result(result):
@@ -46,15 +41,15 @@ def convert_result(result):
 
 
 def design_primers(
-        seq_args: Dict[str, Any],
-        global_args: Optional[Dict[str, Any]] = None,
+        seq_args: dict[str, Any],
+        global_args: dict[str, Any] | None = None,
         reset_args: bool = True,
-        misprime_lib: Optional[Dict[Str_Bytes_T, Str_Bytes_T]] = None,
-        mishyb_lib: Optional[Dict[Str_Bytes_T, Str_Bytes_T]] = None,
-        input_log: Optional[io.BufferedWriter] = None,
-        output_log: Optional[io.BufferedWriter] = None,
-        err_log: Optional[io.BufferedWriter] = None,
-) -> Dict[str, Any]:
+        misprime_lib: dict[Str_Bytes_T, Str_Bytes_T] | None = None,
+        mishyb_lib: dict[Str_Bytes_T, Str_Bytes_T] | None = None,
+        input_log: io.BufferedWriter | None = None,
+        output_log: io.BufferedWriter | None = None,
+        err_log: io.BufferedWriter | None = None,
+) -> dict[str, Any]:
     ''' Run the Primer3 design process, with the same interface as the bindings,
     using the wrapped subprocess of primer3_core to do the work.
 

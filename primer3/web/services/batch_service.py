@@ -4,31 +4,31 @@ from __future__ import annotations
 import io
 import json
 import logging
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
-from ..errors import AppError, NotFoundError, ValidationError
+from ..errors import NotFoundError, ValidationError
 from ..primer3_adapter import get_runner
 from ..repositories.job_repository import JobRepository, get_job_repository
 from ..repositories.preset_repository import PresetRepository, get_preset_repository
-from ..settings import get_settings
-from .specificity_service import get_specificity_service
 from .design_service import (
-    DEFAULT_GLOBAL_ARGS,
     CANDIDATE_MULTIPLIER,
+    DEFAULT_GLOBAL_ARGS,
     MAX_CANDIDATES,
     DesignService,
     _apply_boundary_protection,
-    _primer_results_to_pairs,
     _apply_pair_score,
     _attach_reference_interval,
+    _primer_results_to_pairs,
     _rank_pairs,
     _terminal_gc_score,
-    clean_sequence as _clean_seq,
     clean_sequence_strict,
 )
+from .design_service import (
+    clean_sequence as _clean_seq,
+)
+from .specificity_service import get_specificity_service
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +79,6 @@ class BatchService:
         params = params or {}
         sequence_column = params.get("sequence_column", "sequence")
         name_column = params.get("name_column") or params.get("id_column") or "name"
-        id_column = params.get("id_column") or name_column
         included_region_column = params.get("included_region_column") or None
         shared_included_region = params.get("included_region")
         shared_target_region = params.get("target_region")

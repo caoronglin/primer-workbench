@@ -485,10 +485,12 @@ function viewQuality(pair) {
 function ExportDropdown({ result, pairs, jobId, templateSequence }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const menuRef = useRef(null)
   const hasServerXlsx = Boolean(jobId)
 
   useEffect(() => {
     if (!open) return undefined
+    menuRef.current?.querySelector('[role="menuitem"]:not(:disabled)')?.focus()
     const onKeyDown = (event) => {
       if (event.key === "Escape") {
         event.preventDefault()
@@ -516,6 +518,8 @@ function ExportDropdown({ result, pairs, jobId, templateSequence }) {
         <>
           <div className="fixed inset-0 z-10" aria-hidden="true" onClick={() => setOpen(false)} />
           <div
+            ref={menuRef}
+            tabIndex={-1}
             className={cn("absolute right-0 top-full mt-1 w-52", DROPDOWN_PANEL_CLASS)}
             role="menu"
             aria-label={t("export.download")}
@@ -624,17 +628,7 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSe
   return (
     <div
       ref={cardRef}
-      className={cn("rounded-lg border p-3 cursor-pointer transition-colors", qConfig.bg, isSelected && "ring-2 ring-primary border-primary")}
-      onClick={() => onSelect?.(pair.pair_id)}
-      role="button"
-      aria-pressed={isSelected}
-      tabIndex={0}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault()
-          onSelect?.(pair.pair_id)
-        }
-      }}
+      className={cn("rounded-lg border p-3 transition-colors", qConfig.bg, isSelected && "ring-2 ring-primary border-primary")}
     >
       <div className="flex items-start gap-3">
         <div className="mt-0.5 shrink-0">
@@ -642,6 +636,12 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSe
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left"
+              onClick={() => onSelect?.(pair.pair_id)}
+              aria-pressed={isSelected}
+            >
             <span className="text-sm font-semibold">#{index + 1}</span>
             <Badge variant={qConfig.variant} className="text-[10px]" data-recommendation-tier={recommendationTier}>
               {recommendationTier === "recommended"
@@ -660,6 +660,7 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSe
             {pair.candidate_rank != null && (
               <span className="text-[10px] text-muted-foreground">{t("design.candidateRank")} #{pair.candidate_rank}</span>
             )}
+            </button>
             <span className="ml-auto flex items-center gap-1">
               <span className="text-xs text-muted-foreground" title={t("design.penaltyHint")}>
                 {t("pair.penalty")} {pair.pair_penalty != null ? Number(pair.pair_penalty).toFixed(2) : "—"}

@@ -40,6 +40,7 @@ fi
 
 echo "==> Frontend lint, tests, and build"
 (cd frontend && npm run lint && npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true && npm run build)
+node scripts/check-frontend-budget.mjs
 node scripts/sync-web-assets.mjs
 diff -rq "$ASSET_SNAPSHOT" primer3/web_assets
 
@@ -47,6 +48,10 @@ echo "==> Native Primer3 build"
 make -C primer3/src/libprimer3 clean all
 "$PYTHON_BIN" setup.py build_ext --inplace
 "$PYTHON_BIN" -c 'import primer3.p3helpers, primer3.thermoanalysis'
+
+echo "==> Static checks (Ruff)"
+"$PYTHON_BIN" -m ruff check primer3 tests
+"$PYTHON_BIN" scripts/check-version-sync.py
 
 echo "==> Backend tests"
 "$PYTHON_BIN" -m pytest tests/ -q
