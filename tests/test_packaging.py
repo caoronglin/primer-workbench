@@ -238,6 +238,98 @@ def test_cloud_dev_launch_uses_a_materialized_venv_interpreter():
     assert "readlink -f" in env_helper, "全是软链时要能解析出真实解释器"
 
 
+def _executable_lines(script: str) -> str:
+    """返回脚本的可执行内容（去掉注释与空行），避免注释里的字面量误判。"""
+    return "\n".join(
+        line
+        for line in script.splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    )
+
+
+def test_cloud_dev_start_does_not_depend_on_curl_or_wget():
+    """就绪探测不得依赖 curl / wget：预览镜像 python:3.14-slim 两者都没有。
+
+    事故（2026-09-12，构建 cnb-578-1k29q9kq8-001）：`scripts/cloud-dev-start.sh`
+    用 `curl -sf` 轮询 `/api/v1/ready` 判断就绪，但预览镜像里既没有 `curl`
+    也没有 `wget`，探测**恒为失败**。后果是后端其实已经
+    `Application startup complete` + `Uvicorn running on 0.0.0.0:8686`，
+    脚本却空等到 120s 超时，报 `Backend did not become ready in time`
+    并以非 0 退出，stages 随之失败、预览页打不开。
+
+    实测（容器内 `command -v curl` → MISSING）：
+    * 修复前：后端日志显示 startup complete，脚本仍 `START_EXIT=1`；
+    * 修复后：`START_EXIT=0`，且紧跟其后的 8686 探测返回 200。
+
+    探测必须只用 .venv 解释器的 stdlib（urllib），零额外依赖。
+    """
+    script = Path("scripts/cloud-dev-start.sh").read_text(encoding="utf-8")
+    code = _executable_lines(script)
+
+    assert "curl" not in code, "就绪探测不得调用 curl：预览镜像里没有该命令"
+    assert "wget" not in code, "就绪探测不得调用 wget：预览镜像里没有该命令"
+    assert "urllib.request" in script, "必须用 stdlib urllib 做 HTTP 探测"
+    assert "probe" in code, "就绪探测必须抽成 probe 并复用"
+    # 进程存活 + 端口可达 的双重判定都要保留
+    assert "kill -0" in code
+    # 超时必须可配置，便于测试与平台调优
+    assert "PRIMER_PREVIEW_READY_TIMEOUT" in code
+
+
+def test_cloud_dev_start_runs_under_a_posix_shell():
+    """stages 脚本必须能被 POSIX shell（dash）执行，而不是只有 bash 能跑。
+
+    平台执行 stages 脚本用的是 `/bin/sh`，在 `python:3.14-slim` 里是 dash。
+    bash 专有语法会直接中断：
+
+    * `${VAR//pat/rep}` → `sh: 1: Bad substitution`（退出码 2）
+    * `[[ ... ]]`       → `sh: [[: not found`
+
+    事故（2026-09-12）：`scripts/cloud-dev-start.sh` 用
+    `${PROXY_URI//\{\{port\}\}/$PORT}` 拼预览地址，在 dash 下报
+    `Bad substitution` 并以退出码 2 中断 —— 后端已经起来了，脚本却死在这一行。
+    """
+    script = Path("scripts/cloud-dev-start.sh").read_text(encoding="utf-8")
+    code = _executable_lines(script)
+
+    assert "${" + "PROXY_URI//" not in code, "不得使用 bash 专有的 ${var//pat/rep} 替换语法"
+    assert "[[" not in code, "不得使用 bash 专有的 [[ ]] 判断"
+    assert "sed" in code, "{{port}} 占位替换应改用 sed 以兼容 dash"
+
+    import shutil
+    import subprocess
+    import textwrap
+
+    shell = shutil.which("dash")
+    if shell is None:
+        return
+
+    # `dash -n` 只查语法错误，查不出 `${var//pat/rep}` 这类**运行期**
+    # Bad substitution，因此把地址拼接片段真跑一遍。
+    syntax = subprocess.run(
+        [shell, "-n", "scripts/cloud-dev-start.sh"], capture_output=True, text=True
+    )
+    assert syntax.returncode == 0, f"POSIX shell 语法检查失败：{syntax.stderr}"
+
+    snippet = textwrap.dedent(
+        """
+        set -u
+        PORT=8686
+        PROXY_URI='https://example.cnb.cool/{{port}}/proxy/'
+        URL="http://127.0.0.1:$PORT/"
+        if [ -n "$PROXY_URI" ]; then
+          URL="$(printf '%s' "$PROXY_URI" | sed "s/{{port}}/$PORT/g")"
+        fi
+        printf '%s' "$URL"
+        """
+    )
+    ran = subprocess.run([shell, "-c", snippet], capture_output=True, text=True)
+    assert ran.returncode == 0, (
+        f"地址拼接片段在 {shell} 下执行失败（即 Bad substitution 事故）：{ran.stderr}"
+    )
+    assert ran.stdout == "https://example.cnb.cool/8686/proxy/", ran.stdout
+
+
 def test_cloud_dev_has_a_failure_diagnosis_stage():
     """依赖安装失败时必须留下可操作的诊断，而不是一行返回码。"""
     job = _load_cnb_yaml()["$"]["vscode"][0]
