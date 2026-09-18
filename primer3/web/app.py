@@ -3,7 +3,7 @@
 import asyncio
 import logging
 import os
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -11,12 +11,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from ._version import app_version
 from .api.v1 import api_router
 from .errors import register_error_handlers
 from .job_owner import JOB_OWNER_COOKIE, new_owner_token, reset_job_owner, set_job_owner
-from .logging import register_middleware, setup_logging
+from .logging import register_middleware, resolve_log_level, setup_logging
+from .maintenance import run_maintenance
 from .settings import get_settings
-from .storage import UploadStorage
 from .workers import get_executor, get_io_executor, shutdown_io_executor
 
 logger = logging.getLogger(__name__)
@@ -79,8 +80,8 @@ def _get_web_assets_dir() -> Path:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    setup_logging()
-    logger.info("Primer Web v3.7.2 starting...")
+    setup_logging(resolve_log_level(settings.log_level))
+    logger.info("Primer Web v%s starting...", app_version())
     logger.info("Data directory: %s", settings.data_dir)
     settings.ensure_dirs()
     executor = get_executor()
@@ -96,8 +97,16 @@ async def lifespan(app: FastAPI):
         settings.job_io_workers,
         settings.job_external_workers,
     )
-    storage = UploadStorage()
-    storage.cleanup_old(ttl_hours=settings.upload_ttl_hours)
+    # Abandoned upload staging and per-window Bowtie caches are swept at
+    # startup and then periodically: a long-running container would otherwise
+    # keep both until the next restart (plan.md 2026-09-16 P2-4).
+    try:
+        run_maintenance(settings)
+    except Exception:
+        logger.warning("Startup retention sweep failed", exc_info=True)
+    maintenance_task = None
+    if settings.cleanup_interval_seconds > 0:
+        maintenance_task = asyncio.create_task(_maintenance_loop(settings))
     core_name = "primer3_core.exe" if os.name == "nt" else "primer3_core"
     core_bin = Path(__file__).parent.parent / "src" / "libprimer3" / core_name
     if core_bin.exists():
@@ -107,8 +116,25 @@ async def lifespan(app: FastAPI):
             pass
     yield
     logger.info("Primer Web shutting down...")
+    if maintenance_task is not None:
+        maintenance_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await maintenance_task
     executor.shutdown(wait=False)
     shutdown_io_executor(wait=False)
+
+
+async def _maintenance_loop(settings) -> None:
+    """Run the retention sweep off the event loop at a bounded cadence."""
+    loop = asyncio.get_running_loop()
+    while True:
+        await asyncio.sleep(settings.cleanup_interval_seconds)
+        try:
+            await loop.run_in_executor(get_io_executor(), run_maintenance, settings)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.warning("Periodic retention sweep failed", exc_info=True)
 
 
 def create_app() -> FastAPI:
@@ -116,7 +142,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Primer3 Web Workbench",
         description="Local primer design workbench for PCR/qPCR/cloning/sequencing/CDS/promoter applications",
-        version="3.7.2",
+        version=app_version(),
         lifespan=lifespan,
     )
 
@@ -138,7 +164,10 @@ def create_app() -> FastAPI:
                 owner,
                 httponly=True,
                 samesite="lax",
-                secure=False,
+                # Only mark the capability cookie Secure when this request
+                # actually arrived over TLS (directly or via a proxy that sets
+                # X-Forwarded-Proto); plain-http localhost must keep working.
+                secure=request.url.scheme == "https",
                 max_age=60 * 60 * 24 * 365,
                 path="/",
             )
@@ -151,22 +180,19 @@ def create_app() -> FastAPI:
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return response
 
-    cors_origins = [
-        origin.strip()
-        for origin in os.getenv(
-            "PRIMER_CORS_ORIGINS",
-            "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3080,http://127.0.0.1:3080",
-        ).split(",")
-        if origin.strip()
-    ]
+    # CORS is registered last so it wraps every other middleware: a rejected
+    # oversized request (413 from RequestBodyLimitMiddleware) must still carry
+    # CORS headers for browser clients (plan.md 2026-09-16 P2-1). Settings is
+    # the single source, so .env works like every other variable and a
+    # wildcard is rejected at startup (P1-1/P1-2).
+    register_middleware(app, max_body_size=settings.max_upload_size)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=cors_origins,
+        allow_origins=settings.cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    register_middleware(app, max_body_size=settings.max_upload_size)
     register_error_handlers(app)
     app.include_router(api_router)
     _register_legacy_routes(app)
@@ -186,7 +212,7 @@ def create_app() -> FastAPI:
             p = assets_dir / "index.html"
             if p.exists():
                 return FileResponse(str(p), headers={"Cache-Control": "no-cache"})
-            return JSONResponse({"message": "Primer Web 3.7.2 API", "docs": "/docs"})
+            return JSONResponse({"message": f"Primer Web {app_version()} API", "docs": "/docs"})
 
         @app.get("/index.html")
         async def serve_index_html():
@@ -203,7 +229,7 @@ def create_app() -> FastAPI:
     else:
         @app.get("/")
         async def serve_index_dev():
-            return JSONResponse({"message": "Primer Web 3.7.2 API", "docs": "/docs"})
+            return JSONResponse({"message": f"Primer Web {app_version()} API", "docs": "/docs"})
 
     @app.get("/favicon.ico")
     async def favicon():
@@ -222,7 +248,9 @@ def _register_legacy_routes(app: FastAPI):
     @app.post("/api/analyze")
     async def legacy_analyze(request: Request):
         body = await request.json()
+        from .input_limits import enforce_text_length
         from .services.sequence_service import get_sequence_service
+        enforce_text_length(body.get("sequence", ""), "sequence")
         svc = get_sequence_service()
         return await _run(_analyze_helper, svc, body.get("sequence", ""), body.get("window_size", 60))
 
@@ -260,27 +288,38 @@ def _register_legacy_routes(app: FastAPI):
     @app.post("/api/thermo")
     async def legacy_thermo(request: Request):
         body = await request.json()
+        from .input_limits import enforce_text_length
         from .services.thermo_service import get_thermo_service
+        # _thermo_helper accepts sequence or left+right; bound whichever is used.
+        enforce_text_length(body.get("sequence", ""), "sequence")
+        enforce_text_length(body.get("left_sequence", ""), "left_sequence")
+        enforce_text_length(body.get("right_sequence", ""), "right_sequence")
         svc = get_thermo_service()
         return await _run(_thermo_helper, svc, body)
 
     @app.post("/api/sequence/reverse-complement")
     async def legacy_rc(request: Request):
         body = await request.json()
+        from .input_limits import enforce_text_length
         from .services.sequence_service import get_sequence_service
+        enforce_text_length(body.get("sequence", ""), "sequence")
         svc = get_sequence_service()
         return await _run(_rc_helper, svc, body)
 
     @app.post("/api/sequence/extract")
     async def legacy_extract(request: Request):
         body = await request.json()
+        from .input_limits import enforce_text_length
         from .services.sequence_service import get_sequence_service
+        enforce_text_length(body.get("sequence", ""), "sequence")
         svc = get_sequence_service()
         return await _run(_extract_helper, svc, body)
 
     @app.post("/api/sequence/filter")
     async def legacy_filter(request: Request):
         body = await request.json()
+        from .input_limits import enforce_text_length
         from .services.sequence_service import get_sequence_service
+        enforce_text_length(body.get("sequence", ""), "sequence")
         svc = get_sequence_service()
         return await _run(_filter_helper, svc, body)

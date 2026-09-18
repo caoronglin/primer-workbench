@@ -8,6 +8,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
 from ...errors import NotFoundError, ValidationError
+from ...input_limits import enforce_text_length
 from ...repositories.job_repository import get_job_repository
 from ...services.batch_service import get_batch_service
 from ...services.export_service import get_export_service
@@ -199,6 +200,8 @@ def quality_analyze(body: dict):
     right_seq = body.get("right_sequence", "")
     if not left_seq or not right_seq:
         raise ValidationError("Both left_sequence and right_sequence are required")
+    enforce_text_length(left_seq, "left_sequence")
+    enforce_text_length(right_seq, "right_sequence")
 
     supported = (
         "mv_conc", "dv_conc", "dntp_conc", "dna_conc", "temp_c",

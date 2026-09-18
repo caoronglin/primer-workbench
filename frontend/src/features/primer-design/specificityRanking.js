@@ -164,8 +164,8 @@ export function mergeSpecificityReports(pairs, result) {
     if (!report) {
       unmatchedPairIds.push(key ?? "<missing>")
       const next = engine === "Bowtie 1"
-        ? { ...pair, bowtie: { ...(pair.bowtie || {}), scope: result.scope, status: "not_screened" } }
-        : { ...pair, specificity: { ...(pair.specificity || {}), source: engine, status: "not_screened" } }
+        ? { ...pair, bowtie: { ...(pair.bowtie || {}), scope: result.scope, status: "not_screened", missing: true } }
+        : { ...pair, specificity: { ...(pair.specificity || {}), source: engine, status: "not_screened", missing: true } }
       return recomputeValidation(next, null, engine)
     }
     const next = engine === "Bowtie 1"
@@ -201,8 +201,13 @@ function recomputeCombinedValidation(pair, requiredEngines, engineStatus = {}) {
   const blastScore = blastScreened ? genomeSpecificityScore(pair.specificity) : null
   const hasBothScores = bowtieScore != null && blastScore != null
   const conflict = hasBothScores && Math.abs(bowtieScore - blastScore) >= 30
+  // Owner decision (2026-09-17): NCBI BLAST+ is authoritative for the combined
+  // verdict because it is the gapped aligner. When BLAST screened the pair its
+  // score governs; Bowtie's disagreeing score is kept as visible conflict
+  // evidence instead of being merged conservatively.
+  const blastAuthoritative = requiresBlast && blastScore != null
   const requiredScores = [requiresBowtie ? bowtieScore : null, requiresBlast ? blastScore : null].filter((score) => score != null)
-  components.specificity = requiredScores.length ? Math.min(...requiredScores) : null
+  components.specificity = blastAuthoritative ? blastScore : requiredScores.length ? Math.min(...requiredScores) : null
   if (requiresBowtie) components.bowtie = bowtieScore != null && pair.bowtie?.pair_score != null ? clamp(pair.bowtie.pair_score) : null
   const weights = requiresBowtie && requiresBlast ? COMBINED_WEIGHTS : requiresBowtie ? BOWTIE_WEIGHTS : GENOME_WEIGHTS
   const score = scoreComponents(components, weights, { fallback: components.specificity == null ? null : 50 })
@@ -215,8 +220,20 @@ function recomputeCombinedValidation(pair, requiredEngines, engineStatus = {}) {
     const status = Object.entries(engineStatus).find(([name]) => canonicalEngine(name) === canonicalEngine(engine))?.[1]
     return status && status !== "completed"
   })
-  const evidenceMissing = (requiresBowtie && (!bowtieScreened || bowtieScore == null))
-    || (requiresBlast && (!blastScreened || blastScore == null)) || failedEngines.length > 0
+  const bowtieMissing = requiresBowtie && (!bowtieScreened || bowtieScore == null)
+  const blastMissing = requiresBlast && (!blastScreened || blastScore == null)
+  // A report that never arrived stays not_screened: missing evidence must not
+  // become a screened verdict. An engine that ran but could not classify the
+  // target (for example the ungapped Bowtie scan over an indel site) yields to
+  // the authoritative BLAST verdict, and the gap is disclosed below.
+  const bowtieReportMissing = requiresBowtie && pair?.bowtie?.missing === true
+  const blastReportMissing = requiresBlast && pair?.specificity?.missing === true
+  const evidenceMissing = blastMissing || blastReportMissing || bowtieReportMissing || failedEngines.length > 0
+    || (bowtieMissing && !blastAuthoritative)
+  const unscreenedEngines = [
+    requiresBowtie && !bowtieScreened ? "Bowtie 1" : null,
+    requiresBlast && !blastScreened ? "NCBI BLAST+" : null,
+  ].filter(Boolean)
   const hardFail = hardFailReasons.length > 0
   const status = getValidationStatus(score, risks, { notScreened: evidenceMissing || components.specificity == null, hardFail })
   const recommendation = recommendationFields(status, components, evidenceMissing ? null : components.specificity, [
@@ -230,6 +247,8 @@ function recomputeCombinedValidation(pair, requiredEngines, engineStatus = {}) {
       checks: { ...(original.checks || {}), hard_fail: hardFail, hard_fail_reasons: hardFailReasons,
         specificity_evidence: { engines: requiredEngines, failed_engines: failedEngines, score: components.specificity,
           bowtie_score: requiresBowtie ? bowtieScore : null, blast_score: requiresBlast ? blastScore : null, conflict,
+          authority: blastAuthoritative ? "NCBI BLAST+" : null,
+          unscreened_engines: unscreenedEngines,
           report_status: status === "not_screened" ? "not_screened" : requiredEngines.join(" + "), } },
     },
   }

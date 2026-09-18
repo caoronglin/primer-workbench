@@ -515,6 +515,11 @@ class BlastService:
             seed_length = min(5, qlen)
             seed_mismatches = [position for position in mismatch_positions if position >= qlen - seed_length]
             seed_gaps = [position for position in gap_positions if position >= qlen - seed_length]
+            # Gapped evidence is explicit: the alignment passed the full-length
+            # and max-gap admission above, and the 3' extension call still comes
+            # from the shared pentamer Delta-G rule (binding_risk). A gap only
+            # vetoes extension when it lands in the 3' seed or terminal base.
+            gapped = bool(gaps)
             hit = {
                 "seqid": seqid,
                 "start": min(sstart, send),
@@ -524,6 +529,9 @@ class BlastService:
                 "query_coverage": query_coverage,
                 "mismatches": mismatches,
                 "gaps": gaps,
+                "gapped": gapped,
+                "gap_openings": gaps,
+                "binding_basis": "gapped_alignment" if gapped else "ungapped_alignment",
                 "bitscore": bitscore,
                 "evalue": evalue,
                 "identity": round(100 * (length - mismatches - gaps) / max(1, length), 2),
@@ -611,6 +619,9 @@ class BlastService:
                             "right_mismatches": right.get("mismatches"),
                             "left_three_prime_seed_mismatches": left.get("three_prime_seed_mismatches"),
                             "right_three_prime_seed_mismatches": right.get("three_prime_seed_mismatches"),
+                            "left_gapped": bool(left.get("gapped")),
+                            "right_gapped": bool(right.get("gapped")),
+                            "gapped": bool(left.get("gapped") or right.get("gapped")),
                             "three_prime_terminal_mismatch": bool(
                                 left.get("three_prime_terminal_mismatch") or right.get("three_prime_terminal_mismatch")
                             ),
@@ -724,6 +735,8 @@ class BlastService:
             right_exact_hits = sum(1 for hit in right_hits if not hit.get("mismatches") and not hit.get("gaps"))
             left_off_target_hits = sum(1 for hit in left_hits if hit.get("mismatches") or hit.get("gaps"))
             right_off_target_hits = sum(1 for hit in right_hits if hit.get("mismatches") or hit.get("gaps"))
+            left_gapped_hits = sum(1 for hit in left_hits if hit.get("gapped"))
+            right_gapped_hits = sum(1 for hit in right_hits if hit.get("gapped"))
             multiple_binding_sites = len(left_hits) > 1 or len(right_hits) > 1
             expected_target = pair_ids.get("expected")
             on_target_amplicons = sum(1 for amp in amplicons if amp.get("target_class") == "on_target")
@@ -757,6 +770,9 @@ class BlastService:
                 "right_hit_count": len(right_hits),
                 "left_exact_hit_count": left_exact_hits,
                 "right_exact_hit_count": right_exact_hits,
+                "left_gapped_hit_count": left_gapped_hits,
+                "right_gapped_hit_count": right_gapped_hits,
+                "gapped_hit_count": left_gapped_hits + right_gapped_hits,
                 "left_off_target_hit_count": left_off_target_hits,
                 "right_off_target_hit_count": right_off_target_hits,
                 "left_hits_truncated": bool(getattr(left_hits, "truncated", False)),
@@ -785,6 +801,16 @@ class BlastService:
             "blast_version": self._version(blastn),
             "source": source,
             "genome_id": genome_id,
+            "criterion": {
+                # Documented gapped criterion (plan.md 2026-09-16 Batch D). The
+                # rule itself is unchanged; this block makes it explicit for
+                # consumers instead of leaving them to infer it from flags.
+                "alignment": "full-length blastn-short hit (qstart=1, qend=query length, qcov >= query_coverage)",
+                "max_gap_openings": max_gaps,
+                "gapped_sites": "retained and flagged with gapped/gap_openings; a gap does not by itself veto extension",
+                "extension_rule": "shared three-prime pentamer Delta-G criterion (thermo.hybridization.binding_risk)",
+                "gap_veto": "only a gap in the 3-prime seed or terminal base blocks extension",
+            },
             "parameters": {
                 "task": "blastn-short", "word_size": word_size, "evalue": evalue,
                 "max_mismatches": max_mismatches, "max_gaps": max_gaps, "site_limit": site_limit,
@@ -804,6 +830,7 @@ class BlastService:
                 "incomplete_pairs": sum(1 for report in reports if report["status"] == "incomplete_pair"),
                 "multiple_binding_site_pairs": sum(1 for report in reports if report["status"] == "multiple_binding_sites"),
                 "off_target_hit_pairs": sum(1 for report in reports if report["left_off_target_hit_count"] or report["right_off_target_hit_count"]),
+                "gapped_hit_pairs": sum(1 for report in reports if report["gapped_hit_count"]),
                 "truncated_hit_pairs": sum(
                     1 for report in reports
                     if report["left_hits_truncated"] or report["right_hits_truncated"] or report["amplicons_truncated"]

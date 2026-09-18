@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, cleanup, waitFor } from "@testing-library/react"
 import { LanguageProvider } from "@/shared/lib/i18n"
 import MethylationDesignPage from "./MethylationDesignPage"
+import { findA11yViolations } from "@/test-utils/a11y"
 
 const mocks = vi.hoisted(() => ({ mutateAsync: vi.fn(), referenceMutateAsync: vi.fn() }))
 
@@ -40,5 +41,15 @@ describe("methylation design form", () => {
     fireEvent.click(screen.getByRole("button", { name: "Extract and load reference sequence" }))
     await waitFor(() => expect(mocks.referenceMutateAsync).toHaveBeenCalledWith(expect.objectContaining({ genomeId: "g1", seqid: "chr1" })))
     await waitFor(() => expect(screen.getByPlaceholderText(/promoter/).value).toBe("ACGTACGT"))
+  })
+
+  it("has no axe violations on the default form", async () => {
+    const { container } = render(
+      <LanguageProvider initialLang="en">
+        <MethylationDesignPage />
+      </LanguageProvider>,
+    )
+    const violations = await findA11yViolations(container)
+    expect(violations).toEqual([])
   })
 })

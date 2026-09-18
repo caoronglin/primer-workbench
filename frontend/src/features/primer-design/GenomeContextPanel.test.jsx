@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, cleanup } from "@testing-library/react"
 import { LanguageProvider } from "@/shared/lib/i18n"
 import GenomeContextPanel, { serializeSvgForExport } from "./GenomeContextPanel"
+import { findA11yViolations } from "@/test-utils/a11y"
 
 const context = {
   sequence: "ACGT".repeat(2500),
@@ -842,5 +843,23 @@ describe("GenomeContextPanel", () => {
     expect(items[0].textContent).toContain("Found 2 potential off-target amplicon(s).")
     // A candidate without evidence is distinguished instead of shown as 0.
     expect(items[1].textContent).toContain("Specificity screening not completed.")
+  })
+
+  it("has no axe violations in the context preview", async () => {
+    const { container } = render(
+      <LanguageProvider initialLang="en">
+        <GenomeContextPanel
+          context={context}
+          coordinateMode
+          coordinateOffset={0}
+          features={[{ feature_id: "gene-alpha", type: "gene", start: 500, end: 900 }]}
+          pairs={[pair]}
+          selectedPairId={0}
+          regions={{ target: [{ start: 100, length: 200 }] }}
+        />
+      </LanguageProvider>,
+    )
+    const violations = await findA11yViolations(container)
+    expect(violations).toEqual([])
   })
 })

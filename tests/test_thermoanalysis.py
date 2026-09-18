@@ -22,7 +22,6 @@ Unit tests for the primer3-py low level thermodynamic calculation bindings.
 
 '''
 
-from __future__ import print_function
 
 import random
 import sys

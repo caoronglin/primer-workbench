@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "engine": {
     "name": "bowtie-1.3.1",
     "version": "1.3.1",
@@ -18,12 +18,34 @@
     "max_amplicon_length": 2000
   },
   "not_screened_capability": {
-    "reason": "Bowtie 1 is ungapped; gapped indel cases require a separate engine.",
+    "reason": "Bowtie 1 is ungapped, so these indel paralogs have no full-length Hamming hit and stay not_screened on the Bowtie path.",
     "case_ids": [
       "indel_paralog_1bp",
       "indel_paralog_2bp",
       "indel_paralog_3bp"
-    ]
+    ],
+    "authoritative_engine": "NCBI BLAST+",
+    "authoritative_outcome": "will_amplify"
+  },
+  "gapped_engine": {
+    "name": "NCBI BLAST+",
+    "version": "2.17.0+",
+    "product_path": "BlastService.check_genome + hybridization.binding_risk",
+    "authority": "Owner decision 2026-09-17: BLAST takes precedence for gapped/indel sites.",
+    "case_ids": [
+      "indel_paralog_1bp",
+      "indel_paralog_2bp",
+      "indel_paralog_3bp"
+    ],
+    "expected_outcomes": {
+      "indel_paralog_1bp": true,
+      "indel_paralog_2bp": true,
+      "indel_paralog_3bp": true
+    },
+    "verified_by_real_engine": true,
+    "verified_on": "2026-09-17",
+    "verified_source": "bundled_archive",
+    "evidence": "All three sites were admitted as full-length gapped alignments (gaps=1, gap position 11, 3-prime seed exact) and screened as will_amplify=true."
   },
   "case_outcomes": {
     "exact_on_target": true,
@@ -75,7 +97,8 @@
   "notes": [
     "Measured by the real Bowtie 1.3.1 service against the checked-in synthetic reference.",
     "Every product outcome is frozen per case; changes require an intentional rebaseline.",
-    "Indel cases are explicit unsupported-capability coverage, not negative observations.",
+    "Indel cases are not_screened on the Bowtie path; that is a documented ungapped-engine capability gap, not a negative observation.",
+    "The three indel cases are screened by the authoritative NCBI BLAST+ path and are expected to amplify; see gapped_engine.",
     "The mandatory CI gate provisions configured Bowtie 1.3.1 and fails if real-engine dependencies are absent."
   ]
 }

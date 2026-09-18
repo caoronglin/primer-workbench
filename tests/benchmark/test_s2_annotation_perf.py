@@ -30,15 +30,15 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent.parent
 os.environ.setdefault("PRIMER_DATA_DIR", str(ROOT / "primer-data-test"))
 
-from primer3.web.services.genome_service import GenomeService
-from primer3.web.storage.uploads import UploadStorage
-from primer3.web.repositories.upload_repository import UploadRepository
 from primer3.web.genome.feature_store import (
     build_feature_partitions_from_json,
     load_feature_partition,
     partition_feature_count,
     partition_manifest_exists,
 )
+from primer3.web.repositories.upload_repository import UploadRepository
+from primer3.web.services.genome_service import GenomeService
+from primer3.web.storage.uploads import UploadStorage
 
 
 def _synthetic_features(seqid: str, count: int, start: int = 1, length: int = 200) -> list[dict]:

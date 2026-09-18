@@ -80,3 +80,17 @@ line-length = 120
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP"]
 ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# Vendored primer3-py 2.3.0 sources (patched for thread safety): keep the
+# upstream annotation style instead of mass-rewriting it away from upstream.
+"primer3/__init__.py" = ["UP006", "UP007", "UP035", "UP045"]
+"primer3/analysis.py" = ["UP006", "UP007", "UP035", "UP045", "N802"]
+"primer3/bindings.py" = ["UP006", "UP007", "UP035", "UP045", "N802"]
+"primer3/argdefaults.py" = ["UP006", "UP007", "UP035", "UP045", "N802"]
+"primer3/core.py" = ["UP006", "UP007", "UP035", "UP045", "N802"]
+# Test helpers whose import order must follow runtime path/env setup, and the
+# wrapper module that intentionally mirrors the primer3-py camelCase API.
+"tests/benchmark/test_s2_annotation_perf.py" = ["E402"]  # imports follow PRIMER_DATA_DIR setup
+"tests/save_thermo_values.py" = ["E402"]  # import follows sys.path setup
+"tests/wrappers.py" = ["N816"]  # mirrors the primer3-py camelCase API

@@ -1,0 +1,67 @@
+# 文档索引
+
+> 本次更新：2026-09-17，第二轮 Batch A 状态与验证记录（基线 `e5e0123`，未提交修改）；其他条目未重新全量核验。
+> 状态口径：`参考` 当前有效；`已实施` 已落地并有验证记录；`历史` 保留为证据，不指导施工；
+> `已被取代` 由其它文档接替；`开放` 仍有未完成事项。
+
+## 入口
+
+| 文档 | 状态 | 说明 |
+|---|---|---|
+| [../README.md](../README.md) | 参考 | 安装、配置、API、开发与发布入口 |
+| [../plan.md](../plan.md) | 开放 | 第二轮审计与修复计划：Batch A/B/C/D 已实施；容器与浏览器验收待执行 |
+| [../AGENTS.md](../AGENTS.md) | 参考 | Agent/贡献者协作约定与门禁命令 |
+
+## 架构与参考
+
+| 文档 | 状态 | 说明 |
+|---|---|---|
+| [project-architecture.md](project-architecture.md) | 参考 | 目录职责、FASTA 索引、BLAST/Bowtie 流程 |
+| [architecture/overview.md](architecture/overview.md) | 参考 | 总体架构 |
+| [architecture/backend.md](architecture/backend.md) | 参考 | 后端分层 |
+| [architecture/frontend.md](architecture/frontend.md) | 参考 | 前端结构 |
+| [api/openapi.md](api/openapi.md) | 参考 | REST API 摘要 |
+| [bowtie-primer-specificity.md](bowtie-primer-specificity.md) | 参考 | Bowtie 打分规则的文献与案例依据 |
+| [repository-cleanup.md](repository-cleanup.md) | 历史 | 2026-09 仓库清理记录 |
+
+## 操作与用户指南
+
+| 文档 | 状态 | 说明 |
+|---|---|---|
+| [operations/development.md](operations/development.md) | 参考 | 开发环境、配置优先级与测试命令 |
+| [operations/ci-cd.md](operations/ci-cd.md) | 参考 | GitHub Actions 与 CNB 流水线 |
+| [operations/packaging.md](operations/packaging.md) | 参考 | Docker 与便携包 |
+| [operations/large-files.md](operations/large-files.md) | 参考 | 大文件上传与索引 |
+| [operations/capacity-and-runtime.md](operations/capacity-and-runtime.md) | 参考 | 单进程约束、并发上限、thermo 锁、磁盘/内存预算与资源经验值 |
+| [operations/release-readiness.md](operations/release-readiness.md) | 参考 | 发布门禁与清单 |
+| [user-guide/primer-design.md](user-guide/primer-design.md) | 参考 | 引物设计操作 |
+| [user-guide/genome-promoter.md](user-guide/genome-promoter.md) | 参考 | 基因组与启动子 |
+
+## 优化文档（`docs/optimization/`）
+
+| 文档 | 状态 | 说明 |
+|---|---|---|
+| [2026-09-17-batch-a-verification.md](optimization/2026-09-17-batch-a-verification.md) | 已实施 | 第二轮 CORS / 空目录配置修复：527 passed，3 skipped；真实浏览器未验证 |
+| [2026-09-17-batch-b-verification.md](optimization/2026-09-17-batch-b-verification.md) | 已实施 | 第二轮 413 CORS / 导出公式转义 / 请求长度上限：554 passed，3 skipped |
+| [2026-09-17-batch-c-verification.md](optimization/2026-09-17-batch-c-verification.md) | 已实施 | 第二轮 保留策略 / 目录权限 / Cookie 与日志 / Compose 加固：576 passed，3 skipped；容器未验证 |
+| [2026-09-17-batch-d-gapped-verification.md](optimization/2026-09-17-batch-d-gapped-verification.md) | 已实施 | 第二轮 BLAST/gapped 判据与“以 BLAST 为准”裁决；B1 期望值已更新，真实 Bowtie 1.3.1 与 BLAST+ 2.17.0+ 复测通过 |
+| [current-baseline-2026-09-15.md](optimization/current-baseline-2026-09-15.md) | 参考 | 当前 HEAD 的测试、构建与扫描基线 |
+| [2026-09-15-audit-execution.md](optimization/2026-09-15-audit-execution.md) | 已实施 | Batch -1 → 3 执行记录与未验证项 |
+| [phase-3-verification.md](optimization/phase-3-verification.md) | 已实施 | 2026-09-10 增量实施与验证记录（C01–C08） |
+| [phase-3-closeout-plan.md](optimization/phase-3-closeout-plan.md) | 已实施 | 收尾方案，已由验证记录确认 |
+| [phase-2-reliability-and-performance.md](optimization/phase-2-reliability-and-performance.md) | 历史 | 第二阶段设计基线，由 phase-3 接续 |
+| [phase-2-verification.md](optimization/phase-2-verification.md) | 历史 | 第二阶段验证记录 |
+| [pi-agent-optimization-contract.md](optimization/pi-agent-optimization-contract.md) | 历史 | 原始硬约束（第 3 节红线仍有效），已被 phase-2/3 接续 |
+| [gene-preview-interaction-spec.md](optimization/gene-preview-interaction-spec.md) | 已被取代 | 交互规格，轨道合并部分由合并轨道设计与 v3.7.2 取代 |
+| [gene-preview-merged-tracks-design.md](optimization/gene-preview-merged-tracks-design.md) | 已实施 | 合并轨道设计，随 v3.7.2 发布 |
+| [implementation-plan.md](optimization/implementation-plan.md) | 历史 | v3.6.0 整合施工方案 |
+| [full-stack-accuracy-plan.md](optimization/full-stack-accuracy-plan.md) | 开放 | B1/B2/B3 证据链；B2 部分覆盖，B3 未建 |
+| [parameter-calibration.md](optimization/parameter-calibration.md) | 参考 | 参数校准依据；改动科学参数前必读 |
+| [remaining-gaps.md](optimization/remaining-gaps.md) | 开放 | 已核实的未完成项（B2 状态已更新） |
+| [w8-verification.md](optimization/w8-verification.md) | 历史 | 2026-08-29 本机验证记录 |
+
+## 维护规则
+
+1. 新增优化文档必须在文件头部写明 `日期 / 状态 / 基线提交`，并在此索引登记。
+2. 方案完成后先写验证文件，再回写方案状态；不要用"尚未实施"覆盖已完成的验证记录。
+3. 被取代的文档保留历史证据，标记 `已被取代` 并说明接替文档；不要直接删除。

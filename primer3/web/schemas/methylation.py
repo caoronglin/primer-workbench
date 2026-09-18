@@ -7,7 +7,6 @@ from pydantic import BaseModel, Field, model_validator
 
 from .design import MAX_DESIGN_SEQUENCE_LENGTH
 
-
 METHPRIMER_CITATION = (
     "Li LC, Dahiya R. MethPrimer: designing primers for methylation PCRs. "
     "Bioinformatics. 2002;18(11):1427-1431. doi:10.1093/bioinformatics/18.11.1427"

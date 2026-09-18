@@ -11,10 +11,11 @@ import re
 import shutil
 import threading
 import uuid
+from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, BinaryIO, Iterator
+from typing import Any, BinaryIO
 
 from ..errors import AppError, FileTooLargeError, ValidationError
 from ..settings import get_settings
@@ -755,7 +756,7 @@ class UploadStorage:
             "content_type": content_type,
             "format_hint": claimed_hint,
             "chunks": [],
-            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_at": datetime.now(UTC).isoformat(),
             "status": "initiated",
         }
         self._write_meta(upload_id, meta)

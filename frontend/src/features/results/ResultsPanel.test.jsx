@@ -4,6 +4,7 @@ import { fireEvent, render, screen, cleanup } from "@testing-library/react"
 import { LanguageProvider } from "@/shared/lib/i18n"
 import ResultsPanel, { serializeDesignResult } from "./ResultsPanel"
 import { downloadExport } from "@/shared/api/hooks"
+import { findA11yViolations } from "@/test-utils/a11y"
 
 vi.mock("@/shared/api/hooks", () => ({
   downloadExport: vi.fn(),
@@ -293,10 +294,20 @@ describe("single-design export controls", () => {
       </LanguageProvider>,
     )
 
-    const cards = container.querySelectorAll('[role="button"][aria-pressed]')
+    const cards = container.querySelectorAll('button[aria-pressed]')
     expect(cards.length).toBe(3)
 
     fireEvent.click(cards[2])
     expect(onSelect).toHaveBeenCalledWith(2)
+  })
+})
+
+describe("accessibility smoke", () => {
+  afterEach(() => cleanup())
+
+  it("has no axe violations in the single-result view", async () => {
+    const { container } = renderResults()
+    const violations = await findA11yViolations(container)
+    expect(violations).toEqual([])
   })
 })

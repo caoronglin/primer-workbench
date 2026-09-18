@@ -8,8 +8,9 @@ against that URL instead (for testing a running server).
 """
 import os
 import sys
-import pytest
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -23,6 +24,7 @@ def _get_client():
         import httpx
         return httpx.Client(base_url=server_url.rstrip("/")), False
     from fastapi.testclient import TestClient
+
     from primer3.web import create_app
     return TestClient(create_app()), True
 
@@ -124,7 +126,9 @@ class TestE2ESmoke:
 
     def test_export_csv_of_design(self, client):
         """Export design results via service (in-process)."""
-        import csv, io
+        import csv
+        import io
+
         from primer3.web.services.export_service import get_export_service
         svc = get_export_service()
         d = client.post("/api/v1/design", json={

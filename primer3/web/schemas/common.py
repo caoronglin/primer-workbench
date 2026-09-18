@@ -1,10 +1,15 @@
 """Common response schemas."""
 from __future__ import annotations
 
-from typing import Any, Generic, TypeVar
+from typing import Any
+
 from pydantic import BaseModel, Field
 
-T = TypeVar("T")
+# Upper bound for sequence text accepted in a JSON body. Dict-body endpoints
+# (sequence prep, low-level Primer3 calls, quality review) validate against
+# this so a single request cannot materialize unbounded text in memory.
+# File uploads use the separate PRIMER_MAX_PARSE_SIZE budget.
+MAX_REQUEST_SEQUENCE_LENGTH: int = 1_000_000
 
 
 class StatusResponse(BaseModel):
@@ -13,7 +18,7 @@ class StatusResponse(BaseModel):
     message: str | None = None
 
 
-class DataResponse(StatusResponse, Generic[T]):
+class DataResponse[T](StatusResponse):
     """Response wrapping data payload."""
     data: T
 
@@ -35,7 +40,7 @@ class PaginatedParams(BaseModel):
     limit: int = Field(default=50, ge=1, le=500)
 
 
-class PaginatedResponse(BaseModel, Generic[T]):
+class PaginatedResponse[T](BaseModel):
     items: list[T]
     total: int
     offset: int

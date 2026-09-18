@@ -372,10 +372,10 @@ export default function BatchPage() {
             <div className="rounded-lg border bg-muted/20 p-3 space-y-3">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("batch.parameters")}</div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="grid gap-1.5"><Label className="text-xs">{t("design.taskMode")}</Label><Select value={taskMode} onChange={(event) => setTaskMode(event.target.value)}><option value="pick_pcr_primers">{t("design.task.pickPcr")}</option><option value="generic">{t("design.task.generic")}</option><option value="pick_pcr_primers_and_hybridization_probe">{t("design.task.pickProbe")}</option><option value="pick_left_only">{t("design.task.leftOnly")}</option><option value="pick_right_only">{t("design.task.rightOnly")}</option></Select></div>
-                <div className="grid gap-1.5"><Label className="text-xs">{t("design.primerType")}</Label><Select value={primerType} onChange={(event) => setPrimerType(event.target.value)}><option value="pair">{t("design.primerType.pair")}</option><option value="left">{t("design.primerType.left")}</option><option value="right">{t("design.primerType.right")}</option><option value="probe">{t("design.primerType.probe")}</option></Select></div>
-                <div className="grid gap-1.5"><Label className="text-xs">{t("genome.referenceFiles")}</Label><Select value={genomeId} onChange={(event) => setGenomeId(event.target.value)}><option value="">{t("genome.noReferenceGenome")}</option>{genomes.map((genome) => <option key={genome.genome_id} value={genome.genome_id}>{genome.name || genome.genome_id}{genome.indexed ? " (" + t("genome.indexed") + ")" : ""}</option>)}</Select></div>
-                <div className="grid gap-1.5"><Label className="text-xs">{t("design.numReturn")}</Label><Input type="number" min={1} max={100} value={numReturn} onChange={(event) => setNumReturn(event.target.value)} /></div>
+                <div className="grid gap-1.5"><Label htmlFor="batch-task-mode" className="text-xs">{t("design.taskMode")}</Label><Select id="batch-task-mode" value={taskMode} onChange={(event) => setTaskMode(event.target.value)}><option value="pick_pcr_primers">{t("design.task.pickPcr")}</option><option value="generic">{t("design.task.generic")}</option><option value="pick_pcr_primers_and_hybridization_probe">{t("design.task.pickProbe")}</option><option value="pick_left_only">{t("design.task.leftOnly")}</option><option value="pick_right_only">{t("design.task.rightOnly")}</option></Select></div>
+                <div className="grid gap-1.5"><Label htmlFor="batch-primer-type" className="text-xs">{t("design.primerType")}</Label><Select id="batch-primer-type" value={primerType} onChange={(event) => setPrimerType(event.target.value)}><option value="pair">{t("design.primerType.pair")}</option><option value="left">{t("design.primerType.left")}</option><option value="right">{t("design.primerType.right")}</option><option value="probe">{t("design.primerType.probe")}</option></Select></div>
+                <div className="grid gap-1.5"><Label htmlFor="batch-genome-id" className="text-xs">{t("genome.referenceFiles")}</Label><Select id="batch-genome-id" value={genomeId} onChange={(event) => setGenomeId(event.target.value)}><option value="">{t("genome.noReferenceGenome")}</option>{genomes.map((genome) => <option key={genome.genome_id} value={genome.genome_id}>{genome.name || genome.genome_id}{genome.indexed ? " (" + t("genome.indexed") + ")" : ""}</option>)}</Select></div>
+                <div className="grid gap-1.5"><Label htmlFor="batch-num-return" className="text-xs">{t("design.numReturn")}</Label><Input id="batch-num-return" type="number" min={1} max={100} value={numReturn} onChange={(event) => setNumReturn(event.target.value)} /></div>
               </div>
               <div className="grid gap-2 border-t pt-3">
                 {[
@@ -389,21 +389,21 @@ export default function BatchPage() {
                     <span><span className="font-medium">{t(labelKey)}</span>{hintKey && <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">{t(hintKey)}</span>}</span>
                   </label>
                 ))}
-                {screenSpecificity && <div className="grid gap-1.5 sm:max-w-[220px]"><Label className="text-xs">{t("design.maxMismatches")}</Label><Input type="number" min={0} max={5} value={specificityMaxMismatches} onChange={(event) => setSpecificityMaxMismatches(event.target.value)} /></div>}
+                {screenSpecificity && <div className="grid gap-1.5 sm:max-w-[220px]"><Label htmlFor="batch-max-mismatches" className="text-xs">{t("design.maxMismatches")}</Label><Input id="batch-max-mismatches" type="number" min={0} max={5} value={specificityMaxMismatches} onChange={(event) => setSpecificityMaxMismatches(event.target.value)} /></div>}
               </div>
               <div className="grid gap-2">
-                <div className="grid gap-1.5"><Label className="text-xs">{t("design.productSize")}</Label><NumberRangeInput pair value={productSize} onChange={setProductSize} min={40} max={1000000} /></div>
-                <div className="grid gap-1.5"><Label className="text-xs">{t("design.primerSize")}</Label><NumberRangeInput value={primerSize} onChange={setPrimerSize} min={10} max={50} /></div>
-                <div className="grid gap-1.5"><Label className="text-xs">{t("design.primerTm")}</Label><NumberRangeInput value={primerTm} onChange={setPrimerTm} min={30} max={80} step={0.5} /></div>
-                <div className="grid gap-1.5"><Label className="text-xs">{t("design.primerGc")}</Label><NumberRangeInput pair value={primerGc} onChange={setPrimerGc} min={0} max={100} /></div>
+                <div className="grid gap-1.5"><Label id="batch-product-size-label" className="text-xs">{t("design.productSize")}</Label><NumberRangeInput pair labelId="batch-product-size-label" value={productSize} onChange={setProductSize} min={40} max={1000000} /></div>
+                <div className="grid gap-1.5"><Label id="batch-primer-size-label" className="text-xs">{t("design.primerSize")}</Label><NumberRangeInput labelId="batch-primer-size-label" value={primerSize} onChange={setPrimerSize} min={10} max={50} /></div>
+                <div className="grid gap-1.5"><Label id="batch-primer-tm-label" className="text-xs">{t("design.primerTm")}</Label><NumberRangeInput labelId="batch-primer-tm-label" value={primerTm} onChange={setPrimerTm} min={30} max={80} step={0.5} /></div>
+                <div className="grid gap-1.5"><Label id="batch-primer-gc-label" className="text-xs">{t("design.primerGc")}</Label><NumberRangeInput pair labelId="batch-primer-gc-label" value={primerGc} onChange={setPrimerGc} min={0} max={100} /></div>
               </div>
               <div className="grid gap-2 border-t pt-3">
-                <div className="grid gap-1.5"><Label className="text-xs">{t("design.includedRegions")}</Label><Input value={includedRegions} onChange={(event) => setIncludedRegions(event.target.value)} placeholder="0,500;800,120" /><p className="text-[11px] leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p></div>
-                <div className="grid gap-1.5"><Label className="text-xs">{t("design.targetRegions")}</Label><Input value={targetRegion} onChange={(event) => setTargetRegion(event.target.value)} placeholder="100,50" /><p className="text-[11px] leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p></div>
-                <div className="grid gap-1.5"><Label className="text-xs">{t("design.excludedRegions")}</Label><Input value={excludedRegions} onChange={(event) => setExcludedRegions(event.target.value)} placeholder="300,40;700,30" /><p className="text-[11px] leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p></div>
+                <div className="grid gap-1.5"><Label htmlFor="batch-included-regions" className="text-xs">{t("design.includedRegions")}</Label><Input id="batch-included-regions" value={includedRegions} onChange={(event) => setIncludedRegions(event.target.value)} placeholder="0,500;800,120" /><p className="text-[11px] leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p></div>
+                <div className="grid gap-1.5"><Label htmlFor="batch-target-regions" className="text-xs">{t("design.targetRegions")}</Label><Input id="batch-target-regions" value={targetRegion} onChange={(event) => setTargetRegion(event.target.value)} placeholder="100,50" /><p className="text-[11px] leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p></div>
+                <div className="grid gap-1.5"><Label htmlFor="batch-excluded-regions" className="text-xs">{t("design.excludedRegions")}</Label><Input id="batch-excluded-regions" value={excludedRegions} onChange={(event) => setExcludedRegions(event.target.value)} placeholder="300,40;700,30" /><p className="text-[11px] leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p></div>
               </div>
-              <label className="flex items-start gap-2 rounded border bg-background/60 p-2 text-xs">
-                <Switch checked={preferTerminalGc} onCheckedChange={setPreferTerminalGc} />
+              <label htmlFor="batch-terminal-gc" className="flex items-start gap-2 rounded border bg-background/60 p-2 text-xs">
+                <Switch id="batch-terminal-gc" checked={preferTerminalGc} onCheckedChange={setPreferTerminalGc} />
                 <span><span className="font-medium">{t("design.terminalGc")}</span><span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">{t("design.terminalGcHint")}</span></span>
               </label>
               <p className="text-[11px] leading-relaxed text-muted-foreground">{t("batch.parametersHint")}</p>
@@ -412,9 +412,10 @@ export default function BatchPage() {
             {/* File input */}
             {inputMode === "file" && (
               <div className="grid gap-2">
-                <Label className="text-xs">{t("batch.uploadCsv")}</Label>
+                <Label id="batch-upload-label" className="text-xs">{t("batch.uploadCsv")}</Label>
                 <input
                   ref={fileRef}
+                  id="batch-file-input"
                   type="file"
                   accept=".csv,.tsv,.tab,.txt,.xlsx,.xlsm"
                   onChange={handleFileChange}
@@ -454,8 +455,9 @@ export default function BatchPage() {
             {/* Text input */}
             {inputMode === "text" && (
               <div className="grid gap-2">
-                <Label className="text-xs">{t("batch.pasteSequences")}</Label>
+                <Label htmlFor="batch-paste-sequences" className="text-xs">{t("batch.pasteSequences")}</Label>
                 <Textarea
+                  id="batch-paste-sequences"
                   className="mono min-h-[160px] text-xs"
                   aria-label={t("batch.pasteSequences")}
                   placeholder={">seq1\nACGTACGTACGT...\n>seq2\nGCTAGCTAGCTA...\n\nor one per line:\nseq1,ACGTACGT...\nACGTACGT..." }

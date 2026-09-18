@@ -26,16 +26,15 @@ import subprocess
 import sys
 from typing import (
     Any,
-    Dict,
 )
 
 import click
-
-from primer3 import __version__ as p3version
 from primer3.thermoanalysis import (
     ThermoAnalysis,
     ThermoResult,
 )
+
+from primer3 import __version__ as p3version
 
 dirname = os.path.dirname
 extra = [dirname(dirname(os.path.abspath(__file__)))]
@@ -54,7 +53,7 @@ def precision(x: float) -> float:
     return round(x, 2)
 
 
-def todict_tr(x: ThermoResult) -> Dict[str, Any]:
+def todict_tr(x: ThermoResult) -> dict[str, Any]:
     '''Convert ``ThermoResult`` instance to a dictionary.
     Round float values for readability
 
@@ -73,7 +72,7 @@ def todict_tr(x: ThermoResult) -> Dict[str, Any]:
     }
 
 
-def todict_ta(x: ThermoAnalysis) -> Dict[str, Any]:
+def todict_ta(x: ThermoAnalysis) -> dict[str, Any]:
     '''Convert ``ThermoAnalysis`` instance to a dictionary.
 
     Args:
@@ -114,7 +113,7 @@ def git_hash() -> str:
 # end def
 
 
-def create_data_set() -> Dict[str, Any]:
+def create_data_set() -> dict[str, Any]:
     '''Create data sets for testing
 
     Returns:
@@ -145,7 +144,7 @@ def create_data_set() -> Dict[str, Any]:
     return out
 
 
-def dump_data_set(x: Dict[str, Any]) -> str:
+def dump_data_set(x: dict[str, Any]) -> str:
     '''
     Dump data set to a JSON file with the data time and git hash
 
@@ -161,18 +160,16 @@ def dump_data_set(x: Dict[str, Any]) -> str:
     import time
     date_str = time.strftime('%Y-%m-%d-%H-%M-%S', time.gmtime())
     git_hash_str = git_hash()
-    py_version = '%s.%s.%s' % sys.version_info[0:3]
+    py_version = f'{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}'
     platform = sys.platform
-    filename = 'primer3_precision_%s_%s_%s_%s.json' % (
-        date_str, git_hash_str, platform, py_version,
-    )
+    filename = f'primer3_precision_{date_str}_{git_hash_str}_{platform}_{py_version}.json'
     with open(filename, 'w') as fd:
         print('dumping')
         json.dump(x, fd)
     return filename
 
 
-def read_data_set() -> Dict[str, Any]:
+def read_data_set() -> dict[str, Any]:
     '''
     Read data set JSON file
 
@@ -184,12 +181,11 @@ def read_data_set() -> Dict[str, Any]:
         the_file = files[0]
         file_name = os.path.splitext(the_file)[0]
         git_hash, platform, py_version = file_name.split('_')[3:6]
-        print('\t- Checking reference file: %s' % the_file)
+        print(f'\t- Checking reference file: {the_file}')
         print(
-            '\t\tgit hash: %s\n\t\tPlatform: %s\n\t\tPython: %s' %
-            (git_hash, platform, py_version),
+            f'\t\tgit hash: {git_hash}\n\t\tPlatform: {platform}\n\t\tPython: {py_version}',
         )
-        with open(the_file, 'r') as fd:
+        with open(the_file) as fd:
             out = json.load(fd)
         return out
     else:
@@ -197,8 +193,8 @@ def read_data_set() -> Dict[str, Any]:
 
 
 def compare_sets(
-        reference: Dict[str, Any],
-        test_set: Dict[str, Any],
+        reference: dict[str, Any],
+        test_set: dict[str, Any],
 ) -> bool:
     '''
     Compare thermoanalysis datasets
@@ -238,15 +234,15 @@ def runner(generate):
     create_dict = create_data_set()
     if generate:
         filename = dump_data_set(create_dict)
-        print('> Dumped data set: %s' % (filename))
+        print(f'> Dumped data set: {filename}')
     else:
         print('> Comparing reference and current revisions')
-        print('\t- Current git hash: %s' % (git_hash()))
-        print('\t- Current primer3 version: %s' % (p3version))
+        print(f'\t- Current git hash: {git_hash()}')
+        print(f'\t- Current primer3 version: {p3version}')
         read_dict = read_data_set()
         print('\t- Is the reference set equal to the current revisions set?')
         are_equal = compare_sets(read_dict, create_dict)
-        print('\t\t%s' % (str(are_equal)))
+        print(f'\t\t{are_equal}')
 
 
 if __name__ == '__main__':

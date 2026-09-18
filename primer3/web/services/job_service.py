@@ -4,7 +4,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from typing import Any, AsyncGenerator
+from collections.abc import AsyncGenerator
+from typing import Any
 
 from ..repositories.job_repository import JobRepository, get_job_repository
 
@@ -58,7 +59,7 @@ class JobService:
         job_id: str,
         poll_interval: float = 0.5,
         timeout: float = 3600.0,
-    ) -> AsyncGenerator[str, None]:
+    ) -> AsyncGenerator[str]:
         """Async generator yielding Server-Sent Events for a job.
 
         Yields SSE-formatted strings (data: ...\\n\\n) for progress updates
@@ -118,7 +119,7 @@ class JobService:
                         yield self._sse_event(current)
                         if current and current.get("status") in ("completed", "failed", "cancelled", "interrupted"):
                             break
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     # Poll for status change
                     current = self._repo.get(job_id)
                     current_str = json.dumps(current, default=str) if current else ""

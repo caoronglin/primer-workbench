@@ -18,6 +18,7 @@ import {
   limitRequestedPairs,
   reduceCandidateSelection,
   DESIGN_RESULT_STORAGE_KEY,
+  EXAMPLE_SEQUENCE,
 } from "./PrimerDesignPage"
 
 function findParameter(sections, name) {
@@ -247,7 +248,11 @@ describe("PrimerDesignPage full global parameter registry", () => {
     expect(merged.map((pair) => pair.pair_id)).toEqual([1, 0])
     expect(merged[0].bowtie).toMatchObject({ scope: "whole_genome", pair_score: 100 })
     expect(merged[0].specificity.source).toBe("NCBI BLAST+")
-    expect(merged[0].validation.components.specificity).toBe(50)
+    // Owner decision: BLAST is the authoritative engine for the combined
+    // verdict, so its score governs while the Bowtie score stays as evidence.
+    expect(merged[0].validation.components.specificity).toBe(100)
+    expect(merged[0].validation.checks.specificity_evidence.authority).toBe("NCBI BLAST+")
+    expect(merged[0].validation.checks.specificity_evidence.bowtie_score).toBe(50)
     expect(merged[0].validation.components.bowtie).toBe(100)
   })
 
@@ -308,5 +313,12 @@ describe("PrimerDesignPage full global parameter registry", () => {
       values: { PRIMER_CUSTOM_OBJECT: { source: "manual" } },
       errors: [],
     })
+  })
+})
+
+describe("example sequence", () => {
+  it("is a plain DNA template long enough for a demo design", () => {
+    expect(EXAMPLE_SEQUENCE).toMatch(/^[ACGT]+$/)
+    expect(EXAMPLE_SEQUENCE.length).toBeGreaterThanOrEqual(200)
   })
 })

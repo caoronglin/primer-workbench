@@ -665,6 +665,9 @@ export default function GenomeWorkspace() {
                           onChange={(event) => setRenameValue(event.target.value)}
                           onKeyDown={(event) => { if (event.key === "Enter") saveGenomeName(); if (event.key === "Escape") setRenameOpen(false) }}
                           className="h-7 min-w-0 font-mono text-xs"
+                          // Autofocus is intentional: the input only mounts after
+                          // the user opens the rename action.
+                          // eslint-disable-next-line jsx-a11y/no-autofocus
                           autoFocus
                         />
                       ) : (

@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label"
 export default function FormField({
   label,
   htmlFor,
+  labelId,
   hint,
   error,
   required,
@@ -17,6 +18,7 @@ export default function FormField({
     <div className={cn("grid gap-1.5", className)}>
       {label && (
         <Label
+          id={labelId}
           htmlFor={htmlFor}
           className={cn(
             "text-sm font-medium text-foreground",

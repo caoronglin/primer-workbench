@@ -21,6 +21,7 @@ from typing import Any
 
 from ..errors import ValidationError
 from ..genome import index_source_matches, load_index, read_sequence
+from ..maintenance import WINDOW_CACHE_DIRNAME, prune_directory_cache
 from ..primer3_adapter import get_runner
 from ..repositories.upload_repository import UploadRepository, get_upload_repository
 from ..settings import get_settings
@@ -914,6 +915,8 @@ class BowtieService:
         window_dir = genome_dir / "bowtie_windows" / cache_key
         window_fasta = window_dir / "reference.fasta"
         window_dir.mkdir(parents=True, exist_ok=True)
+        # Keep the per-genome window cache bounded between retention sweeps.
+        prune_directory_cache(genome_dir / WINDOW_CACHE_DIRNAME, get_settings().bowtie_window_cache_limit)
         if not window_fasta.exists() or window_fasta.read_text(encoding="ascii") != f">window\n{window_sequence}\n":
             window_fasta.write_text(f">window\n{window_sequence}\n", encoding="ascii")
             for sidecar in window_dir.glob("genome.*.ebwt"):

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, render, screen } from "@testing-library/react"
 import { LanguageProvider, useT } from "@/shared/lib/i18n"
 import { GenomeOverviewCard } from "./GenomeWorkspace"
+import { findA11yViolations } from "@/test-utils/a11y"
 
 const genomeInfo = {
   genome_id: "sha256-example-genome-id",
@@ -154,5 +155,11 @@ describe("GenomeOverviewCard", () => {
     expect(screen.getByText("Current TE / repeat overlay (optional; upload replaces it)")).toBeTruthy()
     expect(screen.getByText(/import CDS\/GFF\/GTF\/BED annotations and primer\/probe templates/)).toBeTruthy()
     expect(screen.getByText(/import CDS\/annotations and primer\/probe templates from the local data directory/)).toBeTruthy()
+  })
+
+  it("has no axe violations in the genome overview", async () => {
+    const { container } = render(<OverviewFixture language="en" />)
+    const violations = await findA11yViolations(container)
+    expect(violations).toEqual([])
   })
 })

@@ -14,12 +14,38 @@ services:
     volumes:
       - primer-data:/data/primer-data
     environment:
-      - PRIMER_WEB_HOST=0.0.0.0
-      - PRIMER_WEB_PORT=8000
+      # The image CMD listens on 0.0.0.0:8000 (fixed). Expose a different
+      # host port by changing the ports mapping below, not these variables.
       - PRIMER_DATA_DIR=/data/primer-data
       - PRIMER_OPEN_BROWSER=false
+      # Keep the app-level upload cap aligned with any reverse proxy
+      # client_max_body_size in front of this service.
       - PRIMER_MAX_UPLOAD_SIZE=524288000
       - PRIMER_MAX_WORKERS=4
+      - PRIMER_JOB_IO_WORKERS=2
+      - PRIMER_JOB_EXTERNAL_WORKERS=1
+      - PRIMER_BOWTIE_BUILD_THREADS=2
+      # Retention sweeps for abandoned uploads and window caches.
+      - PRIMER_CLEANUP_INTERVAL_SECONDS=3600
+      - PRIMER_BOWTIE_WINDOW_CACHE_LIMIT=64
+    # The app writes only to the data volume and /tmp (tmpfs), so the root
+    # filesystem can stay read-only. No capability is required at runtime.
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 512
+    # Give the lifespan handler time to mark queued jobs interrupted.
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 8g
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v1/ready"]
       interval: 30s

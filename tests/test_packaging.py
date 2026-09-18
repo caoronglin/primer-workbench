@@ -328,7 +328,7 @@ def test_cloud_dev_start_does_not_depend_on_curl_or_wget():
 
 
 def test_cloud_dev_start_runs_under_a_posix_shell():
-    """stages 脚本必须能被 POSIX shell（dash）执行，而不是只有 bash 能跑。
+    r"""stages 脚本必须能被 POSIX shell（dash）执行，而不是只有 bash 能跑。
 
     平台执行 stages 脚本用的是 `/bin/sh`，在 `python:3.14-slim` 里是 dash。
     bash 专有语法会直接中断：

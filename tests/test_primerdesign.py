@@ -22,7 +22,6 @@ Unit tests for the primer3-py primer design bindings.
 
 '''
 
-from __future__ import print_function
 
 import os
 import random
@@ -31,9 +30,6 @@ import time
 import unittest
 from typing import (
     Any,
-    Dict,
-    List,
-    Tuple,
 )
 
 try:
@@ -62,7 +58,7 @@ class TestDesignBindings(unittest.TestCase):
         '''Set up test case'''
         random.seed(42)  # Make random operations deterministic
 
-    def _generate_quality_list(self, length: int) -> List[int]:
+    def _generate_quality_list(self, length: int) -> list[int]:
         '''Generate a deterministic list of quality scores
 
         Args:
@@ -79,8 +75,8 @@ class TestDesignBindings(unittest.TestCase):
 
     def _compare_results(
         self,
-        binding_res: Dict[str, Any],
-        simulated_binding_res: Dict[str, Any],
+        binding_res: dict[str, Any],
+        simulated_binding_res: dict[str, Any],
         verbose: bool = False,
     ) -> str:
         '''Compare results between binding and simulated binding calls to
@@ -126,11 +122,11 @@ class TestDesignBindings(unittest.TestCase):
                     print(fmt.format(k, repr(binding_res[k])))
 
         allowable_relative_difference = 0.05
-        discrepencies: List[str] = [
+        discrepencies: list[str] = [
             k for k in keys_in_binding & keys_in_sim
             if simulated_binding_res[k] != binding_res[k]
         ]
-        disagreements_list: List[str] = []
+        disagreements_list: list[str] = []
         for ds in discrepencies:
             if (
                 isinstance(binding_res[ds], (float, int)) and
@@ -178,7 +174,7 @@ class TestDesignBindings(unittest.TestCase):
     def _convert_boulder_input(
             self,
             boulder_str: str,
-    ) -> List[Tuple[Dict, Dict, Dict]]:
+    ) -> list[tuple[dict, dict, dict]]:
         ''' Convert a boulder IO-style input dictionary into bindings /
         simulated-bindings-friendly dictionaries.
 
@@ -594,7 +590,7 @@ class TestDesignBindings(unittest.TestCase):
         # the test in the cloud
         assert abs(dt1 - dt2) < 1.0
 
-    def test_PRIMER_SECONDARY_STRUCTURE_ALIGNMENT(self):
+    def test_PRIMER_SECONDARY_STRUCTURE_ALIGNMENT(self):  # noqa: N802 - mirrors the Primer3 directive name
         '''Ensure all result pointers are initialized to NULL.
         '''
         seq_args = {

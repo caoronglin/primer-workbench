@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .common import MAX_REQUEST_SEQUENCE_LENGTH
+
 TmMethod = Literal["santalucia", "breslauer"]
 SaltCorrectionMethod = Literal["santalucia", "owczarzy", "schildkraut"]
 
@@ -37,14 +39,14 @@ class ThermoConditions(BaseModel):
 class ThermoRequest(ThermoConditions):
     """Single-sequence thermodynamics request."""
 
-    sequence: str = Field(..., min_length=4)
+    sequence: str = Field(..., min_length=4, max_length=MAX_REQUEST_SEQUENCE_LENGTH)
 
 
 class PairThermoRequest(ThermoConditions):
     """Pair thermodynamics request."""
 
-    left_sequence: str = Field(..., min_length=4)
-    right_sequence: str = Field(..., min_length=4)
+    left_sequence: str = Field(..., min_length=4, max_length=MAX_REQUEST_SEQUENCE_LENGTH)
+    right_sequence: str = Field(..., min_length=4, max_length=MAX_REQUEST_SEQUENCE_LENGTH)
 
 
 class ThermoResponse(BaseModel):
