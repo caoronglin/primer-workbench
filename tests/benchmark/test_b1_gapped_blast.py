@@ -81,10 +81,21 @@ def test_b1_gapped_cases_are_screened_by_blast(blast_engine, benchmark_cases):
     assert result["criterion"]["max_gap_openings"] == 1
     assert "gap" in result["criterion"]["gapped_sites"]
 
+    baseline = json.loads((ROOT / "baselines.json").read_text(encoding="utf-8"))
+    gapped_baseline = baseline["gapped_engine"]
+    assert gapped_baseline["name"] == "NCBI BLAST+"
+    assert set(gapped_baseline["case_ids"]) == set(INDEL_IDS)
+    assert baseline["not_screened_capability"]["authoritative_engine"] == "NCBI BLAST+"
+
+    cases = {case["id"]: case for case in benchmark_cases}
     outcomes = {}
     for case_id in INDEL_IDS:
         report = reports[case_id]
         outcomes[case_id] = report["will_amplify"]
+        # Owner decision: BLAST is authoritative, so these paralogs are expected
+        # to amplify; the ungapped Bowtie path stays not_screened for them.
+        assert cases[case_id]["expected"] == "will_amplify", case_id
+        assert report["will_amplify"] is gapped_baseline["expected_outcomes"][case_id], case_id
         assert report["gapped_hit_count"] >= 1, case_id
         assert report["will_amplify"] is not None, f"{case_id} must be screened by the gapped engine"
         left_gapped = [hit for hit in report["left_hits"] if hit.get("gapped")]

@@ -69,7 +69,25 @@ BLAST 路径的 gapped 判据在实现中已经存在；本轮把它显式化并
 
 未改变：任何评分常数、3′ 判据、Primer3 参数默认值、`cases.yaml`、`baselines.json`。
 
-仍待处理：B1 三个 indel case 的 `expected=will_not_amplify` 与新裁决不一致；本轮未修改该字段，也未把 gapped 结果并回 Bowtie 基线。若要把 B1 期望值改为以 BLAST 为准，属于基准真值变更，需单独提交并重算 metrics。
+仍待处理：B1 三个 indel case 的 `expected` 已按“以 BLAST 为准”更新为 `will_amplify`（见 §5.1），真实 BLAST+ 与真实 Bowtie 均已复测。
+
+### 5.1 B1 期望值更新与真实引擎复测（2026-09-17）
+
+| 文件 | 变更 |
+|---|---|
+| `tests/benchmark/cases.yaml` | 版本 3→4；三个 indel case 的 `expected` 由 `will_not_amplify` 改为 `will_amplify`，`reason` 说明 BLAST 权威依据；`ground_truth_version` 2026-08-30→2026-09-17 |
+| `tests/benchmark/baselines.json` | 版本 4→5；`not_screened_capability` 标注为 Bowtie 能力缺口并记 `authoritative_engine`；新增 `gapped_engine` 块（引擎、版本、预期结果、真实验证标记）；更新 notes |
+| `tests/benchmark/test_b1_gapped_blast.py` | 断言改为对照 `gapped_engine.expected_outcomes` 与 case `expected` |
+
+真实引擎复测（本次会话实际执行）：
+
+| 命令 | 结果 |
+|---|---|
+| `BOWTIE_PREFIX=/tmp/bowtie1 bash scripts/prepare_bowtie.sh` | 安装 Bowtie 1.3.1（GitHub release） |
+| `PRIMER_BOWTIE_BIN=... pytest tests/benchmark/test_b1_offtarget.py -q -o addopts=''` | 4 passed；metrics 与基线完全一致（precision 0.5385、recall 1.0、accuracy 0.6842、not_screened=3 个 indel） |
+| `PRIMER_BLAST_ARCHIVE_DIR=/tmp/primer-blast/blast pytest tests/benchmark/test_b1_gapped_blast.py -q -o addopts=''` | 1 passed；BLAST+ 2.17.0+，三个 indel 均 `will_amplify=true`，`gapped_hit_pairs=3` |
+
+结论：Bowtie 路径的 19 个 screened case 指标未变（indel 不进入该指标集）；gapped 路径的三个 case 由真实 BLAST+ 验证为阳性，与新的 `expected` 一致。
 
 ## 6. 验证命令与退出码
 
@@ -87,8 +105,8 @@ BLAST 路径的 gapped 判据在实现中已经存在；本轮把它显式化并
 
 ## 7. 未验证
 
-- 未在真实 BLAST+ 上运行 gapped 基准；解析层构造行不能替代真实 blastn 输出。
-- 未做湿实验或独立数据集验证；三个 indel case 的生物学期望仍未定，B1 `expected` 尚未按“以 BLAST 为准”更新。
+- 真实 BLAST+ 与 Bowtie 基准本轮已实际运行（见 §5.1）；但两者都只覆盖合成 fixture，不能替代湿实验或独立数据集。
+- 未做湿实验或独立数据集验证；三个 indel case 的期望值已按 BLAST 权威更新，并由真实 BLAST+ 验证为阳性（仍属计算预测，不是湿实验真值）。
 - B2 公开数据集按所有者决定不引入；hg38 内存门禁按所有者决定不做（**不得**在发布说明中声称已覆盖）。
 - 未新增 UI 徽标展示 `gapped` 字段。
 

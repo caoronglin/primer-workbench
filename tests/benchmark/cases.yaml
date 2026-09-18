@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "description": "B1 synthetic specificity cases; the .yaml file is JSON-compatible YAML so no PyYAML dependency is required.",
   "cases": [
     {
@@ -670,9 +670,9 @@
       "chromosome": "b1_indel_paralog_1bp",
       "left_sequence": "GACTTTATGCTAAGCTGCTTAA",
       "right_sequence": "GACTGGGTCAATACGACCTTAA",
-      "expected": "will_not_amplify",
+      "expected": "will_amplify",
       "category": "indel",
-      "reason": "1-base insertion prevents a full-length Hamming hit",
+      "reason": "1-base insertion after primer position 11: the ungapped Bowtie hit is absent, while the authoritative BLAST gapped alignment is full-length with an intact 3' end, so the paralog amplifies (owner decision 2026-09-17: BLAST takes precedence)",
       "expected_target": {
         "seqid": "b1_indel_paralog_1bp",
         "left_start": 50,
@@ -716,9 +716,9 @@
       "chromosome": "b1_indel_paralog_2bp",
       "left_sequence": "TCGAGTCTGACCCTTAACTTAA",
       "right_sequence": "GCCACACGAATGCAAGTCTTAA",
-      "expected": "will_not_amplify",
+      "expected": "will_amplify",
       "category": "indel",
-      "reason": "2-base insertion prevents a full-length Hamming hit",
+      "reason": "2-base insertion after primer position 11: the ungapped Bowtie hit is absent, while the authoritative BLAST gapped alignment is full-length with an intact 3' end, so the paralog amplifies (owner decision 2026-09-17: BLAST takes precedence)",
       "expected_target": {
         "seqid": "b1_indel_paralog_2bp",
         "left_start": 50,
@@ -762,9 +762,9 @@
       "chromosome": "b1_indel_paralog_3bp",
       "left_sequence": "AATCATGGGCTGATACCCTTAA",
       "right_sequence": "ATTTGATAACCTGTGCGCTTAA",
-      "expected": "will_not_amplify",
+      "expected": "will_amplify",
       "category": "indel",
-      "reason": "3-base insertion prevents a full-length Hamming hit",
+      "reason": "3-base insertion after primer position 11: the ungapped Bowtie hit is absent, while the authoritative BLAST gapped alignment is full-length with an intact 3' end, so the paralog amplifies (owner decision 2026-09-17: BLAST takes precedence)",
       "expected_target": {
         "seqid": "b1_indel_paralog_3bp",
         "left_start": 50,
@@ -1109,5 +1109,5 @@
     }
   ],
   "fixture_format": "b1-synthetic-reference-v2",
-  "ground_truth_version": "2026-08-30"
+  "ground_truth_version": "2026-09-17"
 }

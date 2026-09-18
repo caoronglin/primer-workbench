@@ -9,7 +9,7 @@
 | 文档 | 状态 | 说明 |
 |---|---|---|
 | [../README.md](../README.md) | 参考 | 安装、配置、API、开发与发布入口 |
-| [../plan.md](../plan.md) | 开放 | 第二轮审计与修复计划：Batch A/B/C 已实施；D 部分实施 |
+| [../plan.md](../plan.md) | 开放 | 第二轮审计与修复计划：Batch A/B/C/D 已实施；容器与浏览器验收待执行 |
 | [../AGENTS.md](../AGENTS.md) | 参考 | Agent/贡献者协作约定与门禁命令 |
 
 ## 架构与参考
@@ -44,7 +44,7 @@
 | [2026-09-17-batch-a-verification.md](optimization/2026-09-17-batch-a-verification.md) | 已实施 | 第二轮 CORS / 空目录配置修复：527 passed，3 skipped；真实浏览器未验证 |
 | [2026-09-17-batch-b-verification.md](optimization/2026-09-17-batch-b-verification.md) | 已实施 | 第二轮 413 CORS / 导出公式转义 / 请求长度上限：554 passed，3 skipped |
 | [2026-09-17-batch-c-verification.md](optimization/2026-09-17-batch-c-verification.md) | 已实施 | 第二轮 保留策略 / 目录权限 / Cookie 与日志 / Compose 加固：576 passed，3 skipped；容器未验证 |
-| [2026-09-17-batch-d-gapped-verification.md](optimization/2026-09-17-batch-d-gapped-verification.md) | 开放 | 第二轮 BLAST/gapped 判据：证据字段与解析层基准已落地；真实 BLAST+ 与生物学期望待确认 |
+| [2026-09-17-batch-d-gapped-verification.md](optimization/2026-09-17-batch-d-gapped-verification.md) | 已实施 | 第二轮 BLAST/gapped 判据与“以 BLAST 为准”裁决；B1 期望值已更新，真实 Bowtie 1.3.1 与 BLAST+ 2.17.0+ 复测通过 |
 | [current-baseline-2026-09-15.md](optimization/current-baseline-2026-09-15.md) | 参考 | 当前 HEAD 的测试、构建与扫描基线 |
 | [2026-09-15-audit-execution.md](optimization/2026-09-15-audit-execution.md) | 已实施 | Batch -1 → 3 执行记录与未验证项 |
 | [phase-3-verification.md](optimization/phase-3-verification.md) | 已实施 | 2026-09-10 增量实施与验证记录（C01–C08） |
