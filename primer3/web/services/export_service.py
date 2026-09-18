@@ -14,6 +14,31 @@ from ..errors import ValidationError
 
 logger = logging.getLogger(__name__)
 
+# A spreadsheet treats these leading characters as the start of a formula.
+# Prefixing the cell with an apostrophe keeps user text inert in Excel and
+# LibreOffice while remaining readable (plan.md 2026-09-16 P2-2).
+_SPREADSHEET_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _escape_spreadsheet_formula(value: Any) -> Any:
+    """Neutralize spreadsheet formulas without touching numeric cells."""
+    if isinstance(value, str) and value.startswith(_SPREADSHEET_FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
+
+def _escape_spreadsheet_frame(df: pd.DataFrame) -> pd.DataFrame:
+    """Return a copy of ``df`` with formula-like text cells made inert."""
+    if df.empty:
+        return df
+    escaped = df.copy()
+    for position in range(escaped.shape[1]):
+        series = escaped.iloc[:, position]
+        if series.dtype == object or isinstance(series.dtype, pd.StringDtype):
+            # Positional assignment keeps duplicate column labels unambiguous.
+            escaped.isetitem(position, series.map(_escape_spreadsheet_formula))
+    return escaped
+
 PRIMER_PAIR_EXPORT_COLUMNS = [
     "pair_id", "name", "left_seq", "right_seq",
     "left_genomic_start", "left_genomic_end", "right_genomic_start", "right_genomic_end", "product_size", "product_sequence", "template_sequence",
@@ -192,13 +217,14 @@ class ExportService:
         return frame.reindex(columns=PRIMER_PAIR_EXPORT_COLUMNS + extra_columns)
 
     def to_csv(self, df: pd.DataFrame) -> bytes:
-        return df.to_csv(index=False).encode("utf-8")
+        return _escape_spreadsheet_frame(df).to_csv(index=False).encode("utf-8")
 
     def to_tsv(self, df: pd.DataFrame) -> bytes:
-        return df.to_csv(index=False, sep="\t").encode("utf-8")
+        return _escape_spreadsheet_frame(df).to_csv(index=False, sep="\t").encode("utf-8")
 
     def to_xlsx(self, df: pd.DataFrame) -> bytes:
         """Create a readable workbook for both review and downstream analysis."""
+        df = _escape_spreadsheet_frame(df)
         buf = io.BytesIO()
         with pd.ExcelWriter(buf, engine="openpyxl") as writer:
             df.to_excel(writer, index=False, sheet_name="Primers")

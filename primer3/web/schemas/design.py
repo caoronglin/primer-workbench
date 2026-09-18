@@ -5,6 +5,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field, model_validator
 
+from .common import MAX_REQUEST_SEQUENCE_LENGTH
+
 VALIDATION_STATUSES = ("pass", "warning", "fail", "not_screened")
 
 
@@ -17,8 +19,9 @@ class SequenceRegion(BaseModel):
 # Bounds the design template: primer design is CPU-bound and memory-hungry, so
 # we cap how large a single design request template may be. This is well above
 # realistic amplicon/gene templates while preventing multi-megabyte payloads
-# from exhausting the worker pool.
-MAX_DESIGN_SEQUENCE_LENGTH: int = 1_000_000
+# from exhausting the worker pool. The number itself is shared with the other
+# sequence endpoints (see MAX_REQUEST_SEQUENCE_LENGTH).
+MAX_DESIGN_SEQUENCE_LENGTH: int = MAX_REQUEST_SEQUENCE_LENGTH
 VALID_TASK_MODES = {
     "generic",
     "pick_pcr_primers",

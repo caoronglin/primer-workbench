@@ -198,9 +198,10 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 | Variable                 | Default            | Description                                |
 |--------------------------|--------------------|--------------------------------------------|
 | `PRIMER_WEB_HOST`        | `127.0.0.1`        | Bind address                               |
+| `PRIMER_LOG_LEVEL`       | `INFO`             | Application log level (`DEBUG`/`INFO`/`WARNING`/`ERROR`/`CRITICAL`) |
 | `PRIMER_WEB_PORT`        | `8000`             | Bind port for the CLI/uvicorn entries. The Docker image listens on a fixed internal `8000`; change the host mapping in `docker-compose.yml` instead |
 | `PRIMER_DATA_DIR`        | `./primer-data`    | Directory for uploads, jobs, and state     |
-| `PRIMER_LOCAL_DATA_ROOT` | (unset)            | Optional separate host directory for reference/template files |
+| `PRIMER_LOCAL_DATA_ROOT` | (unset)            | Optional separate host directory for reference/template files; blank values use `PRIMER_DATA_DIR/local-data`, not the working directory |
 | `PRIMER_MAX_UPLOAD_SIZE` | `4294967296`       | Max storage upload size in bytes (4 GiB)  |
 | `PRIMER_MAX_PARSE_SIZE`  | `67108864`         | Max parser input in memory (64 MiB); must not exceed upload size |
 | `PRIMER_CHUNK_SIZE`      | `1048576`          | Chunk size in bytes for chunked uploads    |
@@ -209,6 +210,8 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 | `PRIMER_JOB_IO_WORKERS`  | `2`                | Concurrent genome/upload I/O jobs          |
 | `PRIMER_JOB_EXTERNAL_WORKERS` | `2`           | Concurrent Bowtie/BLAST jobs              |
 | `PRIMER_JOB_PROGRESS_PERSIST_INTERVAL` | `0.25` | Minimum seconds between progress snapshots |
+| `PRIMER_CLEANUP_INTERVAL_SECONDS` | `3600` | Periodic retention sweep interval for abandoned uploads and window caches; `0` disables the periodic sweep (startup still sweeps) |
+| `PRIMER_BOWTIE_WINDOW_CACHE_LIMIT` | `64` | Newest cached 10 KB Bowtie window indexes kept per genome; `0` disables pruning |
 | `PRIMER_JOB_TTL_HOURS` | `168` | Terminal history retention period; `0` disables TTL pruning |
 | `PRIMER_UPLOAD_TTL_HOURS` | `72` | Retention period for abandoned upload sessions |
 | `PRIMER_JOB_HISTORY_MAX_RECORDS` | `500` | Maximum retained terminal records; `0` disables the cap |
@@ -226,7 +229,7 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 | `PRIMER_MAKEBLASTDB_BIN` | (auto-detect)      | Optional path to `makeblastdb` executable  |
 | `PRIMER_OPEN_BROWSER`    | `true`             | Open browser on startup (CLI entry)        |
 | `PRIMER_THERMO_CACHE_SIZE` | `10000`          | Thermodynamic calculation cache size. `PRIMER_THERMO_CACHE` is still accepted as a legacy alias |
-| `PRIMER_CORS_ORIGINS`    | localhost dev ports | Comma-separated browser origins allowed to send the job-owner cookie (read directly in `app.py`) |
+| `PRIMER_CORS_ORIGINS`    | localhost/127.0.0.1 port 5173 | Comma-separated explicit origins, loaded through Settings from environment or `.env`; environment takes precedence. `*` is rejected; an empty list disables cross-origin access. Port 3080 must now be listed explicitly if needed |
 
 `PRIMER_BOWTIE_BUILD_TIMEOUT_SECONDS` applies only to reusable whole-genome or window index construction, not a completed-index search. Keep it finite and coordinate it with process-manager and job-runner limits. `PRIMER_BOWTIE_BUILD_THREADS` accelerates a single serialized first-time builder; it does not launch competing builders for the same genome and does not change completed-index search options. Its default is 4 (bounded by the host CPU count); set it to `1` when memory headroom is limited. The setting affects a newly built or deliberately rebuilt index only—an already published index is reused immediately and is not rebuilt merely because the thread setting changes. Under the current blocking external-tool implementation, a cancellation request during an active index build is recorded but takes effect after the child process returns.
 

@@ -1,6 +1,6 @@
 # 文档索引
 
-> 最后核对：2026-09-15（`main` @ `43d4958`）。
+> 本次更新：2026-09-17，第二轮 Batch A 状态与验证记录（基线 `e5e0123`，未提交修改）；其他条目未重新全量核验。
 > 状态口径：`参考` 当前有效；`已实施` 已落地并有验证记录；`历史` 保留为证据，不指导施工；
 > `已被取代` 由其它文档接替；`开放` 仍有未完成事项。
 
@@ -9,7 +9,7 @@
 | 文档 | 状态 | 说明 |
 |---|---|---|
 | [../README.md](../README.md) | 参考 | 安装、配置、API、开发与发布入口 |
-| [../plan.md](../plan.md) | 开放 | 2026-09 审计与优化计划（提案） |
+| [../plan.md](../plan.md) | 开放 | 第二轮审计与修复计划：Batch A/B/C 已实施；D 部分实施 |
 | [../AGENTS.md](../AGENTS.md) | 参考 | Agent/贡献者协作约定与门禁命令 |
 
 ## 架构与参考
@@ -32,6 +32,7 @@
 | [operations/ci-cd.md](operations/ci-cd.md) | 参考 | GitHub Actions 与 CNB 流水线 |
 | [operations/packaging.md](operations/packaging.md) | 参考 | Docker 与便携包 |
 | [operations/large-files.md](operations/large-files.md) | 参考 | 大文件上传与索引 |
+| [operations/capacity-and-runtime.md](operations/capacity-and-runtime.md) | 参考 | 单进程约束、并发上限、thermo 锁、磁盘/内存预算与资源经验值 |
 | [operations/release-readiness.md](operations/release-readiness.md) | 参考 | 发布门禁与清单 |
 | [user-guide/primer-design.md](user-guide/primer-design.md) | 参考 | 引物设计操作 |
 | [user-guide/genome-promoter.md](user-guide/genome-promoter.md) | 参考 | 基因组与启动子 |
@@ -40,6 +41,10 @@
 
 | 文档 | 状态 | 说明 |
 |---|---|---|
+| [2026-09-17-batch-a-verification.md](optimization/2026-09-17-batch-a-verification.md) | 已实施 | 第二轮 CORS / 空目录配置修复：527 passed，3 skipped；真实浏览器未验证 |
+| [2026-09-17-batch-b-verification.md](optimization/2026-09-17-batch-b-verification.md) | 已实施 | 第二轮 413 CORS / 导出公式转义 / 请求长度上限：554 passed，3 skipped |
+| [2026-09-17-batch-c-verification.md](optimization/2026-09-17-batch-c-verification.md) | 已实施 | 第二轮 保留策略 / 目录权限 / Cookie 与日志 / Compose 加固：576 passed，3 skipped；容器未验证 |
+| [2026-09-17-batch-d-gapped-verification.md](optimization/2026-09-17-batch-d-gapped-verification.md) | 开放 | 第二轮 BLAST/gapped 判据：证据字段与解析层基准已落地；真实 BLAST+ 与生物学期望待确认 |
 | [current-baseline-2026-09-15.md](optimization/current-baseline-2026-09-15.md) | 参考 | 当前 HEAD 的测试、构建与扫描基线 |
 | [2026-09-15-audit-execution.md](optimization/2026-09-15-audit-execution.md) | 已实施 | Batch -1 → 3 执行记录与未验证项 |
 | [phase-3-verification.md](optimization/phase-3-verification.md) | 已实施 | 2026-09-10 增量实施与验证记录（C01–C08） |

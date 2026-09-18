@@ -163,4 +163,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
 # Run uvicorn directly (bypasses CLI browser-launch logic). The internal port
 # is fixed at 8000; publish it with a Compose/host port mapping instead of
 # setting PRIMER_WEB_PORT, which only feeds the `primer` CLI default.
-CMD ["uvicorn", "primer3.web:create_app", "--host", "0.0.0.0", "--port", "8000", "--factory"]
+# --proxy-headers makes request.url.scheme (and therefore Secure cookies)
+# correct behind a TLS reverse proxy on the host; --limit-concurrency bounds
+# the number of in-flight connections, including open SSE streams.
+CMD ["uvicorn", "primer3.web:create_app", "--host", "0.0.0.0", "--port", "8000", "--factory", "--proxy-headers", "--forwarded-allow-ips", "127.0.0.1", "--limit-concurrency", "128"]

@@ -22,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Real environment variables that intentionally do not map to a Settings field.
 NON_SETTINGS_ENV_WHITELIST = {
-    "PRIMER_CORS_ORIGINS",  # read directly in app.py while the app is built
     "PRIMER_HOST",          # frozen/portable backend entry point only
     "PRIMER_PORT",          # frozen/portable backend entry point only
 }

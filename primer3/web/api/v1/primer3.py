@@ -10,6 +10,7 @@ from typing import Any
 from fastapi import APIRouter, Query
 
 from ...errors import ValidationError
+from ...input_limits import enforce_text_length
 from ...primer3_adapter import get_runner
 from ...schemas.thermo import ThermoConditions
 from ...services.thermo_service import _thermo_to_dict
@@ -143,6 +144,7 @@ async def primer3_run(body: dict):
     def clean_arg_sequence(value: Any, label: str) -> str:
         if not isinstance(value, str):
             raise ValidationError(f"{label} is required")
+        enforce_text_length(value, label)
         sequence_value = "".join(value.split()).upper()
         if len(sequence_value) < 4:
             raise ValidationError(f"{label} must contain at least 4 bases")
