@@ -1,7 +1,7 @@
 # 第二轮 Batch D：BLAST/gapped 判据验证记录
 
 > 日期：2026-09-17
-> 状态：**部分实施**。机制、显式证据与解析层基准已落地；真实 blastn 运行、湿实验真值与 B1 期望值冲突待确认
+> 状态：**部分实施**。机制、显式证据、解析层基准与“以 BLAST 为准”的引擎裁决已落地；真实 blastn 运行与 B1 期望值更新未完成
 > 基线提交：`e5e0123` + Batch A/B/C 未提交改动；本次修改尚未提交
 > 对应问题：plan.md Batch D（indel/gapped 覆盖）
 
@@ -47,32 +47,40 @@ BLAST 路径的 gapped 判据在实现中已经存在；本轮把它显式化并
 
 本机无 `blastn`/`makeblastdb`，该用例 **skip**（`engine=unavailable`）。设 `PRIMER_REQUIRE_BLAST_ENGINE=1` 时 skip 转为失败，供具备 BLAST+ 的环境做硬门禁；未把它并入 CI，因为现有 CI 只固定 Bowtie 1.3.1。
 
-## 5. 未决冲突（需要科学侧确认，未擅自改动）
+## 5. 引擎裁决（所有者决定：以 BLAST 为准）
 
-B1 基准中三个 indel case 的 `expected` 是 `will_not_amplify`，而 `baselines.json` 的注释明确写着这些是 **unsupported-capability coverage, not negative observations**。两条路径的当前行为：
+所有者于本轮决定：**BLAST 为权威引擎**。具体落地：
 
-| 路径 | 行为 |
+| 层 | 行为 |
 |---|---|
-| Bowtie（ungapped） | `will_amplify = null`（`not_screened`），已冻结在 `baselines.json` |
-| BLAST（gapped，本轮显式化） | 全长 gapped 命中被准入，3′ 端完整 → `will_amplify = True` |
+| 后端 `_run_combined_specificity` | 结果新增 `authoritative_engine: "NCBI BLAST+"` 与 `engine_authority`；两个引擎仍同时运行并各自保留报告 |
+| 后端 `queue_automatic_specificity` | 响应新增 `specificity_authoritative_engine`（仅在 BLAST 可用时生效） |
+| 前端 `recomputeCombinedValidation` | 当 BLAST 已筛查该候选时，`components.specificity` 取 BLAST 分数（不再取两引擎最小值）；Bowtie 分数仍记录在 `specificity_evidence.bowtie_score`，冲突标记 `specificity_conflict` 保留，新增 `authority` 与 `unscreened_engines` |
+| 证据缺失边界（H-A.6） | **报告缺失或引擎失败仍为 `not_screened`**（新增 `missing` 标记）；只有“引擎运行了但无法给出判定”（如 ungapped Bowtie 碰到 indel 位点）才让位于 BLAST，并在 `unscreened_engines` 中披露 |
+| 硬失败 | 仍取两引擎并集（`product_count_gt_one`、`off_target_only` 等由任一引擎命中即失败） |
 
-也就是说：**同一对引物在两条路径下结论不同**，而 B1 的 `expected` 字段与 BLAST 判据相反。本轮**没有**修改 B1 的 `expected`、`case_outcomes` 或 metrics 基线，也没有把 gapped 结果并回 Bowtie 基线，因此不产生静默的科学结论变更。
+行为差异记录：
 
-需要所有者确认其一：
+| 场景 | 旧行为 | 新行为 |
+|---|---|---|
+| Bowtie 与 BLAST 均筛查但分数不同 | 取较低分（保守） | 取 BLAST 分，Bowtie 分保留为冲突证据 |
+| Bowtie `not_screened` + BLAST 已筛查（indel/paralog） | 整体 `not_screened` | 采用 BLAST 判定，`unscreened_engines: ["Bowtie 1"]` |
+| Bowtie 报告缺失或引擎失败 | `not_screened` | 不变：`not_screened` |
 
-1. 认定 B1 三个 indel case 的 `expected` 是能力覆盖约定而非生物学真值 → 在 B1 中把 gapped 结果作为独立指标记录，不改 `case_outcomes`；
-2. 认定这些 paralog 确实不扩增（例如规定「引物结合区内任何 gap 都否决延伸」）→ 属于**改变生物学判据**，必须另立任务做文献查核与独立数据验证后再实施；
-3. 维持现状：BLAST 路径按 3′ 规则给出 True，Bowtie 路径保持 `not_screened`，文档显式声明两引擎的能力差异。
+未改变：任何评分常数、3′ 判据、Primer3 参数默认值、`cases.yaml`、`baselines.json`。
 
-在得到确认前，本记录不宣称这三个 case 的生物学结论。
+仍待处理：B1 三个 indel case 的 `expected=will_not_amplify` 与新裁决不一致；本轮未修改该字段，也未把 gapped 结果并回 Bowtie 基线。若要把 B1 期望值改为以 BLAST 为准，属于基准真值变更，需单独提交并重算 metrics。
 
 ## 6. 验证命令与退出码
 
 | 命令 | exit | 结果 |
 |---|---:|---|
 | `.venv/bin/python -m pytest tests/test_gapped_evidence.py -q` | 0 | 3 passed |
+| `.venv/bin/python -m pytest tests/test_design_specificity_workflow.py -q` | 0 | 9 passed（含 `authoritative_engine` 断言） |
 | `.venv/bin/python -m pytest tests/benchmark/test_b1_gapped_blast.py -q -rs` | 0 | 1 skipped（无 BLAST+） |
-| `.venv/bin/python -m pytest tests/ -q` | 0 | 579 passed，4 skipped，1 warning，59.19s |
+| `.venv/bin/python -m pytest tests/ -q` | 0 | 579 passed，4 skipped，1 warning，60.71s |
+| `cd frontend && npm run lint && npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true && npm run build` | 0 | 26 files / 165 tests passed；构建 1.97s |
+| `node scripts/check-frontend-budget.mjs` | 0 | 243703 B gzip，+73 B（限 15360 B） |
 | `.venv/bin/python -m ruff check primer3 tests` | 0 | All checks passed |
 
 4 个 skip：2 项 B1 Bowtie、1 项 samtools、1 项 BLAST gapped（本轮新增）。它们不是通过。
@@ -80,10 +88,10 @@ B1 基准中三个 indel case 的 `expected` 是 `will_not_amplify`，而 `basel
 ## 7. 未验证
 
 - 未在真实 BLAST+ 上运行 gapped 基准；解析层构造行不能替代真实 blastn 输出。
-- 未做湿实验或独立数据集验证；三个 indel case 的生物学期望仍未定。
+- 未做湿实验或独立数据集验证；三个 indel case 的生物学期望仍未定，B1 `expected` 尚未按“以 BLAST 为准”更新。
 - B2 公开数据集按所有者决定不引入；hg38 内存门禁按所有者决定不做（**不得**在发布说明中声称已覆盖）。
 - 未新增 UI 徽标展示 `gapped` 字段。
 
 ## 8. 回滚单位
 
-`primer3/web/services/blast_service.py` 的命中/报告/结果级证据字段、`tests/test_gapped_evidence.py`、`tests/benchmark/test_b1_gapped_blast.py`、本记录与 plan.md/docs 索引更新。B1 `baselines.json`、`cases.yaml` 与任何评分常数均未改动。
+`primer3/web/services/blast_service.py` 的命中/报告/结果级证据字段、`primer3/web/services/design_specificity_workflow.py` 的权威标记、`frontend/src/features/primer-design/specificityRanking.js` 的裁决规则与对应测试、本记录与 plan.md/docs 索引更新。B1 `baselines.json`、`cases.yaml` 与任何评分常数均未改动。

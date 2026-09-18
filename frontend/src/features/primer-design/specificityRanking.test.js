@@ -51,19 +51,78 @@ describe("specificityRanking", () => {
     expect(scoreComponents({ primer3: 100, tm: null }, { primer3: 0.2, tm: 0.8 }, { fallback: 50 })).toBe(60)
   })
 
-  it("marks partial engine evidence not_screened even when another engine passes", () => {
+  it("lets the authoritative BLAST verdict govern an unscreened Bowtie report", () => {
     const merged = mergeCombinedSpecificityReports(
       [{ pair_id: 1, validation }],
-      { results: [
-        { engine: "Bowtie 1", reports: [{ pair_id: 1, target_status: "unclassified", pair_score: 100 }] },
-        { engine: "NCBI BLAST+", reports: [{ pair_id: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true }] },
-      ] },
+      { requested_engines: ["Bowtie 1", "NCBI BLAST+"], engine_status: { "Bowtie 1": "completed", "NCBI BLAST+": "completed" },
+        results: [
+          { engine: "Bowtie 1", reports: [{ pair_id: 1, status: "not_screened", pair_score: 0 }] },
+          { engine: "NCBI BLAST+", reports: [{ pair_id: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true }] },
+        ] },
     )
-    expect(merged[0].validation_status).toBe("not_screened")
+    expect(merged[0].validation_status).not.toBe("not_screened")
     expect(merged[0].validation_score).not.toBeNull()
+    expect(merged[0].validation.checks.specificity_evidence.authority).toBe("NCBI BLAST+")
+    expect(merged[0].validation.checks.specificity_evidence.unscreened_engines).toEqual(["Bowtie 1"])
   })
 
-  it("uses the lower engine score, exposes conflict, and keeps not_screened last", () => {
+  it("still marks a present-but-unclassified Bowtie report as BLAST-authoritative", () => {
+    const merged = mergeCombinedSpecificityReports(
+      [{ pair_id: 1, validation }],
+      { requested_engines: ["Bowtie 1", "NCBI BLAST+"], engine_status: { "Bowtie 1": "completed", "NCBI BLAST+": "completed" },
+        results: [
+          { engine: "Bowtie 1", reports: [{ pair_id: 1, target_status: "unclassified", pair_score: 100 }] },
+          { engine: "NCBI BLAST+", reports: [{ pair_id: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true }] },
+        ] },
+    )
+    expect(merged[0].validation_status).not.toBe("not_screened")
+    expect(merged[0].validation.checks.specificity_evidence.authority).toBe("NCBI BLAST+")
+  })
+
+  it("keeps a missing engine report not_screened even when BLAST screened the pair", () => {
+    const merged = mergeCombinedSpecificityReports(
+      [{ pair_id: 1, validation }],
+      { requested_engines: ["Bowtie 1", "NCBI BLAST+"], engine_status: { "Bowtie 1": "completed", "NCBI BLAST+": "completed" },
+        results: [
+          { engine: "NCBI BLAST+", reports: [{ pair_id: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true }] },
+        ] },
+    )
+    expect(merged[0].validation_status).toBe("not_screened")
+    expect(merged[0].bowtie.missing).toBe(true)
+    expect(merged[0].validation.checks.specificity_evidence.authority).toBe("NCBI BLAST+")
+  })
+
+  it("prefers the BLAST score when the engines disagree", () => {
+    const merged = mergeCombinedSpecificityReports(
+      [{ pair_id: 1, validation }],
+      { requested_engines: ["Bowtie 1", "NCBI BLAST+"], engine_status: { "Bowtie 1": "completed", "NCBI BLAST+": "completed" },
+        results: [
+          { engine: "Bowtie 1", reports: [{ pair_id: 1, status: "warning", on_target_amplicon_count: 0, off_target_amplicon_count: 1, pair_score: 40 }] },
+          { engine: "NCBI BLAST+", reports: [{ pair_id: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true }] },
+        ] },
+    )
+    const pair = merged[0]
+    expect(pair.specificity_conflict).toBe(true)
+    expect(pair.validation.components.specificity).toBe(100)
+    expect(pair.validation.checks.specificity_evidence.blast_score).toBe(100)
+    expect(pair.validation.checks.specificity_evidence.bowtie_score).toBe(20)
+    expect(pair.validation.checks.specificity_evidence.authority).toBe("NCBI BLAST+")
+  })
+
+  it("keeps the conservative merge when BLAST did not screen the pair", () => {
+    const merged = mergeCombinedSpecificityReports(
+      [{ pair_id: 1, validation }],
+      { requested_engines: ["Bowtie 1", "NCBI BLAST+"], engine_status: { "Bowtie 1": "completed", "NCBI BLAST+": "completed" },
+        results: [
+          { engine: "Bowtie 1", reports: [{ pair_id: 1, status: "warning", on_target_amplicon_count: 1, off_target_amplicon_count: 0, pair_score: 100 }] },
+          { engine: "NCBI BLAST+", reports: [{ pair_id: 1, status: "not_screened" }] },
+        ] },
+    )
+    expect(merged[0].validation_status).toBe("not_screened")
+    expect(merged[0].validation.checks.specificity_evidence.authority).toBe(null)
+  })
+
+  it("uses the authoritative engine score, exposes conflict, and keeps not_screened last", () => {
     const merged = mergeCombinedSpecificityReports(
       [{ pair_id: 1, validation }, { pair_id: 2, validation }, { pair_id: 3, validation }],
       { results: [

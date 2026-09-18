@@ -6,6 +6,11 @@ from typing import Any
 from .blast_service import get_blast_service
 from .bowtie_service import get_bowtie_service
 
+# Owner decision (2026-09-17): when the two genome-wide engines disagree, the
+# NCBI BLAST+ verdict governs because it is the gapped aligner. Bowtie 1 stays
+# in the pipeline for speed and for ungapped amplicon evidence.
+AUTHORITATIVE_ENGINE = "NCBI BLAST+"
+
 
 def _index_status(service: Any, genome_id: str) -> dict[str, Any]:
     """Read index readiness without building; workers still revalidate before scanning."""
@@ -245,7 +250,13 @@ def _run_combined_specificity(
     blast_params: dict[str, Any],
     job=None,
 ) -> dict[str, Any]:
-    """Run every available genome-wide specificity engine in one persisted job."""
+    """Run every available genome-wide specificity engine in one persisted job.
+
+    NCBI BLAST+ is the authoritative engine for the combined verdict: it is a
+    gapped aligner, so it also covers indel/paralog sites that the ungapped
+    Bowtie 1 path cannot screen (owner decision, plan.md 2026-09-16 Batch D).
+    Both engines still run, and both keep their own reports.
+    """
     results: list[dict[str, Any]] = []
     result_names: list[str] = []
     errors: dict[str, str] = {}
@@ -289,6 +300,12 @@ def _run_combined_specificity(
         "engine": " + ".join(result_names),
         "engines": result_names,
         "requested_engines": requested_engines,
+        # Authoritative engine for the combined specificity verdict. Consumers
+        # must not silently upgrade a not_screened engine, but when BLAST has
+        # screened a pair its verdict governs (owner decision: BLAST takes
+        # precedence, including for gapped/indel sites).
+        "authoritative_engine": AUTHORITATIVE_ENGINE,
+        "engine_authority": {label: (label == AUTHORITATIVE_ENGINE) for label in result_names},
         "engine_status": engine_status,
         "scope": "whole_genome",
         "genome_id": genome_id,
@@ -396,6 +413,7 @@ def queue_automatic_specificity(
         "specificity_status": status,
         "specificity_index_status": {key: state.get("status", "unknown") for key, state in index_states.items()},
         "specificity_engine": label_text,
+        "specificity_authoritative_engine": AUTHORITATIVE_ENGINE if "blast" in available_engines else label_text,
         "specificity_message": "Whole-genome Bowtie and BLAST verification queued; reusable indexes will be checked before both scans.",
         "bowtie_status": status if "bowtie" in available_engines else "unavailable",
         "bowtie_scope": "whole_genome" if "bowtie" in available_engines else None,

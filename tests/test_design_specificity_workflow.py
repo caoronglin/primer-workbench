@@ -198,6 +198,7 @@ def test_automatic_specificity_queues_bowtie_and_blast_together(monkeypatch):
 
     assert result["specificity_job_id"] == "blast-job-1"
     assert result["specificity_engine"] == "Bowtie 1 + NCBI BLAST+"
+    assert result["specificity_authoritative_engine"] == "NCBI BLAST+"
     assert result["bowtie_status"] == "pending"
     assert result["blast_status"] == "pending"
     assert len(executor.calls) == 1
@@ -265,6 +266,9 @@ def test_automatic_specificity_runs_available_engines_and_keeps_partial_results(
     assert [item["engine"] for item in result["results"]] == ["Bowtie 1", "NCBI BLAST+"]
     assert result["engines"] == ["Bowtie 1", "NCBI BLAST+"]
     assert result["requested_engines"] == ["Bowtie 1", "NCBI BLAST+"]
+    # Owner decision: BLAST governs the combined verdict (gapped aligner).
+    assert result["authoritative_engine"] == "NCBI BLAST+"
+    assert result["engine_authority"] == {"Bowtie 1": False, "NCBI BLAST+": True}
     assert result["engine_status"] == {"Bowtie 1": "completed", "NCBI BLAST+": "completed"}
     assert result["errors"] == {}
     assert bowtie.prepare_calls == ["f" * 64]

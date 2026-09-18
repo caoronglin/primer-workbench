@@ -363,11 +363,13 @@ uvicorn CMD 建议补 `--proxy-headers --forwarded-allow-ips=127.0.0.1`（当前
 
 ### Batch D：科学证据闭环（沿用第一轮 Batch 4，需所有者决策）
 
-**状态：部分实施（2026-09-17）。** 所有者决策：indel/gapped 补 BLAST/gapped 判据；B2 公开数据集**不允许**；hg38 内存门禁**不做**。
+**状态：部分实施（2026-09-17）。** 所有者决策：indel/gapped 补 BLAST/gapped 判据；**以 BLAST 为准**；B2 公开数据集**不允许**；hg38 内存门禁**不做**。
 
-已实施：BLAST 命中/配对/结果级 gapped 证据字段（`gapped`、`gap_openings`、`binding_basis`、`gapped_hit_count`、`criterion` 块），解析层基准 `tests/test_gapped_evidence.py`（3 passed），真实引擎基准 `tests/benchmark/test_b1_gapped_blast.py`（本机无 BLAST+ → skip，`PRIMER_REQUIRE_BLAST_ENGINE=1` 时转为硬门禁）。未改变任何评分常数、3′ 规则、`cases.yaml` 或 `baselines.json`。
+已实施：BLAST 命中/配对/结果级 gapped 证据字段（`gapped`、`gap_openings`、`binding_basis`、`gapped_hit_count`、`criterion` 块），解析层基准 `tests/test_gapped_evidence.py`（3 passed），真实引擎基准 `tests/benchmark/test_b1_gapped_blast.py`（本机无 BLAST+ → skip，`PRIMER_REQUIRE_BLAST_ENGINE=1` 时转为硬门禁）。
 
-未完成/未验证：真实 blastn 运行；三个 indel case 的生物学期望（B1 `expected=will_not_amplify` 与 BLAST 3′ 判据的 True 相反，已在记录中列为待确认冲突）；未新增 UI 徽标。详见 [Batch D 验证](docs/optimization/2026-09-17-batch-d-gapped-verification.md)。
+**引擎裁决（以 BLAST 为准）**：后端 `_run_combined_specificity` 输出 `authoritative_engine` / `engine_authority`；前端 `recomputeCombinedValidation` 在 BLAST 已筛查时取其分数（不再取两引擎最小值），Bowtie 分数与 `specificity_conflict` 保留为证据；报告缺失或引擎失败仍为 `not_screened`（新增 `missing` 标记）。未改任何评分常数、3′ 规则、`cases.yaml` 或 `baselines.json`。
+
+未完成/未验证：真实 blastn 运行；B1 三个 indel case 的 `expected` 尚未按“以 BLAST 为准”更新（属基准真值变更，需单独提交并重算 metrics）；未新增 UI 徽标。详见 [Batch D 验证](docs/optimization/2026-09-17-batch-d-gapped-verification.md)。
 
 - indel/gapped：补 BLAST/gapped 判据，或正式声明不支持。
 - B2 公开数据集：建立带许可与版本的 `tests/benchmark/test_b2_public.py`。
@@ -415,7 +417,7 @@ Batch A/B 完成后各跑一次后端门禁；批次内新增测试必须先失�
 |---|---|---|
 | B1 真实 Bowtie 基准 | 本机无 Bowtie/bowtie-build（2 个 skip 为证） | CI 已固定 Bowtie 1.3.1；本机结果标 `unavailable` |
 | B1 gapped 真实 BLAST 基准 | 本机无 `blastn`/`makeblastdb`（1 个 skip） | 具备 BLAST+ 的环境设 `PRIMER_REQUIRE_BLAST_ENGINE=1` 跑硬门禁 |
-| 三个 indel case 的生物学期望 | B1 `expected` 与 BLAST 3′ 判据相反；`baselines.json` 自述为能力覆盖而非负观测 | 见 [Batch D 记录](docs/optimization/2026-09-17-batch-d-gapped-verification.md) §5，需所有者确认 |
+| 三个 indel case 的 B1 期望值 | 所有者已定“以 BLAST 为准”，但 `cases.yaml` 的 `expected=will_not_amplify` 尚未更新 | 属基准真值变更：需单独提交、重算 metrics 并留验证记录 |
 | B2 公开数据集 | 所有者决定**不允许**引入外部数据集 | 不建立；发布说明不得声称已覆盖 |
 | hg38 内存门禁 | 所有者决定**不做** | 不测量；不得声称已完成 |
 | samtools 索引路径 | 本机无 samtools（1 个 skip） | CI 或显式安装后复测 |
@@ -433,7 +435,7 @@ Batch A/B 完成后各跑一次后端门禁；批次内新增测试必须先失�
 1. 已按批准方案执行：`PRIMER_CORS_ORIGINS` 收进 Settings，拒绝 `*`；空名单禁用跨源。
 2. 已按批准方案执行：Batch C 包含 Compose/Docker 加固（回环端口映射不变，新增只读根文件系统、能力裁剪、资源上限与代理参数）。
 3. 已按批准方案执行：清理间隔 3600s、`bowtie_windows` 上限 64/基因组，均可配置且 0 表示关闭。
-4. 已按批准方案执行：indel/gapped 补 BLAST/gapped 判据（复用现有 BLAST 路径，不新增引擎、不改评分常数）；B2 公开数据集不允许；hg38 不验证。
+4. 已按批准方案执行：indel/gapped 补 BLAST/gapped 判据（复用现有 BLAST 路径，不新增引擎、不改评分常数），并确定 **以 BLAST 为准**（引擎裁决见 Batch D 记录 §5）；B2 公开数据集不允许；hg38 不验证。
 
 除以上四项外，Batch A/B 的施工路径已明确，不再增加开放式设计问题。
 
