@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, renderHook, waitFor } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { del, get, set } from "idb-keyval"
 import { usePersistentSequence } from "./usePersistentSequence"
 
@@ -11,6 +11,10 @@ vi.mock("idb-keyval", () => ({
 }))
 
 const CACHE_KEY = "primer3-workspace-sequence-v1"
+
+afterEach(() => {
+  cleanup()
+})
 
 function deferred() {
   let resolve
