@@ -1,0 +1,57 @@
+{
+  "bowtie": {
+    "version": "1.3.1",
+    "platform": "linux-x86_64",
+    "filename": "bowtie-1.3.1-linux-x86_64.zip",
+    "url": "https://sourceforge.net/projects/bowtie-bio/files/bowtie/1.3.1/bowtie-1.3.1-linux-x86_64.zip/download",
+    "sha256": "e538cf41bc1661981ea19dd187d5feea50a48664e6c879bd0fd2bcde80aa91ca",
+    "sha256_provenance": {
+      "kind": "upstream-published",
+      "source_url": "https://sourceforge.net/projects/bowtie-bio/files/bowtie/1.3.1/bowtie-1.3.1-linux-x86_64.zip/download"
+    }
+  },
+  "blast": {
+    "version": "2.17.0+",
+    "platforms": {
+      "linux-x86_64": {
+        "filename": "ncbi-blast-2.17.0+-x64-linux.tar.gz",
+        "url": "https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/2.17.0/ncbi-blast-2.17.0+-x64-linux.tar.gz",
+        "sha256": "3888112d8207831aa47371d93583c601f058f88b5db22dc782438b039a3a411b",
+        "sha256_provenance": {
+          "kind": "project-captured-pin",
+          "captured_on": "2026-09-25",
+          "captured_from": "bin/blast/ncbi-blast-2.17.0+-x64-linux.tar (1).gz",
+          "captured_bytes": 296006458,
+          "upstream_checksum_url": "https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/2.17.0/ncbi-blast-2.17.0+-x64-linux.tar.gz.md5",
+          "note": "Project-computed SHA256 from the existing archive. NCBI publishes an MD5 sidecar, but its value was not verified here; this is not an NCBI-published SHA256."
+        }
+      },
+      "windows-x86_64": {
+        "filename": "ncbi-blast-2.17.0+-x64-win64.tar.gz",
+        "url": "https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/2.17.0/ncbi-blast-2.17.0+-x64-win64.tar.gz",
+        "sha256": "ccde8788641e8f4137536aaadedfeac2f3599dbbc6166e701b5d89d19fa79038",
+        "sha256_provenance": {
+          "kind": "project-captured-pin",
+          "captured_on": "2026-09-25",
+          "captured_from": "bin/blast/ncbi-blast-2.17.0+-x64-win64.tar.gz",
+          "captured_bytes": 143400333,
+          "upstream_checksum_url": "https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/2.17.0/ncbi-blast-2.17.0+-x64-win64.tar.gz.md5",
+          "note": "Project-computed SHA256 from the existing archive. NCBI publishes an MD5 sidecar, but its value was not verified here; this is not an NCBI-published SHA256."
+        }
+      },
+      "macos-x86_64": {
+        "filename": "ncbi-blast-2.17.0+-x64-macosx.tar.gz",
+        "url": "https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/2.17.0/ncbi-blast-2.17.0+-x64-macosx.tar.gz",
+        "sha256": "0f4cc34dec108ac92a55df676365ce6751171f8377d195c13ee2f59f5e01770c",
+        "sha256_provenance": {
+          "kind": "project-captured-pin",
+          "captured_on": "2026-09-25",
+          "captured_from": "bin/blast/ncbi-blast-2.17.0+-x64-macosx.tar.gz",
+          "captured_bytes": 218771068,
+          "upstream_checksum_url": "https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/2.17.0/ncbi-blast-2.17.0+-x64-macosx.tar.gz.md5",
+          "note": "Project-computed SHA256 from the existing archive. NCBI publishes an MD5 sidecar, but its value was not verified here; this is not an NCBI-published SHA256."
+        }
+      }
+    }
+  }
+}

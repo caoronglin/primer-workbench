@@ -18,10 +18,31 @@
 # exported variables in a subshell.
 set -euo pipefail
 
-BOWTIE_VERSION="${BOWTIE_VERSION:-1.3.1}"
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+manifest="$script_dir/tool_checksums.json"
+read -r manifest_version manifest_platform manifest_url < <(
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["bowtie"]; print(d["version"],d["platform"],d["url"])' "$manifest"
+)
+BOWTIE_VERSION="${BOWTIE_VERSION:-$manifest_version}"
 BOWTIE_PREFIX="${BOWTIE_PREFIX:-/opt/bowtie1}"
-BOWTIE_ARCH="${BOWTIE_ARCH:-linux-x86_64}"
-BOWTIE_SRC_URL="${BOWTIE_SRC_URL:-https://github.com/BenLangmead/bowtie/releases/download/v${BOWTIE_VERSION}/bowtie-${BOWTIE_VERSION}-${BOWTIE_ARCH}.zip}"
+BOWTIE_ARCH="${BOWTIE_ARCH:-$manifest_platform}"
+BOWTIE_SRC_URL="${BOWTIE_SRC_URL:-$manifest_url}"
+BOWTIE_ARCHIVE="${BOWTIE_ARCHIVE:-}"
+offline=0
+print_env=0
+
+if [[ "$BOWTIE_VERSION" != "$manifest_version" || "$BOWTIE_ARCH" != "$manifest_platform" ]]; then
+  echo "ERROR: no verified Bowtie SHA256 is configured for ${BOWTIE_VERSION} (${BOWTIE_ARCH})" >&2
+  exit 1
+fi
+
+for arg in "$@"; do
+  case "$arg" in
+    --offline) offline=1 ;;
+    --print-env) print_env=1 ;;
+    *) echo "ERROR: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
 
 log() { printf '==> %s\n' "$*" >&2; }
 
@@ -45,15 +66,27 @@ install_bowtie() {
   # shellcheck disable=SC2064
   trap "rm -rf '$tmp'" RETURN
 
-  local archive="$tmp/bowtie.zip"
-  if command -v curl >/dev/null 2>&1; then
-    curl -fsSL --retry 3 --retry-delay 2 -o "$archive" "$BOWTIE_SRC_URL"
-  elif command -v wget >/dev/null 2>&1; then
-    wget -q -O "$archive" "$BOWTIE_SRC_URL"
-  else
-    echo "ERROR: curl or wget is required to fetch Bowtie ${BOWTIE_VERSION}" >&2
+  local archive
+  if [[ -n "$BOWTIE_ARCHIVE" ]]; then
+    archive="$BOWTIE_ARCHIVE"
+    [[ -f "$archive" ]] || { echo "ERROR: Bowtie archive does not exist: $archive" >&2; return 1; }
+  elif [[ "$offline" -eq 1 ]]; then
+    echo "ERROR: --offline requires BOWTIE_ARCHIVE to name a local release archive" >&2
     return 1
+  else
+    archive="$tmp/bowtie.zip"
+    if command -v curl >/dev/null 2>&1; then
+      curl -fsSL --retry 3 --retry-delay 2 -o "$archive" "$BOWTIE_SRC_URL"
+    elif command -v wget >/dev/null 2>&1; then
+      wget -q -O "$archive" "$BOWTIE_SRC_URL"
+    else
+      echo "ERROR: curl or wget is required to fetch Bowtie ${BOWTIE_VERSION}" >&2
+      return 1
+    fi
   fi
+
+  # This must finish successfully before zipfile is allowed to extract anything.
+  python3 "$script_dir/verify_tool_archive.py" bowtie "$archive"
 
   python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$archive" "$tmp/extract"
 
@@ -89,7 +122,7 @@ if ! "$builder" --version 2>&1 | grep -Fq "$BOWTIE_VERSION"; then
   exit 1
 fi
 
-if [[ "${1:-}" == "--print-env" ]]; then
+if [[ "$print_env" -eq 1 ]]; then
   printf 'export PRIMER_BOWTIE_BIN=%q\n' "$binary"
   printf 'export PRIMER_BOWTIE_BUILD=%q\n' "$builder"
 else

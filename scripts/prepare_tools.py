@@ -12,64 +12,47 @@ import argparse
 import os
 import platform as host_platform
 import sys
-import tarfile
 import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-BLAST_VERSION = "2.17.0+"
-BLAST_BASE_URL = "https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/2.17.0/"
+from tool_archive import (
+    ArchiveIntegrityError,
+    load_manifest,
+    require_expected_sha256,
+    validate_blast_archive,
+)
 
-PLATFORMS = {
-    "linux-x86_64": {
-        "token": "linux",
-        "filename": f"ncbi-blast-{BLAST_VERSION}-x64-linux.tar.gz",
-    },
-    "windows-x86_64": {
-        "token": "win64",
-        "filename": f"ncbi-blast-{BLAST_VERSION}-x64-win64.tar.gz",
-    },
-    "macos-x86_64": {
-        "token": "macosx",
-        "filename": f"ncbi-blast-{BLAST_VERSION}-x64-macosx.tar.gz",
-    },
-}
-REQUIRED_BLAST_BINARIES = {"blastn", "makeblastdb"}
+_MANIFEST = load_manifest()
+BLAST_VERSION = _MANIFEST["blast"]["version"]
+PLATFORMS = _MANIFEST["blast"]["platforms"]
 
 
 def _repo_root() -> Path:
     return Path(__file__).resolve().parents[1]
 
 
-def _archive_contains_required_tools(path: Path) -> bool:
-    try:
-        with tarfile.open(path, mode="r:gz") as archive:
-            names = {
-                Path(member.name).name.removesuffix(".exe")
-                for member in archive.getmembers()
-                if member.isfile()
-            }
-    except (OSError, tarfile.TarError):
-        return False
-    return REQUIRED_BLAST_BINARIES.issubset(names)
-
-
-def _existing_archive(directory: Path, token: str) -> Path | None:
+def _existing_archive(directory: Path, spec: dict) -> tuple[Path | None, list[str]]:
+    archive_stem = spec["filename"].rsplit(".", 1)[0]
     candidates = sorted(
         path
         for path in directory.iterdir()
         if (
             path.is_file()
-            and BLAST_VERSION in path.name
-            and token in path.name
+            and path.name.startswith(archive_stem)
             and path.name.endswith((".gz", ".tgz"))
         )
     )
+    rejected = []
     for candidate in candidates:
-        if _archive_contains_required_tools(candidate):
-            return candidate
-    return None
+        try:
+            validate_blast_archive(candidate, spec.get("sha256"))
+        except ArchiveIntegrityError as exc:
+            rejected.append(f"{candidate.name}: {exc}")
+        else:
+            return candidate, rejected
+    return None, rejected
 
 
 def _download(url: str, destination: Path) -> None:
@@ -91,29 +74,36 @@ def prepare_blast(destination: Path, platform_id: str, offline: bool) -> Path:
             f"Supported release targets: {supported}."
         )
 
+    try:
+        require_expected_sha256(spec.get("sha256"))
+    except ArchiveIntegrityError as exc:
+        raise SystemExit(f"BLAST+ {BLAST_VERSION} integrity configuration error: {exc}") from exc
+
     directory = destination / "blast"
     directory.mkdir(parents=True, exist_ok=True)
-    existing = _existing_archive(directory, spec["token"])
+    existing, rejected = _existing_archive(directory, spec)
     if existing:
         print(f"Using validated BLAST+ archive: {existing}")
         return existing
     if offline:
+        detail = " Rejected: " + "; ".join(rejected) if rejected else ""
         raise SystemExit(
             f"No validated BLAST+ archive for {platform_id} in {directory}; "
-            "rerun without --offline to download it."
+            f"rerun without --offline to download it.{detail}"
         )
 
     target = directory / spec["filename"]
-    url = BLAST_BASE_URL + spec["filename"]
+    url = spec["url"]
     fd, temporary_name = tempfile.mkstemp(prefix="blast-", suffix=".download", dir=directory)
     os.close(fd)
     temporary = Path(temporary_name)
     try:
         print(f"Downloading BLAST+ {BLAST_VERSION} for {platform_id}...")
         _download(url, temporary)
-        if not _archive_contains_required_tools(temporary):
-            raise SystemExit(f"Downloaded archive is invalid or missing blastn/makeblastdb: {url}")
+        validate_blast_archive(temporary, spec["sha256"])
         os.replace(temporary, target)
+    except ArchiveIntegrityError as exc:
+        raise SystemExit(f"Downloaded BLAST+ archive failed verification: {exc}") from exc
     except (OSError, urllib.error.URLError) as exc:
         raise SystemExit(f"Unable to download BLAST+ from {url}: {exc}") from exc
     finally:
