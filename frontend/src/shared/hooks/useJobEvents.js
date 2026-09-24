@@ -38,12 +38,17 @@ export function useJobEvents(jobId, opts = {}) {
     const url = `${runtimeBase.replace(/\/$/, "")}/api/v1/jobs/${encodeURIComponent(jobId)}/events`
     const es = new EventSource(url, { withCredentials: true })
     esRef.current = es
+    // Keep the final state scoped to this EventSource so callbacks from a
+    // completed connection cannot overwrite it, and a new job starts clean.
+    let streamSettled = false
+    let active = true
 
     const pushEvent = (type, data) => {
       setEvents((prev) => [...prev.slice(-99), { type, data, ts: Date.now() }])
     }
 
     es.onopen = () => {
+      if (!active || streamSettled) return
       setConnected(true)
       setStatus("running")
     }
@@ -59,11 +64,14 @@ export function useJobEvents(jobId, opts = {}) {
     })
 
     es.addEventListener("status", (e) => {
+      if (!active || streamSettled) return
       try {
         const payload = JSON.parse(e.data)
-        setStatus(payload.status || "running")
+        const nextStatus = payload.status || "running"
+        setStatus(nextStatus)
         pushEvent("status", payload)
-        if (payload.status === "completed" || payload.status === "failed" || payload.status === "cancelled" || payload.status === "interrupted") {
+        if (["completed", "failed", "cancelled", "interrupted"].includes(nextStatus)) {
+          streamSettled = true
           es.close()
           setConnected(false)
         }
@@ -73,6 +81,8 @@ export function useJobEvents(jobId, opts = {}) {
     })
 
     const handleTerminal = (type, e) => {
+      if (!active || streamSettled) return
+      streamSettled = true
       let payload
       try {
         payload = JSON.parse(e.data)
@@ -95,38 +105,40 @@ export function useJobEvents(jobId, opts = {}) {
     es.addEventListener("cancelled", (e) => handleTerminal("cancelled", e))
     es.addEventListener("interrupted", (e) => handleTerminal("interrupted", e))
 
+    // Keep EventSource errors in one handler to avoid duplicate state updates
+    // and stale status captured by a separate property handler.
     es.addEventListener("error", (e) => {
-      // First error event may fire on connection failure
-      if (es.readyState === EventSource.CLOSED) {
-        setStatus("error")
-        setError("Event stream closed unexpectedly")
-        setConnected(false)
-        pushEvent("error", "Connection closed")
-      } else {
+      if (!active || streamSettled) return
+      if (e.data) {
+        streamSettled = true
         try {
-          const msg = e.data ? JSON.parse(e.data) : "Stream error"
+          const msg = JSON.parse(e.data)
           setError(typeof msg === "string" ? msg : msg.message || "Stream error")
           setStatus("error")
           pushEvent("error", msg)
         } catch {
           setError("Stream error")
-          pushEvent("error", e.data || "Stream error")
+          setStatus("error")
+          pushEvent("error", e.data)
         }
+        return
+      }
+
+      if (es.readyState === EventSource.CLOSED) {
+        streamSettled = true
+        setStatus("error")
+        setError("Event stream closed unexpectedly")
+        setConnected(false)
+        pushEvent("error", "Connection closed")
+      } else if (es.readyState === EventSource.CONNECTING) {
+        // EventSource is retrying; keep the last job status while disconnected.
+        setConnected(false)
+        pushEvent("error", "Connection interrupted; reconnecting")
       }
     })
 
-    es.onerror = () => {
-      // The browser EventSource 'error' event — fires on any network error
-      if (es.readyState === EventSource.CLOSED) {
-        setConnected(false)
-        if (status !== "completed") {
-          setStatus("error")
-          setError("Connection lost")
-        }
-      }
-    }
-
     return () => {
+      active = false
       es.close()
       esRef.current = null
       setConnected(false)
