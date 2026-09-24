@@ -143,7 +143,6 @@ export function useJobEvents(jobId, opts = {}) {
       esRef.current = null
       setConnected(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId, baseUrl])
 
   return { progress, status, error, connected, events }
