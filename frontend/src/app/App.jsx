@@ -148,6 +148,7 @@ function StatusBar({ engineInfo, bowtieAvailability, blastAvailability }) {
   const pyStatus = engineInfo ? (pyAvailable ? t("software.available") : t("software.unavailable")) : t("software.checking")
   const bowtieStatus = bowtieAvailability?.isLoading ? t("software.checking") : (bowtieReady ? t("software.available") : t("software.unavailable"))
   const blastStatus = blastAvailability?.isLoading ? t("software.checking") : (blastReady ? t("software.available") : t("software.unavailable"))
+  /* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Keep the horizontally scrollable status rail keyboard reachable on mobile. */
   return (
     <footer className="flex min-h-10 shrink-0 items-center gap-2 overflow-hidden border-t bg-surface px-3 py-1.5 text-xs text-foreground/80 md:flex-wrap md:gap-x-3 md:gap-y-1 md:overflow-visible md:px-4">
       <span className="inline-flex shrink-0 items-center gap-1.5">
@@ -174,4 +175,5 @@ function StatusBar({ engineInfo, bowtieAvailability, blastAvailability }) {
       </div>
     </footer>
   )
+  /* eslint-enable jsx-a11y/no-noninteractive-tabindex */
 }
