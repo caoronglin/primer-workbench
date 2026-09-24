@@ -2,15 +2,19 @@
 /**
  * Frontend bundle budget gate.
  *
- * Measures the gzip(-9) total of the built SPA (`frontend/dist`: JavaScript,
- * CSS and index.html; fonts and images are excluded) and compares it with
- * `frontend/bundle-baseline.json`.
+ * Measures the built SPA (`frontend/dist`) and compares it with
+ * `frontend/bundle-baseline.json`:
+ *   - JavaScript, CSS and HTML: gzip(-9) bytes, used for the code budget.
+ *   - Fonts: raw bytes served by the static host, used for the font budget.
+ *   - Other files: raw static asset bytes (images, maps, and other assets).
  *
  * Two numbers are reported:
  *   - increment: current total minus the recorded baseline, failed when it
  *     exceeds the per-change limit (15 KiB by default).
- *   - absolute total: printed for release reporting; only failed when the
+ *   - absolute code total: printed for release reporting; only failed when the
  *     baseline sets `max_total_gzip_bytes`.
+ *   - font total and largest font: failed when they exceed their configured
+ *     limits in the baseline.
  *
  * Usage:
  *   node scripts/check-frontend-budget.mjs            # compare, fail on excess
@@ -27,14 +31,17 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const DIST = path.join(ROOT, "frontend", "dist")
 const BASELINE_PATH = path.join(ROOT, "frontend", "bundle-baseline.json")
 const DEFAULT_INCREMENT_LIMIT = 15 * 1024
-const COUNTED_EXTENSIONS = new Set([".js", ".css", ".html"])
+const CODE_EXTENSIONS = new Set([".js", ".css", ".html"])
+const FONT_EXTENSIONS = new Set([".woff", ".woff2", ".ttf", ".otf", ".eot"])
+const DEFAULT_MAX_FONT_BYTES = 14 * 1024 * 1024
+const DEFAULT_MAX_SINGLE_FONT_BYTES = 4.5 * 1024 * 1024
 
 function walk(dir) {
   const out = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) out.push(...walk(full))
-    else if (COUNTED_EXTENSIONS.has(path.extname(entry.name))) out.push(full)
+    else out.push(full)
   }
   return out
 }
@@ -45,12 +52,40 @@ function measure() {
     process.exit(1)
   }
   const files = walk(DIST).sort()
-  const entries = files.map((file) => ({
-    path: path.relative(DIST, file).split(path.sep).join("/"),
-    gzip_bytes: gzipSync(readFileSync(file), { level: 9 }).length,
+  const entries = files.map((file) => {
+    const extension = path.extname(file).toLowerCase()
+    const rawBytes = statSync(file).size
+    const category = CODE_EXTENSIONS.has(extension)
+      ? "code"
+      : FONT_EXTENSIONS.has(extension)
+        ? "font"
+        : "other_static"
+    return {
+      path: path.relative(DIST, file).split(path.sep).join("/"),
+      category,
+      raw_bytes: rawBytes,
+      ...(category === "code" ? { gzip_bytes: gzipSync(readFileSync(file), { level: 9 }).length } : {}),
+    }
+  })
+  const sum = (predicate, key) => entries.reduce((total, entry) => (
+    predicate(entry) ? total + entry[key] : total
+  ), 0)
+  const codeGzipByType = Object.fromEntries([".js", ".css", ".html"].map((extension) => {
+    const key = { ".js": "javascript", ".css": "css", ".html": "html" }[extension]
+    return [key, sum((entry) => entry.category === "code" && path.extname(entry.path).toLowerCase() === extension, "gzip_bytes")]
   }))
-  const total = entries.reduce((sum, entry) => sum + entry.gzip_bytes, 0)
-  return { total, entries }
+  const fonts = entries.filter((entry) => entry.category === "font")
+  const largestFontBytes = fonts.reduce((largest, entry) => Math.max(largest, entry.raw_bytes), 0)
+  return {
+    entries,
+    codeGzipByType,
+    codeGzipTotalBytes: Object.values(codeGzipByType).reduce((total, bytes) => total + bytes, 0),
+    fontTransferredBytes: sum((entry) => entry.category === "font", "raw_bytes"),
+    fontCount: fonts.length,
+    largestFontBytes,
+    otherStaticAssetBytes: sum((entry) => entry.category === "other_static", "raw_bytes"),
+    totalStaticAssetBytes: sum(() => true, "raw_bytes"),
+  }
 }
 
 function readBaseline() {
@@ -78,7 +113,7 @@ function toolVersions() {
 }
 
 const mode = process.argv.includes("--update") ? "update" : process.argv.includes("--report") ? "report" : "check"
-const { total, entries } = measure()
+const measured = measure()
 const baseline = readBaseline()
 const head = gitHead()
 const tools = toolVersions()
@@ -94,31 +129,52 @@ const report = {
     }
   })(),
   tools,
-  total_gzip_bytes: total,
-  total_kib: Number((total / 1024).toFixed(3)),
-  files: entries,
+  code_gzip_total_bytes: measured.codeGzipTotalBytes,
+  code_gzip_by_type: measured.codeGzipByType,
+  font_transferred_bytes: measured.fontTransferredBytes,
+  font_count: measured.fontCount,
+  largest_font_bytes: measured.largestFontBytes,
+  other_static_asset_bytes: measured.otherStaticAssetBytes,
+  total_static_asset_bytes: measured.totalStaticAssetBytes,
+  files: measured.entries,
 }
 
 if (mode === "update") {
   const limit = baseline?.increment_limit_bytes ?? DEFAULT_INCREMENT_LIMIT
+  const maxFontBytes = baseline?.max_font_bytes ?? DEFAULT_MAX_FONT_BYTES
+  const maxSingleFontBytes = baseline?.max_single_font_bytes ?? DEFAULT_MAX_SINGLE_FONT_BYTES
   const dirty = report.dirty
   const next = {
-    note: "Frontend gzip budget baseline. Rebaseline intentionally with: node scripts/check-frontend-budget.mjs --update",
+    note: "Frontend asset budget baseline. Code is gzip(-9); font and other static sizes are raw bytes. Rebaseline intentionally with: node scripts/check-frontend-budget.mjs --update",
     baseline_commit: head ? (dirty ? `${head}-dirty` : head) : null,
-    total_gzip_bytes: total,
+    code_gzip_total_bytes: measured.codeGzipTotalBytes,
+    code_gzip_by_type: measured.codeGzipByType,
+    font_transferred_bytes: measured.fontTransferredBytes,
+    font_count: measured.fontCount,
+    largest_font_bytes: measured.largestFontBytes,
+    other_static_asset_bytes: measured.otherStaticAssetBytes,
+    total_static_asset_bytes: measured.totalStaticAssetBytes,
     increment_limit_bytes: limit,
+    max_font_bytes: maxFontBytes,
+    max_single_font_bytes: maxSingleFontBytes,
     ...(baseline?.max_total_gzip_bytes != null ? { max_total_gzip_bytes: baseline.max_total_gzip_bytes } : {}),
     updated_at: report.measured_at,
     tools,
-    files: entries,
+    files: measured.entries,
   }
   writeFileSync(BASELINE_PATH, `${JSON.stringify(next, null, 2)}\n`)
-  console.log(`Baseline updated: ${total} B / ${report.total_kib} KiB at ${head ?? "unknown commit"}`)
+  console.log(`Baseline updated: ${measured.codeGzipTotalBytes} B code gzip, ${measured.fontTransferredBytes} B fonts, ${measured.totalStaticAssetBytes} B static assets at ${head ?? "unknown commit"}`)
   process.exit(0)
 }
 
 console.log("Frontend bundle budget")
-console.log(`  measured total : ${total} B / ${report.total_kib} KiB (${entries.length} files)`)
+console.log(`  code gzip total: ${measured.codeGzipTotalBytes} B (${measured.entries.filter((entry) => entry.category === "code").length} files)`)
+console.log(`    JavaScript   : ${measured.codeGzipByType.javascript} B gzip`)
+console.log(`    CSS          : ${measured.codeGzipByType.css} B gzip`)
+console.log(`    HTML         : ${measured.codeGzipByType.html} B gzip`)
+console.log(`  font bytes     : ${measured.fontTransferredBytes} B (${measured.fontCount} files; largest ${measured.largestFontBytes} B)`)
+console.log(`  other static   : ${measured.otherStaticAssetBytes} B`)
+console.log(`  total static   : ${measured.totalStaticAssetBytes} B raw`)
 console.log(`  build tools    : node ${tools.node}, vite ${tools.vite}, vitest ${tools.vitest}`)
 if (!baseline) {
   console.log("  baseline       : missing")
@@ -128,11 +184,18 @@ if (!baseline) {
 }
 
 const limit = baseline.increment_limit_bytes ?? DEFAULT_INCREMENT_LIMIT
-const delta = total - baseline.total_gzip_bytes
-console.log(`  baseline       : ${baseline.total_gzip_bytes} B at ${baseline.baseline_commit ?? "unknown commit"}`)
+const baselineCodeTotal = baseline.code_gzip_total_bytes ?? baseline.total_gzip_bytes
+const delta = measured.codeGzipTotalBytes - baselineCodeTotal
+console.log(`  code baseline  : ${baselineCodeTotal} B at ${baseline.baseline_commit ?? "unknown commit"}`)
 console.log(`  increment      : ${delta >= 0 ? "+" : ""}${delta} B (limit ${limit} B)`)
 if (baseline.max_total_gzip_bytes != null) {
-  console.log(`  absolute limit : ${baseline.max_total_gzip_bytes} B (${total - baseline.max_total_gzip_bytes >= 0 ? "+" : ""}${total - baseline.max_total_gzip_bytes} B)`)
+  console.log(`  code limit     : ${baseline.max_total_gzip_bytes} B (${measured.codeGzipTotalBytes - baseline.max_total_gzip_bytes >= 0 ? "+" : ""}${measured.codeGzipTotalBytes - baseline.max_total_gzip_bytes} B)`)
+}
+if (baseline.max_font_bytes != null) {
+  console.log(`  font limit     : ${baseline.max_font_bytes} B (${measured.fontTransferredBytes - baseline.max_font_bytes >= 0 ? "+" : ""}${measured.fontTransferredBytes - baseline.max_font_bytes} B)`)
+}
+if (baseline.max_single_font_bytes != null) {
+  console.log(`  single font max: ${baseline.max_single_font_bytes} B (${measured.largestFontBytes - baseline.max_single_font_bytes >= 0 ? "+" : ""}${measured.largestFontBytes - baseline.max_single_font_bytes} B)`)
 }
 
 if (mode === "report") process.exit(0)
@@ -142,12 +205,20 @@ if (delta > limit) {
   console.error(`ERROR: bundle grew by ${delta} B, over the ${limit} B per-change budget.`)
   failed = true
 }
-if (baseline.max_total_gzip_bytes != null && total > baseline.max_total_gzip_bytes) {
-  console.error(`ERROR: bundle total ${total} B exceeds the ${baseline.max_total_gzip_bytes} B absolute limit.`)
+if (baseline.max_total_gzip_bytes != null && measured.codeGzipTotalBytes > baseline.max_total_gzip_bytes) {
+  console.error(`ERROR: code gzip total ${measured.codeGzipTotalBytes} B exceeds the ${baseline.max_total_gzip_bytes} B absolute limit.`)
   failed = true
 }
 if (delta < -limit) {
   console.error(`ERROR: bundle shrank by ${-delta} B, far below the baseline. Rebaseline intentionally with --update.`)
+  failed = true
+}
+if (baseline.max_font_bytes != null && measured.fontTransferredBytes > baseline.max_font_bytes) {
+  console.error(`ERROR: font bytes ${measured.fontTransferredBytes} B exceed the ${baseline.max_font_bytes} B limit.`)
+  failed = true
+}
+if (baseline.max_single_font_bytes != null && measured.largestFontBytes > baseline.max_single_font_bytes) {
+  console.error(`ERROR: largest font ${measured.largestFontBytes} B exceeds the ${baseline.max_single_font_bytes} B limit.`)
   failed = true
 }
 if (failed) process.exit(1)

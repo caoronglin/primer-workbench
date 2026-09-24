@@ -1,9 +1,21 @@
 {
-  "note": "Frontend gzip budget baseline. Rebaseline intentionally with: node scripts/check-frontend-budget.mjs --update",
-  "baseline_commit": "43d4958ce2e86c62cd5bf0192c394375c0eea2b3-dirty",
-  "total_gzip_bytes": 243630,
+  "note": "Frontend asset budget baseline. Code is gzip(-9); font and other static sizes are raw bytes. Rebaseline intentionally with: node scripts/check-frontend-budget.mjs --update",
+  "baseline_commit": "16571ca69564e1442df72738c41c4e9a1047120b-dirty",
+  "code_gzip_total_bytes": 244843,
+  "code_gzip_by_type": {
+    "javascript": 225824,
+    "css": 13429,
+    "html": 5590
+  },
+  "font_transferred_bytes": 13024924,
+  "font_count": 3,
+  "largest_font_bytes": 4403664,
+  "other_static_asset_bytes": 0,
+  "total_static_asset_bytes": 13856574,
   "increment_limit_bytes": 15360,
-  "updated_at": "2026-09-15T05:38:03.951Z",
+  "max_font_bytes": 14680064,
+  "max_single_font_bytes": 4718592,
+  "updated_at": "2026-09-24T16:06:45.449Z",
   "tools": {
     "node": "v26.8.1",
     "vite": "5.4.21",
@@ -11,119 +23,192 @@
   },
   "files": [
     {
-      "path": "assets/AlertDialog-DJCcyr2J.js",
-      "gzip_bytes": 900
+      "path": "assets/AlertDialog-BW3aDJ4C.js",
+      "category": "code",
+      "raw_bytes": 1878,
+      "gzip_bytes": 899
     },
     {
-      "path": "assets/BatchPage-JSGBqth5.js",
-      "gzip_bytes": 6512
+      "path": "assets/BatchPage-Bi8JJQ_0.js",
+      "category": "code",
+      "raw_bytes": 22895,
+      "gzip_bytes": 6507
     },
     {
-      "path": "assets/ConfirmDialog-Db6s98wd.js",
-      "gzip_bytes": 819
+      "path": "assets/ConfirmDialog-DGxGszw_.js",
+      "category": "code",
+      "raw_bytes": 1633,
+      "gzip_bytes": 817
     },
     {
-      "path": "assets/GenomeWorkspace-BulZG0Iy.js",
-      "gzip_bytes": 7342
+      "path": "assets/GenomeWorkspace-DW8976-W.js",
+      "category": "code",
+      "raw_bytes": 28240,
+      "gzip_bytes": 7339
     },
     {
-      "path": "assets/JobHistoryPage-DrYhLPXk.js",
-      "gzip_bytes": 4387
+      "path": "assets/HarmonyOS-Sans-SC-Bold-D0oI-NeA.woff2",
+      "category": "font",
+      "raw_bytes": 4403664
     },
     {
-      "path": "assets/MethylationDesignPage-BIl7cBIt.js",
-      "gzip_bytes": 5129
+      "path": "assets/HarmonyOS-Sans-SC-Medium-BscsGDlv.woff2",
+      "category": "font",
+      "raw_bytes": 4341948
     },
     {
-      "path": "assets/NumberRangeInput-AnG6qVAg.js",
-      "gzip_bytes": 950
+      "path": "assets/HarmonyOS-Sans-SC-Regular-Br47h-_g.woff2",
+      "category": "font",
+      "raw_bytes": 4279312
     },
     {
-      "path": "assets/PrimerDesignPage-ClPnoNBJ.js",
-      "gzip_bytes": 49502
+      "path": "assets/JobHistoryPage-CsDWazUL.js",
+      "category": "code",
+      "raw_bytes": 13796,
+      "gzip_bytes": 4382
     },
     {
-      "path": "assets/ProgressBar-60v0s3vr.js",
-      "gzip_bytes": 486
+      "path": "assets/MethylationDesignPage-DgBRGQaS.js",
+      "category": "code",
+      "raw_bytes": 20094,
+      "gzip_bytes": 5125
     },
     {
-      "path": "assets/QualityReviewPage-BbumaBpd.js",
-      "gzip_bytes": 6479
+      "path": "assets/NumberRangeInput-DhLP54Gg.js",
+      "category": "code",
+      "raw_bytes": 2442,
+      "gzip_bytes": 952
     },
     {
-      "path": "assets/SpecificityPage-DhRTNBvg.js",
-      "gzip_bytes": 7206
+      "path": "assets/PrimerDesignPage-B_aSrrs9.js",
+      "category": "code",
+      "raw_bytes": 180488,
+      "gzip_bytes": 50331
     },
     {
-      "path": "assets/StatusMessage-D5Oo3ufk.js",
-      "gzip_bytes": 568
+      "path": "assets/ProgressBar-Bi5ee5iF.js",
+      "category": "code",
+      "raw_bytes": 979,
+      "gzip_bytes": 484
     },
     {
-      "path": "assets/ThermoPage-rIMhBt-4.js",
+      "path": "assets/QualityReviewPage-BldwRh3E.js",
+      "category": "code",
+      "raw_bytes": 27475,
+      "gzip_bytes": 6478
+    },
+    {
+      "path": "assets/SpecificityPage-BIznju-c.js",
+      "category": "code",
+      "raw_bytes": 30073,
+      "gzip_bytes": 7203
+    },
+    {
+      "path": "assets/StatusMessage-DscJMEec.js",
+      "category": "code",
+      "raw_bytes": 1079,
+      "gzip_bytes": 566
+    },
+    {
+      "path": "assets/ThermoPage-DRo3Mdel.js",
+      "category": "code",
+      "raw_bytes": 13193,
       "gzip_bytes": 4256
     },
     {
-      "path": "assets/UsagePage-BiIqTcPa.js",
+      "path": "assets/UsagePage-B20-kj4o.js",
+      "category": "code",
+      "raw_bytes": 14888,
       "gzip_bytes": 7121
     },
     {
-      "path": "assets/badge-y_0PYzW4.js",
+      "path": "assets/badge-DcVxhtGF.js",
+      "category": "code",
+      "raw_bytes": 1000,
       "gzip_bytes": 460
     },
     {
-      "path": "assets/card-C8eB3fde.js",
-      "gzip_bytes": 467
+      "path": "assets/card-C5o0uYp4.js",
+      "category": "code",
+      "raw_bytes": 1118,
+      "gzip_bytes": 466
     },
     {
       "path": "assets/forms-Clmbg_Em.js",
+      "category": "code",
+      "raw_bytes": 30710,
       "gzip_bytes": 11158
     },
     {
+      "path": "assets/index-BZyc18kX.js",
+      "category": "code",
+      "raw_bytes": 115842,
+      "gzip_bytes": 37396
+    },
+    {
       "path": "assets/index-Djs85YA4.css",
+      "category": "code",
+      "raw_bytes": 75747,
       "gzip_bytes": 13429
     },
     {
-      "path": "assets/index-VWrpuIJV.js",
-      "gzip_bytes": 36986
+      "path": "assets/input-DqFcf_Hp.js",
+      "category": "code",
+      "raw_bytes": 569,
+      "gzip_bytes": 365
     },
     {
-      "path": "assets/input-C5aiZUZd.js",
-      "gzip_bytes": 363
-    },
-    {
-      "path": "assets/label-IaF9_iIY.js",
+      "path": "assets/label-h1kEuePO.js",
+      "category": "code",
+      "raw_bytes": 675,
       "gzip_bytes": 394
     },
     {
       "path": "assets/react-vendor-BTkAB1hz.js",
+      "category": "code",
+      "raw_bytes": 163742,
       "gzip_bytes": 49868
     },
     {
-      "path": "assets/select-PXZH5f4F.js",
-      "gzip_bytes": 733
+      "path": "assets/select-rj9QtWkc.js",
+      "category": "code",
+      "raw_bytes": 1561,
+      "gzip_bytes": 731
     },
     {
-      "path": "assets/sequence-utils-BwdSy2SB.js",
-      "gzip_bytes": 1058
+      "path": "assets/sequence-utils-Bg2ajpTd.js",
+      "category": "code",
+      "raw_bytes": 2269,
+      "gzip_bytes": 1059
     },
     {
       "path": "assets/tanstack-B25-xlX7.js",
+      "category": "code",
+      "raw_bytes": 41323,
       "gzip_bytes": 12302
     },
     {
-      "path": "assets/useJobHistory-iDwGm3qm.js",
+      "path": "assets/useJobHistory-DUISesAK.js",
+      "category": "code",
+      "raw_bytes": 1452,
       "gzip_bytes": 710
     },
     {
       "path": "assets/vendor-B4ctSKZf.js",
+      "category": "code",
+      "raw_bytes": 24195,
       "gzip_bytes": 8455
     },
     {
       "path": "index.html",
+      "category": "code",
+      "raw_bytes": 1581,
       "gzip_bytes": 718
     },
     {
       "path": "static/guide.html",
+      "category": "code",
+      "raw_bytes": 10713,
       "gzip_bytes": 4872
     }
   ]
