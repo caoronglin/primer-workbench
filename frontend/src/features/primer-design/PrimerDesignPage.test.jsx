@@ -208,7 +208,7 @@ describe("PrimerDesignPage full global parameter registry", () => {
 
     expect(merged.map((pair) => pair.pair_id)).toEqual([1, 0])
     expect(merged[0].validation.components.specificity).toBe(100)
-    expect(merged[1].validation.components.specificity).toBe(50)
+    expect(merged[1].validation.components.specificity).toBe(20)
     expect(merged[1].validation_status).toBe("fail")
     expect(merged[0].specificity.source).toBe("NCBI BLAST+")
   })
@@ -248,12 +248,11 @@ describe("PrimerDesignPage full global parameter registry", () => {
     expect(merged.map((pair) => pair.pair_id)).toEqual([1, 0])
     expect(merged[0].bowtie).toMatchObject({ scope: "whole_genome", pair_score: 100 })
     expect(merged[0].specificity.source).toBe("NCBI BLAST+")
-    // Owner decision: BLAST is the authoritative engine for the combined
-    // verdict, so its score governs while the Bowtie score stays as evidence.
+    // BLAST is the only specificity authority; Bowtie remains independent evidence.
     expect(merged[0].validation.components.specificity).toBe(100)
     expect(merged[0].validation.checks.specificity_evidence.authority).toBe("NCBI BLAST+")
-    expect(merged[0].validation.checks.specificity_evidence.bowtie_score).toBe(50)
-    expect(merged[0].validation.components.bowtie).toBe(100)
+    expect(merged[0].validation.checks.specificity_evidence.bowtie_score).toBeNull()
+    expect(merged[0].validation.components).not.toHaveProperty("bowtie")
   })
 
   it("exposes representative supported parameters from multiple sections", () => {

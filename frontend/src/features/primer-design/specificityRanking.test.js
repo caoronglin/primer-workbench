@@ -63,7 +63,8 @@ describe("specificityRanking", () => {
     expect(merged[0].validation_status).not.toBe("not_screened")
     expect(merged[0].validation_score).not.toBeNull()
     expect(merged[0].validation.checks.specificity_evidence.authority).toBe("NCBI BLAST+")
-    expect(merged[0].validation.checks.specificity_evidence.unscreened_engines).toEqual(["Bowtie 1"])
+    expect(merged[0].validation.checks.specificity_evidence.unscreened_engines).toEqual([])
+    expect(merged[0].bowtie.status).toBe("not_screened")
   })
 
   it("still marks a present-but-unclassified Bowtie report as BLAST-authoritative", () => {
@@ -79,7 +80,7 @@ describe("specificityRanking", () => {
     expect(merged[0].validation.checks.specificity_evidence.authority).toBe("NCBI BLAST+")
   })
 
-  it("keeps a missing engine report not_screened even when BLAST screened the pair", () => {
+  it("keeps BLAST-screened candidates verified when the Bowtie report is missing", () => {
     const merged = mergeCombinedSpecificityReports(
       [{ pair_id: 1, validation }],
       { requested_engines: ["Bowtie 1", "NCBI BLAST+"], engine_status: { "Bowtie 1": "completed", "NCBI BLAST+": "completed" },
@@ -87,12 +88,13 @@ describe("specificityRanking", () => {
           { engine: "NCBI BLAST+", reports: [{ pair_id: 1, left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true }] },
         ] },
     )
-    expect(merged[0].validation_status).toBe("not_screened")
+    expect(merged[0].validation_status).toBe("pass")
     expect(merged[0].bowtie.missing).toBe(true)
     expect(merged[0].validation.checks.specificity_evidence.authority).toBe("NCBI BLAST+")
+    expect(merged[0].validation_score).not.toBeNull()
   })
 
-  it("prefers the BLAST score when the engines disagree", () => {
+  it("uses the BLAST score while keeping Bowtie's score outside the ranking", () => {
     const merged = mergeCombinedSpecificityReports(
       [{ pair_id: 1, validation }],
       { requested_engines: ["Bowtie 1", "NCBI BLAST+"], engine_status: { "Bowtie 1": "completed", "NCBI BLAST+": "completed" },
@@ -102,11 +104,12 @@ describe("specificityRanking", () => {
         ] },
     )
     const pair = merged[0]
-    expect(pair.specificity_conflict).toBe(true)
+    expect(pair.specificity_conflict).toBe(false)
     expect(pair.validation.components.specificity).toBe(100)
     expect(pair.validation.checks.specificity_evidence.blast_score).toBe(100)
-    expect(pair.validation.checks.specificity_evidence.bowtie_score).toBe(20)
+    expect(pair.validation.checks.specificity_evidence.bowtie_score).toBeNull()
     expect(pair.validation.checks.specificity_evidence.authority).toBe("NCBI BLAST+")
+    expect(pair.bowtie.pair_score).toBe(40)
   })
 
   it("keeps the conservative merge when BLAST did not screen the pair", () => {
@@ -122,7 +125,7 @@ describe("specificityRanking", () => {
     expect(merged[0].validation.checks.specificity_evidence.authority).toBe(null)
   })
 
-  it("uses the authoritative engine score, exposes conflict, and keeps not_screened last", () => {
+  it("uses BLAST score, rejects multiple products, and ranks not_screened last", () => {
     const merged = mergeCombinedSpecificityReports(
       [{ pair_id: 1, validation }, { pair_id: 2, validation }, { pair_id: 3, validation }],
       { results: [
@@ -141,10 +144,13 @@ describe("specificityRanking", () => {
     const pair2 = merged.find((pair) => pair.pair_id === 2)
     const pair3 = merged.find((pair) => pair.pair_id === 3)
     expect(pair1.specificity_conflict).toBe(false)
-    expect(pair2.validation.components.specificity).toBe(60)
+    expect(pair2.validation.components.specificity).toBe(33.33)
     expect(pair2.validation_status).toBe("fail")
     expect(pair2.validation.checks.hard_fail).toBe(true)
     expect(pair2.validation.checks.hard_fail_reasons).toContain("product_count_gt_one")
+    expect(pair2.validation.checks.specificity_evidence.blast_score).toBe(33.33)
+    expect(pair2.validation.checks.specificity_evidence.bowtie_score).toBeNull()
+    expect(pair2.validation.components).not.toHaveProperty("bowtie")
     expect(pair3.validation_status).toBe("not_screened")
     expect(merged.map((pair) => pair.pair_id)).toEqual([1, 3, 2])
     expect(merged.at(-1).pair_id).toBe(2)
