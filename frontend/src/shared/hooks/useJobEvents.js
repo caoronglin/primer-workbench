@@ -36,7 +36,7 @@ export function useJobEvents(jobId, opts = {}) {
 
     const runtimeBase = baseUrl || (typeof window !== "undefined" ? (window.__PRIMER_API_BASE__ || "") : "")
     const url = `${runtimeBase.replace(/\/$/, "")}/api/v1/jobs/${encodeURIComponent(jobId)}/events`
-    const es = new EventSource(url)
+    const es = new EventSource(url, { withCredentials: true })
     esRef.current = es
 
     const pushEvent = (type, data) => {
