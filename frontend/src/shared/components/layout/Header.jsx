@@ -4,20 +4,28 @@ import { Button } from "@/components/ui/button"
 import { useI18n } from "@/shared/lib/i18n"
 import { useTheme } from "@/app/AppProviders"
 
+export const MAX_HEADER_SEQUENCE_FILE_BYTES = 8 * 1024 * 1024
+
 export default function Header({ onToggleSidebar, sidebarCollapsed = false, engineInfo, sequenceName = "", onSequenceUpload }) {
   const { t, language, setLanguage } = useI18n()
   const uploadRef = useRef(null)
   const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState("")
 
   async function handleSequenceUpload(event) {
     const file = event.target.files?.[0]
     event.target.value = ""
+    setUploadError("")
     if (!file) return
+    if (file.size > MAX_HEADER_SEQUENCE_FILE_BYTES) {
+      setUploadError(t("header.sequenceFileTooLarge"))
+      return
+    }
     setUploading(true)
     try {
       onSequenceUpload?.(await file.text(), file.name)
     } catch {
-      // The page-level uploader remains available if a browser cannot read the file.
+      setUploadError(t("header.sequenceFileReadFailed"))
     } finally {
       setUploading(false)
     }
@@ -108,6 +116,11 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
         </Button>
       </div>
       </div>
+      {uploadError && (
+        <p role="alert" className="border-t px-4 py-2 text-xs text-destructive">
+          {uploadError}
+        </p>
+      )}
     </header>
   )
 }

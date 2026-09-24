@@ -31,6 +31,14 @@ const STRINGS = {
   "upload.cancelled": { zh: "上传已取消。", en: "Upload cancelled." },
   "workspace.uploadSequence": { zh: "载入序列", en: "Load sequence" },
   "workspace.replaceSequence": { zh: "更换序列", en: "Replace sequence" },
+  "header.sequenceFileTooLarge": {
+    zh: "文件超过 8 MiB，无法直接载入工作区。大型参考文件请使用基因组工作区上传。",
+    en: "Files over 8 MiB cannot be loaded directly into the workspace. Use Genome Workspace for large reference files.",
+  },
+  "header.sequenceFileReadFailed": {
+    zh: "无法读取此序列文件，请检查文件后重试。",
+    en: "Could not read this sequence file. Check the file and try again.",
+  },
   analyze: { zh: "分析", en: "Analyze" },
   run: { zh: "运行", en: "Run" },
   design: { zh: "设计", en: "Design" },
