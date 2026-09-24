@@ -1,14 +1,6 @@
-const BOWTIE_WEIGHTS = {
-  primer3: 0.20, template_match: 0.15, tm: 0.13, gc: 0.08, product_size: 0.08,
-  thermodynamics: 0.12, sequence_complexity: 0.03, terminal_gc: 0.02, specificity: 0.07, bowtie: 0.12,
-}
 const GENOME_WEIGHTS = {
   primer3: 0.23, template_match: 0.18, tm: 0.14, gc: 0.09, product_size: 0.09,
   thermodynamics: 0.14, sequence_complexity: 0.03, terminal_gc: 0.02, specificity: 0.08,
-}
-const COMBINED_WEIGHTS = {
-  primer3: 0.20, template_match: 0.15, tm: 0.13, gc: 0.08, product_size: 0.08,
-  thermodynamics: 0.12, sequence_complexity: 0.03, terminal_gc: 0.02, specificity: 0.07, bowtie: 0.12,
 }
 const COMPUTATIONAL_WEIGHTS = {
   primer3: 0.23, template_match: 0.18, tm: 0.14, gc: 0.09, product_size: 0.09,
@@ -36,37 +28,77 @@ export function scoreComponents(components = {}, weights = {}, { fallback = null
 }
 function reportCounts(report) {
   return {
-    left: finiteNumber(report?.left_match_count ?? report?.left_hits?.length, 0),
-    right: finiteNumber(report?.right_match_count ?? report?.right_hits?.length, 0),
+    left: finiteNumber(report?.left_match_count ?? report?.left_hit_count ?? report?.left_hits?.length, 0),
+    right: finiteNumber(report?.right_match_count ?? report?.right_hit_count ?? report?.right_hits?.length, 0),
     products: finiteNumber(report?.product_count ?? report?.amplicons?.length, 0),
   }
 }
-export function genomeSpecificityScore(report) {
+const INCOMPLETE_BLAST_STATUSES = new Set([
+  "not_screened", "unavailable", "failed", "error", "missing", "skipped", "cancelled", "canceled", "running", "queued", "pending",
+])
+const TRUNCATION_FIELDS = [
+  "truncated", "hits_truncated", "left_hits_truncated", "right_hits_truncated", "amplicons_truncated",
+  "hits_may_be_truncated", "left_hits_may_be_truncated", "right_hits_may_be_truncated", "amplicons_may_be_truncated",
+]
+function isTruncated(report) {
+  return TRUNCATION_FIELDS.some((key) => report?.[key] === true || report?.[key] === 1 || report?.[key] === "true")
+}
+function hasBlastCounts(report) {
+  return ["left_match_count", "left_hit_count", "right_match_count", "right_hit_count", "product_count"]
+    .some((key) => report?.[key] != null)
+    || Array.isArray(report?.left_hits) || Array.isArray(report?.right_hits) || Array.isArray(report?.amplicons)
+}
+function reportClassCount(report, field, targetClass, productCount) {
+  const explicit = report?.[field]
+  if (explicit != null && Number.isFinite(Number(explicit))) return Math.max(0, Number(explicit))
+  if (!Array.isArray(report?.amplicons) || report.amplicons.length !== productCount
+    || report.amplicons.some((amplicon) => !["on_target", "off_target"].includes(amplicon?.target_class))) return null
+  return report.amplicons.filter((amplicon) => amplicon.target_class === targetClass).length
+}
+/**
+ * BLAST-only specificity ranking heuristic, not a PCR success probability.
+ * Each unpaired extra binding site contributes a 0.25 penalty unit; each
+ * off-target amplicon contributes 2 units. Missing, failed, or truncated
+ * evidence is null.
+ */
+export function blastSpecificityScore(report) {
+  const reportStatus = String(report?.status || "").toLowerCase()
+  const screeningStatus = String(report?.specificity_status || "").toLowerCase()
+  if (!report || INCOMPLETE_BLAST_STATUSES.has(reportStatus) || INCOMPLETE_BLAST_STATUSES.has(screeningStatus)
+    || isTruncated(report) || !hasBlastCounts(report)) return null
   const counts = reportCounts(report)
-  if (!report || report.status === "not_screened" || report.specificity_status === "not_screened") return null
-  if (!report.status && !report.specific && !report.target_status && !counts.left && !counts.right && !counts.products) return null
-  if (report?.specific && counts.products > 0 && counts.left <= 1 && counts.right <= 1 && counts.products <= 1) return 100
-  if (report?.specific && counts.products > 0) return 80
-  if (!counts.left || !counts.right || !counts.products) return 20
-  return Math.max(20, 70 - 10 * Math.max(counts.left - 1, counts.right - 1, counts.products - 1))
+  const left = Math.max(0, counts.left)
+  const right = Math.max(0, counts.right)
+  const products = Math.max(0, counts.products)
+  if (!left || !right || !products) return 0
+
+  const expectedTarget = report.expected_target != null
+  const onTarget = reportClassCount(report, "on_target_amplicon_count", "on_target", products)
+  const explicitOffTarget = reportClassCount(report, "off_target_amplicon_count", "off_target", products)
+  if (expectedTarget && onTarget == null) return null
+  if (expectedTarget && onTarget > products) return null
+  if (expectedTarget && explicitOffTarget != null && onTarget + explicitOffTarget !== products) return null
+  if (expectedTarget && onTarget === 0) return 0
+  const offTargetProducts = expectedTarget
+    ? (explicitOffTarget ?? Math.max(0, products - (onTarget ?? 0)))
+    : Math.max(0, products - 1)
+  const unpairedExtraBindingSites = Math.max(0, left - 1 - offTargetProducts)
+    + Math.max(0, right - 1 - offTargetProducts)
+  const score = 100 / (1 + 2 * offTargetProducts + 0.25 * unpairedExtraBindingSites)
+  // Contradictory legacy reports are unscored rather than allowed to pass.
+  if (report.specific === false && score === 100) return null
+  return Number(score.toFixed(2))
 }
-export function bowtieSpecificityScore(report) {
-  if (!report || report.status === "not_screened" || report.specificity_status === "not_screened") return null
-  const onTarget = finiteNumber(report?.on_target_amplicon_count, 0)
-  const offTarget = finiteNumber(report?.off_target_amplicon_count, 0)
-  if (onTarget > 0 && offTarget === 0) return 100
-  if (onTarget > 0 && offTarget > 0) return 45
-  if (offTarget > 0) return 20
-  if (report?.target_status === "expected_size_match") return 80
-  if (!report?.target_status || report.target_status === "unclassified") return null
-  return 50
-}
+// Kept as an export alias for older callers; genome specificity now means BLAST only.
+export const genomeSpecificityScore = blastSpecificityScore
 function hardSpecificityFailureReasons(report, engine) {
   if (!report) return []
   const counts = reportCounts(report)
   const reasons = []
+  const score = engine === "NCBI BLAST+" ? blastSpecificityScore(report) : null
   if (counts.products > 1) reasons.push("product_count_gt_one")
-  if (engine === "Bowtie 1" && report.target_status === "off_target_only") reasons.push("off_target_only")
+  if (score === 0) reasons.push("blast_no_valid_amplicon")
+  else if (score != null && score < 45) reasons.push("blast_specificity_below_45")
   return reasons
 }
 function getValidationStatus(score, risks, { notScreened = false, hardFail = false } = {}) {
@@ -94,29 +126,33 @@ function recommendationFields(status, components, verificationScore, hardFailRea
 function recomputeValidation(pair, report, engine) {
   const original = pair?.validation || {}
   const components = { ...(original.components || {}) }
-  const isBowtie = engine === "Bowtie 1"
-  const hasReport = Boolean(report)
-  const reportScore = hasReport ? (isBowtie ? bowtieSpecificityScore(report) : genomeSpecificityScore(report)) : null
+  const isBlast = canonicalEngine(engine) === "NCBI BLAST+"
+  const existingBlastReport = canonicalEngine(pair?.specificity?.source ?? pair?.specificity?.engine) === "NCBI BLAST+"
+    ? pair.specificity
+    : null
+  const scoringReport = isBlast ? report : existingBlastReport
+  const hasReport = Boolean(scoringReport)
+  const reportScore = hasReport ? blastSpecificityScore(scoringReport) : null
   components.specificity = reportScore
-  if (isBowtie) components.bowtie = reportScore != null && report?.pair_score != null ? clamp(report.pair_score) : null
-  const weights = isBowtie ? BOWTIE_WEIGHTS : GENOME_WEIGHTS
-  const score = scoreComponents(components, weights, { fallback: reportScore == null ? null : 50 })
+  delete components.bowtie
+  const score = scoreComponents(components, GENOME_WEIGHTS, { fallback: reportScore == null ? null : 50 })
   const risks = original.checks?.thermo_risks || []
-  const hardFailReasons = hasReport ? hardSpecificityFailureReasons(report, engine) : []
-  const status = getValidationStatus(score, risks, {
+  const statusRisks = reportScore != null && reportScore < 70 ? [...risks, "warning"] : risks
+  const hardFailReasons = hasReport ? hardSpecificityFailureReasons(scoringReport, "NCBI BLAST+") : []
+  const status = getValidationStatus(score, statusRisks, {
     notScreened: !hasReport || reportScore == null,
     hardFail: hardFailReasons.length > 0,
   })
   const recommendation = recommendationFields(status, components, reportScore, hardFailReasons)
   const roundedScore = score == null ? null : Number(score.toFixed(2))
-  const evidenceStatus = hasReport ? (report?.target_status || report?.status || (report?.specific ? "pass" : "warning")) : "not_screened"
+  const evidenceStatus = hasReport ? (scoringReport?.status || (scoringReport?.specific ? "pass" : "warning")) : "not_screened"
   return {
     ...pair, ...recommendation, validation_score: roundedScore, validation_status: status,
-    specificity_status: status === "not_screened" ? "not_screened" : (hasReport ? (report?.status || (report?.specific ? "pass" : "warning")) : "not_screened"),
+    specificity_status: status === "not_screened" ? "not_screened" : evidenceStatus,
     validation: { ...original, ...recommendation, score: roundedScore, status, components,
       checks: { ...(original.checks || {}), hard_fail: hardFailReasons.length > 0, hard_fail_reasons: hardFailReasons,
         specificity_evidence: {
-          engine, score: components.specificity, screened: hasReport && reportScore != null, report_status: evidenceStatus,
+          engine: "NCBI BLAST+", score: components.specificity, screened: hasReport && reportScore != null, report_status: evidenceStatus,
         },
       },
     },
@@ -138,7 +174,10 @@ export function createSpecificityReportWarning({ engine, candidateCount, reportC
   }
 }
 function attachReportWarning(pairs, warning) { Object.defineProperty(pairs, "reportWarning", { value: warning, enumerable: false, configurable: true }); return pairs }
-function pairKey(pair) { return pair?.pair_id == null ? null : String(pair.pair_id) }
+function pairKey(pair) {
+  const id = pair?.pair_id ?? pair?.pair_index
+  return id == null ? null : String(id)
+}
 function sortRankedPairs(pairs) {
   let recommendationRank = 0
   return pairs.map((pair, index) => ({ pair, index })).sort((a, b) => {
@@ -190,66 +229,39 @@ function canonicalEngine(name) {
 function recomputeCombinedValidation(pair, requiredEngines, engineStatus = {}) {
   const original = pair?.validation || {}
   const required = new Set(requiredEngines.map(canonicalEngine))
-  const requiresBowtie = required.has("Bowtie 1")
   const requiresBlast = required.has("NCBI BLAST+")
-  const hasBowtie = Boolean(pair?.bowtie && typeof pair.bowtie === "object")
   const hasBlast = Boolean(pair?.specificity && typeof pair.specificity === "object")
-  const bowtieScreened = hasBowtie && pair.bowtie.status !== "not_screened"
-  const blastScreened = hasBlast && pair.specificity.status !== "not_screened"
+  const blastScore = requiresBlast && hasBlast ? blastSpecificityScore(pair.specificity) : null
+  const blastScreened = blastScore != null
   const components = { ...(original.components || {}) }
-  const bowtieScore = bowtieScreened ? bowtieSpecificityScore(pair.bowtie) : null
-  const blastScore = blastScreened ? genomeSpecificityScore(pair.specificity) : null
-  const hasBothScores = bowtieScore != null && blastScore != null
-  const conflict = hasBothScores && Math.abs(bowtieScore - blastScore) >= 30
-  // Owner decision (2026-09-17): NCBI BLAST+ is authoritative for the combined
-  // verdict because it is the gapped aligner. When BLAST screened the pair its
-  // score governs; Bowtie's disagreeing score is kept as visible conflict
-  // evidence instead of being merged conservatively.
-  const blastAuthoritative = requiresBlast && blastScore != null
-  const requiredScores = [requiresBowtie ? bowtieScore : null, requiresBlast ? blastScore : null].filter((score) => score != null)
-  components.specificity = blastAuthoritative ? blastScore : requiredScores.length ? Math.min(...requiredScores) : null
-  if (requiresBowtie) components.bowtie = bowtieScore != null && pair.bowtie?.pair_score != null ? clamp(pair.bowtie.pair_score) : null
-  const weights = requiresBowtie && requiresBlast ? COMBINED_WEIGHTS : requiresBowtie ? BOWTIE_WEIGHTS : GENOME_WEIGHTS
-  const score = scoreComponents(components, weights, { fallback: components.specificity == null ? null : 50 })
+  components.specificity = blastScore
+  delete components.bowtie
+  const score = scoreComponents(components, GENOME_WEIGHTS, { fallback: blastScore == null ? null : 50 })
   const risks = original.checks?.thermo_risks || []
-  const hardFailReasons = [
-    ...(bowtieScreened ? hardSpecificityFailureReasons(pair.bowtie, "Bowtie 1") : []),
-    ...(blastScreened ? hardSpecificityFailureReasons(pair.specificity, "NCBI BLAST+") : []),
-  ]
-  const failedEngines = requiredEngines.filter((engine) => {
-    const status = Object.entries(engineStatus).find(([name]) => canonicalEngine(name) === canonicalEngine(engine))?.[1]
-    return status && status !== "completed"
-  })
-  const bowtieMissing = requiresBowtie && (!bowtieScreened || bowtieScore == null)
-  const blastMissing = requiresBlast && (!blastScreened || blastScore == null)
-  // A report that never arrived stays not_screened: missing evidence must not
-  // become a screened verdict. An engine that ran but could not classify the
-  // target (for example the ungapped Bowtie scan over an indel site) yields to
-  // the authoritative BLAST verdict, and the gap is disclosed below.
-  const bowtieReportMissing = requiresBowtie && pair?.bowtie?.missing === true
+  const statusRisks = blastScore != null && blastScore < 70 ? [...risks, "warning"] : risks
+  const hardFailReasons = blastScreened ? hardSpecificityFailureReasons(pair.specificity, "NCBI BLAST+") : []
+  const blastEngineStatus = Object.entries(engineStatus).find(([name]) => canonicalEngine(name) === "NCBI BLAST+")?.[1]
+  const failedEngines = requiresBlast && blastEngineStatus && blastEngineStatus !== "completed" ? ["NCBI BLAST+"] : []
+  const blastMissing = requiresBlast && !blastScreened
   const blastReportMissing = requiresBlast && pair?.specificity?.missing === true
-  const evidenceMissing = blastMissing || blastReportMissing || bowtieReportMissing || failedEngines.length > 0
-    || (bowtieMissing && !blastAuthoritative)
-  const unscreenedEngines = [
-    requiresBowtie && !bowtieScreened ? "Bowtie 1" : null,
-    requiresBlast && !blastScreened ? "NCBI BLAST+" : null,
-  ].filter(Boolean)
+  const evidenceMissing = !requiresBlast || blastMissing || blastReportMissing || failedEngines.length > 0
+  const unscreenedEngines = requiresBlast && !blastScreened ? ["NCBI BLAST+"] : []
   const hardFail = hardFailReasons.length > 0
-  const status = getValidationStatus(score, risks, { notScreened: evidenceMissing || components.specificity == null, hardFail })
+  const status = getValidationStatus(score, statusRisks, { notScreened: evidenceMissing || components.specificity == null, hardFail })
   const recommendation = recommendationFields(status, components, evidenceMissing ? null : components.specificity, [
     ...hardFailReasons, ...failedEngines.map((engine) => "engine_failed:" + canonicalEngine(engine)),
   ])
   const roundedScore = score == null ? null : Number(score.toFixed(2))
-  return { ...pair, ...recommendation, specificity_conflict: conflict,
+  return { ...pair, ...recommendation, specificity_conflict: false,
     specificity_status: status === "not_screened" ? "not_screened" : pair.specificity_status,
     validation_score: roundedScore, validation_status: status,
     validation: { ...original, ...recommendation, score: roundedScore, status, components,
       checks: { ...(original.checks || {}), hard_fail: hardFail, hard_fail_reasons: hardFailReasons,
         specificity_evidence: { engines: requiredEngines, failed_engines: failedEngines, score: components.specificity,
-          bowtie_score: requiresBowtie ? bowtieScore : null, blast_score: requiresBlast ? blastScore : null, conflict,
-          authority: blastAuthoritative ? "NCBI BLAST+" : null,
+          bowtie_score: null, blast_score: requiresBlast ? blastScore : null, conflict: false,
+          authority: blastScreened ? "NCBI BLAST+" : null,
           unscreened_engines: unscreenedEngines,
-          report_status: status === "not_screened" ? "not_screened" : requiredEngines.join(" + "), } },
+          report_status: status === "not_screened" ? "not_screened" : "NCBI BLAST+", } },
     },
   }
 }

@@ -113,15 +113,39 @@ function parseRange(str) {
   return parts
 }
 
-function parseRegions(str) {
-  if (!str || !str.trim()) return []
-  return str.split(/[;；]/).map((s) => s.trim()).filter(Boolean).map((s) => {
-    const parts = s.split(/[-,，\s]+/).filter(Boolean).map(Number)
-    if (parts.length >= 2 && !parts.some(Number.isNaN)) {
-      return { start: parts[0], length: parts[1] }
+function parseRegions(str, templateLength = null) {
+  if (!str || !str.trim()) return { regions: [], invalid: false, outOfBounds: false, templateLength }
+  let invalid = false
+  const regions = str.split(/[;；]/).map((entry) => entry.trim()).filter(Boolean).flatMap((entry) => {
+    const lengthPair = entry.match(/^(\d+)\s*(?:,|，)\s*(\d+)$/) || entry.match(/^(\d+)\s+(\d+)$/)
+    const rangePair = entry.match(/^(\d+)\s*[-–—]\s*(\d+)$/)
+    if (lengthPair) {
+      const start = Number(lengthPair[1])
+      const length = Number(lengthPair[2])
+      if (Number.isSafeInteger(start) && Number.isSafeInteger(length) && length > 0) return [{ start, length }]
+    } else if (rangePair) {
+      const start = Number(rangePair[1])
+      const end = Number(rangePair[2])
+      if (Number.isSafeInteger(start) && Number.isSafeInteger(end) && end > start) return [{ start, length: end - start }]
     }
-    return null
-  }).filter(Boolean)
+    invalid = true
+    return []
+  })
+  const outOfBounds = Number.isSafeInteger(templateLength)
+    && regions.some(({ start, length }) => start + length > templateLength)
+  return { regions, invalid, outOfBounds, templateLength }
+}
+
+function RegionInputFeedback({ state, t }) {
+  if (state.invalid) {
+    return <p role="alert" className="text-[11px] text-destructive">{t("design.regionInputError")}</p>
+  }
+  if (state.outOfBounds) {
+    return <p role="alert" className="text-[11px] text-destructive">{t("design.regionOutOfBounds", { length: state.templateLength })}</p>
+  }
+  if (!state.regions.length) return null
+  const ranges = state.regions.map(({ start, length }) => `[${start},${start + length})`).join(" · ")
+  return <p className="text-[11px] text-muted-foreground">{t("design.regionInputPreview", { ranges })}</p>
 }
 
 const UNSAFE_GLOBAL_ARG_SUFFIXES = ["_PATH", "_FILE", "_LIBRARY"]
@@ -583,6 +607,10 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const includedRegionsText = watch("included_regions")
   const targetRegionsText = watch("target_regions")
   const excludedRegionsText = watch("excluded_regions")
+  const regionTemplateLength = useMemo(() => {
+    const validation = validateSequenceText(sequence)
+    return validation.ok ? validation.sequence.length : null
+  }, [sequence])
   const globalArgs = watch("global_args")
   const activeGlobalArgCount = useMemo(() => {
     if (!globalArgs || typeof globalArgs !== "object") return 0
@@ -595,11 +623,16 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       .map(([k]) => k)
       .slice(0, 3)
   }, [globalArgs])
+  const regionInputs = useMemo(() => ({
+    included: parseRegions(includedRegionsText, regionTemplateLength),
+    target: parseRegions(targetRegionsText, regionTemplateLength),
+    excluded: parseRegions(excludedRegionsText, regionTemplateLength),
+  }), [includedRegionsText, targetRegionsText, excludedRegionsText, regionTemplateLength])
   const designRegions = useMemo(() => ({
-    included: parseRegions(includedRegionsText),
-    target: parseRegions(targetRegionsText),
-    excluded: parseRegions(excludedRegionsText),
-  }), [includedRegionsText, targetRegionsText, excludedRegionsText])
+    included: regionInputs.included.invalid || regionInputs.included.outOfBounds ? [] : regionInputs.included.regions,
+    target: regionInputs.target.invalid || regionInputs.target.outOfBounds ? [] : regionInputs.target.regions,
+    excluded: regionInputs.excluded.invalid || regionInputs.excluded.outOfBounds ? [] : regionInputs.excluded.regions,
+  }), [regionInputs])
   const coordinateSelection = useMemo(() => resolveCoordinateSelection({
     customRange: coordinateCustomRange,
     position: coordinatePosition,
@@ -926,9 +959,21 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     const gcParts = parseRange(data.primer_gc)
     const prodParts = parseRange(data.product_size)
 
-    const included = parseRegions(data.included_regions)
-    const targets = parseRegions(data.target_regions)
-    const excluded = parseRegions(data.excluded_regions)
+    const regionInputs = {
+      included: parseRegions(data.included_regions, cleaned.length),
+      target: parseRegions(data.target_regions, cleaned.length),
+      excluded: parseRegions(data.excluded_regions, cleaned.length),
+    }
+    if (Object.values(regionInputs).some((input) => input.invalid || input.outOfBounds)) {
+      const message = Object.values(regionInputs).some((input) => input.invalid)
+        ? t("design.regionInputError")
+        : t("design.regionOutOfBounds", { length: cleaned.length })
+      setStatus({ type: "error", message })
+      return
+    }
+    const included = regionInputs.included.regions
+    const targets = regionInputs.target.regions
+    const excluded = regionInputs.excluded.regions
 
     const { values: advancedGlobalArgs, errors: advancedErrors } = parseAdvancedGlobalArgs(data.global_args)
     if (advancedErrors.length > 0) {
@@ -1003,11 +1048,12 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       } else if (data.screen_specificity && !selectedGenomeId && getSpecificityCandidates(res).length) {
         try {
           const candidatePairs = getSpecificityCandidates(res)
-          const specificity = await specificityMutation.mutateAsync({
+          const localSpecificity = await specificityMutation.mutateAsync({
             sequence: cleaned,
             pairs: candidatePairs,
             maxMismatches: Number(data.specificity_max_mismatches) || 0,
           })
+          const specificity = { ...localSpecificity, engine: "Local template", scope: "template" }
           const mergedPairs = mergeSpecificityReports(candidatePairs, specificity)
           enriched = {
             ...res,
@@ -1415,12 +1461,15 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 <p className="text-[11px] leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p>
                 <FormField label={t("design.includedRegions")} htmlFor="design-included-regions">
                   <Input id="design-included-regions" placeholder={t("design.includedRegionsExample")} {...register("included_regions")} />
+                  <RegionInputFeedback state={regionInputs.included} t={t} />
                 </FormField>
                 <FormField label={t("design.targetRegions")} htmlFor="design-target-regions">
                   <Input id="design-target-regions" placeholder={t("design.targetRegionsExample")} {...register("target_regions")} />
+                  <RegionInputFeedback state={regionInputs.target} t={t} />
                 </FormField>
                 <FormField label={t("design.excludedRegions")} htmlFor="design-excluded-regions">
                   <Input id="design-excluded-regions" placeholder={t("design.excludedRegionsExample")} {...register("excluded_regions")} />
+                  <RegionInputFeedback state={regionInputs.excluded} t={t} />
                 </FormField>
                 <details className="group rounded-md border border-primary/15 bg-primary/5 text-[11px] leading-relaxed">
                   <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 marker:hidden [&::-webkit-details-marker]:hidden">

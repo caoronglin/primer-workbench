@@ -107,7 +107,7 @@ SeqKit 很适合 FASTA/Q 清理、统计、抽取和 faidx，但它不是短引�
 
 BLAST+ 可通过 PRIMER_BLASTN_BIN/PRIMER_MAKEBLASTDB_BIN 配置；运行时优先查找 bin/blast/ 下的 staged executable，其次使用系统 PATH、用户数据缓存或 bin/blast/ 下的官方 archive。发布脚本由 scripts/prepare_tools.py 统一下载/校验 host-platform archive，PyInstaller/Docker/portable carrier 共用这套目录。SeqKit 不参与该流程。
 
-设计请求选择已索引基因组后，特异性检查由一个持久化 worker 在后台执行；Bowtie 1 与 BLAST 会在可用时共同运行，报告完成后再按综合证据重新排序候选。坐标字段用于目标注释、显式区间审计和独立的 10 KB 上下文图，不再在设计请求内同步运行窗口级 mismatch scoring。
+设计请求选择已索引基因组后，特异性检查由一个持久化 worker 在后台执行；Bowtie 1 与 BLAST 会在可用时共同运行，报告完成后候选评分只采用 BLAST 特异性证据。Bowtie 报告继续展示和导出，但不改变特异性分数、验证状态或候选资格。坐标字段用于目标注释、显式区间审计和独立的 10 KB 上下文图，不再在设计请求内同步运行窗口级 mismatch scoring。
 
 ## 5. Primer3 内置能力
 
@@ -117,7 +117,7 @@ primer3/web/data/primer3_params.json 是参数注册表的单一前端元数据�
 
 ## 6. Bowtie 规则（后台全基因组；窗口接口兼容）
 
-Bowtie 仍用于 mismatch/off-target 筛查，自动设计默认在全基因组后台任务中与 BLAST 一起运行；显式的坐标/10 KB 接口仍保留原有评分规则，自动综合流程则同时保留两类证据：
+Bowtie 仍用于 mismatch/off-target 筛查，自动设计默认在全基因组后台任务中与 BLAST 一起运行；显式的坐标/10 KB 接口仍保留原有 Bowtie 规则。Bowtie 数值仅作单独证据展示，不参与自动设计的 BLAST 特异性评分：
 
 - mismatch 数 0/1/2/3 → 100/80/55/25；
 - mismatch 位于最后 3 bp 时扣 10；

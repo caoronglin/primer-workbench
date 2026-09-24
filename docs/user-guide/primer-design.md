@@ -80,6 +80,7 @@ Primer design supports both ordinary coordinate-based design and region-based de
 Designing a primer pair automatically starts a persisted whole-genome specificity job when an indexed reference genome is selected. The design page polls and merges the result for ranking, while detailed mismatch and hit evidence stays in history/export data rather than the primary result cards.
 
 - With an indexed reference genome selected, the backend queues one combined background job that runs whole-genome Bowtie 1 and BLAST for every returned primer pair when both engines are available. The job records checked pairs, candidate-specific pairs, potential off-target pairs, and binding sites from both reports. If one engine is unavailable, the other still runs.
+- The automatic specificity score and recommendation use BLAST evidence only. Bowtie remains visible as supplementary evidence; a missing or low Bowtie score cannot block or change the BLAST result. The BLAST ranking score is a heuristic, not an estimated PCR success probability.
 - With no reference genome selected, no genome-wide claim is made. If template screening is enabled, the application checks only the supplied template sequence.
 
 ## FASTA identity and genomic context

@@ -45,6 +45,7 @@
 | [2026-09-17-batch-b-verification.md](optimization/2026-09-17-batch-b-verification.md) | 已实施 | 第二轮 413 CORS / 导出公式转义 / 请求长度上限：554 passed，3 skipped |
 | [2026-09-17-batch-c-verification.md](optimization/2026-09-17-batch-c-verification.md) | 已实施 | 第二轮 保留策略 / 目录权限 / Cookie 与日志 / Compose 加固：576 passed，3 skipped；容器未验证 |
 | [2026-09-17-batch-d-gapped-verification.md](optimization/2026-09-17-batch-d-gapped-verification.md) | 已实施 | 第二轮 BLAST/gapped 判据与“以 BLAST 为准”裁决；B1 期望值已更新，真实 Bowtie 1.3.1 与 BLAST+ 2.17.0+ 复测通过 |
+| [2026-09-24-blast-only-specificity-scoring.md](optimization/2026-09-24-blast-only-specificity-scoring.md) | 已实施，静态检查完成；测试未执行 | 特异性计分统一由全基因组 BLAST 驱动；Bowtie 与模板内筛查保留为证据，不参与计分 |
 | [current-baseline-2026-09-15.md](optimization/current-baseline-2026-09-15.md) | 参考 | 当前 HEAD 的测试、构建与扫描基线 |
 | [2026-09-15-audit-execution.md](optimization/2026-09-15-audit-execution.md) | 已实施 | Batch -1 → 3 执行记录与未验证项 |
 | [phase-3-verification.md](optimization/phase-3-verification.md) | 已实施 | 2026-09-10 增量实施与验证记录（C01–C08） |

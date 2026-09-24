@@ -224,12 +224,112 @@ def _prioritize_diverse_candidates(pairs: list[dict[str, Any]]) -> tuple[list[di
     return ordered, repeated_count
 
 
-def _bowtie_target_score(bowtie: dict[str, Any]) -> float | None:
-    """Convert target-locus evidence into a supplementary validation component.
+def _specificity_count(
+    report: dict[str, Any], count_keys: tuple[str, ...], list_key: str
+) -> int | None:
+    """Read a BLAST hit/product count while preserving missing versus zero."""
+    for key in count_keys:
+        value = report.get(key)
+        if value is not None:
+            try:
+                return max(0, int(value))
+            except (TypeError, ValueError):
+                return None
+    values = report.get(list_key)
+    return len(values) if isinstance(values, list) else None
 
-    The fixed Bowtie pair score remains unchanged; this component only makes
-    the on/off-target classification visible to the multi-factor design score.
+
+def _specificity_amplicon_class_count(
+    report: dict[str, Any], field: str, target_class: str, product_count: int
+) -> int | None:
+    value = report.get(field)
+    if value is not None:
+        try:
+            return max(0, int(value))
+        except (TypeError, ValueError):
+            return None
+    amplicons = report.get("amplicons")
+    if (
+        not isinstance(amplicons, list)
+        or len(amplicons) != product_count
+        or any(
+            not isinstance(amplicon, dict)
+            or amplicon.get("target_class") not in {"on_target", "off_target"}
+            for amplicon in amplicons
+        )
+    ):
+        return None
+    return sum(1 for amplicon in amplicons if isinstance(amplicon, dict) and amplicon.get("target_class") == target_class)
+
+
+def _specificity_evidence_score(specificity: dict[str, Any]) -> float | None:
+    """Score complete BLAST pair evidence as a ranking heuristic, not PCR probability.
+
+    A unique intended product with one hit on each primer scores 100. Each
+    unpaired extra primer binding site contributes 0.25 penalty units and each
+    off-target amplicon contributes 2 units. Each off-target amplicon accounts
+    for at most one extra hit on each primer side, avoiding a second penalty
+    for its contributing sites. When an expected target is declared, complete
+    and consistent on/off-target classification must be present. Missing,
+    failed, and truncated reports stay unscored so incomplete evidence can
+    never look like a pass.
     """
+    status = str(specificity.get("status") or "").lower()
+    incomplete_statuses = {
+        "not_screened", "unavailable", "failed", "error", "missing", "skipped",
+        "cancelled", "canceled", "running", "queued", "pending",
+    }
+    screening_status = str(specificity.get("specificity_status") or "").lower()
+    if status in incomplete_statuses or screening_status in incomplete_statuses:
+        return None
+    truncation_keys = (
+        "truncated", "hits_truncated", "left_hits_truncated", "right_hits_truncated", "amplicons_truncated",
+        "hits_may_be_truncated", "left_hits_may_be_truncated", "right_hits_may_be_truncated",
+        "amplicons_may_be_truncated",
+    )
+    if any(specificity.get(key) is True or specificity.get(key) == 1 or specificity.get(key) == "true" for key in truncation_keys):
+        return None
+
+    left_matches = _specificity_count(specificity, ("left_match_count", "left_hit_count"), "left_hits")
+    right_matches = _specificity_count(specificity, ("right_match_count", "right_hit_count"), "right_hits")
+    product_count = _specificity_count(specificity, ("product_count",), "amplicons")
+    if left_matches is None or right_matches is None or product_count is None:
+        return None
+    if not left_matches or not right_matches or not product_count:
+        return 0.0
+
+    expected_target = specificity.get("expected_target") is not None
+    on_target = _specificity_amplicon_class_count(
+        specificity, "on_target_amplicon_count", "on_target", product_count
+    )
+    off_target = _specificity_amplicon_class_count(
+        specificity, "off_target_amplicon_count", "off_target", product_count
+    )
+    if expected_target and on_target is None:
+        return None
+    if expected_target and on_target > product_count:
+        return None
+    if expected_target and off_target is not None and on_target + off_target != product_count:
+        return None
+    if expected_target and on_target == 0:
+        return 0.0
+    if expected_target:
+        off_target_products = off_target if off_target is not None else max(0, product_count - (on_target or 0))
+    else:
+        off_target_products = max(0, product_count - 1)
+    unpaired_extra_binding_sites = (
+        max(0, left_matches - 1 - off_target_products)
+        + max(0, right_matches - 1 - off_target_products)
+    )
+    score = 100.0 / (1.0 + 2.0 * off_target_products + 0.25 * unpaired_extra_binding_sites)
+    # Contradictory legacy reports are unscored rather than allowed to pass.
+    if specificity.get("specific") is False and score == 100.0:
+        return None
+    return round(score, 2)
+
+
+def _bowtie_target_score(bowtie: dict[str, Any]) -> float | None:
+    """Legacy diagnostic score; Bowtie no longer contributes to validation."""
     target_status = str(bowtie.get("target_status") or "unclassified")
     if target_status == "on_target":
         return 100.0
@@ -240,25 +340,6 @@ def _bowtie_target_score(bowtie: dict[str, Any]) -> float | None:
     if target_status == "expected_size_match":
         return 80.0
     return None
-
-
-def _specificity_evidence_score(specificity: dict[str, Any]) -> float | None:
-    """Score complete, unique amplicon evidence for the validation layer."""
-    status = specificity.get("status")
-    if status in {"not_screened", "unavailable", "failed", "error", "missing", "skipped"}:
-        return None
-    left_matches = int(specificity.get("left_match_count", 0) or 0)
-    right_matches = int(specificity.get("right_match_count", 0) or 0)
-    product_count = int(specificity.get("product_count", 0) or 0)
-    if status is None and not any((left_matches, right_matches, product_count, specificity.get("specific"))):
-        return None
-    if status == "pass" and product_count > 0 and left_matches <= 1 and right_matches <= 1 and product_count <= 1:
-        return 100.0
-    if status == "pass" and product_count > 0:
-        return 80.0
-    if not left_matches or not right_matches or not product_count:
-        return 20.0
-    return max(20.0, 70.0 - 10.0 * max(left_matches - 1, right_matches - 1, product_count - 1))
 
 
 def _quality_label(penalty: Any) -> str:
@@ -406,19 +487,7 @@ def _end_stability_score(dg: Any) -> float:
     return 0.0
 
 
-VALIDATION_WEIGHTS_WITH_BOWTIE: dict[str, float] = {
-    "primer3": 0.20,
-    "template_match": 0.15,
-    "tm": 0.13,
-    "gc": 0.08,
-    "product_size": 0.08,
-    "thermodynamics": 0.12,
-    "sequence_complexity": 0.03,
-    "terminal_gc": 0.02,
-    "specificity": 0.07,
-    "bowtie": 0.12,
-}
-VALIDATION_WEIGHTS_WITHOUT_BOWTIE: dict[str, float] = {
+VALIDATION_WEIGHTS: dict[str, float] = {
     "primer3": 0.23,
     "template_match": 0.18,
     "tm": 0.14,
@@ -431,7 +500,7 @@ VALIDATION_WEIGHTS_WITHOUT_BOWTIE: dict[str, float] = {
 }
 COMPUTATIONAL_WEIGHTS: dict[str, float] = {
     key: weight
-    for key, weight in VALIDATION_WEIGHTS_WITHOUT_BOWTIE.items()
+    for key, weight in VALIDATION_WEIGHTS.items()
     if key != "specificity"
 }
 VALIDATION_STATUS_BUCKET = {"pass": 0, "warning": 1, "not_screened": 2, "fail": 3}
@@ -528,21 +597,20 @@ def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] |
     # medium-confidence score. Whole-genome verification may arrive later.
     specificity_score: float | None = None
     specificity = pair.get("specificity")
-    genome_score = _specificity_evidence_score(specificity) if isinstance(specificity, dict) else None
-
-    bowtie = pair.get("bowtie")
-    bowtie_score = 50.0
-    bowtie_target_score = _bowtie_target_score(bowtie) if isinstance(bowtie, dict) else None
-    if isinstance(bowtie, dict):
-        bowtie_score = _as_float(bowtie.get("pair_score"), 0.0) or 0.0
-    evidence_scores = [score for score in (genome_score, bowtie_target_score) if score is not None]
-    specificity_score = min(evidence_scores) if evidence_scores else None
-    specificity_evidence_missing = (isinstance(specificity, dict) and genome_score is None) or (isinstance(bowtie, dict) and bowtie_target_score is None)
-    specificity_conflict = (
-        genome_score is not None
-        and bowtie_target_score is not None
-        and abs(genome_score - bowtie_target_score) >= 30.0
+    # The batch endpoint can also attach a local-template specificity report.
+    # It remains useful evidence, but only whole-genome BLAST may contribute
+    # to the specificity score or recommendation.
+    local_template_report = isinstance(specificity, dict) and str(specificity.get("matching_model") or "").startswith(
+        "IUPAC-compatible Hamming mismatch"
     )
+    genome_score = (
+        _specificity_evidence_score(specificity)
+        if isinstance(specificity, dict) and not local_template_report
+        else None
+    )
+    specificity_score = genome_score
+    specificity_evidence_missing = isinstance(specificity, dict) and not local_template_report and genome_score is None
+    specificity_conflict = False
 
     components: dict[str, float | None] = {
         "primer3": round(_clamp_score(primer3_score), 2),
@@ -555,15 +623,10 @@ def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] |
         "terminal_gc": round(terminal_score, 2),
         "specificity": round(specificity_score, 2) if specificity_score is not None else None,
     }
-    weights = VALIDATION_WEIGHTS_WITH_BOWTIE if isinstance(bowtie, dict) else VALIDATION_WEIGHTS_WITHOUT_BOWTIE
-    if isinstance(bowtie, dict):
-        # An unclassified Bowtie report is evidence that screening is incomplete,
-        # not a positive 100-point recommendation component.
-        components["bowtie"] = round(_clamp_score(bowtie_score), 2) if bowtie_target_score is not None else None
+    weights = VALIDATION_WEIGHTS
     validation_score = _weighted_component_score(components, weights)
     computational_score = _weighted_component_score(components, COMPUTATIONAL_WEIGHTS)
-    evidence_scores = [score for score in (specificity_score, bowtie_target_score) if score is not None]
-    verification_score = min(evidence_scores) if evidence_scores and not specificity_evidence_missing else None
+    verification_score = genome_score if genome_score is not None and not specificity_evidence_missing else None
 
     risks = [
         left_thermo.get("hairpin_risk"), left_thermo.get("homodimer_risk"),
@@ -571,14 +634,20 @@ def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] |
         pair_thermo.get("heterodimer_risk"), pair_thermo.get("tm_diff_risk"),
     ]
     hard_fail_reasons: list[str] = []
-    product_count = int((specificity or {}).get("product_count", 0) or 0) if isinstance(specificity, dict) else 0
+    product_count = (
+        _specificity_count(specificity, ("product_count",), "amplicons") or 0
+        if isinstance(specificity, dict) and not local_template_report else 0
+    )
     if product_count > 1:
         hard_fail_reasons.append("product_count_gt_one")
-    if isinstance(bowtie, dict) and bowtie.get("target_status") == "off_target_only":
-        hard_fail_reasons.append("off_target_only")
+    if genome_score == 0.0:
+        hard_fail_reasons.append("blast_no_valid_amplicon")
+    elif genome_score is not None and genome_score < 45.0:
+        hard_fail_reasons.append("blast_specificity_below_45")
     if "high" in risks:
         hard_fail_reasons.append("high_risk")
     hard_fail = bool(hard_fail_reasons)
+    status_risks = [*risks, "warning"] if genome_score is not None and 45.0 <= genome_score < 70.0 else risks
     missing_component = any(value is None for value in components.values()) or specificity_evidence_missing
     if hard_fail:
         status = "fail"
@@ -586,7 +655,7 @@ def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] |
         status = "not_screened"
     elif validation_score < 45.0:
         status = "fail"
-    elif "warning" in risks or validation_score < 70.0:
+    elif "warning" in status_risks or validation_score < 70.0:
         status = "warning"
     else:
         status = "pass"
@@ -629,10 +698,11 @@ def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] |
             "hard_fail_reasons": hard_fail_reasons,
             "specificity_evidence": {
                 "genome_score": genome_score,
-                "bowtie_score": bowtie_target_score,
+                "blast_score": genome_score,
+                "bowtie_score": None,
                 "score": specificity_score,
                 "missing": specificity_evidence_missing,
-                "conflict": specificity_conflict,
+                "conflict": False,
             },
         },
     }

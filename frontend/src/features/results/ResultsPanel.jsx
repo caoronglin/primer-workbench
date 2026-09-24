@@ -298,6 +298,26 @@ function BlastEvidence({ evidence, t }) {
   )
 }
 
+function LocalTemplateEvidence({ evidence, t }) {
+  const complete = evidence.status === "pass"
+  return (
+    <div className="rounded-md border bg-background/60 p-2">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("spec.localTemplateResults")}</div>
+        <Badge variant={complete ? "success" : "warning"} className="text-[10px]">
+          {complete ? t("spec.localTemplatePass") : t("spec.localTemplateReview")}
+        </Badge>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <Metric label={t("spec.blastLeftHits")} value={evidence.left_match_count ?? "—"} />
+        <Metric label={t("spec.blastRightHits")} value={evidence.right_match_count ?? "—"} />
+        <Metric label={t("spec.blastAmplicons")} value={evidence.product_count ?? "—"} />
+      </div>
+      <div className="mt-1 text-[11px] text-muted-foreground">{t("spec.localTemplateOnly")}</div>
+    </div>
+  )
+}
+
 const HARD_FAIL_REASON_KEYS = {
   product_count_gt_one: "design.hardFailProductCount",
   off_target_only: "design.hardFailOffTargetOnly",
@@ -333,7 +353,9 @@ function PrimerEvidence({ pair, t }) {
       <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("design.primerEvidence")}</div>
       <MismatchEvidence pair={pair} t={t} />
       {pair.bowtie && <BowtieEvidence evidence={pair.bowtie} t={t} />}
-      {pair.specificity && <BlastEvidence evidence={pair.specificity} t={t} />}
+      {pair.specificity?.source === "Local template"
+        ? <LocalTemplateEvidence evidence={pair.specificity} t={t} />
+        : pair.specificity && <BlastEvidence evidence={pair.specificity} t={t} />}
     </div>
   )
 }
