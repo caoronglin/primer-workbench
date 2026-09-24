@@ -16,6 +16,7 @@ export function usePersistentSequence(initialValue = "", initialName = "") {
   const timerRef = useRef(null)
   const valueRef = useRef(value)
   const nameRef = useRef(name)
+  const changedBeforeHydrationRef = useRef(false)
   valueRef.current = value
   nameRef.current = name
 
@@ -23,7 +24,7 @@ export function usePersistentSequence(initialValue = "", initialName = "") {
     let active = true
     get(CACHE_KEY)
       .then((cached) => {
-        if (!active || !cached?.sequence) return
+        if (!active || changedBeforeHydrationRef.current || !cached?.sequence) return
         const cachedSequence = String(cached.sequence)
         const cachedName = String(cached.name || "")
         setValue(cachedSequence)
@@ -51,6 +52,7 @@ export function usePersistentSequence(initialValue = "", initialName = "") {
   }, [])
 
   const update = useCallback((nextValue, metadata = {}) => {
+    changedBeforeHydrationRef.current = true
     const next = String(nextValue ?? "")
     setValue(next)
     if (Object.prototype.hasOwnProperty.call(metadata, "name")) {
@@ -66,6 +68,7 @@ export function usePersistentSequence(initialValue = "", initialName = "") {
   useEffect(() => () => { persist() }, [persist])
 
   const clear = useCallback(() => {
+    changedBeforeHydrationRef.current = true
     if (timerRef.current) clearTimeout(timerRef.current)
     setValue("")
     setName("")
