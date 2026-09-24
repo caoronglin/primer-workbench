@@ -49,6 +49,7 @@ export function resolveInitialView(storedView) {
 }
 
 export default function App() {
+  const { t } = useI18n()
   const [storedState, , { persist: persistShellState }] = useDebouncedStorage("primer3-app-shell-v1", { activeView: DEFAULT_VIEW, sequence: "", sequenceName: "" })
   const [activeView, setActiveView] = useState(() => resolveInitialView(storedState.activeView))
   const [sequence, setSequence, sequenceCache] = usePersistentSequence(storedState.sequence || "", storedState.sequenceName || "")
@@ -104,7 +105,7 @@ export default function App() {
             type="button"
             className="fixed inset-0 z-20 bg-[var(--overlay)] backdrop-blur-[1px] md:hidden"
             onClick={() => setSidebarOpen(false)}
-            aria-label="Close navigation"
+            aria-label={t("nav.close")}
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
@@ -153,7 +154,12 @@ function StatusBar({ engineInfo, bowtieAvailability, blastAvailability }) {
         <span className={engineInfo ? "h-1.5 w-1.5 rounded-full bg-success" : "h-1.5 w-1.5 rounded-full bg-muted-foreground/50"} />
         {engineInfo ? t("status.ready") : t("status.disconnected")}
       </span>
-      <div className="status-chip-rail flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 md:flex-wrap md:gap-x-2 md:gap-y-1 md:overflow-visible">
+      <div
+        className="status-chip-rail flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 md:flex-wrap md:gap-x-2 md:gap-y-1 md:overflow-visible"
+        role="group"
+        aria-label={t("software.statusRail")}
+        tabIndex={0}
+      >
         <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="Primer3 Core" version={coreVersion} status={coreStatus} available={coreAvailable} />
         <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="primer3-py" version={pyVersion} status={pyStatus} available={pyAvailable} />
         <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="Bowtie 1" version={bowtieAvailability?.data?.version || "1.3.1"} status={bowtieStatus} available={bowtieState} />

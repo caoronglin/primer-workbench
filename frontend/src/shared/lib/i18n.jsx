@@ -63,6 +63,12 @@ const STRINGS = {
   "nav.jobs": { zh: "任务历史", en: "Job History" },
   "nav.jobsShort": { zh: "历史", en: "Jobs" },
   "header.guideLabel": { zh: "使用说明", en: "Guide" },
+  "header.toggleSidebar": { zh: "切换导航栏", en: "Toggle sidebar" },
+  "header.expandSidebar": { zh: "展开导航栏", en: "Expand sidebar" },
+  "header.collapseSidebar": { zh: "收起导航栏", en: "Collapse sidebar" },
+  "header.toggleTheme": { zh: "切换主题", en: "Toggle theme" },
+  "nav.close": { zh: "关闭导航", en: "Close navigation" },
+  "software.statusRail": { zh: "软件组件状态", en: "Software component status" },
 
   // Statuses
   "status.ready": { zh: "就绪", en: "Ready" },

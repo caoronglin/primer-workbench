@@ -1,13 +1,43 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest"
-import { readHashView, resolveInitialView } from "./App"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import App, { readHashView, resolveInitialView } from "./App"
 import { DEFAULT_VIEW, NAV_ITEMS } from "./navigation"
+import Sidebar from "@/shared/components/layout/Sidebar"
+import Header from "@/shared/components/layout/Header"
+import { LanguageProvider } from "@/shared/lib/i18n"
+import { findA11yViolations } from "@/test-utils/a11y"
+
+vi.mock("@/shared/api/hooks", () => ({
+  useBlastAvailability: () => ({ data: { available: true, version: "2.17.0+" }, isLoading: false }),
+  useBowtieAvailability: () => ({ data: { available: true, version: "1.3.1" }, isLoading: false }),
+  useEngineInfo: () => ({ data: { subprocess_available: true, bindings_available: true, primer3_version: "2.6.1", primer3_py_version: "2.3.0" } }),
+}))
+
+vi.mock("@/shared/hooks/usePersistentSequence", () => ({
+  usePersistentSequence: () => ["", () => {}, { name: "", ready: true }],
+}))
+
+vi.mock("@/features/thermo/ThermoPage", () => ({
+  default: () => <section aria-label="Thermo shell fixture">Thermo shell fixture</section>,
+}))
 
 function setLocation(path = "/") {
   window.history.replaceState(null, "", path)
 }
 
-afterEach(() => setLocation("/"))
+const initialInnerWidth = window.innerWidth
+
+afterEach(() => {
+  cleanup()
+  setLocation("/")
+  window.innerWidth = initialInnerWidth
+  window.localStorage?.clear()
+})
+
+function withLanguage(language, children) {
+  return <LanguageProvider initialLang={language}>{children}</LanguageProvider>
+}
 
 describe("app route restoration", () => {
   it("uses the persisted view when the URL has no hash", () => {
@@ -53,5 +83,59 @@ describe("app route restoration", () => {
     setLocation("/#/methylation-design")
 
     expect(readHashView()).toBe("methylation")
+  })
+})
+
+describe("app shell navigation accessibility", () => {
+  it("marks the active expanded navigation item and passes axe", async () => {
+    const { container } = render(withLanguage("en", <Sidebar activeView="specificity" />))
+
+    expect(container.querySelector('[aria-current="page"]')?.textContent).toContain("Specificity")
+    expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1)
+    expect(await findA11yViolations(container)).toEqual([])
+  })
+
+  it("gives collapsed navigation controls accessible names and passes axe", async () => {
+    const { container } = render(withLanguage("zh", <Sidebar activeView="jobs" collapsed />))
+
+    expect(screen.getByRole("button", { name: "任务历史" }).getAttribute("aria-current")).toBe("page")
+    expect(screen.getByRole("button", { name: "特异性检查" })).toBeTruthy()
+    expect(await findA11yViolations(container)).toEqual([])
+  })
+
+  it.each([
+    ["zh", "切换导航栏", "展开导航栏", "收起导航栏", "切换主题"],
+    ["en", "Toggle sidebar", "Expand sidebar", "Collapse sidebar", "Toggle theme"],
+  ])("localizes Header accessible labels for %s", async (language, mobile, expand, collapse, theme) => {
+    const collapsed = render(withLanguage(language, <Header sidebarCollapsed={false} />))
+
+    expect(screen.getByRole("button", { name: mobile })).toBeTruthy()
+    expect(screen.getByRole("button", { name: collapse })).toBeTruthy()
+    expect(screen.getByRole("button", { name: theme })).toBeTruthy()
+    expect(await findA11yViolations(collapsed.container)).toEqual([])
+    cleanup()
+
+    const expanded = render(withLanguage(language, <Header sidebarCollapsed />))
+    expect(screen.getByRole("button", { name: expand })).toBeTruthy()
+    expect(await findA11yViolations(expanded.container)).toEqual([])
+  })
+
+  it("keeps the mobile close control, status rail, and jobs link reachable at 320px", async () => {
+    window.innerWidth = 320
+    setLocation("/#/thermo")
+    const { container } = render(withLanguage("zh", <App />))
+
+    fireEvent.click(screen.getByRole("button", { name: "切换导航栏" }))
+    expect(await screen.findByRole("button", { name: "关闭导航" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "热力学检查" }).getAttribute("aria-current")).toBe("page")
+    expect(screen.getByRole("link", { name: "任务历史" })).toBeTruthy()
+
+    const statusRail = screen.getByRole("group", { name: "软件组件状态" })
+    statusRail.focus()
+    expect(document.activeElement).toBe(statusRail)
+    expect(await findA11yViolations(container)).toEqual([])
+
+    fireEvent.click(screen.getByRole("button", { name: "关闭导航" }))
+    await waitFor(() => expect(screen.queryByRole("button", { name: "关闭导航" })).toBeNull())
   })
 })

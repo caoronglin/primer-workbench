@@ -46,6 +46,8 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
                 <Button
                   variant="ghost"
                   onClick={() => onNavigate?.(item.id)}
+                  aria-current={active ? "page" : undefined}
+                  aria-label={collapsed ? label : undefined}
                   title={collapsed ? label : undefined}
                   className={cn(
                     "w-full justify-start gap-3 px-3 font-normal",

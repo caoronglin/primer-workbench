@@ -40,7 +40,7 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
         size="icon"
         className="md:hidden"
         onClick={onToggleSidebar}
-        aria-label="Toggle sidebar"
+        aria-label={t("header.toggleSidebar")}
       >
         <Menu className="h-5 w-5" />
       </Button>
@@ -49,8 +49,8 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
         size="icon"
         className="hidden md:inline-flex"
         onClick={onToggleSidebar}
-        aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-        title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        aria-label={sidebarCollapsed ? t("header.expandSidebar") : t("header.collapseSidebar")}
+        title={sidebarCollapsed ? t("header.expandSidebar") : t("header.collapseSidebar")}
       >
         {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
       </Button>
@@ -60,7 +60,14 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
       </h1>
 
       <div className="ml-auto flex shrink-0 items-center gap-1">
-        <input ref={uploadRef} type="file" accept=".fa,.fasta,.fna,.fas,.fastq,.fq,.txt,.seq" className="hidden" onChange={handleSequenceUpload} />
+        <input
+          ref={uploadRef}
+          type="file"
+          accept=".fa,.fasta,.fna,.fas,.fastq,.fq,.txt,.seq"
+          className="hidden"
+          aria-label={sequenceName ? t("workspace.replaceSequence") : t("workspace.uploadSequence")}
+          onChange={handleSequenceUpload}
+        />
         <Button
           variant="outline"
           size="sm"
@@ -110,7 +117,7 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
           size="icon"
           onClick={toggleTheme}
           title={theme === "dark" ? t("theme.light") : t("theme.dark")}
-          aria-label="Toggle theme"
+          aria-label={t("header.toggleTheme")}
         >
           {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
