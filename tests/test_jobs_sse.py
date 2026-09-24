@@ -1,6 +1,8 @@
 """Regression tests for the named job SSE wire contract."""
+import asyncio
 import json
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
@@ -43,6 +45,79 @@ def test_sse_named_terminal_contract(monkeypatch):
     assert payload["job_id"] == "sse-test"
     assert "result" not in payload
     assert "metadata" not in payload
+
+
+def test_concurrent_sse_consumers_unsubscribe_on_disconnect(monkeypatch):
+    class _RunningJob:
+        job_id = "running-sse-test"
+        status = "running"
+
+        def __init__(self):
+            self.subscribers = set()
+            self.subscribed = []
+            self.unsubscribed = []
+
+        def subscribe(self, callback):
+            self.subscribers.add(callback)
+            self.subscribed.append(callback)
+
+        def unsubscribe(self, callback):
+            self.subscribers.remove(callback)
+            self.unsubscribed.append(callback)
+
+        def to_status_dict(self):
+            return {"job_id": self.job_id, "status": self.status}
+
+    class _Request:
+        def __init__(self):
+            self.state = SimpleNamespace(job_owner=None)
+            self.disconnected = False
+
+        async def is_disconnected(self):
+            return self.disconnected
+
+    async def scenario():
+        job = _RunningJob()
+        monkeypatch.setattr(
+            jobs_api,
+            "get_job_repository",
+            lambda: SimpleNamespace(get_job=lambda job_id, owner_id=None: job),
+        )
+        request_a = _Request()
+        request_b = _Request()
+        response_a = await jobs_api.job_events(request_a, job.job_id)
+        response_b = await jobs_api.job_events(request_b, job.job_id)
+        stream_a = response_a.body_iterator
+        stream_b = response_b.body_iterator
+
+        assert (await stream_a.__anext__()).startswith("event: status\n")
+        assert (await stream_b.__anext__()).startswith("event: status\n")
+        assert len(job.subscribers) == 2
+        callback_a, callback_b = job.subscribed
+
+        request_a.disconnected = True
+        try:
+            await stream_a.__anext__()
+        except StopAsyncIteration:
+            pass
+        else:
+            raise AssertionError("disconnected SSE stream continued yielding events")
+
+        assert job.subscribers == {callback_b}
+        assert job.unsubscribed == [callback_a]
+
+        request_b.disconnected = True
+        try:
+            await stream_b.__anext__()
+        except StopAsyncIteration:
+            pass
+        else:
+            raise AssertionError("disconnected SSE stream continued yielding events")
+
+        assert not job.subscribers
+        assert job.unsubscribed == [callback_a, callback_b]
+
+    asyncio.run(scenario())
 
 
 
