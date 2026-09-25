@@ -2,7 +2,7 @@
 
 ## Supported deployment model
 
-Primer3 Workbench v3.8.0 is a **local-first, single-user application**. The
+Primer3 Workbench v3.8.1 is a **local-first, single-user application**. The
 supported default is a loopback-only listener (`127.0.0.1`) or the supplied
 Docker Compose mapping (`127.0.0.1:8000:8000`).
 

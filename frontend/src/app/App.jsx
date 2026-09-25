@@ -44,7 +44,7 @@ export function readHashView() {
 }
 
 export function resolveInitialView(storedView) {
-  const storedIsVisible = NAV_ITEMS.some((item) => item.id === storedView)
+  const storedIsVisible = NAV_ITEMS.some((item) => item.id === storedView && !item.hidden)
   return readHashView() || (storedIsVisible ? storedView : DEFAULT_VIEW)
 }
 

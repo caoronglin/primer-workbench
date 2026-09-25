@@ -49,6 +49,7 @@
 | [2026-09-25-upload-index-readability.md](optimization/2026-09-25-upload-index-readability.md) | 已实施，定向验证通过；发布门禁未完成 | 4 MiB 分片、取消清理、BLAST 索引按需策略及页面字体可读性 |
 | [2026-09-25-workspace-revalidation.md](optimization/2026-09-25-workspace-revalidation.md) | 已执行 | plan §10 复核：隔离检出 600 passed + 工作区合并 606 passed、真实引擎基准 15 passed、浏览器验收与进程内边界检查；修复设计区域序列化缺陷；Docker/跨源浏览器/429 实压仍未验证 |
 | [2026-09-25-release-3.8.0.md](optimization/2026-09-25-release-3.8.0.md) | 已发布 | v3.8.0 发布门禁（606 passed）、提交/标签已推送 origin、本机 loopback:8080 重新部署通过；Docker 镜像与 GitHub Release 便携包未验证 |
+| [2026-09-25-release-3.8.1.md](optimization/2026-09-25-release-3.8.1.md) | 已发布 | 甲基化后端测试 22 项补齐 + 侧边栏「历史记录」归档入口；门禁 628 passed / 前端 189 tests；MSP 严格匹配与低复杂度模板性能限制已如实记录 |
 | [current-baseline-2026-09-15.md](optimization/current-baseline-2026-09-15.md) | 参考 | 当前 HEAD 的测试、构建与扫描基线 |
 | [2026-09-15-audit-execution.md](optimization/2026-09-15-audit-execution.md) | 已实施 | Batch -1 → 3 执行记录与未验证项 |
 | [phase-3-verification.md](optimization/phase-3-verification.md) | 已实施 | 2026-09-10 增量实施与验证记录（C01–C08） |

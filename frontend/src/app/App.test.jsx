@@ -67,8 +67,11 @@ describe("app route restoration", () => {
     expect(resolveInitialView("sequence-prep")).toBe("jobs")
   })
 
-  it("hides methylation design from visible navigation", () => {
-    expect(NAV_ITEMS.some((item) => item.id === "methylation")).toBe(false)
+  it("keeps methylation design out of the primary navigation but reachable from history", () => {
+    const methylation = NAV_ITEMS.find((item) => item.id === "methylation")
+    expect(methylation).toBeDefined()
+    expect(methylation.hidden).toBe(true)
+    // Not part of the restored primary workflow, but the hash route still wins.
     expect(resolveInitialView("methylation")).toBe(DEFAULT_VIEW)
   })
 
@@ -100,6 +103,34 @@ describe("app shell navigation accessibility", () => {
 
     expect(screen.getByRole("button", { name: "任务历史" }).getAttribute("aria-current")).toBe("page")
     expect(screen.getByRole("button", { name: "特异性检查" })).toBeTruthy()
+    expect(await findA11yViolations(container)).toEqual([])
+  })
+
+  it("moves the archived methylation entry into the collapsed history section", async () => {
+    const { container } = render(withLanguage("zh", <Sidebar activeView="primer-design" />))
+
+    // The primary list must not contain the archived entry...
+    const primaryList = container.querySelector("nav > ul")
+    expect(primaryList?.textContent).not.toContain("甲基化引物（实验）")
+    // ...but the history section exposes it behind a collapsed <details>.
+    const archive = container.querySelector('[data-testid="nav-archive"]')
+    expect(archive).toBeTruthy()
+    expect(archive?.hasAttribute("open")).toBe(false)
+    expect(archive?.textContent).toContain("历史记录")
+    expect(archive?.textContent).toContain("甲基化引物（实验）")
+
+    fireEvent.click(screen.getByText("历史记录"))
+    expect(container.querySelector('[data-testid="nav-archive"]')?.hasAttribute("open")).toBe(true)
+    expect(screen.getByRole("button", { name: "甲基化引物（实验）" })).toBeTruthy()
+    expect(await findA11yViolations(container)).toEqual([])
+  })
+
+  it("auto-opens the history section when the archived view is active", async () => {
+    const { container } = render(withLanguage("zh", <Sidebar activeView="methylation" />))
+
+    const archive = container.querySelector('[data-testid="nav-archive"]')
+    expect(archive?.hasAttribute("open")).toBe(true)
+    expect(screen.getByRole("button", { name: "甲基化引物（实验）" }).getAttribute("aria-current")).toBe("page")
     expect(await findA11yViolations(container)).toEqual([])
   })
 

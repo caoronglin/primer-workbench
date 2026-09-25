@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.8.1] - 2026-09-25
+
+### Added
+
+- Added the experimental methylation primer design entry back into the sidebar, inside a collapsed "历史记录" (History) section instead of the primary navigation. The `#/methylation` hash route and the legacy `#/methylation-design` bookmark keep working, and the section auto-opens when the archived view is active.
+- Added `tests/test_methylation_design.py` (22 tests): bisulfite conversion, CpG island prediction, target planning, BSP no-CpG rule, MSP M/U matching, the flagged-relaxed-fallback contract, and the API contract (experimental flag, MethPrimer citation, honest `no_primers` status). The methylation workflow previously had no backend test coverage at all.
+
+### Fixed
+
+- (carried from 3.8.0) Fixed typed design regions (`excluded_regions` / `target_regions`) being flattened into a form the Primer3 bindings reject, which made any excluded region abort design with an opaque "No primers found".
+
+### Known limitations
+
+- The experimental MSP path designs methylated and unmethylated candidates independently, so a strict M/U pair (identical CpG coordinates within the Tm limit) is not guaranteed; the API then reports `no_primers` with an explicit warning instead of inventing pairs.
+- Bisulfite-converted low-complexity templates can make the underlying Primer3 search slow (a synthetic 800 bp repeat took over 100 s in one local probe). The synchronous methylation endpoint has no per-request time budget; treat very large or highly repetitive inputs with care.
+
 ## [3.8.0] - 2026-09-25
 
 ### Added

@@ -7,7 +7,7 @@ browser — everything runs locally on your machine, no data leaves your compute
 > The supported release artifact is built from `frontend/dist` and copied into
 > `primer3/web_assets`; screenshots are intentionally not treated as a build input.
 >
-> **Security boundary:** v3.8.0 is a local-first, single-user application. Keep
+> **Security boundary:** v3.8.1 is a local-first, single-user application. Keep
 > it on `127.0.0.1`. A public or shared-network deployment requires an
 > authenticated TLS reverse proxy and request-rate/concurrency limits.
 

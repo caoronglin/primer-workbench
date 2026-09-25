@@ -6,6 +6,7 @@ import {
   Map,
   Search,
   SlidersHorizontal,
+  Snowflake,
 } from "lucide-react"
 
 /**
@@ -66,6 +67,18 @@ export const NAV_ITEMS = [
     labelEn: "Job History",
     icon: Clock3,
     path: "#/jobs",
+  },
+  {
+    // Archived experimental feature. Not part of the primary workflow, so the
+    // sidebar renders it inside the collapsed history section instead of the
+    // main list. The hash route (#/methylation) and the legacy
+    // #/methylation-design bookmark keep working.
+    id: "methylation",
+    labelZh: "甲基化引物（实验）",
+    labelEn: "Methylation Primers (Experimental)",
+    icon: Snowflake,
+    path: "#/methylation",
+    hidden: true,
   },
 ]
 
