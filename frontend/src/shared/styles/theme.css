@@ -229,6 +229,11 @@ select option {
   -webkit-appearance: none !important;
   -moz-appearance: none !important;
   appearance: none !important;
+  /* Form controls inherit font-size from their wrapper (the unlayered
+     `select { font-size: inherit }` outranks Tailwind's layered utilities), so
+     a dropdown inside a `text-[10px]` label used to shrink to 10px. Pinning the
+     size here keeps every dropdown identical whatever the wrapper. */
+  font-size: var(--text-sm) !important;
   background-image: var(--select-chevron) !important;
   background-position: right 0.7rem center !important;
   background-repeat: no-repeat !important;

@@ -118,6 +118,7 @@ describe("single-design export controls", () => {
 
   it("shows Bowtie scoring evidence on design cards", () => {
     renderResults()
+    fireEvent.click(screen.getByRole("button", { name: "More details" }))
 
     expect(screen.getByText("Bowtie scoring results")).toBeTruthy()
     expect(screen.getByText("Forward score")).toBeTruthy()
@@ -128,6 +129,7 @@ describe("single-design export controls", () => {
 
   it("shows BLAST hit counts and expandable hit details", () => {
     renderResults({ result: { ...result, pairs: [blastResultPair] } })
+    fireEvent.click(screen.getByRole("button", { name: "More details" }))
 
     expect(screen.getByText("NCBI BLAST+ results")).toBeTruthy()
     expect(screen.getByText("Specific")).toBeTruthy()
@@ -224,11 +226,13 @@ describe("single-design export controls", () => {
     }
     renderResults({ result: { ...result, pairs: [safePair] } })
 
-    expect(screen.getByRole("button", { name: "Thermo details" }).getAttribute("aria-expanded")).toBe("false")
-    expect(screen.queryByText("Compl any/end")).toBeNull()
+    expect(screen.getByRole("button", { name: "More details" }).getAttribute("aria-expanded")).toBe("false")
+    // Key thermodynamics stay visible; the primer sequences do not.
+    expect(screen.getByText("Compl any/end")).toBeTruthy()
+    expect(screen.queryByText("ACGTACGTACGTACGTACGT")).toBeNull()
   })
 
-  it("opens medium-risk quality details by default", () => {
+  it("keeps medium-risk cards compact too and expands on demand", () => {
     const reviewPair = {
       ...result.pairs[0],
       validation_status: "warning",
@@ -237,8 +241,13 @@ describe("single-design export controls", () => {
     }
     renderResults({ result: { ...result, pairs: [reviewPair] } })
 
-    expect(screen.getByRole("button", { name: "Thermo details" }).getAttribute("aria-expanded")).toBe("true")
-    expect(screen.getByText("Compl any/end")).toBeTruthy()
+    const toggle = screen.getByRole("button", { name: "More details" })
+    expect(toggle.getAttribute("aria-expanded")).toBe("false")
+    // The risk badge is visible without expanding.
+    expect(screen.getByText("Review")).toBeTruthy()
+    fireEvent.click(toggle)
+    expect(screen.getByRole("button", { name: "Less details" }).getAttribute("aria-expanded")).toBe("true")
+    expect(screen.getByText("ACGTACGTACGTACGTACGT")).toBeTruthy()
   })
 
   it("falls back safely when the server sends an unknown recommendation tier", () => {
@@ -258,7 +267,14 @@ describe("single-design export controls", () => {
     }
     renderResults({ result: { ...result, pairs: [pendingPair] } })
 
-    expect(screen.getByRole("button", { name: "Thermo details" }).getAttribute("aria-expanded")).toBe("true")
+    // Not-screened candidates are never silently treated as clear: the badge
+    // says so, and the audit explains it once expanded.
+    expect(screen.getByText("Pending specificity")).toBeTruthy()
+    const toggle = screen.getByRole("button", { name: "More details" })
+    expect(toggle.getAttribute("aria-expanded")).toBe("false")
+    fireEvent.click(toggle)
+    expect(screen.getByText("Validation evidence")).toBeTruthy()
+    expect(screen.getByText("Specificity evidence is missing or incomplete; this candidate is excluded from the pass group.")).toBeTruthy()
   })
 
   it("uses the server export endpoint for XLSX when a job id exists", () => {

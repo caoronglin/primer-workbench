@@ -51,6 +51,7 @@
 | [2026-09-25-release-3.8.0.md](optimization/2026-09-25-release-3.8.0.md) | 已发布 | v3.8.0 发布门禁（606 passed）、提交/标签已推送 origin、本机 loopback:8080 重新部署通过；Docker 镜像与 GitHub Release 便携包未验证 |
 | [2026-09-25-release-3.8.1.md](optimization/2026-09-25-release-3.8.1.md) | 已发布 | 甲基化后端测试 22 项补齐 + 侧边栏「历史记录」归档入口；门禁 628 passed / 前端 189 tests；MSP 严格匹配与低复杂度模板性能限制已如实记录 |
 | [2026-09-25-release-3.8.2.md](optimization/2026-09-25-release-3.8.2.md) | 已发布 | 改名 D509引物设计平台、下拉框单一风格（18 个 select 实测唯一风格）、基因区默认展开+分页、特异性报告数量告警改为按返回候选判定；门禁 628 passed / 前端 192 tests |
+| [2026-09-25-release-3.8.3.md](optimization/2026-09-25-release-3.8.3.md) | 已发布 | 候选卡片默认折叠（只留模板证据+关键热力学）、下拉字体钉死 15px（修「图谱窗口」10px 根因）、截断证据在可判定非特异时给出 fail 裁决；门禁 628 passed / 前端 194 tests；候选列表合并方案待所有者确认 |
 | [current-baseline-2026-09-15.md](optimization/current-baseline-2026-09-15.md) | 参考 | 当前 HEAD 的测试、构建与扫描基线 |
 | [2026-09-15-audit-execution.md](optimization/2026-09-15-audit-execution.md) | 已实施 | Batch -1 → 3 执行记录与未验证项 |
 | [phase-3-verification.md](optimization/phase-3-verification.md) | 已实施 | 2026-09-10 增量实施与验证记录（C01–C08） |

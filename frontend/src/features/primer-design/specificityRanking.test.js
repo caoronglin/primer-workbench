@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  blastSpecificityScore,
   mergeCombinedSpecificityReports,
   mergeSpecificityReports,
   scoreComponents,
@@ -33,6 +34,43 @@ describe("specificityRanking", () => {
       extra_report_count: 1,
       unmatched_pair_ids: ["target-a"],
     })
+  })
+
+  it("rejects a candidate whose truncated hit list already proves non-specificity", () => {
+    // 100 sites reached the site cap: the score is an upper bound and it is
+    // already a hard fail, so the candidate must be rejected instead of staying
+    // in "pending specificity verification" forever.
+    const report = {
+      pair_id: 1, status: "multiple_binding_sites",
+      left_match_count: 100, right_match_count: 11, product_count: 1,
+      left_hits: [{}], right_hits: [{}], amplicons: [{}],
+      left_hits_truncated: true, right_hits_truncated: false,
+    }
+    const score = blastSpecificityScore(report)
+    expect(score).not.toBeNull()
+    expect(score).toBeLessThan(45)
+
+    const merged = mergeSpecificityReports([{ pair_id: 1, validation }],
+      { engine: "NCBI BLAST+", reports: [report] })
+    expect(merged[0].validation_status).toBe("fail")
+    expect(merged[0].validation.checks.hard_fail).toBe(true)
+    expect(merged[0].validation.checks.hard_fail_reasons).toContain("blast_truncated_non_specific")
+  })
+
+  it("keeps truncated evidence unscored when it cannot prove a fail", () => {
+    // One site per primer and one amplicon, but the amplicon list was clipped:
+    // the boundary proves nothing, so the candidate stays not_screened.
+    const report = {
+      pair_id: 1, status: "single_amplicon",
+      left_match_count: 1, right_match_count: 1, product_count: 1,
+      left_hits: [{}], right_hits: [{}], amplicons: [{}],
+      amplicons_truncated: true,
+    }
+    expect(blastSpecificityScore(report)).toBeNull()
+    const merged = mergeSpecificityReports([{ pair_id: 1, validation }],
+      { engine: "NCBI BLAST+", reports: [report] })
+    expect(merged[0].validation_status).toBe("not_screened")
+    expect(merged[0].validation.checks.hard_fail).toBe(false)
   })
 
   it("does not warn when extra screening-pool reports cover every returned candidate", () => {

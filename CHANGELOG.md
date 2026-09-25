@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.8.3] - 2026-09-25
+
+### Changed
+
+- Design-result candidate cards are compact by default: only the template non-specificity evidence (rate / count / forward / reverse) and the key thermodynamics (per-primer Tm, hairpin and homodimer ΔG; heterodimer ΔG, Tm difference, 3′ end stability, Compl any/end) stay visible. The primer sequences and coordinates, the validation audit and the engine (BLAST/Bowtie) hit details moved behind the expand toggle, which now reads “更多详情 / More details” instead of “热力学详情”. No candidate auto-expands any more, so `primerPairNeedsAttention` and its attention-risk heuristic were removed.
+- Pinned the dropdown font size in the shared `.select-control` rule. Form controls inherit `font-size` from their wrapper (the unlayered `select, input { font-size: inherit }` outranks Tailwind's layered utilities), so the genome-context “图谱窗口” dropdown inside a `text-[10px]` label rendered at 10px while the rest rendered at 16px. Every dropdown — native `select` and the searchable combobox — now measures 40px high with the same 15px font, padding, border, radius and chevron.
+
+### Fixed
+
+- Truncated specificity evidence now yields a verdict when it already proves non-specificity. Previously any truncated hit list forced `not_screened`, so a primer that hit the 100-site screening cap sat at “待特异性验证 / pending specificity verification” forever even though 100 binding sites plainly disprove specificity. The score is an upper bound under truncation, so: if that bound is already a hard fail the candidate is rejected with the new reason `blast_truncated_non_specific`; if the bound could still be specific, the candidate stays `not_screened` as before (truncated evidence still never passes).
+- Translated the BLAST hard-fail reasons that were leaking as snake_case into the validation audit: `blast_no_valid_amplicon`, `blast_specificity_below_45` and the new `blast_truncated_non_specific`.
+
 ## [3.8.2] - 2026-09-25
 
 ### Changed

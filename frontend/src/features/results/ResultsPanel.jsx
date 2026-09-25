@@ -21,22 +21,6 @@ import { cn } from "@/lib/utils"
 import { downloadExport } from "@/shared/api/hooks"
 
 const PAGE_SIZE = 10
-const ATTENTION_RISKS = new Set(["warning", "high", "fail", "poor", "review"])
-
-function primerPairNeedsAttention(pair) {
-  const status = pair?.validation_status || "not_screened"
-  const recommendation = pair?.recommendation_tier || VALIDATION_RECOMMENDATION[status] || "pending"
-  if (status !== "pass" || recommendation !== "recommended") return true
-  if (pair?.specificity_conflict === true || pair?.validation?.checks?.specificity_evidence?.conflict === true) return true
-  if ((pair?.validation?.checks?.hard_fail_reasons || []).length > 0) return true
-  if ([pair?.mismatch_rate, pair?.mismatch_count, pair?.left_mismatch_rate, pair?.right_mismatch_rate, pair?.internal_mismatch_rate]
-    .some((value) => value != null && Number(value) > 0)) return true
-  if (Number(pair?.bowtie?.off_target_amplicon_count || 0) > 0 || pair?.specificity?.specific === false || Number(pair?.specificity?.off_target_amplicon_count || 0) > 0) return true
-  if ([pair?.bowtie?.left_mismatch_rate, pair?.bowtie?.right_mismatch_rate, pair?.bowtie?.left?.best_hit?.three_prime_seed_mismatches, pair?.bowtie?.right?.best_hit?.three_prime_seed_mismatches]
-    .some((value) => value != null && Number(value) > 0)) return true
-  return [pair?.left_thermo, pair?.right_thermo, pair?.pair_thermo].some((thermo) => Object.entries(thermo || {})
-    .some(([key, value]) => key.endsWith("_risk") && ATTENTION_RISKS.has(String(value).toLowerCase())))
-}
 
 const VALIDATION_RECOMMENDATION = {
   pass: "recommended",
@@ -322,6 +306,9 @@ const HARD_FAIL_REASON_KEYS = {
   product_count_gt_one: "design.hardFailProductCount",
   off_target_only: "design.hardFailOffTargetOnly",
   high_risk: "design.hardFailHighRisk",
+  blast_no_valid_amplicon: "design.hardFailBlastNoAmplicon",
+  blast_specificity_below_45: "design.hardFailBlastLowSpecificity",
+  blast_truncated_non_specific: "design.hardFailBlastTruncated",
 }
 
 function ValidationAudit({ pair, t }) {
@@ -342,20 +329,6 @@ function ValidationAudit({ pair, t }) {
         <div key={reason}>{HARD_FAIL_REASON_KEYS[reason] ? t(HARD_FAIL_REASON_KEYS[reason]) : reason}</div>
       ))}
       {conflict && <div>{t("design.specificityConflict")}</div>}
-    </div>
-  )
-}
-
-function PrimerEvidence({ pair, t }) {
-  if (pair.mismatch_rate == null && pair.mismatch_count == null && !pair.bowtie && !pair.specificity) return null
-  return (
-    <div className="mt-3 space-y-2 border-t pt-2">
-      <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("design.primerEvidence")}</div>
-      <MismatchEvidence pair={pair} t={t} />
-      {pair.bowtie && <BowtieEvidence evidence={pair.bowtie} t={t} />}
-      {pair.specificity?.source === "Local template"
-        ? <LocalTemplateEvidence evidence={pair.specificity} t={t} />
-        : pair.specificity && <BlastEvidence evidence={pair.specificity} t={t} />}
     </div>
   )
 }
@@ -607,15 +580,12 @@ function ExportDropdown({ result, pairs, jobId, templateSequence }) {
  */
 const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSelected, onSelect }) {
   const t = useT()
-  const expandByDefault = primerPairNeedsAttention(pair)
-  const manuallyToggledRef = useRef(false)
-  const [expanded, setExpanded] = useState(expandByDefault)
+  // Candidate cards stay compact: only the template-mismatch evidence and the
+  // key thermodynamics are visible. Primer sequences, the validation audit and
+  // the engine hit details live behind the expand toggle.
+  const [expanded, setExpanded] = useState(false)
   const [copied, setCopied] = useState(false)
   const qualityDetailsId = `primer-quality-details-${pair.pair_id ?? index}`
-
-  useEffect(() => {
-    if (!manuallyToggledRef.current) setExpanded(expandByDefault)
-  }, [expandByDefault])
 
   const quality = pair.quality || "poor"
   const rawRecommendationTier = pair.recommendation_tier
@@ -703,78 +673,79 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSe
                 variant="ghost"
                 size="sm"
                 className="h-7 w-7 p-0"
-                onClick={() => {
-                  manuallyToggledRef.current = true
-                  setExpanded((value) => !value)
-                }}
+                onClick={() => setExpanded((value) => !value)}
                 aria-expanded={expanded}
                 aria-controls={expanded ? qualityDetailsId : undefined}
-                aria-label={t("pair.thermoDetails")}
-                title={t("pair.thermoDetails")}
+                aria-label={expanded ? t("pair.lessDetails") : t("pair.moreDetails")}
+                title={expanded ? t("pair.lessDetails") : t("pair.moreDetails")}
               >
                 {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               </Button>
             </span>
           </div>
 
-          {/* Primer sequences */}
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            <div className="rounded-md border bg-background/60 px-2 py-1.5">
-              <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
-                <span>{t("pair.leftPrimer")}</span>
-                <span className="font-mono normal-case">
-                  {leftCoordinateStart}..{leftCoordinateEnd} · {pair.left_length}nt · Tm {tmValue(pair.left_tm)} · GC {pair.left_gc != null ? Number(pair.left_gc).toFixed(1) : "—"}%
-                </span>
-              </div>
-              <div className="dna-sequence mt-1 break-all text-xs" title={pair.left_seq}>{pair.left_seq}</div>
-            </div>
-            <div className="rounded-md border bg-background/60 px-2 py-1.5">
-              <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
-                <span>{t("pair.rightPrimer")}</span>
-                <span className="font-mono normal-case">
-                  {rightCoordinateStart}..{rightCoordinateEnd} · {pair.right_length}nt · Tm {tmValue(pair.right_tm)} · GC {pair.right_gc != null ? Number(pair.right_gc).toFixed(1) : "—"}%
-                </span>
-              </div>
-              <div className="dna-sequence mt-1 break-all text-xs" title={pair.right_seq}>{pair.right_seq}</div>
-            </div>
-            {pair.internal_seq && (
-              <div className="rounded-md border bg-background/60 px-2 py-1.5 sm:col-span-2">
-                <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
-                  <span>{t("pair.internalProbe")}</span>
-                  <span className="font-mono normal-case">{pair.internal_seq.length}nt · Tm {tmValue(pair.internal_tm)} · GC {pair.internal_gc != null ? Number(pair.internal_gc).toFixed(1) : "—"}%</span>
-                </div>
-                <div className="dna-sequence mt-1 break-all text-xs" title={pair.internal_seq}>{pair.internal_seq}</div>
-              </div>
-            )}
+          {/* Template-mismatch evidence and the key thermodynamics stay visible. */}
+          <div className="mt-2">
+            <MismatchEvidence pair={pair} t={t} />
           </div>
+          {(left || right) && (
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {left && <ThermoBlock title={t("pair.leftPrimer")} thermo={left} />}
+              {right && <ThermoBlock title={t("pair.rightPrimer")} thermo={right} />}
+            </div>
+          )}
+          {pairT && (
+            <div className="mt-2 rounded-md border bg-background/60 p-2">
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                {t("pair.heterodimer")} / {t("pair.tmDiff")} / {t("pair.endStability")}
+              </div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
+                <Metric label={t("pair.heterodimer")} value={dgValue(pairT.heterodimer_dg)} risk={pairT.heterodimer_risk} />
+                <Metric label={t("pair.tmDiff")} value={pairT.tm_diff != null ? `${Number(pairT.tm_diff).toFixed(2)} °C` : "—"} risk={pairT.tm_diff_risk} />
+                <Metric label={t("pair.endStability")} value={endStabilityValue(pairT)} risk={endStabilityRisk(pairT)} />
+                <Metric label="Compl any/end" value={`${Number(pair.compl_any || 0).toFixed(1)} / ${Number(pair.compl_end || 0).toFixed(1)}`} />
+              </div>
+            </div>
+          )}
 
-          <ValidationAudit pair={pair} t={t} />
-          <PrimerEvidence pair={pair} t={t} />
-
-          {/* Expanded thermo details */}
+          {/* Collapsed by default: primer sequences, validation audit and the
+              engine hit details. */}
           {expanded && (
             <div id={qualityDetailsId} className="mt-3 space-y-2 border-t pt-2 text-xs">
               <div className="grid gap-2 sm:grid-cols-2">
-                {left && (
-                  <ThermoBlock title={t("pair.leftPrimer")} thermo={left} />
-                )}
-                {right && (
-                  <ThermoBlock title={t("pair.rightPrimer")} thermo={right} />
+                <div className="rounded-md border bg-background/60 px-2 py-1.5">
+                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <span>{t("pair.leftPrimer")}</span>
+                    <span className="font-mono normal-case">
+                      {leftCoordinateStart}..{leftCoordinateEnd} · {pair.left_length}nt · Tm {tmValue(pair.left_tm)} · GC {pair.left_gc != null ? Number(pair.left_gc).toFixed(1) : "—"}%
+                    </span>
+                  </div>
+                  <div className="dna-sequence mt-1 break-all text-xs" title={pair.left_seq}>{pair.left_seq}</div>
+                </div>
+                <div className="rounded-md border bg-background/60 px-2 py-1.5">
+                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <span>{t("pair.rightPrimer")}</span>
+                    <span className="font-mono normal-case">
+                      {rightCoordinateStart}..{rightCoordinateEnd} · {pair.right_length}nt · Tm {tmValue(pair.right_tm)} · GC {pair.right_gc != null ? Number(pair.right_gc).toFixed(1) : "—"}%
+                    </span>
+                  </div>
+                  <div className="dna-sequence mt-1 break-all text-xs" title={pair.right_seq}>{pair.right_seq}</div>
+                </div>
+                {pair.internal_seq && (
+                  <div className="rounded-md border bg-background/60 px-2 py-1.5 sm:col-span-2">
+                    <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
+                      <span>{t("pair.internalProbe")}</span>
+                      <span className="font-mono normal-case">{pair.internal_seq.length}nt · Tm {tmValue(pair.internal_tm)} · GC {pair.internal_gc != null ? Number(pair.internal_gc).toFixed(1) : "—"}%</span>
+                    </div>
+                    <div className="dna-sequence mt-1 break-all text-xs" title={pair.internal_seq}>{pair.internal_seq}</div>
+                  </div>
                 )}
               </div>
-              {pairT && (
-                <div className="rounded-md border bg-background/60 p-2">
-                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    {t("pair.heterodimer")} / {t("pair.tmDiff")} / {t("pair.endStability")}
-                  </div>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
-                    <Metric label={t("pair.heterodimer")} value={dgValue(pairT.heterodimer_dg)} risk={pairT.heterodimer_risk} />
-                    <Metric label={t("pair.tmDiff")} value={pairT.tm_diff != null ? `${Number(pairT.tm_diff).toFixed(2)} °C` : "—"} risk={pairT.tm_diff_risk} />
-                    <Metric label={t("pair.endStability")} value={endStabilityValue(pairT)} risk={endStabilityRisk(pairT)} />
-                    <Metric label="Compl any/end" value={`${Number(pair.compl_any || 0).toFixed(1)} / ${Number(pair.compl_end || 0).toFixed(1)}`} />
-                  </div>
-                </div>
-              )}
+              <ValidationAudit pair={pair} t={t} />
+              {pair.bowtie && <BowtieEvidence evidence={pair.bowtie} t={t} />}
+              {pair.specificity?.source === "Local template"
+                ? <LocalTemplateEvidence evidence={pair.specificity} t={t} />
+                : pair.specificity && <BlastEvidence evidence={pair.specificity} t={t} />}
             </div>
           )}
         </div>

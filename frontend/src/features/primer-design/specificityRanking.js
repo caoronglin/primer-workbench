@@ -65,7 +65,7 @@ export function blastSpecificityScore(report) {
   const reportStatus = String(report?.status || "").toLowerCase()
   const screeningStatus = String(report?.specificity_status || "").toLowerCase()
   if (!report || INCOMPLETE_BLAST_STATUSES.has(reportStatus) || INCOMPLETE_BLAST_STATUSES.has(screeningStatus)
-    || isTruncated(report) || !hasBlastCounts(report)) return null
+    || !hasBlastCounts(report)) return null
   const counts = reportCounts(report)
   const left = Math.max(0, counts.left)
   const right = Math.max(0, counts.right)
@@ -87,6 +87,12 @@ export function blastSpecificityScore(report) {
   const score = 100 / (1 + 2 * offTargetProducts + 0.25 * unpairedExtraBindingSites)
   // Contradictory legacy reports are unscored rather than allowed to pass.
   if (report.specific === false && score === 100) return null
+  // Truncated hit/site lists can never prove a PASS, but the observed counts are
+  // a lower bound on the true counts, so the score is an upper bound: once that
+  // bound is already a fail the candidate is rejected with certainty instead of
+  // sitting in "pending specificity verification" forever (e.g. a primer whose
+  // 100 sites reached the site limit).
+  if (isTruncated(report) && score >= 45) return null
   return Number(score.toFixed(2))
 }
 // Kept as an export alias for older callers; genome specificity now means BLAST only.
@@ -98,7 +104,11 @@ function hardSpecificityFailureReasons(report, engine) {
   const score = engine === "NCBI BLAST+" ? blastSpecificityScore(report) : null
   if (counts.products > 1) reasons.push("product_count_gt_one")
   if (score === 0) reasons.push("blast_no_valid_amplicon")
-  else if (score != null && score < 45) reasons.push("blast_specificity_below_45")
+  else if (score != null && score < 45) {
+    // A truncated hit/site list still counts as a fail once the observed sites
+    // already prove non-specificity; label it so the audit explains why.
+    reasons.push(isTruncated(report) ? "blast_truncated_non_specific" : "blast_specificity_below_45")
+  }
   return reasons
 }
 function getValidationStatus(score, risks, { notScreened = false, hardFail = false } = {}) {
