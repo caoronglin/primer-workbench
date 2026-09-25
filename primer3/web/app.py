@@ -140,7 +140,7 @@ async def _maintenance_loop(settings) -> None:
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="Primer3 Web Workbench",
+        title="D509引物设计平台 (D509 Primer Design Platform)",
         description="Local primer design workbench for PCR/qPCR/cloning/sequencing/CDS/promoter applications",
         version=app_version(),
         lifespan=lifespan,

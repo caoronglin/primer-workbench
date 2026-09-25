@@ -18,11 +18,12 @@ describe("Select", () => {
     expect(select.className).toContain("focus-visible:ring-2")
   })
 
-  it("supports a compact density without losing the shared treatment", () => {
-    render(<Select density="compact" disabled aria-label="Sort"><option>Validation</option></Select>)
+  it("has no per-call-site size variants, so every dropdown matches", () => {
+    render(<Select disabled aria-label="Sort"><option>Validation</option></Select>)
 
     const select = screen.getByRole("combobox", { name: "Sort" })
-    expect(select.className).toContain("h-8")
+    expect(select.className).toContain("h-10")
+    expect(select.className).not.toMatch(/h-8|h-9/)
     expect(select.className).toContain("disabled:bg-muted/55")
     expect(select.disabled).toBe(true)
   })

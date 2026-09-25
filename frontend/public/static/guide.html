@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Primer3 Workbench · 使用说明</title>
+  <title>D509引物设计平台 · 使用说明</title>
   <style>
     :root { color-scheme: light; --bg:#f5f7f8; --surface:#fff; --text:#17232b; --muted:#64737b; --line:#d9e1e4; --accent:#087f78; --accent-soft:#e4f3f0; }
     * { box-sizing:border-box; }
@@ -37,7 +37,7 @@
   <main class="shell">
     <header>
       <div>
-        <div class="eyebrow">Primer3 Web Workbench 3.7.2</div>
+        <div class="eyebrow">D509引物设计平台</div>
         <h1 data-zh>使用说明与设计指南</h1><h1 data-en>Usage & design guide</h1>
         <p data-zh>本页为构建时生成的静态说明页，不依赖 API 请求，适合离线查看。</p>
         <p data-en>This build-time static guide works without API requests and is safe to read offline.</p>
@@ -45,8 +45,8 @@
       <div class="toolbar"><button id="lang" type="button">English / 中文</button><a href="/">返回工作台</a></div>
     </header>
     <section class="intro">
-      <p data-zh>Primer3 Workbench 是本机优先的引物设计工作台：序列上传、设计参数、质量复核、特异性检查和模板库都在同一工作区内完成。上传的活动序列会缓存到浏览器 IndexedDB，刷新页面后仍可继续使用。</p>
-      <p data-en>Primer3 Workbench is a local-first primer design workbench. Sequence upload, design parameters, quality review, specificity checks, and the template library share one workspace. The active sequence is cached in browser IndexedDB and survives refreshes.</p>
+      <p data-zh>D509引物设计平台是本机优先的引物设计工作台：序列上传、设计参数、质量复核、特异性检查和模板库都在同一工作区内完成。上传的活动序列会缓存到浏览器 IndexedDB，刷新页面后仍可继续使用。</p>
+      <p data-en>D509 Primer Design Platform is a local-first primer design workbench. Sequence upload, design parameters, quality review, specificity checks, and the template library share one workspace. The active sequence is cached in browser IndexedDB and survives refreshes.</p>
     </section>
     <h2 data-zh>推荐流程</h2><h2 data-en>Recommended workflow</h2>
     <ol data-zh>
@@ -73,9 +73,9 @@
       <section class="card"><h3 data-zh>全基因组特异性</h3><h3 data-en>Genome-wide specificity</h3><p data-zh>选择已索引参考基因组后，设计完成会由 Python 自动提交本机 NCBI BLAST+ 全基因组扫描；结果包含每对引物的命中数、扩增子、非特异性结合位点和最终判定。未选择基因组时不能声称全基因组唯一。</p><p data-en>When an indexed reference genome is selected, the design API automatically queues a Python NCBI BLAST+ genome-wide scan after design. Results include hit counts, amplicons, non-specific binding sites, and the final verdict for each pair. Without a selected genome, no genome-wide uniqueness claim is made.</p></section>
       <section class="card"><h3 data-zh>FASTA 与导出</h3><h3 data-en>FASTA and exports</h3><p data-zh>上传 FASTA 时读取第一个记录，并保留 ID 与完整 header/name。导出表前四列保持 <code>pair_id</code>、<code>name</code>、<code>left_seq</code>、<code>right_seq</code>；随后包含左右基因组坐标、产物序列、模板序列、方向、Primer3 参数、热力学和质量指标。</p><p data-en>FASTA uploads use the first record and preserve both its ID and full header/name. The first four export columns remain <code>pair_id</code>, <code>name</code>, <code>left_seq</code>, and <code>right_seq</code>, followed by genomic coordinates, product/template sequences, orientation, Primer3, thermodynamic, and quality metrics.</p></section>
       <section class="card"><h3 data-zh>性能提示</h3><h3 data-en>Performance notes</h3><p data-zh>大基因组首次使用会建立 FASTA 和注释索引；后续按染色体和坐标读取，不会重复加载完整注释文件。</p><p data-en>Large genomes are indexed once. Later annotation requests are scoped by chromosome and coordinate instead of loading complete annotation files.</p></section>
-      <section class="card"><h3 data-zh>版本</h3><h3 data-en>Version</h3><p>Primer3 Web 3.7.2 · primer3_core-2.6.1 · primer3-py-2.3.0</p></section>
+      <section class="card"><h3 data-zh>版本</h3><h3 data-en>Version</h3><p>D509引物设计平台 · primer3_core-2.6.1 · primer3-py-2.3.0</p></section>
     </div>
-    <footer><span data-zh>静态说明页 · 不读取动态 API</span><span data-en>Static guide · no dynamic API requests</span><a href="/">Primer3 Web Workbench</a></footer>
+    <footer><span data-zh>静态说明页 · 不读取动态 API</span><span data-en>Static guide · no dynamic API requests</span><a href="/">D509引物设计平台</a></footer>
   </main>
   <script>document.getElementById('lang').addEventListener('click',()=>{document.body.classList.toggle('en');document.documentElement.lang=document.body.classList.contains('en')?'en':'zh-CN'});</script>
 </body>

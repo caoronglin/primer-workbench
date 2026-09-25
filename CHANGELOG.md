@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.8.2] - 2026-09-25
+
+### Changed
+
+- Renamed the product to **D509引物设计平台** (D509 Primer Design Platform) across the app chrome: browser tab title, sidebar brand and footer, header title, version chips, the bundled static guide, the CLI startup banner and the OpenAPI title. Internal identifiers (package name `primer-web`, the `service: primer-web` health field, the Primer3/Bowtie/BLAST engine names) are unchanged.
+- Unified every dropdown on a single visual contract. The per-call-site `density` variants (`sm` h-9, `compact` h-8) were removed from `Select`, `SearchableSelect`, the shared trigger/panel/item helpers and all call sites, so native selects, the searchable combobox and menu popovers now share one height, padding, font, border, radius, hover/focus ring and chevron. The adjacent numeric inputs on the quality-review rows were aligned to the same control height.
+- The genome-context panel's gene section (“邻近基因与其他转录本”) is now expanded by default instead of collapsed, and its gene list is paged (20 per page, “加载更多基因”) so the default-open panel does not render hundreds of rows at once.
+
+### Fixed
+
+- Fixed the misleading specificity warning `特异性报告数量（30）与候选数量（3）不一致`. The backend screens a larger `screening_candidates` pool than the pairs it returns, so `report_count > candidate_count` is normal and no longer raises a warning. Missing evidence is now reported per candidate: only a *returned* candidate without a report produces a warning, which carries `matched_count`, `missing_count`, `extra_report_count` and the affected `unmatched_pair_ids`, and the affected candidates stay `not_screened`.
+
 ## [3.8.1] - 2026-09-25
 
 ### Added

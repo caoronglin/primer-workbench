@@ -158,18 +158,27 @@ function recomputeValidation(pair, report, engine) {
     },
   }
 }
-export function createSpecificityReportWarning({ engine, candidateCount, reportCount, unmatchedPairIds = [] }) {
-  const countMismatch = candidateCount !== reportCount
-  if (!countMismatch && unmatchedPairIds.length === 0) return null
+export function createSpecificityReportWarning({ engine, candidateCount, reportCount, unmatchedPairIds = [], extraReportCount = 0 }) {
+  // The screening pool intentionally covers more pairs than the design returns
+  // (screening_candidates >> pairs), so reportCount > candidateCount is normal.
+  // Only a *returned* candidate without a report is missing evidence.
+  const missingCount = unmatchedPairIds.length
+  if (missingCount === 0) return null
+  const matchedCount = Math.max(0, candidateCount - missingCount)
   return {
-    code: countMismatch ? "specificity_report_count_mismatch" : "specificity_report_key_mismatch",
-    engine, candidate_count: candidateCount, report_count: reportCount, unmatched_pair_ids: unmatchedPairIds,
-    message: countMismatch ? {
-      zh: "特异性报告数量（" + reportCount + "）与候选数量（" + candidateCount + "）不一致；缺少报告的候选标记为“未检测”。",
-      en: "Specificity reports cover " + reportCount + " of " + candidateCount + " candidates; candidates without a report are marked “not screened”.",
-    } : {
-      zh: "部分特异性报告的 pair_id 无法关联候选；未关联候选标记为“未检测”。",
-      en: "Some specificity report pair_id values cannot be associated with candidates; unassociated candidates are marked “not screened”.",
+    code: "specificity_report_missing",
+    engine,
+    candidate_count: candidateCount,
+    report_count: reportCount,
+    matched_count: matchedCount,
+    missing_count: missingCount,
+    extra_report_count: extraReportCount,
+    unmatched_pair_ids: unmatchedPairIds,
+    message: {
+      zh: "有 " + missingCount + " 个返回候选没有特异性报告，已标记为“未检测”（本次筛查共 " + reportCount
+        + " 条报告，覆盖 " + matchedCount + " 个返回候选）。",
+      en: missingCount + " returned candidate(s) have no specificity report and are marked “not screened” ("
+        + reportCount + " reports cover " + matchedCount + " returned candidate(s)).",
     },
   }
 }
@@ -197,6 +206,10 @@ export function mergeSpecificityReports(pairs, result) {
   if (!Array.isArray(pairs) || !Array.isArray(result?.reports)) return pairs
   const engine = result.engine || "NCBI BLAST+"; const reports = new Map()
   for (const report of result.reports) { const key = pairKey(report); if (key != null) reports.set(key, report) }
+  // Reports are produced for the whole screening pool, so ids that do not match
+  // a returned candidate are expected extras, not an error.
+  const candidateKeys = new Set(pairs.map(pairKey).filter((key) => key != null))
+  const extraReportCount = [...reports.keys()].filter((key) => !candidateKeys.has(key)).length
   const unmatchedPairIds = []
   const merged = pairs.map((pair) => {
     const key = pairKey(pair); const report = key == null ? undefined : reports.get(key)
@@ -217,7 +230,7 @@ export function mergeSpecificityReports(pairs, result) {
     return recomputeValidation(next, report, engine)
   })
   return attachReportWarning(sortRankedPairs(merged), createSpecificityReportWarning({
-    engine, candidateCount: pairs.length, reportCount: result.reports.length, unmatchedPairIds,
+    engine, candidateCount: pairs.length, reportCount: result.reports.length, unmatchedPairIds, extraReportCount,
   }))
 }
 function canonicalEngine(name) {
@@ -282,9 +295,13 @@ export function mergeCombinedSpecificityReports(pairs, result) {
   }
   const ranked = sortRankedPairs(merged.map((pair) => recomputeCombinedValidation(pair, requiredEngines, result?.engine_status || {})))
   const warning = warnings.length === 0 ? null : {
-    code: warnings.some((item) => item.code === "specificity_report_count_mismatch") ? "specificity_report_count_mismatch" : "specificity_report_key_mismatch",
+    code: "specificity_report_missing",
     engine: warnings.map((item) => item.engine).join(" + "), candidate_count: pairs.length,
-    report_count: warnings.reduce((total, item) => total + item.report_count, 0), warnings, message: warnings.map((item) => item.message),
+    report_count: warnings.reduce((total, item) => total + item.report_count, 0),
+    matched_count: warnings.reduce((total, item) => total + item.matched_count, 0),
+    missing_count: warnings.reduce((total, item) => total + item.missing_count, 0),
+    extra_report_count: warnings.reduce((total, item) => total + item.extra_report_count, 0),
+    warnings, message: warnings.map((item) => item.message),
   }
   return attachReportWarning(ranked, warning)
 }

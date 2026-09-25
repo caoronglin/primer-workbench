@@ -23,7 +23,7 @@ _RESOURCES: dict[str, dict[str, Any]] = {
         "annotation": "demo_amplicon_v1.gff3",
         "annotation_format": "gff3",
         "version": "1.0",
-        "source": "Primer3 Web Workbench bundled demo",
+        "source": "D509引物设计平台 bundled demo",
         "is_demo": True,
     },
 }

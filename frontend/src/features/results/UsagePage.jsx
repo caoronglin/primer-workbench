@@ -5,7 +5,7 @@ import { useI18n } from "@/shared/lib/i18n"
 const COPY = {
   zh: {
     title: "使用说明与设计指南",
-    intro: "Primer3 Web Workbench 是本机优先的引物设计工作台。下面按实际实验流程说明输入、约束、候选筛选、特异性与历史任务的关系。",
+    intro: "D509引物设计平台是本机优先的引物设计工作台。下面按实际实验流程说明输入、约束、候选筛选、特异性与历史任务的关系。",
     steps: [
       ["1. 准备序列", "在引物设计页直接粘贴 FASTA/纯 DNA 或上传文件。基因组参考支持 .fasta/.fa/.fna 以及 .gz 压缩 FASTA；FASTA 标题行会被识别，设计前会显示长度、GC%、N 碱基和非法字符提示。"],
       ["2. 选择参考来源", "基因组工作区可以上传自己的 FASTA；也可以选择“预制参考资源”。本地数据目录还能读取配置目录中的基因组、CDS/注释和引物模板。预制资源会由 Host 复制到本地内容寻址存储、建立索引，并同时挂载随附的 GFF3 注释。演示资源是合成小序列，不代表完整物种基因组。"],
@@ -62,7 +62,7 @@ const COPY = {
   },
   en: {
     title: "User guide and design notes",
-    intro: "Primer3 Web Workbench is a local-first primer design workbench. The guide below connects input preparation, constraints, candidate review, specificity, and job history.",
+    intro: "D509 Primer Design Platform is a local-first primer design workbench. The guide below connects input preparation, constraints, candidate review, specificity, and job history.",
     steps: [
       ["1. Prepare a sequence", "Paste FASTA/plain DNA or upload a file directly on Primer Design. Genome references accept .fasta/.fa/.fna and gzip-compressed FASTA (.gz). FASTA headers are recognized; the design page shows length, GC%, N bases, and invalid-character feedback without changing the original text."],
       ["2. Choose a reference", "Genome Workspace accepts your own FASTA or a Bundled reference resource. Local data can also scan configured genome, CDS/annotation, and primer-template files. Bundled resources are copied by the Host into content-addressed local storage, indexed, and installed with their accompanying GFF3 annotation. The demo resource is synthetic and is not a complete species genome."],

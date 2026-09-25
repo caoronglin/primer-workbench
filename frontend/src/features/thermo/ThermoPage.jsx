@@ -140,13 +140,13 @@ function AdvancedFields({ register }) {
         <FormField label={t("thermo.maxNnLength")}><Input type="number" min="1" max="200" step="1" {...register("max_nn_length")} /></FormField>
         <FormField label={t("thermo.maxLoop")}><Input type="number" min="1" max="100" step="1" {...register("max_loop")} /></FormField>
         <FormField label={t("thermo.tmModel")}>
-          <Select density="sm" {...register("tm_method")}>
+          <Select {...register("tm_method")}>
             <option value="santalucia">SantaLucia</option>
             <option value="breslauer">Breslauer</option>
           </Select>
         </FormField>
         <FormField label={t("thermo.saltModel")}>
-          <Select density="sm" {...register("salt_correction_method")}>
+          <Select {...register("salt_correction_method")}>
             <option value="santalucia">SantaLucia</option>
             <option value="owczarzy">Owczarzy</option>
             <option value="schildkraut">Schildkraut</option>

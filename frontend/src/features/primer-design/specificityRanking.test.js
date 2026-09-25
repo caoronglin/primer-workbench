@@ -25,8 +25,54 @@ describe("specificityRanking", () => {
 
     expect(merged.find((pair) => pair.pair_id === "target-a").validation_status).toBe("not_screened")
     expect(merged.find((pair) => pair.pair_id === "target-b").specificity.product_count).toBe(1)
-    expect(merged.reportWarning.code).toBe("specificity_report_key_mismatch")
-    expect(merged.reportWarning.unmatched_pair_ids).toEqual(["target-a"])
+    expect(merged.reportWarning).toMatchObject({
+      code: "specificity_report_missing",
+      candidate_count: 2,
+      matched_count: 1,
+      missing_count: 1,
+      extra_report_count: 1,
+      unmatched_pair_ids: ["target-a"],
+    })
+  })
+
+  it("does not warn when extra screening-pool reports cover every returned candidate", () => {
+    // The backend screens screening_candidates (here 30) but returns 3 pairs;
+    // only a returned candidate without a report is missing evidence.
+    const reports = Array.from({ length: 30 }, (_, index) => ({
+      pair_id: index,
+      left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true,
+    }))
+    const merged = mergeSpecificityReports(
+      [{ pair_id: 0, validation }, { pair_id: 1, validation }, { pair_id: 2, validation }],
+      { engine: "NCBI BLAST+", reports },
+    )
+
+    expect(merged).toHaveLength(3)
+    expect(merged.every((pair) => pair.validation_status === "pass")).toBe(true)
+    expect(merged.reportWarning ?? null).toBeNull()
+  })
+
+  it("warns only when a returned candidate has no report (pool size is irrelevant)", () => {
+    const reports = Array.from({ length: 30 }, (_, index) => ({
+      pair_id: index,
+      left_hits: [{}], right_hits: [{}], amplicons: [{}], specific: true,
+    }))
+    const merged = mergeSpecificityReports(
+      [{ pair_id: 0, validation }, { pair_id: 1, validation }, { pair_id: 99, validation }],
+      { engine: "NCBI BLAST+", reports },
+    )
+
+    expect(merged.reportWarning).toMatchObject({
+      code: "specificity_report_missing",
+      candidate_count: 3,
+      report_count: 30,
+      matched_count: 2,
+      missing_count: 1,
+      extra_report_count: 28,
+      unmatched_pair_ids: ["99"],
+    })
+    expect(merged.reportWarning.message.zh).toContain("未检测")
+    expect(merged.reportWarning.message.en).toContain("not screened")
   })
 
   it("marks candidates without a report not_screened and warns on count mismatch", () => {
@@ -40,7 +86,8 @@ describe("specificityRanking", () => {
     expect(merged.map((pair) => pair.pair_id)).toEqual([1, 2, 3])
     expect(merged.slice(1).every((pair) => pair.validation_status === "not_screened")).toBe(true)
     expect(merged.reportWarning).toMatchObject({
-      code: "specificity_report_count_mismatch", candidate_count: 3, report_count: 1,
+      code: "specificity_report_missing", candidate_count: 3, report_count: 1,
+      matched_count: 1, missing_count: 2, extra_report_count: 0,
     })
     expect(merged.reportWarning.message.zh).toContain("未检测")
     expect(merged.reportWarning.message.en).toContain("not screened")

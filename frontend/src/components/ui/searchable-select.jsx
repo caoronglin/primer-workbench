@@ -6,7 +6,6 @@ import { selectTriggerClass, DROPDOWN_PANEL_CLASS, dropdownItemClass } from "@/c
 
 const SearchableSelect = React.forwardRef(({
   className,
-  density = "default",
   id,
   value,
   onValueChange,
@@ -112,7 +111,7 @@ const SearchableSelect = React.forwardRef(({
         onKeyDown={handleTriggerKeyDown}
         onBlur={onBlur}
         className={cn(
-          selectTriggerClass({ density }),
+          selectTriggerClass(),
           "flex items-center justify-between gap-2 text-left",
         )}
       >
@@ -150,7 +149,7 @@ const SearchableSelect = React.forwardRef(({
                   role="option"
                   aria-selected={selectedOption}
                   onClick={() => selectOption(option.value)}
-                  className={cn(dropdownItemClass({ density, selected: selectedOption }), "min-h-8")}
+                  className={cn(dropdownItemClass({ selected: selectedOption }), "min-h-8")}
                 >
                   <Check className={cn("h-3.5 w-3.5 shrink-0", selectedOption ? "opacity-100" : "opacity-0")} aria-hidden="true" />
                   <span className="min-w-0 truncate">{option.label}</span>

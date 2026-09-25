@@ -914,7 +914,7 @@ export default memo(function ResultsPanel({ result, isLoading, isSpecificityPend
           <div className="flex items-center gap-2">
             <label className="flex items-center gap-1 text-xs text-muted-foreground">
               <span>{t("design.sortBy")}</span>
-              <Select density="compact" className="w-auto min-w-32" value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPage(0) }} aria-label={t("design.sortBy")}>
+              <Select className="w-auto min-w-32" value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPage(0) }} aria-label={t("design.sortBy")}>
                 <option value="validation">{t("design.sort.validation")}</option>
                 <option value="penalty">{t("design.sort.penalty")}</option>
               </Select>

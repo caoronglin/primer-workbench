@@ -1,5 +1,5 @@
 """
-Primer3 Web - New modular backend package.
+D509引物设计平台 - New modular backend package.
 
 This replaces the monolithic primer3/web.py with a layered architecture.
 The package __init__ re-exports create_app and main for backward compatibility.
@@ -63,7 +63,7 @@ def main(argv=None):
     args = parse_cli_args(argv, settings)
 
     url = f"http://{args.host}:{args.port}"
-    print(f"Primer3 Web Workbench {app_version()}: {url}")
+    print(f"D509引物设计平台 {app_version()}: {url}")
     print(f"Data directory: {os.environ['PRIMER_DATA_DIR']}")
     if should_open_browser(args, settings):
         try:

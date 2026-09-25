@@ -509,10 +509,13 @@ describe("GenomeContextPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Collapse details" }))
     expect(screen.queryByText("ACGTACGTACGTACGTACGT")).toBeNull()
 
-    // Expand nearby genes (empty state)
-    fireEvent.click(screen.getByRole("button", { name: "Nearby genes & transcripts" }))
+    // The nearby-genes section is expanded by default; it still collapses.
     const nearbySection = container.querySelector("#nearby-genes-section")
     expect(nearbySection?.textContent).toContain("No annotation in the window.")
+    fireEvent.click(screen.getByRole("button", { name: "Nearby genes & transcripts" }))
+    expect(container.querySelector("#nearby-genes-section")).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Nearby genes & transcripts" }))
+    expect(container.querySelector("#nearby-genes-section")?.textContent).toContain("No annotation in the window.")
   })
 
   it("renders no selection when the selected ID is missing (T03: no first-item fallback)", () => {
@@ -674,7 +677,7 @@ describe("GenomeContextPanel", () => {
         />
       </LanguageProvider>,
     )
-    fireEvent.click(screen.getByRole("button", { name: "Nearby genes & transcripts" }))
+    // The gene section is expanded by default, so the list is already mounted.
     const geneButton = container.querySelector("#nearby-genes-section button[type='button']")
     expect(geneButton).toBeTruthy()
     fireEvent.click(geneButton)
@@ -764,7 +767,7 @@ describe("GenomeContextPanel", () => {
         <GenomeContextPanel context={context} coordinateMode coordinateOffset={0} features={features} pairs={[pair]} selectedPairId={0} />
       </LanguageProvider>,
     )
-    fireEvent.click(screen.getByRole("button", { name: "Nearby genes & transcripts" }))
+    // The gene section is expanded by default; the transcript list is paged.
     const section = container.querySelector("#nearby-genes-section")
     // First page shows 20 of the 25 transcript records plus the count line.
     expect(section.textContent).toContain("Loaded transcripts 20/25")
@@ -776,6 +779,33 @@ describe("GenomeContextPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Load more transcripts" }))
     expect(container.querySelector("#nearby-genes-section").textContent).toContain("25/25")
     expect(container.querySelector("#nearby-genes-section").textContent).toContain("tx-24")
+  })
+
+  it("T12b: the default-expanded gene list is paged instead of rendering every gene", () => {
+    const features = Array.from({ length: 25 }, (_, i) => ({
+      feature_id: `gene-${String(i).padStart(2, "0")}`,
+      type: "gene",
+      start: 100 + i * 10,
+      end: 300 + i * 10,
+      attributes: { ID: `gene-${String(i).padStart(2, "0")}` },
+    }))
+    const { container } = render(
+      <LanguageProvider initialLang="en">
+        <GenomeContextPanel context={context} coordinateMode coordinateOffset={0} features={features} pairs={[pair]} selectedPairId={0} />
+      </LanguageProvider>,
+    )
+
+    // Expanded by default without a click, but bounded to the first page.
+    const section = container.querySelector("#nearby-genes-section")
+    expect(section).toBeTruthy()
+    expect(section.textContent).toContain("Loaded genes 20/25")
+    const labels = [...section.querySelectorAll("button[type='button']")].map((node) => node.textContent)
+    expect(labels.filter((text) => text.includes("gene-")).length).toBe(20)
+    expect(labels.some((text) => text.includes("gene-24"))).toBe(false)
+
+    fireEvent.click(screen.getByRole("button", { name: "Load more genes" }))
+    expect(container.querySelector("#nearby-genes-section").textContent).toContain("25/25")
+    expect(container.querySelector("#nearby-genes-section").textContent).toContain("gene-24")
   })
 
   it("shows unresolved parent when parent ID cannot be resolved", () => {

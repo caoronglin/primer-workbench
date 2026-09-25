@@ -546,7 +546,7 @@ export default memo(function GenomeContextPanel({
   const [hoverInfo, setHoverInfo] = useState(null)
   const [pinnedInfo, setPinnedInfo] = useState(null)
   const pinnedFallbackRef = useRef(null)
-  const [nearbyGenesOpen, setNearbyGenesOpen] = useState(false)
+  const [nearbyGenesOpen, setNearbyGenesOpen] = useState(true)
   const [repeatDetailsOpen, setRepeatDetailsOpen] = useState(false)
   const [showRepeatTrack, setShowRepeatTrack] = useState(false)
   // 2026-09-10 design: gene structure is always drawn — no track switch for
@@ -557,6 +557,7 @@ export default memo(function GenomeContextPanel({
   // isoforms stay reachable without pulling the whole annotation in.
   const TRANSCRIPT_LIST_PAGE = 20
   const [transcriptListLimit, setTranscriptListLimit] = useState(TRANSCRIPT_LIST_PAGE)
+  const [geneListLimit, setGeneListLimit] = useState(TRANSCRIPT_LIST_PAGE)
   // B2: the panel reports whether anything needs detailed repeat data; the
   // control layer owns the query enablement so the request stops when both
   // the track and the detail list are closed.
@@ -1026,8 +1027,7 @@ export default memo(function GenomeContextPanel({
               <label className="flex items-center gap-1 rounded-md border bg-background/70 px-1.5 py-1 text-[10px] text-muted-foreground">
                 <span className="whitespace-nowrap">{t("design.contextWindowSelect")}</span>
                 <Select
-                  density="compact"
-                  className="h-7 w-[5.5rem] border-0 bg-transparent px-1 text-[10px] shadow-none"
+                  className="w-[5.5rem]"
                   value={String(contextWindowSize)}
                   onChange={(event) => {
                     const nextSize = Number(event.target.value)
@@ -1519,7 +1519,7 @@ export default memo(function GenomeContextPanel({
                   {featuresLoading && geneFeatures.length === 0 && allTranscripts.length === 0 && <div className="text-muted-foreground">{t("design.contextAnnotationLoading")}</div>}
                   {featuresError && !featuresLoading && <div className="text-destructive">{t("design.contextAnnotationError")}</div>}
                   {!featuresLoading && !featuresError && geneFeatures.length === 0 && allTranscripts.length === 0 && <div className="text-muted-foreground">{t("design.contextAnnotationMissing")}</div>}
-                  {geneFeatures.map((feature) => (
+                  {geneFeatures.slice(0, geneListLimit).map((feature) => (
                     <button
                       key={"gene-list-" + feature.key}
                       type="button"
@@ -1530,6 +1530,20 @@ export default memo(function GenomeContextPanel({
                       <span className="text-[10px] text-muted-foreground font-mono">{formatRange(feature.start, feature.end)}</span>
                     </button>
                   ))}
+                  {geneFeatures.length > 0 && (
+                    <div className="flex items-center justify-between gap-2 px-2 pt-1 text-[10px] text-muted-foreground">
+                      <span>{t("design.geneListCounts", { shown: Math.min(geneListLimit, geneFeatures.length), total: geneFeatures.length })}</span>
+                      {geneFeatures.length > geneListLimit && (
+                        <button
+                          type="button"
+                          className="rounded border px-2 py-0.5 hover:bg-muted/40"
+                          onClick={() => setGeneListLimit((limit) => limit + TRANSCRIPT_LIST_PAGE)}
+                        >
+                          {t("design.loadMoreGenes")}
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {/* B3/T12: every transcript record in the window, paginated —
                       not the first-per-gene subset drawn on the main map. */}
                   {allTranscripts.slice(0, transcriptListLimit).map((feature) => (

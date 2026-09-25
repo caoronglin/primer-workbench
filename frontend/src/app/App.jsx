@@ -165,7 +165,7 @@ function StatusBar({ engineInfo, bowtieAvailability, blastAvailability }) {
         <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="primer3-py" version={pyVersion} status={pyStatus} available={pyAvailable} />
         <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="Bowtie 1" version={bowtieAvailability?.data?.version || "1.3.1"} status={bowtieStatus} available={bowtieState} />
         <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="NCBI BLAST+" version={blastAvailability?.data?.version || "2.17.0+"} status={blastStatus} available={blastState} />
-        <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="Primer3 Web" version={__APP_VERSION__} status={t("software.available")} available />
+        <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="D509引物设计平台" version={__APP_VERSION__} status={t("software.available")} available />
       </div>
       <div className="ml-auto flex shrink-0 items-center">
         <a className="inline-flex items-center gap-1 rounded px-2 py-1 font-semibold text-primary underline-offset-2 hover:bg-accent hover:text-accent-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" href="#/jobs" aria-label={t("nav.jobs")} title={t("nav.jobs")}>

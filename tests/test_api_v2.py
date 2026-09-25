@@ -267,7 +267,7 @@ class TestFrontend:
     def test_index_served(self, client):
         r = client.get("/")
         assert r.status_code == 200
-        assert "Primer3" in r.text
+        assert "D509引物设计平台" in r.text
 
     def test_index_has_module_script(self, client):
         r = client.get("/")

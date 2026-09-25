@@ -7,8 +7,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const STRINGS = {
   // App / nav
   appTitle: {
-    zh: "Primer3 引物设计工作台",
-    en: "Primer3 Workbench",
+    zh: "D509引物设计平台",
+    en: "D509 Primer Design Platform",
   },
   loading: { zh: "加载中...", en: "Loading..." },
   save: { zh: "保存", en: "Save" },
@@ -438,6 +438,8 @@ const STRINGS = {
   "design.nearbyGenes": { zh: "邻近基因与其他转录本", en: "Nearby genes & transcripts" },
   "design.transcriptListCounts": { zh: "已载入转录本 {shown}/{total}", en: "Loaded transcripts {shown}/{total}" },
   "design.loadMoreTranscripts": { zh: "加载更多转录本", en: "Load more transcripts" },
+  "design.geneListCounts": { zh: "已载入基因 {shown}/{total}", en: "Loaded genes {shown}/{total}" },
+  "design.loadMoreGenes": { zh: "加载更多基因", en: "Load more genes" },
   "design.repeatSection": { zh: "重复序列（{count}）", en: "Repeat sequences ({count})" },
   "design.repeatRisk": { zh: "重复序列风险", en: "Repeat risk" },
   "design.noRepeatLoaded": { zh: "未加载重复注释", en: "No repeat annotation loaded" },
