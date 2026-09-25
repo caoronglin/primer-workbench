@@ -7,7 +7,6 @@ import { Select } from "@/components/ui/select"
 import { useT } from "@/shared/lib/i18n"
 import { buildPrimerViewModel } from "@/features/primer-design/primerViewModel"
 import { packRows, segmentExonContent } from "@/features/primer-design/geneStructure"
-import { describeCandidateScreening } from "@/features/primer-design/screeningSummary"
 
 function number(value, fallback = 0) {
   const parsed = Number(value)
@@ -536,7 +535,6 @@ export default memo(function GenomeContextPanel({
   onContextWindowSizeChange,
   selectedPairId = null,
   onSelectPairId,
-  screenPending = false,
 }) {
   const t = useT()
   const svgRef = useRef(null)
@@ -551,7 +549,6 @@ export default memo(function GenomeContextPanel({
   const [showRepeatTrack, setShowRepeatTrack] = useState(false)
   // 2026-09-10 design: gene structure is always drawn — no track switch for
   // genes; repeated tracks were merged into one structure row per gene.
-  const [expandedCandidateIds, setExpandedCandidateIds] = useState(() => new Set())
   // B3/T12: the transcript list paginates over ALL transcript records in the
   // window — not the first-per-gene subset used for drawing — so hidden
   // isoforms stay reachable without pulling the whole annotation in.
@@ -715,33 +712,38 @@ export default memo(function GenomeContextPanel({
     return pairs.find((p) => p.pair_id === selectedPairId) || null
   }, [pairs, selectedPairId])
 
-  const selectedPairViewModel = useMemo(() => {
-    if (!canMapPairs || !selectedPair) return null
-    return buildPrimerViewModel(selectedPair, { templateLength: length, templateOffset })
-  }, [canMapPairs, selectedPair, templateOffset, length])
+  // Every candidate is drawn on the map: one row per mappable pair, with the
+  // selected candidate emphasised. The text list below the map is gone, so the
+  // map itself is the candidate overview.
+  const mappedCandidates = useMemo(() => {
+    if (!canMapPairs) return []
+    return pairs.map((pair) => {
+      const vm = buildPrimerViewModel(pair, { templateLength: length, templateOffset })
+      if (!vm || vm.status === "missing_both") return null
+      const productEnd = vm.ampliconInterval?.end
+        ?? vm.leftInterval?.end ?? vm.rightInterval?.end ?? vm.probeInterval?.end ?? null
+      const leftStart = vm.leftInterval?.start ?? null
+      if (productEnd == null || !Number.isFinite(productEnd) || productEnd <= 0
+        || (leftStart != null && leftStart >= length)) return null
+      return {
+        pair,
+        leftStart,
+        leftEnd: vm.leftInterval?.end ?? null,
+        rightStart: vm.rightInterval?.start ?? null,
+        rightEnd: vm.rightInterval?.end ?? null,
+        probeStart: vm.probeInterval?.start ?? null,
+        probeEnd: vm.probeInterval?.end ?? null,
+        productEnd,
+        hasLeft: vm.hasLeft, hasRight: vm.hasRight, hasProbe: vm.hasProbe,
+        vm,
+      }
+    }).filter(Boolean)
+  }, [canMapPairs, pairs, templateOffset, length])
 
-  const selectedMappedPair = useMemo(() => {
-    if (!selectedPairViewModel) return null
-    const vm = selectedPairViewModel
-    if (vm.status === "missing_both") return null
-    const productEnd = vm.ampliconInterval?.end
-      ?? vm.leftInterval?.end ?? vm.rightInterval?.end ?? vm.probeInterval?.end ?? null
-    const leftStart = vm.leftInterval?.start ?? null
-    if (productEnd == null || !Number.isFinite(productEnd) || productEnd <= 0
-      || (leftStart != null && leftStart >= length)) return null
-    return {
-      pair: selectedPair,
-      leftStart: vm.leftInterval?.start ?? null,
-      leftEnd: vm.leftInterval?.end ?? null,
-      rightStart: vm.rightInterval?.start ?? null,
-      rightEnd: vm.rightInterval?.end ?? null,
-      probeStart: vm.probeInterval?.start ?? null,
-      probeEnd: vm.probeInterval?.end ?? null,
-      productEnd,
-      hasLeft: vm.hasLeft, hasRight: vm.hasRight, hasProbe: vm.hasProbe,
-      vm,
-    }
-  }, [selectedPairViewModel, selectedPair, length])
+  const selectedMappedPair = useMemo(
+    () => mappedCandidates.find((entry) => entry.pair.pair_id === selectedPairId) || null,
+    [mappedCandidates, selectedPairId],
+  )
 
   if (!hasCoordinate) {
     return (
@@ -816,10 +818,11 @@ export default memo(function GenomeContextPanel({
   const regionY = hasDesignRegions ? nextTrackY + 10 : null
   if (hasDesignRegions) nextTrackY = regionY + 28
   const hasSelectedPair = Boolean(selectedMappedPair)
-  const primerHeadingY = hasSelectedPair ? nextTrackY + 10 : null
-  const primerTop = nextTrackY + (hasSelectedPair ? 34 : 16)
+  const hasMappedCandidates = mappedCandidates.length > 0
+  const primerHeadingY = hasMappedCandidates ? nextTrackY + 10 : null
+  const primerTop = nextTrackY + (hasMappedCandidates ? 34 : 16)
   const rowHeight = 38
-  const primerRows = hasSelectedPair ? 1 : (pairs.length ? 1 : 0)
+  const primerRows = mappedCandidates.length
   const height = Math.max(184, primerTop + Math.max(primerRows, 1) * rowHeight + 42)
   const zoomedWidth = width * zoom
   const zoomedHeight = height * zoom
@@ -1266,19 +1269,20 @@ export default memo(function GenomeContextPanel({
                 </g>
               })}
               {hasDesignRegions && <text x="6" y={regionY + 8} className="fill-foreground" fontSize="11" fontWeight="600">{t("design.contextRegionTrack")}</text>}
-              {hasSelectedPair && <rect x={left - 12} y={primerTop - 18} width={plotWidth + 12} height={Math.max(28, rowHeight + 18)} rx="8" className="fill-primary/5" pointerEvents="none" />}
-              {selectedMappedPair && (() => {
-                const { pair, leftStart, leftEnd, rightStart, rightEnd, probeStart, probeEnd, productEnd, hasLeft, hasRight, hasProbe } = selectedMappedPair
-                const y = primerTop
-                const rank = pair.rank ?? 1
+              {hasSelectedPair && <rect x={left - 12} y={primerTop + mappedCandidates.findIndex((entry) => entry.pair.pair_id === selectedPairId) * rowHeight - 18} width={plotWidth + 12} height={Math.max(28, rowHeight + 18)} rx="8" className="fill-primary/5" pointerEvents="none" />}
+              {mappedCandidates.map((mapped, rowIndex) => {
+                const { pair, leftStart, leftEnd, rightStart, rightEnd, probeStart, probeEnd, productEnd, hasLeft, hasRight, hasProbe } = mapped
+                const y = primerTop + rowIndex * rowHeight
+                const rank = pair.rank ?? rowIndex + 1
                 const isPair = hasLeft && hasRight
+                const isCurrent = pair.pair_id === selectedPairId
                 const payload = { title: t("design.contextHoverPrimer", { rank }) }
                 const productSize = number(pair.product_size) > 0 ? number(pair.product_size) : Math.max(1, (hasLeft ? productEnd - leftStart : productEnd - (hasRight ? rightStart : probeStart)))
                 const validation = pair.validation_score == null ? "—" : number(pair.validation_score).toFixed(1)
                 const rangeStart = hasLeft ? leftStart : hasRight ? rightStart : probeStart
                 const rangeEnd = hasLeft && hasRight ? productEnd : hasLeft ? leftEnd : hasRight ? rightEnd : probeEnd
                 const primerInfo = {
-                  id: "primer-" + String(pair.pair_id ?? "selected"),
+                  id: "primer-" + String(pair.pair_id ?? rowIndex),
                   eyebrow: t("design.contextLegendAmplicon"),
                   title: payload.title,
                   rows: [
@@ -1290,31 +1294,60 @@ export default memo(function GenomeContextPanel({
                     t("design.contextHoverSequence", { left: pair.left_seq || "—", right: pair.right_seq || "—" }),
                   ],
                 }
-                return <g key={pair.pair_id ?? "selected"} {...interactiveProps(primerInfo)} aria-label={payload.title}>
+                const baseProps = interactiveProps(primerInfo)
+                const rowProps = {
+                  ...baseProps,
+                  "aria-pressed": isCurrent,
+                  "aria-label": payload.title,
+                  className: baseProps.className + (isCurrent ? " cursor-pointer" : " cursor-pointer opacity-70 hover:opacity-100"),
+                  "data-primer-row": String(pair.pair_id ?? rowIndex),
+                  "data-selected": isCurrent ? "true" : undefined,
+                  onClick: (event) => {
+                    event.stopPropagation()
+                    onSelectPairId?.(pair.pair_id)
+                    baseProps.onClick?.(event)
+                  },
+                  onKeyDown: (event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      onSelectPairId?.(pair.pair_id)
+                    }
+                    baseProps.onKeyDown?.(event)
+                  },
+                }
+                const strokeClass = isCurrent ? "stroke-primary" : "stroke-muted-foreground/60"
+                const productClass = isCurrent ? "stroke-primary/20" : "stroke-muted-foreground/15"
+                const dotClass = isCurrent ? "fill-primary" : "fill-muted-foreground/60"
+                return <g key={pair.pair_id ?? rowIndex} {...rowProps}>
+                  {/* Full-row hit area: the primer marks are thin lines, so the
+                      row needs an explicit transparent target to be clickable. */}
+                  <rect x={left - 12} y={y - rowHeight / 2} width={plotWidth + 12} height={rowHeight} fill="transparent" pointerEvents="all" />
                   {/* Product line for pair mode */}
-                  {isPair && <line x1={mapX(leftStart)} y1={y} x2={mapX(productEnd)} y2={y} className="stroke-primary/20" strokeWidth="5" strokeLinecap="round" />}
+                  {isPair && <line x1={mapX(leftStart)} y1={y} x2={mapX(productEnd)} y2={y} className={productClass} strokeWidth={isCurrent ? 5 : 3} strokeLinecap="round" />}
                   {/* Left primer */}
                   {hasLeft && <>
-                    <line x1={mapX(leftStart)} y1={isPair ? y - 7 : y} x2={mapX(leftEnd)} y2={isPair ? y - 7 : y} className="stroke-primary" strokeWidth="3.5" strokeLinecap="round" markerEnd="url(#context-primer-arrow)" />
-                    <circle cx={mapX(leftStart)} cy={y} r="3" className="fill-primary" />
+                    <line x1={mapX(leftStart)} y1={isPair ? y - 7 : y} x2={mapX(leftEnd)} y2={isPair ? y - 7 : y} className={strokeClass} strokeWidth={isCurrent ? 3.5 : 2.5} strokeLinecap="round" markerEnd="url(#context-primer-arrow)" />
+                    <circle cx={mapX(leftStart)} cy={y} r={isCurrent ? 3 : 2} className={dotClass} />
                   </>}
                   {/* Right primer */}
                   {hasRight && <>
-                    <line x1={mapX(rightStart)} y1={isPair ? y + 7 : y} x2={mapX(rightEnd)} y2={isPair ? y + 7 : y} className="stroke-primary" strokeWidth="3.5" strokeLinecap="round" markerStart="url(#context-primer-arrow-reverse)" />
-                    <circle cx={mapX(productEnd)} cy={y} r="3" className="fill-primary" />
+                    <line x1={mapX(rightStart)} y1={isPair ? y + 7 : y} x2={mapX(rightEnd)} y2={isPair ? y + 7 : y} className={strokeClass} strokeWidth={isCurrent ? 3.5 : 2.5} strokeLinecap="round" markerStart="url(#context-primer-arrow-reverse)" />
+                    <circle cx={mapX(productEnd)} cy={y} r={isCurrent ? 3 : 2} className={dotClass} />
                   </>}
                   {/* Probe */}
                   {hasProbe && !hasLeft && !hasRight && <>
-                    <line x1={mapX(probeStart)} y1={y} x2={mapX(probeEnd)} y2={y} className="stroke-primary" strokeWidth="3.5" strokeLinecap="round" />
-                    <circle cx={mapX(probeStart)} cy={y} r="3" className="fill-primary" />
-                    <circle cx={mapX(probeEnd)} cy={y} r="3" className="fill-primary" />
+                    <line x1={mapX(probeStart)} y1={y} x2={mapX(probeEnd)} y2={y} className={strokeClass} strokeWidth={isCurrent ? 3.5 : 2.5} strokeLinecap="round" />
+                    <circle cx={mapX(probeStart)} cy={y} r={isCurrent ? 3 : 2} className={dotClass} />
+                    <circle cx={mapX(probeEnd)} cy={y} r={isCurrent ? 3 : 2} className={dotClass} />
                   </>}
-                  <text x="6" y={y + 4} className="fill-muted-foreground" fontSize="10">#{rank}</text>
+                  <text x="6" y={y + 4} className={isCurrent ? "fill-primary" : "fill-muted-foreground"} fontSize="10" fontWeight={isCurrent ? "600" : "400"}>#{rank}</text>
                   <title>{payload.title + " " + formatRange(rangeStart, rangeEnd)}</title>
                 </g>
-              })()}
-              {pairs.length > 0 && !selectedMappedPair && <text x={left} y={primerTop + 4} className="fill-muted-foreground" fontSize="10">{selectedPair ? t("design.contextPrimerUnavailable") : t("design.noCandidate")}</text>}
-              {hasSelectedPair && <text x="6" y={primerHeadingY} className="fill-foreground" fontSize="11" fontWeight="600">{t("design.contextPrimerTrack")}</text>}
+              })}
+              {pairs.length > 0 && !hasMappedCandidates && <text x={left} y={primerTop + 4} className="fill-muted-foreground" fontSize="10">{selectedPair ? t("design.contextPrimerUnavailable") : t("design.noCandidate")}</text>}
+              {selectedPair && hasMappedCandidates && !selectedMappedPair && <text x={left} y={primerTop + primerRows * rowHeight + 12} className="fill-muted-foreground" fontSize="10">{t("design.contextPrimerUnavailable")}</text>}
+              {hasMappedCandidates && <text x="6" y={primerHeadingY} className="fill-foreground" fontSize="11" fontWeight="600">{t("design.contextPrimerTrack")}</text>}
               <g {...interactiveProps(targetHoverInfo)} aria-label={t("design.contextTarget")}>
                 <line x1={targetX} y1="22" x2={targetX} y2={height - 28} className="stroke-primary" strokeWidth="2" strokeDasharray="4 3" />
                 <circle cx={targetX} cy="34" r="4" className="fill-primary" />
@@ -1331,170 +1364,6 @@ export default memo(function GenomeContextPanel({
         {/* Collapsible sections */}
         {pairs.length > 0 && (
           <div className="space-y-2">
-        {/* 2026-09-10: two-line candidate summaries below the map. Line 1:
-            rank, product length, F/R Tm, status badge. Line 2: honest
-            screening evidence. Selecting a candidate and expanding its
-            details are separate actions (separate buttons). */}
-        {pairs.length > 0 && (
-          <div className="space-y-1.5" role="list" aria-label={t("design.candidateSummaryList")}>
-            {pairs.slice(0, 50).map((pair, index) => {
-              const id = pair.pair_id ?? index
-              const isCurrent = id === selectedPairId
-              const expanded = expandedCandidateIds.has(id)
-              const summaryVm = buildPrimerViewModel(pair)
-              const screening = describeCandidateScreening(pair)
-              const screeningKind = screening.kind === "not_screened" && screenPending ? "running" : screening.kind
-              const detailId = "candidate-detail-" + String(id)
-              const bowtie = pair.bowtie || null
-              const offTargetHits = [
-                ...(Array.isArray(bowtie?.left_hits) ? bowtie.left_hits : []).map((hit) => ({ ...hit, side: "F" })),
-                ...(Array.isArray(bowtie?.right_hits) ? bowtie.right_hits : []).map((hit) => ({ ...hit, side: "R" })),
-              ].filter((hit) => Number(hit?.mismatches || 0) > 0 || Number(hit?.gaps || 0) > 0)
-              const screeningParams = screeningKind === "off_target_products"
-                ? { count: screening.count }
-                : screeningKind === "single_side_hits"
-                  ? { left: screening.left, right: screening.right }
-                  : screeningKind === "failed"
-                    ? { engines: (screening.engines || []).join(", ") }
-                    : {}
-              const screeningText = t("design.screen." + screeningKind, screeningParams)
-                + (screening.truncated ? t("design.screen.truncatedSuffix") : "")
-              const formatTmOrGc = (value) => (value != null && Number.isFinite(Number(value)) ? Number(value).toFixed(1) : "\u2014")
-              const copySequence = (sequence) => {
-                if (typeof navigator !== "undefined" && navigator.clipboard?.writeText && sequence) {
-                  navigator.clipboard.writeText(sequence).catch(() => {})
-                }
-              }
-              return (
-                <div
-                  key={String(id)}
-                  role="listitem"
-                  className={"rounded-lg border px-3 py-2 " + (isCurrent ? "border-primary/50 bg-primary/5 ring-1 ring-primary/60" : "border-border/70")}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <button
-                      type="button"
-                      className="min-w-0 flex-1 text-left"
-                      onClick={() => onSelectPairId?.(id)}
-                      aria-pressed={isCurrent}
-                    >
-                      <span className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className={"font-mono " + (isCurrent ? "font-semibold text-primary" : "text-foreground")}>#{pair.rank ?? index + 1}</span>
-                        <span>{t("design.candidateProduct", { size: pair.product_size ?? "\u2014" })}</span>
-                        <span className="text-muted-foreground">{t("design.candidateTm", { left: formatTmOrGc(pair.left_tm), right: formatTmOrGc(pair.right_tm) })}</span>
-                        {summaryVm?.lengthConflict && (
-                          <Badge variant="warning" className="text-[10px]" title={summaryVm.statusReason || ""}>
-                            {t("design.candidateLengthConflict", {
-                              reported: summaryVm.reportedProductSize ?? "\u2014",
-                              computed: summaryVm.ampliconInterval?.length ?? "\u2014",
-                            })}
-                          </Badge>
-                        )}
-                        <Badge variant={pair.validation_status === "pass" ? "success" : pair.validation_status === "fail" ? "destructive" : pair.validation_status === "warning" ? "warning" : "outline"} className="text-[10px]">
-                          {pair.recommendation_tier
-                            ? t("pair.recommendation." + pair.recommendation_tier)
-                            : pair.validation_status
-                              ? t("pair.risk." + pair.validation_status)
-                              : t("pair.recommendation.pending")}
-                        </Badge>
-                      </span>
-                      <span className="mt-0.5 block text-[11px] text-muted-foreground">{screeningText}</span>
-                    </button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 shrink-0 px-2 text-xs"
-                      aria-expanded={expanded}
-                      aria-controls={detailId}
-                      onClick={() => setExpandedCandidateIds((current) => {
-                        const next = new Set(current)
-                        if (next.has(id)) next.delete(id)
-                        else next.add(id)
-                        return next
-                      })}
-                    >
-                      {expanded ? t("design.collapseDetails") : t("design.expandDetails")}
-                    </Button>
-                  </div>
-                  {expanded && (
-                    <div id={detailId} className="mt-2 space-y-2 border-t pt-2">
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        {(pair.left_seq || pair.left_length != null) && (
-                          <div className="rounded-md border bg-background/60 px-2 py-1.5">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("pair.leftPrimer")}</span>
-                              {pair.left_seq && <button type="button" className="rounded px-1 text-[10px] text-muted-foreground hover:bg-muted" onClick={() => copySequence(pair.left_seq)}>{t("design.copySequence")}</button>}
-                            </div>
-                            <div className="mt-1 font-mono text-xs break-all" title={pair.left_seq}>{pair.left_seq || "\u2014"}</div>
-                            <div className="mt-1 text-[10px] text-muted-foreground">Tm {formatTmOrGc(pair.left_tm)} · GC {formatTmOrGc(pair.left_gc)}%</div>
-                          </div>
-                        )}
-                        {(pair.right_seq || pair.right_length != null) && (
-                          <div className="rounded-md border bg-background/60 px-2 py-1.5">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("pair.rightPrimer")}</span>
-                              {pair.right_seq && <button type="button" className="rounded px-1 text-[10px] text-muted-foreground hover:bg-muted" onClick={() => copySequence(pair.right_seq)}>{t("design.copySequence")}</button>}
-                            </div>
-                            <div className="mt-1 font-mono text-xs break-all" title={pair.right_seq}>{pair.right_seq || "\u2014"}</div>
-                            <div className="mt-1 text-[10px] text-muted-foreground">Tm {formatTmOrGc(pair.right_tm)} · GC {formatTmOrGc(pair.right_gc)}%</div>
-                          </div>
-                        )}
-                        {(pair.internal_seq || pair.internal_length != null) && (
-                          <div className="rounded-md border bg-background/60 px-2 py-1.5 sm:col-span-2">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("pair.internalProbe")}</span>
-                              {pair.internal_seq && <button type="button" className="rounded px-1 text-[10px] text-muted-foreground hover:bg-muted" onClick={() => copySequence(pair.internal_seq)}>{t("design.copySequence")}</button>}
-                            </div>
-                            <div className="mt-1 font-mono text-xs break-all" title={pair.internal_seq}>{pair.internal_seq || "\u2014"}</div>
-                            <div className="mt-1 text-[10px] text-muted-foreground">Tm {formatTmOrGc(pair.internal_tm)} · GC {formatTmOrGc(pair.internal_gc)}%</div>
-                          </div>
-                        )}
-                      </div>
-                      <div className="text-[11px] text-muted-foreground">
-                        {t("design.candidateBindingRange", {
-                          left: pair.left_start != null ? formatNumber(pair.left_start + 1) : "\u2014",
-                          right: pair.right_start != null ? formatNumber(pair.right_start + 1) : "\u2014",
-                        })}
-                      </div>
-                      {offTargetHits.length > 0 && (
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("design.offTargetTable")}</div>
-                          <table className="mt-1 w-full text-left text-[10px]">
-                            <thead>
-                              <tr className="text-muted-foreground">
-                                <th className="py-0.5 pr-2 font-medium">{t("design.offTargetColSide")}</th>
-                                <th className="py-0.5 pr-2 font-medium">{t("design.offTargetColSite")}</th>
-                                <th className="py-0.5 pr-2 font-medium">{t("design.offTargetColRange")}</th>
-                                <th className="py-0.5 font-medium">{t("design.offTargetColMismatch")}</th>
-                              </tr>
-                            </thead>
-                            <tbody className="font-mono">
-                              {offTargetHits.slice(0, 8).map((hit, hitIndex) => (
-                                <tr key={hitIndex} className="border-t border-border/60">
-                                  <td className="py-0.5 pr-2">{hit.side}</td>
-                                  <td className="py-0.5 pr-2">{String(hit.seqid || "\u2014")}</td>
-                                  <td className="py-0.5 pr-2">{formatNumber(hit.start + 1)}\u2013{formatNumber(hit.end)}</td>
-                                  <td className="py-0.5">{Number(hit.mismatches || 0) + Number(hit.gaps || 0)}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                          {offTargetHits.length > 8 && (
-                            <div className="mt-1 text-[10px] text-muted-foreground">{t("design.moreOffTargetHits", { count: offTargetHits.length - 8 })}</div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-            {pairs.length > 50 && (
-              <div className="px-3 text-[10px] text-muted-foreground">{t("design.moreCandidates", { count: pairs.length - 50 })}</div>
-            )}
-          </div>
-        )}
-
             {/* Nearby genes & transcripts */}
             <div className="rounded-lg border" data-context-section>
               <button

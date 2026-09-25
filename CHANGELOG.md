@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.8.4] - 2026-09-25
+
+### Changed
+
+- The genome-context map now draws **every** candidate as its own primer row instead of only the selected one: the selected candidate keeps the primary highlight and the others render muted. Each row is clickable (with a transparent full-row hit area, since the primer marks are thin lines) and selects that candidate, so the map is now the candidate overview. The two-line candidate summary list below the map was removed; the design-results panel keeps its candidate list (option B of the 3.8.3 review).
+
 ## [3.8.3] - 2026-09-25
 
 ### Changed

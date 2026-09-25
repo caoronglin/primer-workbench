@@ -335,9 +335,9 @@ describe("GenomeContextPanel", () => {
     const arrowPoints = threePrimeUtr?.getAttribute("points")?.trim().split(/\s+/) || []
     expect(arrowPoints).toHaveLength(5)
     expect(Number(arrowPoints[2].split(",")[0])).toBeGreaterThan(Number(arrowPoints[0].split(",")[0]))
-    // The selected candidate is drawn once in the merged map and once in the
-    // summary list.
-    expect(screen.getAllByText("#1").length).toBeGreaterThanOrEqual(2)
+    // The candidate is drawn as a primer row on the map (the summary list was
+    // removed in favour of drawing every candidate).
+    expect(container.querySelector('[data-primer-row="0"]')).toBeTruthy()
   })
 
   it("renders repeat annotations on an independent accessible track with full metadata", () => {
@@ -439,7 +439,7 @@ describe("GenomeContextPanel", () => {
     expect(xCoordinates[2]).toBe(Math.min(...xCoordinates))
   })
 
-  it("shows only the selected candidate in the main map and supports switching", () => {
+  it("draws every candidate on the main map and selects on click", () => {
     const pairs = Array.from({ length: 10 }, (_, i) => ({
       pair_id: i,
       rank: i + 1,
@@ -467,21 +467,23 @@ describe("GenomeContextPanel", () => {
       </LanguageProvider>,
     )
 
-    // Only one primer track should be rendered for the selected candidate
-    const primerTracks = container.querySelectorAll('[aria-label^="Primer pair #"]')
-    expect(primerTracks.length).toBe(1)
-    expect(primerTracks[0]?.getAttribute("aria-label")).toBe("Primer pair #6")
+    // Every candidate gets its own primer row on the map.
+    const rows = container.querySelectorAll('[data-primer-row]')
+    expect(rows.length).toBe(10)
 
-    // The candidate summary list renders every candidate and highlights the
-    // current one without renumbering.
-    const summaryList = screen.getByRole("list", { name: "Candidate summaries" })
-    expect(summaryList.querySelectorAll('[role="listitem"]').length).toBe(10)
-    const selectedSummary = screen.getByRole("button", { pressed: true })
-    expect(selectedSummary.textContent).toContain("#6")
+    // Exactly one row is highlighted, and it is the selected candidate (#6),
+    // not the first item.
+    const selectedRows = container.querySelectorAll('[data-selected="true"]')
+    expect(selectedRows.length).toBe(1)
+    expect(selectedRows[0].getAttribute("data-primer-row")).toBe("5")
+    expect(selectedRows[0].getAttribute("aria-label")).toBe("Primer pair #6")
 
-    // Selecting another candidate is a control-layer action; the map itself
-    // does not renumber or fall back to the first item.
-    fireEvent.click(screen.getByRole("button", { name: /#1\b/ }))
+    // The text list below the map is gone: the map is the candidate overview.
+    expect(screen.queryByRole("list", { name: "Candidate summaries" })).toBeNull()
+
+    // Clicking a row asks the control layer to select that candidate; the map
+    // never renumbers or falls back to the first item on its own.
+    fireEvent.click(container.querySelector('[data-primer-row="0"]'))
     expect(onSelectPairId).toHaveBeenCalledWith(0)
   })
 
@@ -499,15 +501,9 @@ describe("GenomeContextPanel", () => {
       </LanguageProvider>,
     )
 
-    // Candidate details are collapsed by default (design §4).
-    expect(screen.queryByText("ACGTACGTACGTACGTACGT")).toBeNull()
-
-    // Expanding this candidate's details does not change the selection.
-    fireEvent.click(screen.getByRole("button", { name: "Expand details" }))
-    expect(screen.getByText("ACGTACGTACGTACGTACGT")).toBeTruthy()
-    expect(screen.getAllByText("Copy sequence").length).toBeGreaterThanOrEqual(1)
-    fireEvent.click(screen.getByRole("button", { name: "Collapse details" }))
-    expect(screen.queryByText("ACGTACGTACGTACGTACGT")).toBeNull()
+    // The candidate is drawn on the map rather than listed below it.
+    expect(container.querySelector('[data-primer-row="0"]')).toBeTruthy()
+    expect(screen.queryByRole("list", { name: "Candidate summaries" })).toBeNull()
 
     // The nearby-genes section is expanded by default; it still collapses.
     const nearbySection = container.querySelector("#nearby-genes-section")
@@ -535,11 +531,14 @@ describe("GenomeContextPanel", () => {
         />
       </LanguageProvider>,
     )
-    // No candidate row is drawn — the control layer's missing ID must not be
-    // silently remapped to pair 0 or any renumbered item.
-    expect(container.querySelector('[aria-label="Primer pair #1"]')).toBeNull()
-    expect(container.querySelector('[aria-label="Primer pair #2"]')).toBeNull()
-    expect(screen.getByText("No candidate")).toBeTruthy()
+    // Every candidate is drawn (the map is an overview), but the control
+    // layer's missing ID must not be silently remapped: nothing is highlighted
+    // and no "coordinates outside this window" note is invented for an id that
+    // does not exist.
+    expect(container.querySelectorAll('[data-primer-row]').length).toBe(2)
+    expect(container.querySelectorAll('[data-selected="true"]').length).toBe(0)
+    expect(screen.queryByText(/fall outside this window/)).toBeNull()
+    expect(screen.queryByText("No candidate")).toBeNull()
   })
 
   it("renders single-primer and probe modes without assuming paired primers", () => {
@@ -826,53 +825,6 @@ describe("GenomeContextPanel", () => {
     expect(cds).toBeTruthy()
     fireEvent.focus(cds)
     expect(screen.getByText((content) => content.includes("Parent annotation is not loaded"))).toBeTruthy()
-  })
-
-  it("shows a two-line candidate summary with honest screening evidence", () => {
-    const screened = {
-      pair_id: 0,
-      rank: 1,
-      left_start: 100,
-      left_length: 20,
-      right_start: 280,
-      right_length: 20,
-      product_size: 200,
-      left_tm: 60.1,
-      right_tm: 60.5,
-      bowtie: { status: "ok", off_target_amplicon_count: 2 },
-    }
-    const unscreened = {
-      pair_id: 1,
-      rank: 2,
-      left_start: 200,
-      left_length: 20,
-      right_start: 400,
-      right_length: 20,
-      product_size: 200,
-      left_tm: 59.8,
-      right_tm: 60.2,
-    }
-    render(
-      <LanguageProvider initialLang="en">
-        <GenomeContextPanel
-          context={context}
-          coordinateMode
-          coordinateOffset={0}
-          features={[]}
-          pairs={[screened, unscreened]}
-          selectedPairId={0}
-        />
-      </LanguageProvider>,
-    )
-    const items = screen.getByRole("list", { name: "Candidate summaries" }).querySelectorAll('[role="listitem"]')
-    expect(items).toHaveLength(2)
-    // Line 1: identity facts; line 2: screening state. A screened candidate
-    // with off-target products shows the factual count, never a hidden pass.
-    expect(items[0].textContent).toContain("Product 200 bp")
-    expect(items[0].textContent).toContain("Tm F/R 60.1/60.5 °C")
-    expect(items[0].textContent).toContain("Found 2 potential off-target amplicon(s).")
-    // A candidate without evidence is distinguished instead of shown as 0.
-    expect(items[1].textContent).toContain("Specificity screening not completed.")
   })
 
   it("has no axe violations in the context preview", async () => {
