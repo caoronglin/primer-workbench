@@ -54,7 +54,7 @@ def test_design_queues_combined_whole_genome_specificity_after_legacy_window_res
     monkeypatch.setattr(design_api, "queue_automatic_specificity", queue_whole_genome)
     monkeypatch.setattr(design_api, "queue_automatic_blast", unexpected_blast)
 
-    response = client.post("/api/v1/design", json={"sequence": "ACGT" * 100})
+    response = client.post("/api/v1/design", json={"sequence": "ACGT" * 100, "bowtie_enabled": True})
 
     assert response.status_code == 200
     body = response.json()
@@ -68,6 +68,34 @@ def test_design_queues_combined_whole_genome_specificity_after_legacy_window_res
     assert body["bowtie_scope"] == "whole_genome"
     assert body["blast_scope"] == "whole_genome"
     assert body["specificity_job_id"] == "bowtie-job-test"
+
+
+def test_design_queues_only_blast_by_default(client, monkeypatch):
+    monkeypatch.setattr(design_api, "get_design_service", lambda: _FakeDesignService())
+    monkeypatch.setattr(design_api, "get_executor", lambda: _FakeExecutor())
+    queued = {}
+
+    def queue_blast(**kwargs):
+        queued.update(kwargs)
+        return {
+            "specificity_job_id": "blast-job-test",
+            "specificity_engine": "NCBI BLAST+",
+            "specificity_status": "pending",
+            "blast_status": "pending",
+            "blast_scope": "whole_genome",
+        }
+
+    monkeypatch.setattr(design_api, "queue_automatic_blast", queue_blast)
+    monkeypatch.setattr(design_api, "queue_automatic_specificity", lambda **_kwargs: pytest.fail("Bowtie was queued by default"))
+
+    response = client.post("/api/v1/design", json={"sequence": "ACGT" * 100})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert queued["design_job_id"] == "design-job-test"
+    assert body["specificity_engine"] == "NCBI BLAST+"
+    assert body["specificity_job_id"] == "blast-job-test"
+    assert body["blast_status"] == "pending"
 
 
 def test_design_preserves_explicit_coordinate_interval_metadata(client, monkeypatch):
@@ -142,10 +170,11 @@ def test_bowtie_target_status_is_a_secondary_validation_component():
 
 def test_specificity_score_requires_a_complete_amplicon():
     assert _specificity_evidence_score({"status": "pass", "left_match_count": 1, "right_match_count": 1, "product_count": 1}) == 100.0
-    assert _specificity_evidence_score({"status": "warning", "left_match_count": 1, "right_match_count": 1, "product_count": 0}) == 20.0
+    assert _specificity_evidence_score({"status": "warning", "left_match_count": 1, "right_match_count": 1, "product_count": 0}) == 0.0
+    assert _specificity_evidence_score({"status": "completed", "left_match_count": 1, "right_match_count": 1}) is None
 
 
-def test_bowtie_target_evidence_changes_multi_factor_score():
+def test_bowtie_target_evidence_does_not_change_multi_factor_score():
     base = {
         "primer3_score": 100, "left_seq": "ACGTACGTACGT", "right_seq": "TGCATGCATGCA",
         "left_tm": 60, "right_tm": 60, "left_gc": 50, "right_gc": 50, "product_size": 200,
@@ -155,12 +184,15 @@ def test_bowtie_target_evidence_changes_multi_factor_score():
     on_target = _multi_factor_validation(dict(base))
     off_target = _multi_factor_validation({**base, "bowtie": {"pair_score": 100, "target_status": "off_target_only"}})
 
-    assert on_target["validation"]["components"]["specificity"] == 100.0
-    assert off_target["validation"]["components"]["specificity"] == 20.0
-    assert on_target["validation_score"] > off_target["validation_score"]
+    assert on_target["validation"]["components"]["specificity"] is None
+    assert off_target["validation"]["components"]["specificity"] is None
+    assert on_target["validation_score"] == off_target["validation_score"]
+    assert on_target["validation_status"] == off_target["validation_status"] == "not_screened"
+    assert on_target["validation"]["checks"]["specificity_evidence"]["bowtie_score"] is None
+    assert off_target["validation"]["checks"]["specificity_evidence"]["bowtie_score"] is None
 
 
-def test_combined_specificity_uses_min_and_records_conflict():
+def test_blast_specificity_is_not_lowered_by_bowtie_evidence():
     pair = {
         "primer3_score": 100, "left_seq": "ACGTACGTACGT", "right_seq": "TGCATGCATGCA",
         "left_tm": 60, "right_tm": 60, "left_gc": 50, "right_gc": 50, "product_size": 200,
@@ -169,9 +201,13 @@ def test_combined_specificity_uses_min_and_records_conflict():
         "bowtie": {"pair_score": 100, "target_status": "on_target_with_off_targets"},
     }
     result = _multi_factor_validation(pair)
-    assert result["validation"]["components"]["specificity"] == 45.0
-    assert result["specificity_conflict"] is True
-    assert result["validation"]["checks"]["specificity_evidence"]["conflict"] is True
+    evidence = result["validation"]["checks"]["specificity_evidence"]
+    assert result["validation"]["components"]["specificity"] == 100.0
+    assert result["validation_status"] == "pass"
+    assert result["specificity_conflict"] is False
+    assert evidence["blast_score"] == 100.0
+    assert evidence["bowtie_score"] is None
+    assert evidence["conflict"] is False
 
 
 def test_explicitly_unscreened_specificity_cannot_pass():

@@ -756,6 +756,7 @@ class UploadStorage:
             "content_type": content_type,
             "format_hint": claimed_hint,
             "chunks": [],
+            "received_bytes": 0,
             "created_at": datetime.now(UTC).isoformat(),
             "status": "initiated",
         }
@@ -822,20 +823,31 @@ class UploadStorage:
         if not upload_dir.exists():
             raise AppError(f"Upload {upload_id} not found", status_code=404, error_code="upload_not_found")
         meta = self._read_meta(upload_id)
-        existing = sum(
-            (upload_dir / f"chunk_{i:06d}").stat().st_size
-            for i in meta.get("chunks", [])
-            if (upload_dir / f"chunk_{i:06d}").exists() and i != chunk_index
-        )
-        if existing + chunk_size > meta["file_size"]:
+        chunk_path = upload_dir / f"chunk_{chunk_index:06d}"
+        previous_size = chunk_path.stat().st_size if chunk_index in meta["chunks"] and chunk_path.exists() else 0
+        received_bytes = self._received_bytes(meta, upload_dir) - previous_size + chunk_size
+        if received_bytes > meta["file_size"]:
             raise AppError("Chunk data exceeds declared upload size", error_code="upload_size_exceeded")
-        staged_path.replace(upload_dir / f"chunk_{chunk_index:06d}")
+        staged_path.replace(chunk_path)
         if chunk_index not in meta["chunks"]:
             meta["chunks"].append(chunk_index)
         meta["chunks"].sort()
+        meta["received_bytes"] = received_bytes
         meta["status"] = "uploading"
         self._write_meta(upload_id, meta)
         return meta
+
+    @staticmethod
+    def _received_bytes(meta: dict[str, Any], upload_dir: Path) -> int:
+        """Use persisted accounting, with one scan for older upload sessions."""
+        received = meta.get("received_bytes")
+        if isinstance(received, int) and not isinstance(received, bool) and received >= 0:
+            return received
+        return sum(
+            chunk_path.stat().st_size
+            for index in meta.get("chunks", [])
+            if (chunk_path := upload_dir / f"chunk_{index:06d}").exists()
+        )
 
     def _write_chunk_locked(
         self,
@@ -858,22 +870,30 @@ class UploadStorage:
         if not upload_dir.exists():
             raise AppError(f"Upload {upload_id} not found", status_code=404, error_code="upload_not_found")
         meta = self._read_meta(upload_id)
-        existing = sum(
-            (upload_dir / f"chunk_{i:06d}").stat().st_size
-            for i in meta.get("chunks", [])
-            if (upload_dir / f"chunk_{i:06d}").exists() and i != chunk_index
-        )
-        if existing + len(data) > meta["file_size"]:
-            raise AppError("Chunk data exceeds declared upload size", error_code="upload_size_exceeded")
         chunk_path = upload_dir / f"chunk_{chunk_index:06d}"
+        previous_size = chunk_path.stat().st_size if chunk_index in meta["chunks"] and chunk_path.exists() else 0
+        received_bytes = self._received_bytes(meta, upload_dir) - previous_size + len(data)
+        if received_bytes > meta["file_size"]:
+            raise AppError("Chunk data exceeds declared upload size", error_code="upload_size_exceeded")
         with open(chunk_path, "wb") as f:
             f.write(data)
         if chunk_index not in meta["chunks"]:
             meta["chunks"].append(chunk_index)
         meta["chunks"].sort()
+        meta["received_bytes"] = received_bytes
         meta["status"] = "uploading"
         self._write_meta(upload_id, meta)
         return meta
+
+    def cancel_upload(self, upload_id: str) -> bool:
+        """Discard an unfinished upload without touching published genomes."""
+        upload_id = _validate_uuid(upload_id, "upload_id")
+        with self._upload_lock(upload_id):
+            upload_dir = self.tmp_dir / upload_id
+            if not upload_dir.exists():
+                return False
+            shutil.rmtree(upload_dir)
+            return True
 
     def complete_upload(self, upload_id: str, expected_sha256: str | None = None) -> dict[str, Any]:
         """Finalize upload while excluding concurrent chunk writes."""
@@ -912,12 +932,13 @@ class UploadStorage:
             )
 
         # Verify the hash supplied by a chunked client against the compressed bytes.
-        with open(final_path, "rb") as f:
-            raw_file_hash = _sha256_file(f)
-        if expected_sha256 and expected_sha256 != raw_file_hash:
-            # The client-declared final digest cannot match this staged payload.
-            shutil.rmtree(upload_dir, ignore_errors=True)
-            raise AppError("Upload hash mismatch", error_code="upload_hash_mismatch")
+        if expected_sha256:
+            with final_path.open("rb") as raw_file:
+                raw_file_hash = _sha256_file(raw_file)
+            if expected_sha256 != raw_file_hash:
+                # The client-declared final digest cannot match this staged payload.
+                shutil.rmtree(upload_dir, ignore_errors=True)
+                raise AppError("Upload hash mismatch", error_code="upload_hash_mismatch")
 
         try:
             payload_path, safe_filename, compressed, payload_size = _materialize_payload(

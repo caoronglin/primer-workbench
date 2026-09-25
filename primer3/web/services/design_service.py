@@ -163,6 +163,23 @@ def _count_invalid(seq: str) -> int:
     return sum(1 for b in seq if b not in VALID_BASES)
 
 
+def _region_pairs(regions: Any) -> list[list[int]]:
+    """Normalize typed region input to the nested [start, length] pair list the
+    Primer3 bindings require for appendable and interval-list tags."""
+    pairs: list[list[int]] = []
+    for region in regions or []:
+        if isinstance(region, dict):
+            start, length = region.get("start", 0), region.get("length", 0)
+        elif isinstance(region, (list, tuple)) and len(region) == 2:
+            start, length = region[0], region[1]
+        else:
+            raise ValidationError(
+                f"region entries must be {{start, length}} objects or [start, length] pairs: {region!r}"
+            )
+        pairs.append([int(start), int(length)])
+    return pairs
+
+
 def _dg_kcal(dg: Any) -> float | None:
     try:
         if dg is None:
@@ -1645,46 +1662,30 @@ class DesignService:
         seq_args["SEQUENCE_TEMPLATE"] = sequence
 
         # Regions
-        included = request_data.get("included_regions") or []
-        if included:
-            # If multiple, Primer3 expects them interleaved; use last/first as simple approach
-            # For multiple regions, SEQUENCE_INCLUDED_REGION can be a flat list
-            flat = []
-            for r in included:
-                if isinstance(r, dict):
-                    flat.extend([int(r.get("start", 0)), int(r.get("length", 0))])
-                elif isinstance(r, (list, tuple)) and len(r) == 2:
-                    flat.extend([int(r[0]), int(r[1])])
-            if len(flat) == 2:
-                seq_args["SEQUENCE_INCLUDED_REGION"] = flat
-            elif len(flat) > 2:
-                seq_args["SEQUENCE_INCLUDED_REGION"] = flat
+        included = _region_pairs(request_data.get("included_regions"))
+        if len(included) == 1:
+            seq_args["SEQUENCE_INCLUDED_REGION"] = included[0]
+        elif len(included) > 1:
+            # libprimer3 accepts exactly one SEQUENCE_INCLUDED_REGION per
+            # record; fail fast instead of letting the engine error surface as
+            # an opaque empty design result.
+            raise ValidationError(
+                "multiple included_regions are not supported by the Primer3 engine"
+            )
 
-        targets = request_data.get("target_regions") or []
+        targets = _region_pairs(request_data.get("target_regions"))
         if targets:
-            flat = []
-            for r in targets:
-                if isinstance(r, dict):
-                    flat.extend([int(r.get("start", 0)), int(r.get("length", 0))])
-                elif isinstance(r, (list, tuple)) and len(r) == 2:
-                    flat.extend([int(r[0]), int(r[1])])
-            if len(flat) == 2:
-                seq_args["SEQUENCE_TARGET"] = flat
-            elif len(flat) > 2:
-                seq_args["SEQUENCE_TARGET"] = flat
+            # SEQUENCE_TARGET accepts space-separated pairs only when each pair
+            # is a nested list; a flat [start, length, ...] list is rejected.
+            seq_args["SEQUENCE_TARGET"] = targets
 
-        excluded = request_data.get("excluded_regions") or []
+        excluded = _region_pairs(request_data.get("excluded_regions"))
         if excluded:
-            flat = []
-            for r in excluded:
-                if isinstance(r, dict):
-                    flat.extend([int(r.get("start", 0)), int(r.get("length", 0))])
-                elif isinstance(r, (list, tuple)) and len(r) == 2:
-                    flat.extend([int(r[0]), int(r[1])])
-            if len(flat) == 2:
-                seq_args["SEQUENCE_EXCLUDED_REGION"] = flat
-            elif len(flat) > 2:
-                seq_args["SEQUENCE_EXCLUDED_REGION"] = flat
+            # SEQUENCE_EXCLUDED_REGION is an appendable tag: the bindings emit
+            # one tag per pair, so the value must be a list of [start, length]
+            # pairs. A flat pair is re-emitted as two single-value tags, which
+            # libprimer3 rejects.
+            seq_args["SEQUENCE_EXCLUDED_REGION"] = excluded
 
         # Boundary protection: widen the flanking window when no explicit size
         # is given so a requested PCR product range (e.g. 300-1000 bp) is not

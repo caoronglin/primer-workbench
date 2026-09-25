@@ -13,6 +13,7 @@ import {
   usePresets,
   useReverseComplement,
   useThermoCheck,
+  uploadGenomeInChunks,
   useUploadGenomeSupportingFiles,
 } from "./hooks"
 
@@ -30,6 +31,21 @@ function createWrapper(queryClient) {
 
 describe("shared API hooks", () => {
   afterEach(() => vi.restoreAllMocks())
+
+  it("cleans up staged genome chunks when an upload fails", async () => {
+    const postForm = vi.spyOn(apiClient, "postForm").mockResolvedValue({ upload_id: "upload-1", chunk_size: 6 })
+    const post = vi.spyOn(apiClient, "post")
+      .mockResolvedValueOnce({ chunks: [0] })
+      .mockRejectedValueOnce(new Error("chunk failed"))
+    const remove = vi.spyOn(apiClient, "delete").mockResolvedValue({ deleted: true })
+    const file = new File([">chr1\nACGT"], "reference.fa", { type: "text/plain" })
+
+    await expect(uploadGenomeInChunks({ file })).rejects.toThrow("chunk failed")
+
+    expect(postForm).toHaveBeenCalledOnce()
+    expect(post).toHaveBeenCalledTimes(2)
+    expect(remove).toHaveBeenCalledWith("/api/v1/uploads/upload-1")
+  })
 
   it("uses canonical v1 paths for engine and preset queries", async () => {
     const get = vi.spyOn(apiClient, "get").mockResolvedValue({})

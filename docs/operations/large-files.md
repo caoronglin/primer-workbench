@@ -1,24 +1,24 @@
 # Large File Handling
 
-Primer3 Web is designed to handle genome-scale FASTA files (up to 500MB) without loading them entirely into memory.
+Primer3 Web streams genome-scale FASTA files without loading a whole genome into memory. The default upload ceiling is 4 GiB.
 
 ## Upload Strategies
 
-### Parser-sized files (< 64MiB)
-- Direct `multipart/form-data` upload via `POST /api/v1/uploads`
-- Parser inputs are read in bounded chunks (default `PRIMER_MAX_PARSE_SIZE=67108864` bytes)
-- The parser limit is independent of storage upload size but cannot exceed `PRIMER_MAX_UPLOAD_SIZE`
+### Browser uploads up to 8 MiB
+- Direct `multipart/form-data` upload via `POST /api/v1/genomes`
+- Genome files are validated and stored as streams. `PRIMER_MAX_PARSE_SIZE` limits in-memory sequence/batch parsers, not this endpoint.
 - Immediately saved to content-addressed storage
 - Indexing job started automatically
 
-### Large Files (64MiB - 500MB)
+### Browser uploads above 8 MiB
 - **Chunked upload protocol**:
-  1. `POST /api/v1/uploads` with `filename` and `file_size` (Form data) → returns `upload_id`
-  2. `POST /api/v1/uploads/{id}/chunks?chunk_index=N` with raw binary body for each chunk (1-10MB chunks recommended)
+  1. `POST /api/v1/uploads` with `filename` and `file_size` (Form data) → returns `upload_id` and the configured `chunk_size`
+  2. `POST /api/v1/uploads/{id}/chunks?chunk_index=N` with a raw binary body no larger than `chunk_size` (default 4 MiB)
   3. `POST /api/v1/uploads/{id}/complete` to concatenate, verify hash, start indexing
+  4. `DELETE /api/v1/uploads/{id}` removes staged chunks after cancellation or transfer failure; it does not remove a completed genome
 
 ### Size Limits
-- Default maximum: 500MB (`PRIMER_MAX_UPLOAD_SIZE`)
+- Default maximum: 4 GiB (`PRIMER_MAX_UPLOAD_SIZE`)
 - Returns 413 with clear error message if exceeded
 - Configurable per-deployment
 
@@ -30,10 +30,10 @@ primer-data/
 │   └── {hash[:2]}/{hash}/
 │       ├── {original_filename}    # The uploaded file
 │       ├── meta.json              # Upload metadata
-│       ├── index.json             # FASTA index (if indexed)
-│       └── annotations/           # GFF/BED annotations (if uploaded)
-│           ├── {filename}.json    # Parsed annotation features
-│           └── intervals.pkl      # Interval index for overlap queries
+│       ├── fasta_index.json       # FASTA index (if indexed)
+│       ├── fasta_index.fai        # FASTA sidecar when available
+│       ├── genome_meta.json       # Sequence statistics and index status
+│       └── blastdb/              # Reusable BLAST database when available
 ├── jobs/
 │   └── {job_id}.json              # Job state/result
 └── tmp/
@@ -47,10 +47,11 @@ primer-data/
 ## FASTA Indexing
 
 After upload, a streaming indexer processes the FASTA file:
-- Reads through the file in 1MB chunks (no full file in memory)
+- Reads the FASTA in bounded chunks (no full file in memory)
 - Records each sequence's seqid, description, byte offset, length, line width
 - Produces a JSON index file enabling random access
-- Reports progress via job SSE events (percent, sequences found, bp indexed)
+- Prepares the BLAST database used for real primer specificity scoring; a separate Bowtie check builds its own index on demand
+- Reports progress through persisted jobs and browser polling
 
 ## Streaming Sequence Access
 
@@ -72,14 +73,15 @@ For large genomes, CDS scanning is a job:
 
 ## Memory Limits
 
-- File chunks: 1MB processing buffer
+- File chunks: 4 MiB by default, configurable with `PRIMER_CHUNK_SIZE`
 - Sequence reading: requested region only (bounded)
 - ORF scanning: one sequence at a time
 - No global dict holding all genomic sequences
 
 ## Cleanup
 
-- Incomplete chunk uploads: TTL 72 hours
+- Cancelled or failed browser chunk uploads: staged chunks are removed immediately when the cleanup request reaches the server
+- Abandoned chunk uploads: TTL 72 hours, checked on startup and by the periodic cleanup task
 - Completed jobs with results: TTL 168 hours (7 days)
-- Automatic cleanup on server startup
+- Automatic cleanup on server startup and periodically while running
 - No automatic deletion of indexed genomes (user-managed)

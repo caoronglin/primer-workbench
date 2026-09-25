@@ -30,9 +30,9 @@ function formatNumber(n) {
 function Metric({ label, value, detail }) {
   return (
     <div className="min-w-0 rounded-lg border bg-background/80 px-3 py-3 shadow-xs">
-      <div className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground" title={label}>{label}</div>
+      <div className="truncate text-xs font-medium uppercase tracking-wide text-muted-foreground" title={label}>{label}</div>
       <div className="mt-1 truncate font-mono text-sm font-semibold tabular-nums text-foreground" title={value}>{value}</div>
-      {detail && <div className="mt-1 truncate text-[10px] text-muted-foreground" title={detail}>{detail}</div>}
+      {detail && <div className="mt-1 truncate text-xs text-muted-foreground" title={detail}>{detail}</div>}
     </div>
   )
 }
@@ -41,11 +41,11 @@ function AssetTile({ label, value, detail, available, status }) {
   return (
     <div className="min-w-0 rounded-lg border bg-background/70 p-3">
       <div className="flex items-center justify-between gap-2">
-        <div className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground" title={label}>{label}</div>
-        <Badge variant={available ? "success" : "outline"} className="shrink-0 px-1.5 py-0 text-[9px]">{status}</Badge>
+        <div className="truncate text-xs font-medium uppercase tracking-wide text-muted-foreground" title={label}>{label}</div>
+        <Badge variant={available ? "success" : "outline"} className="shrink-0 px-2 py-0.5 text-xs">{status}</Badge>
       </div>
       <div className="mt-1.5 truncate font-mono text-xs font-medium text-foreground" title={value}>{value || "—"}</div>
-      {detail && <div className="mt-1 truncate text-[10px] text-muted-foreground" title={detail}>{detail}</div>}
+      {detail && <div className="mt-1 truncate text-xs text-muted-foreground" title={detail}>{detail}</div>}
     </div>
   )
 }
@@ -57,9 +57,9 @@ function CapabilityRow({ title, detail, status, available, error = false }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <span className="truncate text-xs font-medium text-foreground" title={title}>{title}</span>
-          <Badge variant={error ? "destructive" : available ? "success" : "outline"} className="shrink-0 px-1.5 py-0 text-[9px]">{status}</Badge>
+          <Badge variant={error ? "destructive" : available ? "success" : "outline"} className="shrink-0 px-2 py-0.5 text-xs">{status}</Badge>
         </div>
-        <div className="mt-0.5 truncate text-[10px] text-muted-foreground" title={detail}>{detail}</div>
+        <div className="mt-0.5 truncate text-xs text-muted-foreground" title={detail}>{detail}</div>
       </div>
     </div>
   )
@@ -152,7 +152,7 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
               {t("genome.overviewTitle")}
             </CardTitle>
             <div className="mt-2 truncate font-mono text-sm font-semibold" title={genomeInfo.name}>{genomeInfo.name}</div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground">
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               <span>{sourceLabel}</span>
               <span aria-hidden="true">·</span>
               <span>{uploadType}</span>
@@ -203,7 +203,7 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
           <section className="rounded-xl border bg-muted/[0.18] p-3 sm:p-4" aria-labelledby="analysis-readiness-title">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 id="analysis-readiness-title" className="text-sm font-semibold text-foreground">{t("genome.analysisReadiness")}</h3>
-              <span className="text-[10px] text-muted-foreground">{t("genome.currentReference")}</span>
+              <span className="text-xs text-muted-foreground">{t("genome.currentReference")}</span>
             </div>
             <div className="space-y-2">
               <CapabilityRow title={t("genome.coordinateLookup")} detail={indexerDetail || t("genome.indexed")} status={t("genome.indexReady")} available={Boolean(genomeInfo.indexed)} />
@@ -221,17 +221,17 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 id="sequence-catalog-title" className="text-sm font-semibold text-foreground">{t("genome.sequenceCatalog")}</h3>
-              <p className="mt-0.5 text-[10px] text-muted-foreground">{sequenceGroups.values.length > 0 ? t("genome.sequenceCatalogHint", { visible: sequenceGroups.preview.length, remaining: Math.max(0, sequenceGroups.values.length - sequenceGroups.preview.length) }) : t("genome.noSequenceIds")}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{sequenceGroups.values.length > 0 ? t("genome.sequenceCatalogHint", { visible: sequenceGroups.preview.length, remaining: Math.max(0, sequenceGroups.values.length - sequenceGroups.preview.length) }) : t("genome.noSequenceIds")}</p>
             </div>
-            <div className="flex flex-wrap justify-end gap-1.5 text-[10px]">
+            <div className="flex flex-wrap justify-end gap-1.5 text-xs">
               <Badge variant="secondary" className="px-1.5 py-0">{t("genome.chromosomeLikeCount", { count: sequenceGroups.chromosomeLike.length })}</Badge>
               <Badge variant="outline" className="px-1.5 py-0">{t("genome.otherSequenceCount", { count: sequenceGroups.otherCount })}</Badge>
             </div>
           </div>
-          {sequenceGroups.preview.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{sequenceGroups.preview.map((seqid) => <span key={seqid} className="max-w-full truncate rounded-md border bg-background px-2 py-1 font-mono text-[10px] text-foreground" title={seqid}>{seqid}</span>)}</div>}
+          {sequenceGroups.preview.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{sequenceGroups.preview.map((seqid) => <span key={seqid} className="max-w-full truncate rounded-md border bg-background px-2 py-1 font-mono text-xs text-foreground" title={seqid}>{seqid}</span>)}</div>}
         </section>
 
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border bg-background/70 px-3 py-2 text-[10px]">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border bg-background/70 px-3 py-2 text-xs">
           <span className="shrink-0 font-medium uppercase tracking-wide text-muted-foreground">{t("genome.referenceId")}</span>
           <span className="min-w-0 flex-1 truncate font-mono text-foreground" title={genomeInfo.genome_id}>{genomeInfo.genome_id}</span>
         </div>
@@ -540,12 +540,12 @@ export default function GenomeWorkspace() {
               <CardTitle className="flex items-center gap-2 text-sm"><FolderSearch className="h-4 w-4" />{t("localData.title")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <p className="text-[11px] leading-relaxed text-muted-foreground">{t("localData.hint")}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{t("localData.hint")}</p>
               <div className="flex gap-2">
                 <Input value={localDataDirectory} onChange={(event) => setLocalDataDirectory(event.target.value)} placeholder={t("localData.directoryPlaceholder")} aria-label={t("localData.directory")} />
                 <Button type="button" variant="outline" className="shrink-0 gap-1.5 bg-background" onClick={scanLocalData} disabled={localDataMutation.isPending}><FolderSearch className="h-3.5 w-3.5" />{localDataMutation.isPending ? t("localData.scanning") : t("localData.scan")}</Button>
               </div>
-              {localDataMutation.data && <div className="space-y-2 text-[11px]">
+              {localDataMutation.data && <div className="space-y-2 text-xs">
                 <div className="truncate text-muted-foreground" title={localDataMutation.data.root}>{t("localData.root")}: {localDataMutation.data.root}</div>
                 <div className="flex flex-wrap gap-1.5">{Object.entries(localDataMutation.data.counts || {}).map(([kind, count]) => <span key={kind} className="rounded border bg-background px-1.5 py-0.5">{t("localData.kind." + kind)} {count}</span>)}</div>
                 {localDataMutation.data.files?.length > 0 ? <div className="max-h-28 space-y-1 overflow-y-auto rounded border bg-background/60 p-2">{localDataMutation.data.files.slice(0, 12).map((file) => <div key={file.relative_path} className="flex items-center justify-between gap-2"><span className="truncate" title={file.relative_path}>{file.relative_path}</span><span className="shrink-0 text-muted-foreground">{t("localData.kind." + file.kind)}</span></div>)}</div> : <div className="rounded border border-dashed p-2 text-muted-foreground">{t("localData.empty")}</div>}
@@ -573,10 +573,10 @@ export default function GenomeWorkspace() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="truncate text-xs font-medium">{language === "zh" ? resource.name_zh : resource.name}</div>
-                            <div className="mt-0.5 text-[10px] leading-relaxed text-muted-foreground">
+                            <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                               {language === "zh" ? resource.description_zh : resource.description}
                             </div>
-                            <div className="mt-1 font-mono text-[10px] text-muted-foreground">FASTA {formatBytes(resource.fasta_size)} · GFF3 {resource.has_annotation ? "included" : "—"}</div>
+                            <div className="mt-1 font-mono text-xs text-muted-foreground">FASTA {formatBytes(resource.fasta_size)} · GFF3 {resource.has_annotation ? "included" : "—"}</div>
                           </div>
                           <Button
                             type="button"
@@ -595,7 +595,7 @@ export default function GenomeWorkspace() {
                     ))}
                   </div>
                   {resourceJobId && (
-                    <div className="mt-2 space-y-1 text-[10px] text-muted-foreground">
+                    <div className="mt-2 space-y-1 text-xs text-muted-foreground">
                       <div className="flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />{t("genome.installingResource")}</div>
                       <ProgressBar value={resourceJob?.progress?.percent ?? null} />
                     </div>
@@ -620,8 +620,8 @@ export default function GenomeWorkspace() {
                 >
                   <Upload className="mb-2 h-8 w-8 text-muted-foreground" />
                   <div className="text-sm">{t("genome.dragDrop")}</div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">{t("genome.uploadFormats")}</div>
-                  <div className="mt-1 text-[10px] text-muted-foreground/80">{t("genome.uploadLimitHint")}</div>
+                  <div className="mt-1 text-xs text-muted-foreground">{t("genome.uploadFormats")}</div>
+                  <div className="mt-1 text-xs text-muted-foreground/80">{t("genome.uploadLimitHint")}</div>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -640,17 +640,17 @@ export default function GenomeWorkspace() {
                       <span className="truncate">{uploadProgress?.message || (uploadProgress?.phase === "indexing" ? t("genome.indexing") : uploadProgress?.phase === "supporting" ? t("genome.supportingFiles") : t("genome.uploading"))}</span>
                     </div>
                     {["uploading", "supporting", "indexing"].includes(uploadProgress?.phase) && (
-                      <Button type="button" variant="ghost" size="sm" className="-mr-2 -mt-2 h-7 shrink-0 gap-1 px-2 text-[11px] text-destructive" onClick={cancelUpload} disabled={cancelJobMutation.isPending}>
+                      <Button type="button" variant="ghost" size="sm" className="-mr-2 -mt-2 h-7 shrink-0 gap-1 px-2 text-xs text-destructive" onClick={cancelUpload} disabled={cancelJobMutation.isPending}>
                         <X className="h-3 w-3" />{t("upload.cancel")}
                       </Button>
                     )}
                   </div>
-                  {uploadProgress?.fileName && <div className="truncate font-mono text-[10px] text-muted-foreground" title={uploadProgress.fileName}>{uploadProgress.fileName}</div>}
+                  {uploadProgress?.fileName && <div className="truncate font-mono text-xs text-muted-foreground" title={uploadProgress.fileName}>{uploadProgress.fileName}</div>}
                   <div className="flex items-center gap-2">
                     <ProgressBar value={uploadProgress?.percent ?? null} label={t("upload.progress")} className="flex-1" />
-                    {uploadProgress?.percent != null && <span className="w-9 text-right text-[10px] font-medium text-muted-foreground">{Math.round(uploadProgress.percent)}%</span>}
+                    {uploadProgress?.percent != null && <span className="w-9 text-right text-xs font-medium text-muted-foreground">{Math.round(uploadProgress.percent)}%</span>}
                   </div>
-                  {uploadProgress?.loaded != null && uploadProgress?.total > 0 && uploadProgress.phase !== "indexing" && <div className="text-[10px] text-muted-foreground">{formatBytes(uploadProgress.loaded)} / {formatBytes(uploadProgress.total)}</div>}
+                  {uploadProgress?.loaded != null && uploadProgress?.total > 0 && uploadProgress.phase !== "indexing" && <div className="text-xs text-muted-foreground">{formatBytes(uploadProgress.loaded)} / {formatBytes(uploadProgress.total)}</div>}
                 </div>
               ) : null}
 
@@ -677,10 +677,10 @@ export default function GenomeWorkspace() {
                     <div className="flex shrink-0 items-center gap-1">
                       {renameOpen ? (
                         <>
-                          <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]" onClick={saveGenomeName} disabled={renameMutation.isPending}>
+                          <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={saveGenomeName} disabled={renameMutation.isPending}>
                             {t("genome.saveName")}
                           </Button>
-                          <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-[11px]" onClick={() => setRenameOpen(false)}>
+                          <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setRenameOpen(false)}>
                             {t("genome.cancelRename")}
                           </Button>
                         </>
@@ -708,26 +708,26 @@ export default function GenomeWorkspace() {
                   </div>
 
                   <div className="mt-3 border-t pt-3">
-                    <div className="mb-2 text-[11px] font-semibold">{t("genome.supportingFiles")}</div>
+                    <div className="mb-2 text-xs font-semibold">{t("genome.supportingFiles")}</div>
                     <div className="space-y-2">
-                      <button type="button" className="flex w-full items-center justify-between rounded border px-2 py-1.5 text-left text-[11px] hover:bg-muted/40" onClick={() => annotationInputRef.current?.click()}>
+                      <button type="button" className="flex w-full items-center justify-between rounded border px-2 py-1.5 text-left text-xs hover:bg-muted/40" onClick={() => annotationInputRef.current?.click()}>
                         <span>{t("genome.annotationFile")}</span>
                         <span className="max-w-[170px] truncate font-mono text-muted-foreground">{supportFiles.annotation?.name || (genomeInfo.annotation_filename || t("genome.chooseFile"))}</span>
                       </button>
                       <input ref={annotationInputRef} type="file" accept=".gff,.gff3,.gtf,.bed,.gff.gz,.gff3.gz,.gtf.gz,.bed.gz" className="hidden" onChange={(event) => onSupportingFileChange("annotation", event)} />
-                      <button type="button" className="flex w-full items-center justify-between rounded border px-2 py-1.5 text-left text-[11px] hover:bg-muted/40" onClick={() => repeatAnnotationInputRef.current?.click()}>
+                      <button type="button" className="flex w-full items-center justify-between rounded border px-2 py-1.5 text-left text-xs hover:bg-muted/40" onClick={() => repeatAnnotationInputRef.current?.click()}>
                         <span>{t("genome.repeatAnnotationFile")}</span>
                         <span className="max-w-[170px] truncate font-mono text-muted-foreground">{supportFiles.repeatAnnotation?.name || (genomeInfo.annotation_filenames?.repeat || t("genome.optionalFile"))}</span>
                       </button>
                       <input ref={repeatAnnotationInputRef} type="file" accept=".gff,.gff3,.gtf,.bed,.gff.gz,.gff3.gz,.gtf.gz,.bed.gz" className="hidden" onChange={(event) => onSupportingFileChange("repeatAnnotation", event)} />
-                      <button type="button" className="flex w-full items-center justify-between rounded border px-2 py-1.5 text-left text-[11px] hover:bg-muted/40" onClick={() => faiInputRef.current?.click()}>
+                      <button type="button" className="flex w-full items-center justify-between rounded border px-2 py-1.5 text-left text-xs hover:bg-muted/40" onClick={() => faiInputRef.current?.click()}>
                         <span>{t("genome.faiFile")}</span>
                         <span className="max-w-[170px] truncate font-mono text-muted-foreground">{supportFiles.fai?.name || (genomeInfo.fai_filename || t("genome.chooseFile"))}</span>
                       </button>
                       <input ref={faiInputRef} type="file" accept=".fai" className="hidden" onChange={(event) => onSupportingFileChange("fai", event)} />
                     </div>
                     {(supportFiles.annotation || supportFiles.repeatAnnotation || supportFiles.fai) && (
-                      <p className="mt-2 text-[10px] text-muted-foreground">{t("genome.attachAfterIndex")}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">{t("genome.attachAfterIndex")}</p>
                     )}
                   </div>
                 </div>
@@ -735,7 +735,7 @@ export default function GenomeWorkspace() {
 
               {genomesList && genomesList.length > 0 && !genomeInfo && (
                 <div className="space-y-1">
-                  <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Recent</div>
+                  <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Recent</div>
                   {genomesList.slice(0, 5).map((g) => (
                     <button
                       key={g.genome_id}

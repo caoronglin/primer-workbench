@@ -372,7 +372,7 @@ def test_partition_writer_bounds_open_handles(tmp_path):
     assert load_feature_partition(partition_dir, "scaf_299")[0]["feature_id"] == "299"
 
 
-def test_genome_index_prepares_specificity_indexes(monkeypatch, tmp_path):
+def test_genome_index_prepares_blast_and_defers_bowtie(monkeypatch, tmp_path):
     from primer3.web.services import blast_service, bowtie_service, genome_service
 
     fasta_path = tmp_path / "reference.fa"
@@ -397,7 +397,7 @@ def test_genome_index_prepares_specificity_indexes(monkeypatch, tmp_path):
             return {"available": True}
 
         def prepare_genome_index(self, genome_id):
-            return {"status": "ready", "engine": "Bowtie 1", "version": "1.3.1"}
+            raise AssertionError("Bowtie indexing is reserved for explicit Bowtie checks")
 
     class FakeBlast:
         def __init__(self, upload_repo=None):
@@ -419,7 +419,7 @@ def test_genome_index_prepares_specificity_indexes(monkeypatch, tmp_path):
 
     assert info["indexed"] is True
     assert info["specificity_indexes"] == {
-        "bowtie": {"status": "ready", "engine": "Bowtie 1", "version": "1.3.1"},
+        "bowtie": {"status": "not_prepared", "engine": "Bowtie 1"},
         "blast": {"status": "ready", "engine": "NCBI BLAST+", "version": "2.17.0+"},
     }
 

@@ -66,6 +66,10 @@
 
   --font-sans: "HarmonyOS Sans", "HarmonyOS Sans SC", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, "SFMono-Regular", monospace;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55rem;
 
   --default-border-color: var(--color-border);
   --default-ring-color: var(--color-ring);
@@ -185,9 +189,9 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 14.5px;
-  line-height: 1.6;
-  letter-spacing: 0;
+  font-size: 16px;
+  line-height: 1.65;
+  letter-spacing: 0.005em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -644,8 +648,6 @@ textarea::placeholder {
 }
 /* ---------- Typography & depth polish (大气) ---------- */
 body {
-  font-size: 15px;
-  line-height: 1.62;
   /* Use the bundled medium face for a slightly sturdier reading weight. */
   font-weight: 450;
 }
@@ -669,4 +671,3 @@ main {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
-

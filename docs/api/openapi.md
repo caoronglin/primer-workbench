@@ -63,6 +63,7 @@ The optional screening-prefilter and specificity-candidate request fields contro
 - specificity_prefilter_min_validation_score (0–100, default 60): reject candidates below the composite quality score.
 - specificity_candidate_multiplier (1–20, default 10): retain up to this many candidates per requested pair.
 - specificity_candidate_cap (1–200, default 200): absolute cap passed to Bowtie/BLAST.
+- bowtie_enabled (default false): opt in to a supplementary whole-genome Bowtie report; BLAST remains the only authority for real specificity scoring.
 
 High thermodynamic-risk candidates are always excluded from specificity screening, and pairs reusing an identical primer sequence are ordered after sequence-diverse candidates. The response exposes the effective policy and counts under screening_prefilter.
 

@@ -413,16 +413,16 @@ class GenomeService:
     # Genome indexing
     # ------------------------------------------------------------------
     def _prepare_specificity_indexes(self, file_hash: str, job=None) -> dict[str, dict[str, Any]]:
-        """Prepare reusable whole-genome Bowtie and BLAST indexes after FASTA indexing."""
+        """Prepare the BLAST scoring index; Bowtie evidence builds on demand."""
         from .blast_service import BlastService
-        from .bowtie_service import BowtieService
 
         service_specs = {
-            "bowtie": (BowtieService, "Bowtie 1", "prepare_genome_index"),
             "blast": (BlastService, "NCBI BLAST+", "prepare_genome_database"),
         }
-        prepared: dict[str, dict[str, Any]] = {}
-        progress_steps = {"bowtie": (78, 86), "blast": (87, 95)}
+        prepared: dict[str, dict[str, Any]] = {
+            "bowtie": {"status": "not_prepared", "engine": "Bowtie 1"},
+        }
+        progress_steps = {"blast": (78, 95)}
         for key, (service_class, label, prepare_method) in service_specs.items():
             start, end = progress_steps[key]
             _progress(job, percent=start, message=f"Preparing {label} index...", stage="specificity_index")
@@ -445,7 +445,7 @@ class GenomeService:
                     "engine": label,
                     "error": str(exc),
                 }
-        _progress(job, percent=96, message="Specificity indexes prepared", stage="specificity_index")
+        _progress(job, percent=96, message="BLAST index preparation finished", stage="specificity_index")
         return prepared
 
     def index_genome(self, file_hash: str, job=None) -> dict[str, Any]:

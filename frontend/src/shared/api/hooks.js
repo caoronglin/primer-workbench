@@ -164,8 +164,8 @@ export function useJob(jobId) {
 // Use chunked transfer well before the backend parser limit so large FASTA files
 // never depend on one multipart request completing in memory.
 export const LARGE_GENOME_FILE_THRESHOLD = 8 * 1024 * 1024
-// Keep chunks small so browsers and the backend never buffer a full genome.
-export const GENOME_UPLOAD_CHUNK_SIZE = 1 * 1024 * 1024
+// Bound per-request memory while avoiding thousands of round trips for large FASTA files.
+export const GENOME_UPLOAD_CHUNK_SIZE = 4 * 1024 * 1024
 
 function throwIfAborted(signal) {
   if (!signal?.aborted) return
@@ -179,12 +179,12 @@ async function sha256Blob(blob) {
   const subtle = globalThis.crypto?.subtle
   // The server treats the per-chunk digest as optional. Some LAN/HTTP contexts
   // expose no Web Crypto, so continue with backend-side size/content validation.
-  if (!subtle) return null
+  if (!subtle || typeof blob.arrayBuffer !== "function") return null
   const digest = await subtle.digest("SHA-256", await blob.arrayBuffer())
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")
 }
 
-async function uploadGenomeInChunks({ file, uploadProgress, signal }) {
+export async function uploadGenomeInChunks({ file, uploadProgress, signal }) {
   const total = Number(file.size)
   const filename = file.name || "genome.fasta"
   const initForm = new FormData()
@@ -200,28 +200,35 @@ async function uploadGenomeInChunks({ file, uploadProgress, signal }) {
     ? negotiatedChunkSize
     : GENOME_UPLOAD_CHUNK_SIZE
 
-  let loaded = 0
-  let chunkIndex = 0
-  while (loaded < total) {
-    throwIfAborted(signal)
-    const end = Math.min(loaded + chunkSize, total)
-    const chunk = file.slice(loaded, end)
-    const chunkHash = await sha256Blob(chunk)
-    throwIfAborted(signal)
-    const headers = { "Content-Type": "application/octet-stream" }
-    if (chunkHash) headers["X-Chunk-SHA256"] = chunkHash
-    await apiClient.post(
-      `/api/v1/uploads/${encodeURIComponent(uploadId)}/chunks?chunk_index=${chunkIndex}`,
-      chunk,
-      { signal, headers },
-    )
-    loaded = end
-    chunkIndex += 1
-    uploadProgress?.({ loaded, total, percent: total ? Math.round((loaded / total) * 100) : 100 })
-  }
+  try {
+    let loaded = 0
+    let chunkIndex = 0
+    while (loaded < total) {
+      throwIfAborted(signal)
+      const end = Math.min(loaded + chunkSize, total)
+      const chunk = file.slice(loaded, end)
+      const chunkHash = await sha256Blob(chunk)
+      throwIfAborted(signal)
+      const headers = { "Content-Type": "application/octet-stream" }
+      if (chunkHash) headers["X-Chunk-SHA256"] = chunkHash
+      await apiClient.post(
+        `/api/v1/uploads/${encodeURIComponent(uploadId)}/chunks?chunk_index=${chunkIndex}`,
+        chunk,
+        { signal, headers },
+      )
+      loaded = end
+      chunkIndex += 1
+      uploadProgress?.({ loaded, total, percent: total ? Math.round((loaded / total) * 100) : 100 })
+    }
 
-  throwIfAborted(signal)
-  return apiClient.post(`/api/v1/uploads/${encodeURIComponent(uploadId)}/complete`, null, { signal })
+    throwIfAborted(signal)
+    return await apiClient.post(`/api/v1/uploads/${encodeURIComponent(uploadId)}/complete`, null, { signal })
+  } catch (error) {
+    // A cancelled browser request must not retain partial chunks until the TTL sweep.
+    // Use a fresh request because the upload's AbortSignal may already be aborted.
+    try { await apiClient.delete(`/api/v1/uploads/${encodeURIComponent(uploadId)}`) } catch { /* TTL remains a fallback */ }
+    throw error
+  }
 }
 
 export function normalizeCodonList(value, fallback = []) {

@@ -47,15 +47,30 @@ def test_missing_component_weights_are_renormalized():
 
 def test_specificity_hard_fail_reasons_are_enumerable():
     cases = (
-        {"specificity": {"product_count": 2}},
-        {"bowtie": {"pair_score": 100, "target_status": "off_target_only"}},
-        {"left_thermo": {"hairpin_risk": "high"}},
+        (
+            _strong_pair(specificity={
+                "status": "completed",
+                "left_match_count": 2,
+                "right_match_count": 2,
+                "product_count": 2,
+            }),
+            "product_count_gt_one",
+        ),
+        (_strong_pair(left_thermo={"hairpin_risk": "high"}), "high_risk"),
     )
-    for evidence in cases:
-        result = _multi_factor_validation(_strong_pair(**evidence))
+
+    for pair, expected_reason in cases:
+        result = _multi_factor_validation(pair)
         assert result["validation_status"] == "fail"
         assert result["validation"]["checks"]["hard_fail"] is True
-        assert result["validation"]["checks"]["hard_fail_reasons"]
+        assert expected_reason in result["validation"]["checks"]["hard_fail_reasons"]
+
+    bowtie_only = _multi_factor_validation(_strong_pair(
+        bowtie={"pair_score": 100, "target_status": "off_target_only"},
+    ))
+    assert bowtie_only["validation"]["components"]["specificity"] is None
+    assert bowtie_only["validation_status"] == "not_screened"
+    assert bowtie_only["validation"]["checks"]["hard_fail"] is False
 
 
 def test_validation_statuses_include_not_screened():

@@ -7,7 +7,7 @@ browser — everything runs locally on your machine, no data leaves your compute
 > The supported release artifact is built from `frontend/dist` and copied into
 > `primer3/web_assets`; screenshots are intentionally not treated as a build input.
 >
-> **Security boundary:** v3.7.2 is a local-first, single-user application. Keep
+> **Security boundary:** v3.8.0 is a local-first, single-user application. Keep
 > it on `127.0.0.1`. A public or shared-network deployment requires an
 > authenticated TLS reverse proxy and request-rate/concurrency limits.
 
@@ -131,14 +131,14 @@ and cannot replace BLAST or Bowtie.
 
 Local screening is available at `POST /api/v1/specificity/local`. It supports a single primer or a pair report. Pair screening scans both orientations and accepts `max_mismatches` from 0–5; its `pass_count`, per-pair binding sites, and mismatch counts are intended as a transparent pre-screen, not a replacement for full aligners. Genome-wide screening is submitted to `POST /api/v1/specificity/genome` and runs as a persistent background job against an indexed genome.
 
-Bowtie 1 and BLAST availability are reported by `GET /api/v1/specificity/bowtie/status` and `GET /api/v1/specificity/blast/status`. Manual whole-genome or coordinate-centered requests can be submitted to `POST /api/v1/specificity/bowtie` or `POST /api/v1/specificity/blast`; each returns a persisted job ID. When an indexed genome is selected, the design endpoint automatically queues a combined whole-genome Bowtie + BLAST job after generating the candidate pool. Coordinate fields remain available for target annotation and the separate 10 KB context visualization; they do not trigger synchronous mismatch scoring.
+Bowtie 1 and BLAST availability are reported by `GET /api/v1/specificity/bowtie/status` and `GET /api/v1/specificity/blast/status`. Manual whole-genome or coordinate-centered requests can be submitted to `POST /api/v1/specificity/bowtie` or `POST /api/v1/specificity/blast`; each returns a persisted job ID. When an indexed genome is selected, the design endpoint automatically queues whole-genome BLAST after generating the candidate pool. API clients may explicitly set `bowtie_enabled=true` for independent Bowtie evidence. Coordinate fields remain available for target annotation and the separate 10 KB context visualization; they do not trigger synchronous mismatch scoring. When Bowtie is requested, its separate evidence follows these rules:
 
 1. Each primer is matched independently with Bowtie 1 using `-a --best --strata -v 3`. Bowtie 1 cannot represent four or more mismatches in this mode, so no hit within the configured 0–3 limit is reported as `no_hit_or_high_mismatch` with score 0.
 2. The single-primer scores are `0/1/2/3 mismatches = 100/80/55/25`; a mismatch in the final 3 bases subtracts 10. Additional best-stratum loci subtract 5 each, capped at 30.
 3. Valid PCR orientations are left `+` and right `-`, on the same sequence with the right locus downstream. The product span `right.end - left.start + 1` is divided by 2 at `≤10,000 bp` and by 4 above `10,000 bp` (exactly 10,000 uses ÷2).
-4. The persistent worker builds or reuses the whole-genome Bowtie index, runs Bowtie and BLAST in the background when both are available, screens every returned pair, and records both reports independently of the design-page presentation. If one engine is unavailable, the remaining engine still runs and records the availability error.
+4. The default persistent worker builds or reuses the whole-genome BLAST database and screens the candidate pairs. Explicit Bowtie requests build its index on demand and record a separate report; Bowtie availability cannot turn a missing BLAST report into a passing specificity result.
 
-The design response and export retain `bowtie_status`, `bowtie_scope`, `bowtie_summary`, `blast_status`, `blast_scope`, and per-pair evidence for history/audit, but the design results page does not render mismatch scores, candidate-pool summaries, or specificity status cards. When both whole-genome reports arrive, the client merges them into the candidates and updates multi-factor ordering; only the final selected pairs are presented, and the original Primer3 design score remains unchanged. Bowtie and BLAST scores are screening evidence, not a claim of experimental PCR success. Genome-wide screening is submitted to `POST /api/v1/specificity/genome`, `POST /api/v1/specificity/bowtie`, or `POST /api/v1/specificity/blast` and runs as a persistent background job against an indexed genome.
+The design response and export retain `bowtie_status`, `bowtie_scope`, `bowtie_summary`, `blast_status`, `blast_scope`, and per-pair evidence for history/audit, but the design results page does not render mismatch scores, candidate-pool summaries, or specificity status cards. BLAST reports update multi-factor ordering; only the final selected pairs are presented, and the original Primer3 design score remains unchanged. BLAST scores are screening evidence, not a claim of experimental PCR success. Genome-wide screening is submitted to `POST /api/v1/specificity/genome`, `POST /api/v1/specificity/bowtie`, or `POST /api/v1/specificity/blast` and runs as a persistent background job against an indexed genome.
 
 Use a reference matching the biological sample. Repeats, paralogs, structural variants, and reference-version differences can change specificity conclusions.
 
@@ -204,7 +204,7 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 | `PRIMER_LOCAL_DATA_ROOT` | (unset)            | Optional separate host directory for reference/template files; blank values use `PRIMER_DATA_DIR/local-data`, not the working directory |
 | `PRIMER_MAX_UPLOAD_SIZE` | `4294967296`       | Max storage upload size in bytes (4 GiB)  |
 | `PRIMER_MAX_PARSE_SIZE`  | `67108864`         | Max parser input in memory (64 MiB); must not exceed upload size |
-| `PRIMER_CHUNK_SIZE`      | `1048576`          | Chunk size in bytes for chunked uploads    |
+| `PRIMER_CHUNK_SIZE`      | `4194304`          | Chunk size in bytes for chunked uploads (4 MiB) |
 | `PRIMER_MAX_WORKERS`     | `4`                | Concurrent persisted-job workers            |
 | `PRIMER_JOB_QUEUE_SIZE`  | `32`               | Pending jobs admitted beyond active workers|
 | `PRIMER_JOB_IO_WORKERS`  | `2`                | Concurrent genome/upload I/O jobs          |

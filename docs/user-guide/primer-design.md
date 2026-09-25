@@ -61,7 +61,7 @@ Each primer pair shows:
 - **Pair penalty**: Lower is better (0 = perfect match to Primer3 targets)
 - **Mismatch evidence**: Template and whole-genome mismatch fields remain available in exported/audit data; the design cards keep this backend evidence out of the primary result display
 - **Returned candidates**: Number of pairs controls final output. The backend generates 100× that count (for example, 300 candidates for 3 requested pairs), ranks the broad pool, and returns only the highest-scoring pairs; Candidate rank records the original pool rank
-- **Specificity prefilter**: Before a whole-genome Bowtie/BLAST job, candidates below the Primer3 score or composite validation threshold, or with high thermodynamic risk, are removed. The default thresholds are 60/60, with at most 10 candidates per requested pair and 200 candidates total. Pairs reusing an identical left or right oligo are placed after sequence-diverse pairs. The collapsible specificity-policy panel lets advanced users tune these limits; the final display count remains unchanged
+- **Specificity prefilter**: Before the whole-genome BLAST job, candidates below the Primer3 score or composite validation threshold, or with high thermodynamic risk, are removed. The default thresholds are 60/60, with at most 10 candidates per requested pair and 200 candidates total. Pairs reusing an identical left or right oligo are placed after sequence-diverse pairs. The collapsible specificity-policy panel lets advanced users tune these limits; the final display count remains unchanged
 - **Thermo reports**: ΔG values for hairpin, homodimer, heterodimer
   - ΔG < -6 kcal/mol: High risk (red)
   - ΔG < -3 kcal/mol: Warning (yellow)
@@ -79,8 +79,8 @@ Primer design supports both ordinary coordinate-based design and region-based de
 
 Designing a primer pair automatically starts a persisted whole-genome specificity job when an indexed reference genome is selected. The design page polls and merges the result for ranking, while detailed mismatch and hit evidence stays in history/export data rather than the primary result cards.
 
-- With an indexed reference genome selected, the backend queues one combined background job that runs whole-genome Bowtie 1 and BLAST for every returned primer pair when both engines are available. The job records checked pairs, candidate-specific pairs, potential off-target pairs, and binding sites from both reports. If one engine is unavailable, the other still runs.
-- The automatic specificity score and recommendation use BLAST evidence only. Bowtie remains visible as supplementary evidence; a missing or low Bowtie score cannot block or change the BLAST result. The BLAST ranking score is a heuristic, not an estimated PCR success probability.
+- With an indexed reference genome selected, the backend queues a whole-genome BLAST background job for the screened candidate pairs. It records checked pairs, potential off-target pairs, binding sites, and unavailable or incomplete evidence. API clients can explicitly enable Bowtie as supplementary evidence.
+- The automatic specificity score and recommendation use BLAST evidence only. A missing or low Bowtie score cannot block or change the BLAST result. The BLAST ranking score is a heuristic, not an estimated PCR success probability.
 - With no reference genome selected, no genome-wide claim is made. If template screening is enabled, the application checks only the supplied template sequence.
 
 ## FASTA identity and genomic context

@@ -103,7 +103,7 @@ class Settings(BaseSettings):
     # Upload limits
     # Keep a 4 GiB raw-file ceiling; large genomes are still uploaded in chunks.
     max_upload_size: int = 4 * 1024 * 1024 * 1024  # 4 GiB
-    chunk_size: int = 1024 * 1024  # 1 MB chunks for large files
+    chunk_size: int = 4 * 1024 * 1024  # 4 MiB; bounded per request and fewer round trips
     # Sequence and batch parsers materialize input; keep their per-request
     # memory budget deliberately below the raw upload cap. Genome annotations
     # are staged and indexed as streams, so they use max_upload_size instead.

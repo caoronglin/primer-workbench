@@ -97,7 +97,7 @@ consumes `frontend/dist/` directly before packaging.
 | `PRIMER_LOCAL_DATA_ROOT` | (unset) | Optional separate directory for reference/template files |
 | `PRIMER_MAX_UPLOAD_SIZE` | 4294967296 | Max upload in bytes (4 GiB) |
 | `PRIMER_MAX_PARSE_SIZE` | 67108864 | Max in-memory parser input (64MiB); must not exceed max upload size |
-| `PRIMER_CHUNK_SIZE` | 1048576 | Chunk size in bytes for chunked uploads |
+| `PRIMER_CHUNK_SIZE` | 4194304 | Chunk size in bytes for chunked uploads (4 MiB) |
 | `PRIMER3_CORE_PATH` | (auto-detect) | Path to the `primer3_core` binary; legacy alias `PRIMER_PRIMER3_CORE_PATH` accepted |
 | `PRIMER_USE_BINDINGS` | true | Prefer Cython bindings; `false` forces the subprocess engine |
 | `PRIMER_THERMO_CACHE_SIZE` | 10000 | Thermodynamic calculation cache size; legacy alias `PRIMER_THERMO_CACHE` accepted |

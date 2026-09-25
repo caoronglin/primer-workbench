@@ -125,6 +125,53 @@ def test_chunk_completion_rejects_malformed_fasta_without_committing(tmp_path, m
     assert not list(storage.uploads_dir.rglob("bad-genome.bin"))
 
 
+def test_chunk_upload_tracks_received_bytes_when_replacing_a_chunk(tmp_path, monkeypatch):
+    storage = _storage(tmp_path, monkeypatch)
+    upload = storage.init_upload("reference.fa", 8, format_hint="fasta")
+    upload_id = upload["upload_id"]
+
+    assert upload["received_bytes"] == 0
+    assert storage.write_chunk(upload_id, 0, b">chr1\n")["received_bytes"] == 6
+    assert storage.write_chunk(upload_id, 0, b">c1\n")["received_bytes"] == 4
+    assert storage.write_chunk(upload_id, 1, b"ACGT")["received_bytes"] == 8
+
+    result = storage.complete_upload(upload_id)
+    assert Path(result["stored_path"]).read_bytes() == b">c1\nACGT"
+    assert storage.cancel_upload(upload_id) is False
+    assert Path(result["stored_path"]).exists()
+
+
+def test_staged_chunk_replacement_updates_legacy_upload_accounting(tmp_path, monkeypatch):
+    storage = _storage(tmp_path, monkeypatch)
+    upload = storage.init_upload("reference.fa", 8, format_hint="fasta")
+    upload_id = upload["upload_id"]
+    storage.write_chunk(upload_id, 0, b">chr1\n")
+
+    # Sessions initialized before received_bytes was introduced remain resumable.
+    meta = storage._read_meta(upload_id)
+    meta.pop("received_bytes")
+    storage._write_meta(upload_id, meta)
+
+    staged = tmp_path / "replacement.chunk"
+    staged.write_bytes(b">c1\n")
+    response = storage.write_chunk_file(upload_id, 0, staged)
+    assert response["received_bytes"] == 4
+    assert not staged.exists()
+    assert storage.write_chunk(upload_id, 1, b"ACGT")["received_bytes"] == 8
+    assert Path(storage.complete_upload(upload_id)["stored_path"]).read_bytes() == b">c1\nACGT"
+
+
+def test_cancel_upload_removes_only_temporary_chunks(tmp_path, monkeypatch):
+    storage = _storage(tmp_path, monkeypatch)
+    upload = storage.init_upload("reference.fa", 8, format_hint="fasta")
+    upload_id = upload["upload_id"]
+    storage.write_chunk(upload_id, 0, b">chr1\nA")
+
+    assert storage.cancel_upload(upload_id) is True
+    assert not (storage.tmp_dir / upload_id).exists()
+    assert storage.cancel_upload(upload_id) is False
+
+
 @pytest.mark.parametrize(
     ("declared_size", "expected_sha256", "error_code"),
     [

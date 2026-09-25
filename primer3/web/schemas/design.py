@@ -87,7 +87,7 @@ class PrimerDesignRequest(BaseModel):
         default=200, ge=1, le=200,
         description="Absolute maximum candidate pairs sent to Bowtie or BLAST",
     )
-    bowtie_enabled: bool = Field(default=True, description="Use Bowtie 1 and BLAST for automatic whole-genome specificity verification when an indexed genome is selected")
+    bowtie_enabled: bool = Field(default=False, description="Opt in to independent Bowtie 1 evidence alongside automatic whole-genome BLAST verification; only BLAST determines the real specificity score")
     bowtie_window_scoring: bool = Field(default=False, description="Opt in to legacy synchronous 10 KB Bowtie scoring; automatic design verification stays whole-genome")
     bowtie_max_mismatches: int = Field(default=2, ge=0, le=3, description="Bowtie 1 -v mismatch limit")
     bowtie_window_size: int = Field(default=10000, ge=1000, le=10000, description="Maximum local Bowtie scoring window in bp")

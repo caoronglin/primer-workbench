@@ -138,14 +138,14 @@ function parseRegions(str, templateLength = null) {
 
 function RegionInputFeedback({ state, t }) {
   if (state.invalid) {
-    return <p role="alert" className="text-[11px] text-destructive">{t("design.regionInputError")}</p>
+    return <p role="alert" className="text-xs text-destructive">{t("design.regionInputError")}</p>
   }
   if (state.outOfBounds) {
-    return <p role="alert" className="text-[11px] text-destructive">{t("design.regionOutOfBounds", { length: state.templateLength })}</p>
+    return <p role="alert" className="text-xs text-destructive">{t("design.regionOutOfBounds", { length: state.templateLength })}</p>
   }
   if (!state.regions.length) return null
   const ranges = state.regions.map(({ start, length }) => `[${start},${start + length})`).join(" · ")
-  return <p className="text-[11px] text-muted-foreground">{t("design.regionInputPreview", { ranges })}</p>
+  return <p className="text-xs text-muted-foreground">{t("design.regionInputPreview", { ranges })}</p>
 }
 
 const UNSAFE_GLOBAL_ARG_SUFFIXES = ["_PATH", "_FILE", "_LIBRARY"]
@@ -751,11 +751,15 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const cancelJobMutation = useCancelJob()
   const [referenceUploadProgress, setReferenceUploadProgress] = useState(null)
   const referenceUploadAbortRef = useRef(null)
+  const referenceUploadGenerationRef = useRef(0)
   const [annotationFile, setAnnotationFile] = useState(null)
   const [repeatAnnotationFile, setRepeatAnnotationFile] = useState(null)
   const [faiFile, setFaiFile] = useState(null)
 
-  useEffect(() => () => referenceUploadAbortRef.current?.abort(), [])
+  useEffect(() => () => {
+    referenceUploadGenerationRef.current += 1
+    referenceUploadAbortRef.current?.abort()
+  }, [])
 
   useEffect(() => {
     const seqids = selectedGenome?.seqids || []
@@ -875,6 +879,9 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     }
     referenceUploadAbortRef.current?.abort()
     if (indexJobId) cancelJobMutation.mutate(indexJobId)
+    setIndexJobId(null)
+    const operationId = ++referenceUploadGenerationRef.current
+    const isCurrentOperation = () => referenceUploadGenerationRef.current === operationId
     const controller = new AbortController()
     referenceUploadAbortRef.current = controller
     setReferenceUploadProgress({ percent: 0, loaded: 0, total: file.size, fileName: file.name, phase: "uploading" })
@@ -883,14 +890,18 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       const response = await uploadGenomeMutation.mutateAsync({
         file,
         signal: controller.signal,
-        uploadProgress: (event) => setReferenceUploadProgress((previous) => ({ ...previous, ...event, fileName: file.name, phase: "uploading" })),
+        uploadProgress: (event) => {
+          if (isCurrentOperation()) setReferenceUploadProgress((previous) => ({ ...previous, ...event, fileName: file.name, phase: "uploading" }))
+        },
       })
+      if (!isCurrentOperation()) return
       setValue("genome_id", response.genome_id || response.upload?.genome_id || "")
       const jobId = response.index_job?.job_id
       setReferenceUploadProgress(jobId ? { percent: 0, fileName: file.name, phase: "indexing", jobId, message: t("genome.indexingStarted") } : null)
       setIndexJobId(jobId)
       setStatus({ type: "info", message: t("genome.indexing") })
     } catch (err) {
+      if (!isCurrentOperation()) return
       if (err?.name === "AbortError") setStatus({ type: "info", message: t("upload.cancelled") })
       else setStatus({ type: "error", message: err.message || String(err) })
       setReferenceUploadProgress(null)
@@ -901,6 +912,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   }
 
   function cancelReferenceUpload() {
+    referenceUploadGenerationRef.current += 1
     referenceUploadAbortRef.current?.abort()
     referenceUploadAbortRef.current = null
     if (indexJobId) cancelJobMutation.mutate(indexJobId)
@@ -1032,7 +1044,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       specificity_prefilter_min_validation_score: Number.isFinite(Number(data.specificity_prefilter_min_validation_score)) ? Number(data.specificity_prefilter_min_validation_score) : 60,
       specificity_candidate_multiplier: Number.isFinite(Number(data.specificity_candidate_multiplier)) ? Number(data.specificity_candidate_multiplier) : 10,
       specificity_candidate_cap: Number.isFinite(Number(data.specificity_candidate_cap)) ? Number(data.specificity_candidate_cap) : 200,
-      bowtie_enabled: true,
+      bowtie_enabled: false,
       bowtie_window_scoring: false,
       bowtie_max_mismatches: Number.isFinite(Number(data.specificity_max_mismatches)) ? Math.min(3, Math.max(0, Number(data.specificity_max_mismatches))) : 2,
       bowtie_window_size: 10000,
@@ -1189,7 +1201,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
                 <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Database className="h-4 w-4" />{t("genome.referenceFiles")}</div>
-                <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">{t("genome.referenceFilesHint")}</p>
+                <p className="mb-3 text-xs leading-relaxed text-muted-foreground">{t("genome.referenceFilesHint")}</p>
                 <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
                   <Controller
                     control={control}
@@ -1218,34 +1230,34 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                     <input type="file" accept=".fa,.fasta,.fna,.fas,.gz" className="hidden" onChange={handleGenomeUpload} disabled={uploadGenomeMutation.isPending || Boolean(indexJobId)} />
                   </label>
                 </div>
-                {selectedGenomeId && <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
+                {selectedGenomeId && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span>{selectedGenome?.indexed ? t("genome.indexed") : t("genome.indexing")}</span>
                   {selectedGenome?.annotation_filename && <span className="rounded bg-background px-1.5 py-0.5">GFF/CDS: {selectedGenome.annotation_filename}</span>}
                   {hasRepeatAnnotation && <span className="rounded bg-background px-1.5 py-0.5">{t("genome.repeatAnnotationShort")}: {selectedGenome.annotation_filenames?.repeat || t("genome.attached")}</span>}
                   {selectedGenome?.has_fai && <span className="rounded bg-background px-1.5 py-0.5">FAI: {selectedGenome.fai_filename || t("genome.attached")}</span>}
-                  <Button type="button" variant="ghost" size="sm" className="ml-auto h-6 gap-1 px-2 text-[10px] text-destructive" onClick={removeSelectedGenome} disabled={deleteGenomeMutation.isPending}><Trash2 className="h-3 w-3" />{t("genome.deleteReference")}</Button>
+                  <Button type="button" variant="ghost" size="sm" className="ml-auto h-7 gap-1 px-2 text-xs text-destructive" onClick={removeSelectedGenome} disabled={deleteGenomeMutation.isPending}><Trash2 className="h-3 w-3" />{t("genome.deleteReference")}</Button>
                 </div>}
                 {selectedGenomeId && <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-[10px]"><span className="flex-1">{annotationFile?.name || t("genome.chooseAnnotation")}</span><input type="file" accept=".gff,.gff3,.gtf,.bed,.gz" className="hidden" onChange={(event) => setAnnotationFile(event.target.files?.[0] || null)} /></label>
-                  <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-[10px]"><span className="flex-1">{repeatAnnotationFile?.name || t("genome.chooseRepeatAnnotation")}</span><input type="file" accept=".gff,.gff3,.gtf,.bed,.gz" className="hidden" onChange={(event) => setRepeatAnnotationFile(event.target.files?.[0] || null)} /></label>
-                  <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-[10px]"><span className="flex-1">{faiFile?.name || t("genome.chooseFai")}</span><input type="file" accept=".fai" className="hidden" onChange={(event) => setFaiFile(event.target.files?.[0] || null)} /></label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-xs"><span className="flex-1">{annotationFile?.name || t("genome.chooseAnnotation")}</span><input type="file" accept=".gff,.gff3,.gtf,.bed,.gz" className="hidden" onChange={(event) => setAnnotationFile(event.target.files?.[0] || null)} /></label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-xs"><span className="flex-1">{repeatAnnotationFile?.name || t("genome.chooseRepeatAnnotation")}</span><input type="file" accept=".gff,.gff3,.gtf,.bed,.gz" className="hidden" onChange={(event) => setRepeatAnnotationFile(event.target.files?.[0] || null)} /></label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-xs"><span className="flex-1">{faiFile?.name || t("genome.chooseFai")}</span><input type="file" accept=".fai" className="hidden" onChange={(event) => setFaiFile(event.target.files?.[0] || null)} /></label>
                 </div>}
                 {selectedGenomeId && (annotationFile || repeatAnnotationFile || faiFile) && <Button type="button" variant="outline" size="sm" className="mt-2 h-7 w-full gap-1 text-xs" onClick={attachReferenceFiles} disabled={supportingFilesMutation.isPending || !selectedGenome?.indexed}><Upload className="h-3 w-3" />{supportingFilesMutation.isPending ? t("genome.attaching") : t("genome.attachSupporting")}</Button>}
                 {referenceUploadProgress && (
                   <div className="mt-2 space-y-2 rounded-md border border-primary/20 bg-primary/5 p-3" role="status" aria-live="polite">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground"><Loader2 className="h-3 w-3 shrink-0 animate-spin" /><span className="truncate">{referenceUploadProgress.message || (referenceUploadProgress.phase === "indexing" ? t("genome.indexing") : t("genome.uploading"))}</span></span>
-                      <Button type="button" variant="ghost" size="sm" className="-mr-2 h-7 shrink-0 gap-1 px-2 text-[11px] text-destructive" onClick={cancelReferenceUpload} disabled={cancelJobMutation.isPending}><X className="h-3 w-3" />{t("upload.cancel")}</Button>
+                      <Button type="button" variant="ghost" size="sm" className="-mr-2 h-8 shrink-0 gap-1 px-2 text-xs text-destructive" onClick={cancelReferenceUpload} disabled={cancelJobMutation.isPending}><X className="h-3 w-3" />{t("upload.cancel")}</Button>
                     </div>
-                    {referenceUploadProgress.fileName && <div className="truncate font-mono text-[10px] text-muted-foreground" title={referenceUploadProgress.fileName}>{referenceUploadProgress.fileName}</div>}
-                    <div className="flex items-center gap-2"><ProgressBar value={referenceUploadProgress.percent ?? null} label={t("upload.progress")} className="flex-1" />{referenceUploadProgress.percent != null && <span className="w-9 text-right text-[10px] font-medium text-muted-foreground">{Math.round(referenceUploadProgress.percent)}%</span>}</div>
-                    {referenceUploadProgress.loaded != null && referenceUploadProgress.total > 0 && referenceUploadProgress.phase !== "indexing" && <div className="text-[10px] text-muted-foreground">{formatBytes(referenceUploadProgress.loaded)} / {formatBytes(referenceUploadProgress.total)}</div>}
+                    {referenceUploadProgress.fileName && <div className="truncate font-mono text-xs text-muted-foreground" title={referenceUploadProgress.fileName}>{referenceUploadProgress.fileName}</div>}
+                    <div className="flex items-center gap-2"><ProgressBar value={referenceUploadProgress.percent ?? null} label={t("upload.progress")} className="flex-1" />{referenceUploadProgress.percent != null && <span className="w-10 text-right text-xs font-medium text-muted-foreground">{Math.round(referenceUploadProgress.percent)}%</span>}</div>
+                    {referenceUploadProgress.loaded != null && referenceUploadProgress.total > 0 && referenceUploadProgress.phase !== "indexing" && <div className="text-xs text-muted-foreground">{formatBytes(referenceUploadProgress.loaded)} / {formatBytes(referenceUploadProgress.total)}</div>}
                   </div>
                 )}
               </div>
               <div className="rounded-lg border p-3">
                 <div className="mb-2 flex items-center justify-between gap-2"><div className="flex items-center gap-2 text-sm font-semibold"><MapPin className="h-4 w-4" />{t("genome.coordinateDesign")}</div><Controller control={control} name="coordinate_mode" render={({ field }) => <Switch aria-label={t("genome.coordinateDesign")} checked={Boolean(field.value)} onCheckedChange={field.onChange} />} /></div>
-                <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">{t("genome.coordinateHint")}</p>
+                <p className="mb-3 text-xs leading-relaxed text-muted-foreground">{t("genome.coordinateHint")}</p>
                 {coordinateMode && <div className="grid gap-2 sm:grid-cols-2">
                   <FormField label={t("genome.chromosome")} htmlFor="coordinate-seqid">
                     <Controller
@@ -1278,7 +1290,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                   <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/20 px-3 py-2 sm:col-span-2">
                     <div className="min-w-0">
                       <div className="text-xs font-medium">{t("genome.customInterval")}</div>
-                      <div id="coordinate-custom-interval-hint" className="text-[10px] leading-relaxed text-muted-foreground">{t("genome.customIntervalHint")}</div>
+                      <div id="coordinate-custom-interval-hint" className="text-xs leading-relaxed text-muted-foreground">{t("genome.customIntervalHint")}</div>
                     </div>
                     <Controller
                       control={control}
@@ -1306,12 +1318,12 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                     </>
                   )}
                   {coordinateSelection && (
-                    <div className="rounded-md border border-primary/15 bg-primary/5 px-3 py-2 text-[11px] text-muted-foreground sm:col-span-2">
+                    <div className="rounded-md border border-primary/15 bg-primary/5 px-3 py-2 text-xs text-muted-foreground sm:col-span-2">
                       {t("genome.coordinateResolvedRange", coordinateSelection)}
                     </div>
                   )}
                   {coordinateRangeInvalid && (
-                    <div id="coordinate-interval-error" className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-[11px] text-destructive sm:col-span-2" role="alert">
+                    <div id="coordinate-interval-error" className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs text-destructive sm:col-span-2" role="alert">
                       {t("genome.coordinateInvalidRange")}
                     </div>
                   )}
@@ -1323,7 +1335,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
               </div>
               <FormField label={t("design.sequenceLabel")} htmlFor="design-sequence">
                 <div className="flex justify-end">
-                  <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={loadExampleSequence}>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadExampleSequence}>
                     {t("design.loadExampleSequence")}
                   </Button>
                 </div>
@@ -1351,7 +1363,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
               )}
 
               {sequenceName && (
-                <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/20 px-2.5 py-2 text-[11px]">
+                <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/20 px-2.5 py-2 text-xs">
                   <span className="font-semibold text-foreground">FASTA</span>
                   <span className="font-mono text-primary">{sequenceId || "—"}</span>
                   <span className="text-muted-foreground">{sequenceName}</span>
@@ -1362,7 +1374,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
               <FormField label={t("design.numReturn")} htmlFor="design-num-return">
                 <Input id="design-num-return" type="number" min={1} max={100} {...register("num_return")} />
-                <p className="mt-1 text-[11px] text-muted-foreground">{t("design.numReturnHint")}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{t("design.numReturnHint")}</p>
               </FormField>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -1458,7 +1470,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
               </div>
 
               <div className="space-y-3">
-                <p className="text-[11px] leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p>
+                <p className="text-xs leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p>
                 <FormField label={t("design.includedRegions")} htmlFor="design-included-regions">
                   <Input id="design-included-regions" placeholder={t("design.includedRegionsExample")} {...register("included_regions")} />
                   <RegionInputFeedback state={regionInputs.included} t={t} />
@@ -1471,10 +1483,10 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                   <Input id="design-excluded-regions" placeholder={t("design.excludedRegionsExample")} {...register("excluded_regions")} />
                   <RegionInputFeedback state={regionInputs.excluded} t={t} />
                 </FormField>
-                <details className="group rounded-md border border-primary/15 bg-primary/5 text-[11px] leading-relaxed">
+                <details className="group rounded-md border border-primary/15 bg-primary/5 text-xs leading-relaxed">
                   <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 marker:hidden [&::-webkit-details-marker]:hidden">
                     <span className="font-semibold text-foreground">{t("design.regionGuideTitle")}</span>
-                    <span className="min-w-0 text-[10px] font-normal text-muted-foreground">{t("design.regionGuideSummary")}</span>
+                    <span className="min-w-0 text-xs font-normal text-muted-foreground">{t("design.regionGuideSummary")}</span>
                     <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
                   </summary>
                   <div className="grid gap-2 border-t border-primary/10 px-3 pb-3 pt-2.5 text-muted-foreground">
@@ -1503,13 +1515,13 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                     {(watch("screen_specificity") || selectedGenome?.indexed) && (
                       <>
                         <Input type="number" min={0} max={5} {...register("specificity_max_mismatches")} aria-label={t("design.maxMismatches")} />
-                        <details className="group rounded-md border border-primary/15 bg-primary/5 text-[11px] leading-relaxed">
+                        <details className="group rounded-md border border-primary/15 bg-primary/5 text-xs leading-relaxed">
                           <summary className="flex cursor-pointer list-none items-center gap-2 px-2.5 py-2 marker:hidden [&::-webkit-details-marker]:hidden">
                             <span className="font-semibold text-foreground">{t("design.screeningPolicy")}</span>
                             <ChevronDown className="ml-auto h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
                           </summary>
                           <div className="space-y-2 border-t border-primary/10 px-2.5 pb-2.5 pt-2">
-                            <p className="text-[10px] text-muted-foreground">{t("design.screeningPolicyHint")}</p>
+                            <p className="text-xs text-muted-foreground">{t("design.screeningPolicyHint")}</p>
                             <div className="grid gap-2 sm:grid-cols-2">
                               <FormField label={t("design.minPrimer3ScreenScore")} htmlFor="design-min-primer3-score">
                                 <Input id="design-min-primer3-score" type="number" min={0} max={100} step={1} {...register("specificity_prefilter_min_primer3_score")} />
@@ -1528,7 +1540,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                         </details>
                       </>
                     )}
-                    {selectedGenome?.indexed && <div className="text-[10px] text-muted-foreground">{t("design.autoBlastHint")}</div>}
+                    {selectedGenome?.indexed && <div className="text-xs text-muted-foreground">{t("design.autoBlastHint")}</div>}
                   </div>
                 </FormField>
               </div>
@@ -1557,7 +1569,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
             <span className="flex items-center gap-2 text-sm font-semibold">
               <Settings2 className="h-4 w-4" />
               {t("design.advancedParams")}
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
                 {activeGlobalArgCount > 0
                   ? (activeGlobalArgNames.length > 0
                     ? t("design.advancedParamsActiveNames", { count: activeGlobalArgCount, names: activeGlobalArgNames.join(", ") })
@@ -1731,11 +1743,11 @@ function AdvancedParameterField({ name, type, control, register, language }) {
         <Label id={labelId} htmlFor={inputId} className="text-xs">
           {formatParameterLabel(name)}
         </Label>
-        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs uppercase tracking-wide text-muted-foreground">
           {type}
         </span>
       </div>
-      <code className="break-all text-[10px] text-muted-foreground">{name}</code>
+      <code className="break-all text-xs text-muted-foreground">{name}</code>
       {type === "boolean" ? (
         <Controller
           control={control}
@@ -1775,7 +1787,7 @@ function AdvancedParameterField({ name, type, control, register, language }) {
           {...register(fieldName)}
         />
       )}
-      {help.text && <p id={helpId} className="text-[11px] leading-relaxed text-muted-foreground">{help.text}</p>}
+      {help.text && <p id={helpId} className="text-xs leading-relaxed text-muted-foreground">{help.text}</p>}
     </div>
   )
 }

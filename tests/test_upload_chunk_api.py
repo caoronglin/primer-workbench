@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from pathlib import Path
+from types import SimpleNamespace
+
+from primer3.web.repositories.upload_repository import get_upload_repository
 from primer3.web.settings import get_settings
 
 
@@ -33,3 +37,57 @@ def test_chunk_endpoint_rejects_oversized_raw_body_before_storage(client):
 
     assert response.status_code == 413
     assert response.json()["error"]["code"] == "file_too_large"
+
+
+def test_cancel_chunk_upload_removes_staged_data(client):
+    init = client.post("/api/v1/uploads", data={"filename": "reference.fa", "file_size": 8})
+    upload_id = init.json()["upload_id"]
+    storage = get_upload_repository().storage
+    chunk = client.post(f"/api/v1/uploads/{upload_id}/chunks?chunk_index=0", content=b">chr1\nA")
+    assert chunk.status_code == 200
+    assert (storage.tmp_dir / upload_id / "chunk_000000").exists()
+
+    response = client.delete(f"/api/v1/uploads/{upload_id}")
+
+    assert response.status_code == 200
+    assert response.json() == {"deleted": True}
+    assert not (storage.tmp_dir / upload_id).exists()
+    assert client.delete(f"/api/v1/uploads/{upload_id}").json() == {"deleted": False}
+
+
+def test_chunk_completion_publishes_fasta_and_queues_index(client, tmp_path, monkeypatch):
+    from primer3.web.api.v1 import genome as genome_api
+    from primer3.web.repositories.upload_repository import UploadRepository
+    from primer3.web.services.genome_service import GenomeService
+    from primer3.web.storage.uploads import UploadStorage
+
+    storage = UploadStorage(tmp_path / "storage")
+    repository = UploadRepository(storage)
+    service = GenomeService(upload_repo=repository)
+    queued = {}
+
+    class Executor:
+        def submit(self, kind, worker, **kwargs):
+            queued.update({"kind": kind, "worker": worker, **kwargs})
+            return SimpleNamespace(job_id="index-job", status="queued")
+
+    monkeypatch.setattr(genome_api, "get_upload_repository", lambda: repository)
+    monkeypatch.setattr(genome_api, "get_genome_service", lambda: service)
+    monkeypatch.setattr(genome_api, "get_executor", lambda: Executor())
+
+    fasta = b">chr1\nACGT\n"
+    init = client.post("/api/v1/uploads", data={"filename": "reference.fa", "file_size": len(fasta)})
+    assert init.status_code == 200
+    upload_id = init.json()["upload_id"]
+    chunk = client.post(f"/api/v1/uploads/{upload_id}/chunks?chunk_index=0", content=fasta)
+    assert chunk.status_code == 200
+    assert chunk.json()["received_bytes"] == len(fasta)
+
+    completed = client.post(f"/api/v1/uploads/{upload_id}/complete")
+    assert completed.status_code == 200
+    result = completed.json()
+    assert result["index_job"] == {"job_id": "index-job", "status": "queued"}
+    assert queued["kind"] == "genome_upload"
+    assert queued["file_hash"] == result["genome_id"]
+    assert Path(queued["stored_path"]).read_bytes() == fasta
+    assert not (storage.tmp_dir / upload_id).exists()

@@ -1,6 +1,6 @@
 # 文档索引
 
-> 本次更新：2026-09-17，第二轮 Batch A 状态与验证记录（基线 `e5e0123`，未提交修改）；其他条目未重新全量核验。
+> 本次更新：2026-09-25，根目录计划 §10 复核已执行并登记验证记录（含区域序列化缺陷修复），同时登记上传、索引与可读性优化的验证记录；既有批次的历史验证结果未重新全量核验。
 > 状态口径：`参考` 当前有效；`已实施` 已落地并有验证记录；`历史` 保留为证据，不指导施工；
 > `已被取代` 由其它文档接替；`开放` 仍有未完成事项。
 
@@ -9,7 +9,7 @@
 | 文档 | 状态 | 说明 |
 |---|---|---|
 | [../README.md](../README.md) | 参考 | 安装、配置、API、开发与发布入口 |
-| [../plan.md](../plan.md) | 开放 | 第二轮审计与修复计划：Batch A/B/C/D 已实施；容器与浏览器验收待执行 |
+| [../plan.md](../plan.md) | 开放 | 第二轮 Batch A/B/C/D 已实施；§10 复核已执行（含区域序列化缺陷修复与浏览器/边界验收），§11 记录上传/索引/字级优化进度（根目录 `PLAN.md` 同内容） |
 | [../AGENTS.md](../AGENTS.md) | 参考 | Agent/贡献者协作约定与门禁命令 |
 
 ## 架构与参考
@@ -46,6 +46,8 @@
 | [2026-09-17-batch-c-verification.md](optimization/2026-09-17-batch-c-verification.md) | 已实施 | 第二轮 保留策略 / 目录权限 / Cookie 与日志 / Compose 加固：576 passed，3 skipped；容器未验证 |
 | [2026-09-17-batch-d-gapped-verification.md](optimization/2026-09-17-batch-d-gapped-verification.md) | 已实施 | 第二轮 BLAST/gapped 判据与“以 BLAST 为准”裁决；B1 期望值已更新，真实 Bowtie 1.3.1 与 BLAST+ 2.17.0+ 复测通过 |
 | [2026-09-24-blast-only-specificity-scoring.md](optimization/2026-09-24-blast-only-specificity-scoring.md) | 已实施，静态检查完成；测试未执行 | 特异性计分统一由全基因组 BLAST 驱动；Bowtie 与模板内筛查保留为证据，不参与计分 |
+| [2026-09-25-upload-index-readability.md](optimization/2026-09-25-upload-index-readability.md) | 已实施，定向验证通过；发布门禁未完成 | 4 MiB 分片、取消清理、BLAST 索引按需策略及页面字体可读性 |
+| [2026-09-25-workspace-revalidation.md](optimization/2026-09-25-workspace-revalidation.md) | 已执行 | plan §10 复核：隔离检出 600 passed + 工作区合并 606 passed、真实引擎基准 15 passed、浏览器验收与进程内边界检查；修复设计区域序列化缺陷；Docker/跨源浏览器/429 实压仍未验证 |
 | [current-baseline-2026-09-15.md](optimization/current-baseline-2026-09-15.md) | 参考 | 当前 HEAD 的测试、构建与扫描基线 |
 | [2026-09-15-audit-execution.md](optimization/2026-09-15-audit-execution.md) | 已实施 | Batch -1 → 3 执行记录与未验证项 |
 | [phase-3-verification.md](optimization/phase-3-verification.md) | 已实施 | 2026-09-10 增量实施与验证记录（C01–C08） |

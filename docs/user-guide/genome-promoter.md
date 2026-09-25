@@ -2,12 +2,12 @@
 
 ## Uploading a Genome
 
-1. Navigate to **Genome Workspace** (基因组工作区)
-2. Click **Upload Genome** (上传基因组)
-3. Select a FASTA file (.fa, .fasta, .fa.gz if decompressed)
-   - Small files (< 50MB): direct upload
-   - Large files (50-500MB): automatic chunked upload with progress
-4. Wait for indexing (progress shown in real-time)
+1. Navigate to **Template Library** (模板库)
+2. Click the **Drag FASTA here, or click to choose** upload area (拖拽 FASTA 到此处，或点击选择)
+3. Select a FASTA file (.fa, .fasta, .fna, or a gzip-compressed FASTA)
+   - Files up to 8 MiB use direct upload; larger files use chunked upload, up to the configured 4 GiB default limit.
+   - The upload panel shows transfer progress. Cancel removes staged chunks; interrupted uploads are also cleaned by retention sweeps.
+4. Wait for FASTA indexing and BLAST database preparation (job progress is shown while the page is open and resumes after refresh in Template Library). If BLAST is unavailable, its status remains unavailable; Bowtie indexes are prepared only when a separate Bowtie check is requested.
 5. Once indexed, genome overview shows sequence count and total length
 
 ## Uploading Annotations (Optional)
@@ -50,6 +50,5 @@ To design primers for a gene promoter region:
 
 - Genomes are indexed once and stored locally
 - FASTA index allows random access without loading full sequences
-- 500MB E. coli genome: ~30 seconds to index
-- CDS scan of 500MB genome: ~2-5 minutes depending on min length
+- Upload and indexing time depends on file size, storage speed, and available local indexing tools; check the job progress for the current file.
 - All data stays on your local machine — no cloud uploads

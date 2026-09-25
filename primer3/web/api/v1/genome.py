@@ -151,6 +151,12 @@ def complete_upload(upload_id: str):
             "genome_id": result["file_hash"]}
 
 
+@router.delete("/uploads/{upload_id}")
+def cancel_upload(upload_id: str):
+    """Remove staged chunks when a browser cancels or fails an upload."""
+    return {"deleted": get_upload_repository().storage.cancel_upload(upload_id)}
+
+
 # ---------- Bundled reference resources ----------
 @router.get("/genome/resources")
 def list_reference_resources():

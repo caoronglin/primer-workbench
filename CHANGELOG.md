@@ -1,13 +1,18 @@
 # Changelog
 
-## [Unreleased]
+## [3.8.0] - 2026-09-25
 
 ### Added
 
 - Added `docs/repository-cleanup.md` describing the cleanup scope and the deliberately retained items.
+- Added 4 MiB default chunk size for genome uploads with server-side received-byte accounting, so a browser cancel or a dropped connection cleans up staged chunks instead of leaving them behind ([验证记录](docs/optimization/2026-09-25-upload-index-readability.md)).
+- Added FASTA indexing pre-staging of the BLAST database: the BLAST index is prepared once after indexing instead of on the first specificity check; the Bowtie whole-genome index remains a separate, on-demand step. Design and API automatic verification now request BLAST only by default (`bowtie_enabled` defaults to `false`; Bowtie evidence stays available as an independent, non-scoring signal).
+- Added `docs/optimization/2026-09-25-workspace-revalidation.md`: the second-round plan §10 workspace revalidation — isolated-checkout and merged-worktree gates, real-engine B1/gapped benchmarks, browser acceptance, and in-process CORS/413/SSE/retention checks.
 
 ### Changed
 
+- Specificity scoring is now driven solely by the whole-genome BLAST report. Bowtie 1 results and in-template scans remain visible as evidence but no longer lower the specificity score, the validation status, or candidate eligibility; a missing, failed, incomplete or truncated BLAST report stays `not_screened` instead of being inferred from the other engine ([2026-09-24 记录](docs/optimization/2026-09-24-blast-only-specificity-scoring.md)).
+- Raised body and small-text sizes and line heights on the design, template-library, and job-history pages for readability.
 - Changed the default web listen address from `0.0.0.0` to `127.0.0.1` in both the CLI `--host` flag and `Settings.web_host`. The application is local-first, single-user and unauthenticated, as documented in `README.md` and `SECURITY.md`, so the previous default exposed genome data and the API on every interface. `--host 0.0.0.0` and `PRIMER_WEB_HOST` still override it, and the Docker image keeps binding `0.0.0.0` explicitly.
 - Made the design endpoint response payload proportional to the requested pair count: the bulky positional Primer3 candidate pool (`PRIMER_LEFT_n` / `PRIMER_RIGHT_n` / `PRIMER_PAIR_n`) is no longer serialised by default, while `*_NUM_RETURNED` / `*_EXPLAIN` summaries stay intact. The complete dump remains available via `include_raw_result: true`, and the structured `pairs` / `screening_candidates` payloads are unchanged.
 - Memoised the per-primer and per-pair thermodynamic reports for the lifetime of a single design request. A 500-pair candidate pool resolves to a few dozen distinct primers, so hairpin / homodimer / heterodimer / end-stability results are computed once per distinct sequence instead of once per candidate pair.
@@ -15,6 +20,7 @@
 
 ### Fixed
 
+- Fixed typed design regions being serialized in a form the Primer3 bindings reject. `SEQUENCE_EXCLUDED_REGION` is an appendable Boulder-IO tag, so the previously flattened `[start, length]` list was re-emitted as two single-value tags and libprimer3 refused it, which made any excluded region in the design form abort primer design and surface as an opaque "No primers found". Excluded and target regions are now sent as nested `[start, length]` pairs (single or multiple), and multiple included regions fail fast with an explicit validation error instead of an engine error. No Tm model, 3′ rule, or scoring constant was touched; see `tests/test_design_region_serialization.py`.
 - Fixed the cloud-dev (`云原生开发`) preview startup probing the backend with `curl`, which the preview image does not ship (build `cnb-578-1k29q9kq8`). `python:3.14-slim` provides neither `curl` nor `wget`, so the `curl -sf /api/v1/ready` readiness loop **always** failed. The backend had already logged `Application startup complete` / `Uvicorn running on 0.0.0.0:8686`, yet the script waited out its full 120 s timeout, reported `Backend did not become ready in time`, and exited non-zero — failing `stages` and leaving the preview page unreachable. Probing now uses the virtualenv interpreter's stdlib `urllib` (no extra dependency); the loop also fails fast as soon as the backend process exits **and** no instance answers `/api/v1/health`, instead of idling until timeout. The timeout is now configurable via `PRIMER_PREVIEW_READY_TIMEOUT`.
 - Made `scripts/cloud-dev-start.sh` POSIX-shell clean. Stages scripts run under `/bin/sh`, which is `dash` in the preview image, where bash-only syntax aborts immediately: `${PROXY_URI//\{\{port\}\}/$PORT}` reports `sh: 1: Bad substitution` (exit code 2) and `[[ ... ]]` reports `sh: [[: not found`. The preview URL is now assembled with `sed` and conditions use `[ ]`. Note that `dash -n` only catches syntax errors, not the runtime `Bad substitution`, so the regression test executes the URL-building snippet rather than merely parsing it.
 - Reworked the cloud-dev (`云原生开发`) pipeline so the preview no longer depends on the platform-managed Python interpreter (build `cnb-hv7-1k28e092r-001`). The previous fix tried to `pip install -r requirements.txt` from the launch script, but the interpreter `options.launch` runs under is managed by **uv** and carries an `EXTERNALLY-MANAGED` marker, so every install aborted with `error: externally-managed-environment` (PEP 668) and the pipeline failed at `Prepare` with `Preview launch script execution failed` / `准备开发环境` skipped. Concretely:
