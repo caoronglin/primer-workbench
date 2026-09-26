@@ -25,33 +25,34 @@ import { Badge } from "@/components/ui/badge"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import { useQualityAnalyze, useAnalysisExport } from "@/shared/api/hooks"
 import { cn } from "@/lib/utils"
+import StatusMessage from "@/shared/components/feedback/StatusMessage"
 
 /**
  * Map numeric score 0-100 to quality tier and color.
  */
 function scoreToTier(score) {
-  if (score >= 90) return { tier: "excellent", color: "text-emerald-600", bg: "bg-emerald-500", label: "excellent" }
-  if (score >= 75) return { tier: "good", color: "text-emerald-700", bg: "bg-emerald-400", label: "good" }
-  if (score >= 60) return { tier: "acceptable", color: "text-amber-600", bg: "bg-amber-400", label: "acceptable" }
-  return { tier: "poor", color: "text-red-600", bg: "bg-red-500", label: "poor" }
+  if (score >= 90) return { tier: "excellent", color: "text-success", bg: "bg-success", label: "excellent" }
+  if (score >= 75) return { tier: "good", color: "text-success", bg: "bg-success", label: "good" }
+  if (score >= 60) return { tier: "acceptable", color: "text-warning", bg: "bg-warning", label: "acceptable" }
+  return { tier: "poor", color: "text-destructive", bg: "bg-destructive", label: "poor" }
 }
 
 /**
  * Return color classes for a 0-1 normalized metric score.
  */
 function metricColor(score) {
-  if (score >= 0.85) return { bar: "bg-emerald-500", text: "text-emerald-700", dot: "bg-emerald-500" }
-  if (score >= 0.6) return { bar: "bg-amber-500", text: "text-amber-700", dot: "bg-amber-500" }
-  if (score >= 0.3) return { bar: "bg-orange-500", text: "text-orange-700", dot: "bg-orange-500" }
-  return { bar: "bg-red-500", text: "text-red-700", dot: "bg-red-500" }
+  if (score >= 0.85) return { bar: "bg-success", text: "text-success", dot: "bg-success" }
+  if (score >= 0.6) return { bar: "bg-warning", text: "text-warning", dot: "bg-warning" }
+  if (score >= 0.3) return { bar: "bg-warning", text: "text-warning", dot: "bg-warning" }
+  return { bar: "bg-destructive", text: "text-destructive", dot: "bg-destructive" }
 }
 
 /** Color coding for ΔG values. */
 function dgColorClass(dg) {
   if (dg == null) return "text-muted-foreground"
-  if (dg >= -3) return "text-emerald-600"
-  if (dg >= -6) return "text-amber-600"
-  return "text-red-600"
+  if (dg >= -3) return "text-success"
+  if (dg >= -6) return "text-warning"
+  return "text-destructive"
 }
 
 const QUALITY_STATUS_LABELS = new Set(["pass", "good", "moderate", "missing", "excellent", "ideal", "acceptable", "borderline", "poor", "warning", "high", "fail"])
@@ -78,19 +79,19 @@ function riskBadgeClass(risk) {
     case "good":
     case "ideal":
     case "excellent":
-      return "bg-emerald-100 text-emerald-800 border-transparent"
+      return "bg-success/10 text-success border-transparent"
     case "warning":
     case "moderate":
     case "acceptable":
     case "weak":
     case "strong":
     case "borderline":
-      return "bg-amber-100 text-amber-800 border-transparent"
+      return "bg-warning/10 text-warning border-transparent"
     case "high":
     case "fail":
     case "poor":
     case "missing":
-      return "bg-red-100 text-red-800 border-transparent"
+      return "bg-destructive/10 text-destructive border-transparent"
     default:
       return "bg-muted text-muted-foreground border-transparent"
   }
@@ -128,7 +129,7 @@ function MetricCard({ icon: Icon, titleKey, score, value, label, extra }) {
           {t(titleKey)}
         </div>
         {label && (
-          <Badge className={cn("text-[10px]", riskBadgeClass(label))}>
+          <Badge className={cn("text-xs", riskBadgeClass(label))}>
             {localizeQualityLabel(t, label)}
           </Badge>
         )}
@@ -140,7 +141,7 @@ function MetricCard({ icon: Icon, titleKey, score, value, label, extra }) {
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
         <div className={cn("h-full rounded-full transition-[width,background-color]", c.bar)} style={{ width: `${pct}%` }} />
       </div>
-      {extra && <div className="mt-1.5 text-[11px] text-muted-foreground">{extra}</div>}
+      {extra && <div className="mt-1.5 text-xs text-muted-foreground">{extra}</div>}
     </div>
   )
 }
@@ -171,7 +172,7 @@ function ScoreGauge({ score }) {
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className={cn("text-3xl font-bold", tier.color)}>{score.toFixed(0)}</span>
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">/ 100</span>
+          <span className="text-xs uppercase tracking-wider text-muted-foreground">/ 100</span>
         </div>
       </div>
       <Badge className={cn("mt-2 text-xs", riskBadgeClass(tier.tier))}>
@@ -189,7 +190,7 @@ function PrimerThermoPanel({ title, thermo, seqInfo }) {
       <div className="mb-2 flex items-center justify-between">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</span>
         {seqInfo && (
-          <span className="font-mono text-[10px] text-muted-foreground">
+          <span className="font-mono text-xs text-muted-foreground">
             {seqInfo.length} nt · Tm {seqInfo.tm != null ? Number(seqInfo.tm).toFixed(1) : "—"}°C · GC {seqInfo.gc != null ? Number(seqInfo.gc).toFixed(1) : "—"}%
           </span>
         )}
@@ -197,27 +198,27 @@ function PrimerThermoPanel({ title, thermo, seqInfo }) {
       <div className="mb-2 break-all font-mono text-xs">{thermo.sequence || seqInfo?.seq}</div>
       <div className="grid grid-cols-2 gap-2 text-xs">
         <div>
-          <div className="text-[10px] text-muted-foreground">{t("pair.hairpin")}</div>
+          <div className="text-xs text-muted-foreground">{t("pair.hairpin")}</div>
           <div className={cn("flex items-center gap-1 font-mono", dgColorClass(thermo.hairpin_dg))}>
             <span className={cn("inline-block h-1.5 w-1.5 rounded-full",
-              thermo.hairpin_severity === "ok" && "bg-emerald-500",
-              thermo.hairpin_severity === "warning" && "bg-amber-500",
-              thermo.hairpin_severity === "high" && "bg-red-500",
+              thermo.hairpin_severity === "ok" && "bg-success",
+              thermo.hairpin_severity === "warning" && "bg-warning",
+              thermo.hairpin_severity === "high" && "bg-destructive",
             )} />
             {formatDg(thermo.hairpin_dg)}
-           <div className="mt-1 text-[10px] text-muted-foreground">Tm {thermo.hairpin_tm != null ? Number(thermo.hairpin_tm).toFixed(1) : "—"}°C · {thermo.hairpin_risk || "unknown"}</div>
+           <div className="mt-1 text-xs text-muted-foreground">Tm {thermo.hairpin_tm != null ? Number(thermo.hairpin_tm).toFixed(1) : "—"}°C · {thermo.hairpin_risk || "unknown"}</div>
           </div>
         </div>
         <div>
-          <div className="text-[10px] text-muted-foreground">{t("pair.homodimer")}</div>
+          <div className="text-xs text-muted-foreground">{t("pair.homodimer")}</div>
           <div className={cn("flex items-center gap-1 font-mono", dgColorClass(thermo.homodimer_dg))}>
             <span className={cn("inline-block h-1.5 w-1.5 rounded-full",
-              thermo.homodimer_severity === "ok" && "bg-emerald-500",
-              thermo.homodimer_severity === "warning" && "bg-amber-500",
-              thermo.homodimer_severity === "high" && "bg-red-500",
+              thermo.homodimer_severity === "ok" && "bg-success",
+              thermo.homodimer_severity === "warning" && "bg-warning",
+              thermo.homodimer_severity === "high" && "bg-destructive",
             )} />
             {formatDg(thermo.homodimer_dg)}
-           <div className="mt-1 text-[10px] text-muted-foreground">Tm {thermo.homodimer_tm != null ? Number(thermo.homodimer_tm).toFixed(1) : "—"}°C · {thermo.homodimer_risk || "unknown"}</div>
+           <div className="mt-1 text-xs text-muted-foreground">Tm {thermo.homodimer_tm != null ? Number(thermo.homodimer_tm).toFixed(1) : "—"}°C · {thermo.homodimer_risk || "unknown"}</div>
           </div>
         </div>
       </div>
@@ -242,14 +243,14 @@ function EvidencePanels({ result }) {
                 const labelKey = key === "amplicon_size" ? "productSize" : key === "standard_curve_r2" ? "r2" : key === "ntc_clean" ? "ntc" : key === "melt_curve_single_peak" ? "meltCurve" : key === "no_rt_control" ? "noRt" : key
                 return (
                   <div key={key} className="rounded-md bg-muted/30 p-2 text-xs">
-                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("quality." + labelKey)}</div>
+                    <div className="text-xs uppercase tracking-wide text-muted-foreground">{t("quality." + labelKey)}</div>
                     <div className="mt-1 font-mono font-semibold">{String(check.value)}{check.unit ? " " + check.unit : ""}</div>
-                    <Badge className={cn("mt-1 text-[10px]", riskBadgeClass(check.label))}>{t("quality." + check.label, { defaultValue: check.label })}</Badge>
+                    <Badge className={cn("mt-1 text-xs", riskBadgeClass(check.label))}>{t("quality." + check.label, { defaultValue: check.label })}</Badge>
                   </div>
                 )
               })}
             </div>
-            {validation.status === "not_provided" && <p className="mt-2 text-[11px] text-muted-foreground">{t("quality.assayValidationHint")}</p>}
+            {validation.status === "not_provided" && <p className="mt-2 text-xs text-muted-foreground">{t("quality.assayValidationHint")}</p>}
           </div>
         </details>
       )}
@@ -303,6 +304,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
   const [noRtControl, setNoRtControl] = useState("")
   const [mismatchPercent, setMismatchPercent] = useState(0)
   const [inputError, setInputError] = useState("")
+  const [exportError, setExportError] = useState("")
   const [result, setResult] = useState(null)
 
   const qualityMutation = useQualityAnalyze()
@@ -374,6 +376,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
 
   async function handleExport() {
     if (!result) return
+    setExportError("")
     try {
       const exported = await exportMutation.mutateAsync({ result, analysisType: "quality-review" })
       const url = URL.createObjectURL(exported.blob)
@@ -384,6 +387,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
       URL.revokeObjectURL(url)
     } catch (err) {
       console.error("Quality export failed:", err)
+      setExportError(err?.message || String(err))
     }
   }
 
@@ -392,7 +396,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
   const canAnalyze = cleanLeft.length >= 10 && cleanRight.length >= 10 && !loading
 
   return (
-    <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,420px)_1fr]">
+    <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,440px)_1fr]">
       {/* Left: input */}
       <div className="space-y-4">
         <Card>
@@ -426,12 +430,12 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
               />
             </div>
 
-            {inputError && <div className="rounded-md border border-destructive/30 bg-destructive/5 p-2 text-xs text-destructive">{inputError}</div>}
+            {inputError && <StatusMessage type="error" title={t("status.error")}>{inputError}</StatusMessage>}
 
             <div className="grid gap-1.5 rounded-md border bg-muted/20 p-2">
               <Label htmlFor="quality-mismatch-rate" className="text-xs">{t("quality.mismatchRate")} (%)</Label>
               <Input id="quality-mismatch-rate" type="number" min="0" max="100" step="0.1" value={mismatchPercent} onChange={(e) => setMismatchPercent(e.target.value)} />
-              <p className="text-[11px] leading-relaxed text-muted-foreground">{t("quality.mismatchRateHint")}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{t("quality.mismatchRateHint")}</p>
             </div>
 
             {/* Advanced thermo params - compact */}
@@ -441,47 +445,47 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
               </summary>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <div className="grid gap-1">
-                  <Label htmlFor="quality-mv-conc" className="text-[10px]">{t("thermo.mvConc")}</Label>
+                  <Label htmlFor="quality-mv-conc" className="text-xs">{t("thermo.mvConc")}</Label>
                   <Input id="quality-mv-conc" type="number" value={mvConc} onChange={(e) => setMvConc(e.target.value)} />
                 </div>
                 <div className="grid gap-1">
-                  <Label htmlFor="quality-dv-conc" className="text-[10px]">{t("thermo.dvConc")}</Label>
+                  <Label htmlFor="quality-dv-conc" className="text-xs">{t("thermo.dvConc")}</Label>
                   <Input id="quality-dv-conc" type="number" step="0.1" value={dvConc} onChange={(e) => setDvConc(e.target.value)} />
                 </div>
                 <div className="grid gap-1">
-                  <Label htmlFor="quality-dntp-conc" className="text-[10px]">{t("thermo.dntpConc")}</Label>
+                  <Label htmlFor="quality-dntp-conc" className="text-xs">{t("thermo.dntpConc")}</Label>
                   <Input id="quality-dntp-conc" type="number" step="0.1" value={dntpConc} onChange={(e) => setDntpConc(e.target.value)} />
                 </div>
                 <div className="grid gap-1">
-                  <Label htmlFor="quality-dna-conc" className="text-[10px]">{t("thermo.dnaConc")}</Label>
+                  <Label htmlFor="quality-dna-conc" className="text-xs">{t("thermo.dnaConc")}</Label>
                   <Input id="quality-dna-conc" type="number" value={dnaConc} onChange={(e) => setDnaConc(e.target.value)} />
                 </div>
                 <div className="grid gap-1">
-                  <Label htmlFor="quality-temp-c" className="text-[10px]">{t("thermo.tempC")}</Label>
+                  <Label htmlFor="quality-temp-c" className="text-xs">{t("thermo.tempC")}</Label>
                   <Input id="quality-temp-c" type="number" step="0.5" value={tempC} onChange={(e) => setTempC(e.target.value)} />
                 </div>
                 <div className="grid gap-1">
-                  <Label htmlFor="quality-annealing-temp-c" className="text-[10px]">{t("thermo.annealingTempC")}</Label>
+                  <Label htmlFor="quality-annealing-temp-c" className="text-xs">{t("thermo.annealingTempC")}</Label>
                   <Input id="quality-annealing-temp-c" type="number" step="0.5" value={annealingTempC} onChange={(e) => setAnnealingTempC(e.target.value)} />
                 </div>
                 <div className="grid gap-1">
-                  <Label htmlFor="quality-dmso-conc" className="text-[10px]">{t("thermo.dmsoConc")}</Label>
+                  <Label htmlFor="quality-dmso-conc" className="text-xs">{t("thermo.dmsoConc")}</Label>
                   <Input id="quality-dmso-conc" type="number" min="0" max="20" step="0.1" value={dmsoConc} onChange={(e) => setDmsoConc(e.target.value)} />
                 </div>
                 <div className="grid gap-1">
-                  <Label htmlFor="quality-formamide-conc" className="text-[10px]">{t("thermo.formamideConc")}</Label>
+                  <Label htmlFor="quality-formamide-conc" className="text-xs">{t("thermo.formamideConc")}</Label>
                   <Input id="quality-formamide-conc" type="number" min="0" max="10" step="0.01" value={formamideConc} onChange={(e) => setFormamideConc(e.target.value)} />
                 </div>
                 <div className="grid gap-1">
-                  <Label htmlFor="quality-tm-model" className="text-[10px]">{t("thermo.tmModel")}</Label>
+                  <Label htmlFor="quality-tm-model" className="text-xs">{t("thermo.tmModel")}</Label>
                   <Select id="quality-tm-model" value={tmMethod} onChange={(e) => setTmMethod(e.target.value)}><option value="santalucia">SantaLucia</option><option value="breslauer">Breslauer</option></Select>
                 </div>
                 <div className="grid gap-1">
-                  <Label htmlFor="quality-salt-model" className="text-[10px]">{t("thermo.saltModel")}</Label>
+                  <Label htmlFor="quality-salt-model" className="text-xs">{t("thermo.saltModel")}</Label>
                   <Select id="quality-salt-model" value={saltCorrectionMethod} onChange={(e) => setSaltCorrectionMethod(e.target.value)}><option value="santalucia">SantaLucia</option><option value="owczarzy">Owczarzy</option><option value="schildkraut">Schildkraut</option></Select>
                 </div>
                 <div className="grid gap-1">
-                  <Label htmlFor="quality-dmso-factor" className="text-[10px]">{t("thermo.dmsoFactor")}</Label>
+                  <Label htmlFor="quality-dmso-factor" className="text-xs">{t("thermo.dmsoFactor")}</Label>
                   <Input id="quality-dmso-factor" type="number" min="0.01" max="2" step="0.01" value={dmsoFact} onChange={(e) => setDmsoFact(e.target.value)} />
                 </div>
               </div>
@@ -489,15 +493,15 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
 
             <details className="rounded-md border p-2">
               <summary className="cursor-pointer text-xs font-semibold text-muted-foreground hover:text-foreground">{t("quality.assayValidation")}</summary>
-              <p className="mt-2 text-[11px] text-muted-foreground">{t("quality.assayValidationHint")}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{t("quality.assayValidationHint")}</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <div className="grid gap-1"><Label htmlFor="quality-assay-type" className="text-[10px]">{t("quality.assayType")}</Label><Select id="quality-assay-type" value={assayType} onChange={(e) => setAssayType(e.target.value)}><option value="qpcr">qPCR</option><option value="standard_pcr">Standard PCR</option></Select></div>
-                <div className="grid gap-1"><Label htmlFor="quality-product-size" className="text-[10px]">{t("quality.productSize")}</Label><Input id="quality-product-size" type="number" min="1" value={productSize} onChange={(e) => setProductSize(e.target.value)} /></div>
-                <div className="grid gap-1"><Label htmlFor="quality-efficiency" className="text-[10px]">{t("quality.efficiency")}</Label><Input id="quality-efficiency" type="number" min="0" step="0.1" value={efficiencyPercent} onChange={(e) => setEfficiencyPercent(e.target.value)} placeholder="90–110" /></div>
-                <div className="grid gap-1"><Label htmlFor="quality-r2" className="text-[10px]">{t("quality.r2")}</Label><Input id="quality-r2" type="number" min="0" max="1" step="0.001" value={standardCurveR2} onChange={(e) => setStandardCurveR2(e.target.value)} placeholder="≥0.95" /></div>
-                <div className="grid gap-1"><Label htmlFor="quality-ntc" className="text-[10px]">{t("quality.ntc")}</Label><Select id="quality-ntc" value={ntcClean} onChange={(e) => setNtcClean(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></Select></div>
-                <div className="grid gap-1"><Label htmlFor="quality-melt-curve" className="text-[10px]">{t("quality.meltCurve")}</Label><Select id="quality-melt-curve" value={meltCurveSinglePeak} onChange={(e) => setMeltCurveSinglePeak(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></Select></div>
-                <div className="grid gap-1"><Label htmlFor="quality-no-rt" className="text-[10px]">{t("quality.noRt")}</Label><Select id="quality-no-rt" value={noRtControl} onChange={(e) => setNoRtControl(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></Select></div>
+                <div className="grid gap-1"><Label htmlFor="quality-assay-type" className="text-xs">{t("quality.assayType")}</Label><Select id="quality-assay-type" value={assayType} onChange={(e) => setAssayType(e.target.value)}><option value="qpcr">qPCR</option><option value="standard_pcr">Standard PCR</option></Select></div>
+                <div className="grid gap-1"><Label htmlFor="quality-product-size" className="text-xs">{t("quality.productSize")}</Label><Input id="quality-product-size" type="number" min="1" value={productSize} onChange={(e) => setProductSize(e.target.value)} /></div>
+                <div className="grid gap-1"><Label htmlFor="quality-efficiency" className="text-xs">{t("quality.efficiency")}</Label><Input id="quality-efficiency" type="number" min="0" step="0.1" value={efficiencyPercent} onChange={(e) => setEfficiencyPercent(e.target.value)} placeholder="90–110" /></div>
+                <div className="grid gap-1"><Label htmlFor="quality-r2" className="text-xs">{t("quality.r2")}</Label><Input id="quality-r2" type="number" min="0" max="1" step="0.001" value={standardCurveR2} onChange={(e) => setStandardCurveR2(e.target.value)} placeholder="≥0.95" /></div>
+                <div className="grid gap-1"><Label htmlFor="quality-ntc" className="text-xs">{t("quality.ntc")}</Label><Select id="quality-ntc" value={ntcClean} onChange={(e) => setNtcClean(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></Select></div>
+                <div className="grid gap-1"><Label htmlFor="quality-melt-curve" className="text-xs">{t("quality.meltCurve")}</Label><Select id="quality-melt-curve" value={meltCurveSinglePeak} onChange={(e) => setMeltCurveSinglePeak(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></Select></div>
+                <div className="grid gap-1"><Label htmlFor="quality-no-rt" className="text-xs">{t("quality.noRt")}</Label><Select id="quality-no-rt" value={noRtControl} onChange={(e) => setNoRtControl(e.target.value)}><option value="">{t("quality.notProvided")}</option><option value="true">{t("quality.pass")}</option><option value="false">{t("quality.high")}</option></Select></div>
               </div>
             </details>
 
@@ -511,9 +515,9 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
             </Button>
 
             {qualityMutation.isError && (
-              <div className="rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+              <StatusMessage type="error" title={t("status.error")}>
                 {qualityMutation.error?.message || String(qualityMutation.error)}
-              </div>
+              </StatusMessage>
             )}
           </CardContent>
         </Card>
@@ -521,6 +525,21 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
 
       {/* Right: results */}
       <div className="min-w-0 space-y-4">
+        {exportError && (
+          <StatusMessage type="error" title={t("status.error")} onDismiss={() => setExportError("")}>
+            {exportError}
+          </StatusMessage>
+        )}
+
+        {loading && !result && (
+          <Card>
+            <CardContent className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              {t("quality.analyzing")}
+            </CardContent>
+          </Card>
+        )}
+
         {!result && !loading && (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-16 text-center text-sm text-muted-foreground">
@@ -533,11 +552,11 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
         <Card>
           <CardContent className="py-3">
             <div className="mb-2 text-xs font-semibold">{t("quality.colorLegend")}</div>
-            <div className="grid gap-2 text-[11px] sm:grid-cols-4">
-              <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />{t("quality.legendExcellent")}</div>
-              <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" />{t("quality.legendAcceptable")}</div>
-              <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-orange-500" />{t("quality.legendWarning")}</div>
-              <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-red-500" />{t("quality.legendPoor")}</div>
+            <div className="grid gap-2 text-xs sm:grid-cols-4">
+              <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-success" />{t("quality.legendExcellent")}</div>
+              <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-warning" />{t("quality.legendAcceptable")}</div>
+              <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-warning" />{t("quality.legendWarning")}</div>
+              <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-destructive" />{t("quality.legendPoor")}</div>
             </div>
           </CardContent>
         </Card>
@@ -558,7 +577,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
               <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
                 <div className="space-y-2">
                   <ScoreGauge score={result.overall_score} />
-                  <div className="grid grid-cols-2 gap-2 text-center text-[11px]">
+                  <div className="grid grid-cols-2 gap-2 text-center text-xs">
                     <div className="rounded-md border px-2 py-1"><div className="text-muted-foreground">{t("quality.primerScore")}</div><div className="font-mono font-semibold">{Number(result.primer_score ?? result.overall_score).toFixed(1)}</div></div>
                     <div className="rounded-md border px-2 py-1"><div className="text-muted-foreground">{t("quality.validationScore")}</div><div className="font-mono font-semibold">{result.assay_validation?.score != null ? Number(result.assay_validation.score).toFixed(1) : t("quality.notProvided")}</div></div>
                   </div>
@@ -589,36 +608,36 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
                   </div>
                   {/* Pair thermo */}
                   <div className="rounded-md border bg-muted/20 p-3">
-                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       {t("pair.heterodimer")} / {t("quality.tmDiff")} / {t("quality.endStability")}
                     </div>
                     <div className="grid grid-cols-3 gap-3 text-xs">
                       <div>
-                        <div className="text-[10px] text-muted-foreground">{t("pair.heterodimer")}</div>
+                        <div className="text-xs text-muted-foreground">{t("pair.heterodimer")}</div>
                         <div className={cn("flex items-center gap-1 font-mono font-semibold",
                           dgColorClass(result.thermodynamics.heterodimer_dg))}>
                           <span className={cn("inline-block h-1.5 w-1.5 rounded-full",
-                            result.thermodynamics.heterodimer_severity === "ok" && "bg-emerald-500",
-                            result.thermodynamics.heterodimer_severity === "warning" && "bg-amber-500",
-                            result.thermodynamics.heterodimer_severity === "high" && "bg-red-500",
+                            result.thermodynamics.heterodimer_severity === "ok" && "bg-success",
+                            result.thermodynamics.heterodimer_severity === "warning" && "bg-warning",
+                            result.thermodynamics.heterodimer_severity === "high" && "bg-destructive",
                           )} />
                           {formatDg(result.thermodynamics.heterodimer_dg)}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-muted-foreground">{t("quality.tmDiff")}</div>
+                        <div className="text-xs text-muted-foreground">{t("quality.tmDiff")}</div>
                         <div className={cn("flex items-center gap-1 font-mono font-semibold",
-                          result.sequences.tm_diff != null && result.sequences.tm_diff <= 2 ? "text-emerald-600" :
-                          result.sequences.tm_diff != null && result.sequences.tm_diff <= 3 ? "text-amber-600" : "text-red-600")}>
+                          result.sequences.tm_diff != null && result.sequences.tm_diff <= 2 ? "text-success" :
+                          result.sequences.tm_diff != null && result.sequences.tm_diff <= 3 ? "text-warning" : "text-destructive")}>
                           {result.sequences.tm_diff != null ? `${Number(result.sequences.tm_diff).toFixed(2)} °C` : "—"}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-muted-foreground">{t("quality.endStability")}</div>
-                        <div className={cn("font-mono font-semibold", result.thermodynamics.end_stability_risk === "high" ? "text-red-600" : result.thermodynamics.end_stability_risk === "warning" ? "text-amber-600" : "text-emerald-600")}>
+                        <div className="text-xs text-muted-foreground">{t("quality.endStability")}</div>
+                        <div className={cn("font-mono font-semibold", result.thermodynamics.end_stability_risk === "high" ? "text-destructive" : result.thermodynamics.end_stability_risk === "warning" ? "text-warning" : "text-success")}>
                           {`L: ${formatPositiveDg(endEnergy(result.thermodynamics, "left"))} / R: ${formatPositiveDg(endEnergy(result.thermodynamics, "right"))}`}
                         </div>
-                        <div className="text-[10px] text-muted-foreground">{result.thermodynamics.end_stability_risk || "unknown"} · {t("quality.endStabilityThreshold")}</div>
+                        <div className="text-xs text-muted-foreground">{result.thermodynamics.end_stability_risk || "unknown"} · {t("quality.endStabilityThreshold")}</div>
                       </div>
                     </div>
                   </div>
@@ -727,11 +746,11 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
                   {result.recommendations.map((rec, i) => (
                     <li key={i} className="flex items-start gap-2 text-sm">
                       {rec.toLowerCase().includes("passes") || rec.includes("适合") ? (
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                       ) : rec.toLowerCase().includes("consider") || rec.includes("may") || rec.includes("略") || rec.includes("可") ? (
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                       ) : (
-                        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+                        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
                       )}
                       <span>{rec}</span>
                     </li>

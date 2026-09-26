@@ -21,6 +21,7 @@
 | [architecture/backend.md](architecture/backend.md) | 参考 | 后端分层 |
 | [architecture/frontend.md](architecture/frontend.md) | 参考 | 前端结构 |
 | [api/openapi.md](api/openapi.md) | 参考 | REST API 摘要 |
+| [api/backend-reference.md](api/backend-reference.md) | 参考 | 后端函数 / v1 端点 / Pydantic 模型 / Settings 参考（AST 生成，逐条 `file:line` 来源）；由 `scripts/docgen_backend_reference.py` 刷新 |
 | [bowtie-primer-specificity.md](bowtie-primer-specificity.md) | 参考 | Bowtie 打分规则的文献与案例依据 |
 | [repository-cleanup.md](repository-cleanup.md) | 历史 | 2026-09 仓库清理记录 |
 

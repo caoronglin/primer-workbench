@@ -440,8 +440,6 @@ class SpecificityService:
                             seq_str, primer, max_mismatches, strand,
                             limit=remaining, min_start=local_min, max_start=local_max,
                         )
-                        if len(sites) >= remaining:
-                            state["site_scan_may_be_truncated"] = True
                         return [
                             {**site, "start": site["start"] + read_start,
                              "end": site["end"] + read_start, "seqid": sid}
@@ -449,9 +447,14 @@ class SpecificityService:
                         ]
 
                     def add_left_sites(sites: list[dict[str, Any]], forward: bool = False) -> None:
+                        # A scan that returned exactly the number of sites it
+                        # asked for hit the cap, so more sites may exist beyond
+                        # it; the report must not call that evidence complete.
+                        if sites and len(sites) >= site_limit - state["left_site_count"]:
+                            state["left_scan_may_be_truncated"] = True
                         for site in sites:
                             if state["left_site_count"] >= site_limit:
-                                state["site_scan_may_be_truncated"] = True
+                                state["left_scan_may_be_truncated"] = True
                                 break
                             state["left_site_count"] += 1
                             if len(state["left_sites"]) < site_limit:
@@ -460,9 +463,13 @@ class SpecificityService:
                                 state["left_forward_sites"].append(site)
 
                     def add_right_sites(sites: list[dict[str, Any]], reverse: bool = False) -> None:
+                        # See add_left_sites: a saturated scan means the site
+                        # list is capped and the evidence may be incomplete.
+                        if sites and len(sites) >= site_limit - state["right_site_count"]:
+                            state["right_scan_may_be_truncated"] = True
                         for site in sites:
                             if state["right_site_count"] >= site_limit:
-                                state["site_scan_may_be_truncated"] = True
+                                state["right_scan_may_be_truncated"] = True
                                 break
                             state["right_site_count"] += 1
                             if len(state["right_sites"]) < site_limit:
@@ -525,6 +532,14 @@ class SpecificityService:
                 if state["product_count"] != 1:
                     warnings.append(f"Pair produces {state['product_count']} amplicons (not unique).")
 
+            if (
+                state.get("left_scan_may_be_truncated")
+                or state.get("right_scan_may_be_truncated")
+                or state.get("products_truncated")
+            ):
+                warnings.append(
+                    "Specificity scan was truncated; evidence is incomplete and cannot be reported as pass."
+                )
             status = "pass" if not warnings else "warning"
             reports.append({
                 "pair_index": state["pair_index"],
@@ -540,8 +555,8 @@ class SpecificityService:
                 "products": state["products"][:30],
                 "left_sites_truncated": state["left_site_count"] > len(state["left_sites"]),
                 "right_sites_truncated": state["right_site_count"] > len(state["right_sites"]),
-                "left_sites_may_be_truncated": bool(state.get("site_scan_may_be_truncated")),
-                "right_sites_may_be_truncated": bool(state.get("site_scan_may_be_truncated")),
+                "left_sites_may_be_truncated": bool(state.get("left_scan_may_be_truncated")),
+                "right_sites_may_be_truncated": bool(state.get("right_scan_may_be_truncated")),
                 "products_truncated": state["product_count"] > len(state["products"]) or state.get("products_truncated", False),
                 "status": status,
                 "warnings": warnings,

@@ -101,12 +101,12 @@ class JobService:
             raw_job.subscribe(on_progress)
 
         try:
-            start_time = asyncio.get_event_loop().time()
+            start_time = asyncio.get_running_loop().time()
             last_status = self._repo.get(job_id)
             last_status_str = json.dumps(last_status, default=str) if last_status else ""
 
             while True:
-                elapsed = asyncio.get_event_loop().time() - start_time
+                elapsed = asyncio.get_running_loop().time() - start_time
                 if elapsed > timeout:
                     yield self._sse_event({"type": "timeout", "job_id": job_id})
                     break

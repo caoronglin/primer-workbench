@@ -3,6 +3,10 @@ import { Label } from "@/components/ui/label"
 
 /**
  * Labeled form field wrapper — keeps layout consistent across pages.
+ *
+ * a11y: pass `htmlFor` (the control's `id`) so the visible label is
+ * programmatically associated with the child control. `labelId` (optional)
+ * gives the label element itself an id.
  */
 export default function FormField({
   label,

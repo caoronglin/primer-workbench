@@ -151,3 +151,8 @@ Thumbs.db
 # Rust build output, kept so a local `cargo build` in a checkout that still has
 # the historical layout cannot stage ~200 MB of artifacts.
 /target/
+
+# AI 项目记忆（当日会话随项目不共享）
+.ai-memory/*/
+!.ai-memory/project_memory.md
+!.ai-memory/handoff.md

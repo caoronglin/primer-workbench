@@ -9,6 +9,7 @@ from typing import Any
 import pandas as pd
 
 from ..errors import NotFoundError, ValidationError
+from ..input_limits import enforce_text_length
 from ..primer3_adapter import get_runner
 from ..repositories.job_repository import JobRepository, get_job_repository
 from ..repositories.preset_repository import PresetRepository, get_preset_repository
@@ -142,6 +143,7 @@ class BatchService:
             removed_invalid: list[str] = []
             try:
                 raw_seq = str(row[sequence_column])
+                enforce_text_length(raw_seq, "sequence")
                 original_seq = _clean_seq(raw_seq)
                 safe_seq, removed_invalid = clean_sequence_strict(raw_seq)
                 if not safe_seq:

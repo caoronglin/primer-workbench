@@ -242,7 +242,7 @@ def _register_legacy_routes(app: FastAPI):
     """Legacy /api/* routes — all CPU-bound work is dispatched to a thread pool."""
 
     async def _run(fn, *args):
-        loop = __import__("asyncio").get_event_loop()
+        loop = __import__("asyncio").get_running_loop()
         return await loop.run_in_executor(get_io_executor(), fn, *args)
 
     @app.post("/api/analyze")

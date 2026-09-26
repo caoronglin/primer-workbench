@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2, Info, XCircle, X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useT } from "@/shared/lib/i18n"
 
 const VARIANTS = {
   success: {
@@ -30,6 +31,7 @@ export default function StatusMessage({
   onDismiss,
   className,
 }) {
+  const t = useT()
   const variant = VARIANTS[type] || VARIANTS.info
   const Icon = variant.icon
 
@@ -52,7 +54,7 @@ export default function StatusMessage({
           type="button"
           onClick={onDismiss}
           className="-m-1 rounded p-1 opacity-70 hover:opacity-100"
-          aria-label="Dismiss"
+          aria-label={t("common.dismiss")}
         >
           <X className="h-4 w-4" />
         </button>

@@ -11,6 +11,7 @@ from ...repositories.upload_repository import get_upload_repository
 from ...schemas.genome import (
     GenomeRenameRequest,
     PromoterDesignRequest,
+    SequenceTemplateCreateRequest,
 )
 from ...services.genome_service import get_genome_service
 from ...settings import get_settings
@@ -53,6 +54,40 @@ async def upload_genome(
     )
     if result["file_size"] == 0:
         raise ValidationError("Uploaded file is empty")
+    executor = get_executor()
+    job = executor.submit(
+        "genome_upload",
+        service.index_uploaded_genome,
+        metadata={"file_hash": result["file_hash"], "filename": result["filename"]},
+        priority="background",
+        dedupe_key=f"genome-index:{result['file_hash']}",
+        file_hash=result["file_hash"],
+        filename=result["filename"],
+        stored_path=result["stored_path"],
+    )
+    return {
+        "genome_id": result["file_hash"],
+        "filename": result["filename"],
+        "file_size": result["file_size"],
+        "index_job": {"job_id": job.job_id, "status": job.status},
+    }
+
+
+@router.post("/genomes/from-sequence")
+async def create_genome_from_sequence(body: SequenceTemplateCreateRequest):
+    """Save a pasted template sequence as a single-contig FASTA genome.
+
+    Mirrors upload_genome: persist, then start indexing so the template can be
+    reused by BLAST/Bowtie specificity checks. Returns genome_id + job_id.
+    """
+    service = get_genome_service()
+    loop = asyncio.get_running_loop()
+    result = await loop.run_in_executor(
+        get_io_executor(),
+        service.save_sequence_as_genome,
+        body.name,
+        body.sequence,
+    )
     executor = get_executor()
     job = executor.submit(
         "genome_upload",

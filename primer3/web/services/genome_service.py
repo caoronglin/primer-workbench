@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import gzip
+import hashlib
 import io
 import json
 import logging
@@ -39,8 +40,11 @@ from ..primer3_adapter import get_runner
 from ..reference_resources import get_builtin_resource
 from ..repositories.upload_repository import UploadRepository, get_upload_repository
 from ..settings import get_settings
+from .sequence_service import clean_sequence
 
 logger = logging.getLogger(__name__)
+
+_IUPAC_DNA = frozenset("ACGTNRYSWKMBVDH")
 
 
 @contextmanager
@@ -354,6 +358,42 @@ class GenomeService:
     ) -> dict[str, Any]:
         """Save a multipart FASTA stream without buffering it in memory."""
         return self._uploads.save_stream(filename, stream, content_type, format_hint)
+
+    def save_sequence_as_genome(
+        self,
+        name: str,
+        sequence: str,
+        content_type: str = "text/plain",
+    ) -> dict[str, Any]:
+        """Persist a pasted template as a single-contig FASTA genome.
+
+        The cleaned sequence is wrapped in a one-record FASTA so the existing
+        upload/index pipeline treats it exactly like an uploaded file. A
+        staged genome_meta.json records the display name so the initial index
+        pass persists it instead of falling back to the stored file name.
+        Returns the same metadata dict as UploadRepository.save_file
+        (file_hash, stored_path, file_size, filename, ...).
+        """
+        safe_name = str(name or "").strip()
+        if not safe_name or any(ch in safe_name for ch in "\r\n\t><"):
+            raise ValidationError("Template name must be non-empty, single-line, and free of '>' or '<'")
+        cleaned = clean_sequence(sequence)
+        if not cleaned:
+            raise ValidationError("Sequence is empty or contains no characters")
+        invalid = sorted({ch for ch in cleaned if ch not in _IUPAC_DNA})
+        if invalid:
+            raise ValidationError("Sequence contains non-IUPAC characters: " + ", ".join(invalid))
+        # Derive the record id from the sequence (not the display name) so saving
+        # the same template twice dedupes to one genome_id; the name lives in metadata.
+        sequence_id = hashlib.sha256(cleaned.encode()).hexdigest()[:16]
+        fasta_bytes = f">{sequence_id}\n{cleaned}\n".encode()
+        result = self._uploads.save_file(f"{safe_name}.fa", fasta_bytes, content_type)
+
+        genome_id = result["file_hash"]
+        # Reuse the canonical atomic publisher (holds _meta_lock and refreshes
+        # the in-memory cache) so the display name survives the indexing pass.
+        self._publish_genome_metadata(genome_id, {"genome_id": genome_id, "name": safe_name})
+        return result
 
     def write_upload_chunk(self, upload_id: str, chunk_index: int, data: bytes, expected_sha256: str | None = None) -> dict[str, Any]:
         return self._uploads.write_chunk(upload_id, chunk_index, data, expected_sha256)

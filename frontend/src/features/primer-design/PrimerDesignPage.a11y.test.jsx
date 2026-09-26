@@ -18,6 +18,7 @@ vi.mock("@/shared/api/hooks", () => ({
   useUploadGenomeSupportingFiles: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDeleteGenome: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useJob: () => ({ data: undefined }),
+  useSaveTemplate: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 
 describe("design page accessibility", () => {

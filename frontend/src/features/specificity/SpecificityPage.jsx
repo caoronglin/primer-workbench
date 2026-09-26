@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
-  Target, Search, CheckCircle2, AlertTriangle, XCircle, Loader2, Dna,
+  Target, Search, CheckCircle2, AlertTriangle, XCircle, Loader2, Dna, Save,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -13,7 +13,7 @@ import { useT, useI18n } from "@/shared/lib/i18n"
 import FormField from "@/shared/components/forms/FormField"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import SoftwareStatus from "@/shared/components/feedback/SoftwareStatus"
-import { useBlastAvailability, useBlastSpecificity, useBowtieAvailability, useBowtieSpecificity, useGenomes, useJob, useLocalSpecificity, useLocalPairSpecificity } from "@/shared/api/hooks"
+import { useBlastAvailability, useBlastSpecificity, useBowtieAvailability, useBowtieSpecificity, useGenomes, useJob, useLocalSpecificity, useLocalPairSpecificity, useSaveTemplate } from "@/shared/api/hooks"
 import { sanitizeSequence } from "@/shared/lib/sequence-utils"
 
 function strandBadge(strand) {
@@ -303,10 +303,72 @@ function Metric({ label, value, highlight }) {
   )
 }
 
-export default function SpecificityPage() {
+function defaultTemplateName() {
+  const now = new Date()
+  const pad = (value) => String(value).padStart(2, "0")
+  return `Template ${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`
+}
+
+/**
+ * Native <dialog> name prompt for the "save as template" journey. The caller
+ * owns the mutation and the resulting status message.
+ */
+function SaveTemplateDialog({ open, onSave, onCancel, saving, t }) {
+  const dialogRef = useRef(null)
+  const [name, setName] = useState("")
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (open && !dialog.open) {
+      setName(defaultTemplateName())
+      setError(null)
+      if (typeof dialog.showModal === "function") dialog.showModal()
+      else dialog.setAttribute("open", "")
+    } else if (!open && (dialog.open || dialog.hasAttribute("open"))) {
+      if (typeof dialog.close === "function") dialog.close()
+      else dialog.removeAttribute("open")
+    }
+  }, [open])
+
+  const submit = async () => {
+    const trimmed = name.trim()
+    if (!trimmed) {
+      setError(t("template.nameRequired"))
+      return
+    }
+    setError(null)
+    await onSave(trimmed)
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="save-template-title"
+      onCancel={(event) => { event.preventDefault(); onCancel?.() }}
+      className="fixed left-1/2 top-1/2 m-0 w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-slate-950/25"
+    >
+      <div className="space-y-4 p-5">
+        <h2 id="save-template-title" className="text-base font-semibold">{t("template.saveTitle")}</h2>
+        <FormField label={t("template.nameLabel")}>
+          <Input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("template.namePlaceholder")} />
+        </FormField>
+        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onCancel}>{t("template.cancel")}</Button>
+          <Button type="button" onClick={submit} disabled={saving}>{t("template.save")}</Button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+export default function SpecificityPage({ initialSequence = "" }) {
   const t = useT()
   const { language } = useI18n()
   const specMutation = useLocalSpecificity()
+  const saveTemplateMutation = useSaveTemplate()
   const localPairMutation = useLocalPairSpecificity()
   const blastAvailability = useBlastAvailability()
   const blastMutation = useBlastSpecificity()
@@ -346,6 +408,8 @@ export default function SpecificityPage() {
   const [templateSeq, setTemplateSeq] = useState("")
   const [maxMismatches, setMaxMismatches] = useState(0)
   const [status, setStatus] = useState(null)
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
+  const [templateTouched, setTemplateTouched] = useState(false)
 
   const runCheck = async () => {
     setStatus(null)
@@ -493,6 +557,7 @@ export default function SpecificityPage() {
     setPrimerSeq("ATGCGTACGATCGATCGTAGC")
     setBlastLeftSeq("ATGCGTACGATCGATCGTAGC")
     setBlastRightSeq("GCTACGATCGATCGTACGCAT")
+    setTemplateTouched(true)
     setTemplateSeq("ATGCATGCATGCATGCATGCGTACGATCGATCGTAGCCATGCATGCATGCATGC")
     setMaxMismatches(1)
   }
@@ -501,6 +566,48 @@ export default function SpecificityPage() {
   const tLen = useMemo(() => sanitizeSequence(templateSeq).cleaned.length, [templateSeq])
   const localResult = localMode === "pair" ? localPairMutation.data : specMutation.data
   const localPending = localMode === "pair" ? localPairMutation.isPending : specMutation.isPending
+
+  // Prefill the local template box from the workspace sequence until the user
+  // edits it themselves.
+  useEffect(() => {
+    if (!templateTouched && initialSequence) setTemplateSeq(initialSequence)
+  }, [initialSequence, templateTouched])
+
+  const onTemplateChange = (value) => {
+    setTemplateTouched(true)
+    setTemplateSeq(value)
+  }
+
+  const bringTemplateFromDesign = () => {
+    setTemplateTouched(false)
+    setTemplateSeq(initialSequence || "")
+  }
+
+  const openSaveTemplate = () => {
+    if (!sanitizeSequence(templateSeq).cleaned) {
+      setStatus({ type: "error", message: t("design.noSequence") })
+      return
+    }
+    setStatus(null)
+    setSaveTemplateOpen(true)
+  }
+
+  const saveTemplate = async (name) => {
+    const cleaned = sanitizeSequence(templateSeq).cleaned
+    if (!cleaned) {
+      setStatus({ type: "error", message: t("design.noSequence") })
+      return false
+    }
+    try {
+      await saveTemplateMutation.mutateAsync({ name, sequence: cleaned })
+      setSaveTemplateOpen(false)
+      setStatus({ type: "success", message: t("template.saved") })
+      return true
+    } catch (err) {
+      setStatus({ type: "error", message: err?.message || t("template.saveFailed") })
+      return false
+    }
+  }
 
   return (
     <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,520px)_1fr]">
@@ -655,12 +762,23 @@ export default function SpecificityPage() {
             )}
 
             <FormField label={t("spec.templateSeq")}>
+              <div className="flex items-center justify-end gap-1">
+                {initialSequence && (
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={bringTemplateFromDesign}>
+                    {t("spec.bringFromDesign")}
+                  </Button>
+                )}
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={openSaveTemplate}>
+                  <Save className="h-3.5 w-3.5" />
+                  {t("spec.saveAsTemplate")}
+                </Button>
+              </div>
               <Textarea
                 className="mono min-h-[140px] text-sm"
                 placeholder={language === "zh" ? "粘贴模板 DNA 序列..." : "Paste template DNA sequence..."}
                 spellCheck={false}
                 value={templateSeq}
-                onChange={(e) => setTemplateSeq(e.target.value)}
+                onChange={(e) => onTemplateChange(e.target.value)}
               />
               {templateSeq && (
                 <div className="text-[11px] text-muted-foreground">
@@ -692,7 +810,7 @@ export default function SpecificityPage() {
                 onClick={runCheck}
                 disabled={localPending}
               >
-                {specMutation.isPending ? (
+                {localPending ? (
                   <><Loader2 className="h-4 w-4 animate-spin" /> {t("spec.checking")}</>
                 ) : (
                   <><Search className="h-4 w-4" /> {t("spec.runCheck")}</>
@@ -735,7 +853,7 @@ export default function SpecificityPage() {
             <CardTitle>{language === "zh" ? "检查结果" : "Results"}</CardTitle>
           </CardHeader>
           <CardContent>
-            {specMutation.isPending ? (
+            {localPending ? (
               <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 {t("spec.checking")}
@@ -759,6 +877,13 @@ export default function SpecificityPage() {
           </Card>
         )}
       </div>
+      <SaveTemplateDialog
+        open={saveTemplateOpen}
+        onSave={saveTemplate}
+        onCancel={() => setSaveTemplateOpen(false)}
+        saving={saveTemplateMutation.isPending}
+        t={t}
+      />
     </div>
   )
 }

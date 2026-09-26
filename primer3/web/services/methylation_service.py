@@ -12,7 +12,7 @@ import hashlib
 import math
 from typing import Any
 
-from ..errors import InvalidSequenceError
+from ..errors import AppError, InvalidSequenceError
 from ..primer3_adapter import get_runner
 from .design_service import (
     DEFAULT_GLOBAL_ARGS,
@@ -307,8 +307,13 @@ def _design_candidates(
     try:
         raw = runner.design_primers(seq_args, global_args)
         return _primer_results_to_pairs(runner, raw)
-    except Exception:
-        return []
+    except Exception as exc:
+        # Never downgrade an engine failure to 'no_primers': failed evidence
+        # must stay visible instead of looking like an unscreenable template.
+        raise AppError(
+            "Methylation primer design engine failed; no candidate evidence was produced.",
+            error_code="methylation_engine_error",
+        ) from exc
 
 
 def _conversion_summary(sequence: str, methylated: str, unmethylated: str) -> dict[str, Any]:

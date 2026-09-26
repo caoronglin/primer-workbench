@@ -783,7 +783,7 @@ def _rank_pairs(
             -float(pair.get("validation_score", 0) or 0),
             -float(pair.get("quality_score", 0) or 0),
             -int(pair.get("terminal_gc_score", 0) or 0) if prefer_terminal_gc else 0,
-            float(pair.get("pair_penalty", float("inf")) or float("inf")),
+            float(pair["pair_penalty"]) if pair.get("pair_penalty") is not None else float("inf"),
         ),
     )
     recommendation_rank = 0
@@ -1261,7 +1261,7 @@ def _primer_results_to_pairs(
                 "compl_end": 0,
             })
             pairs[-1] = _attach_reference_interval(pairs[-1], template_sequence)
-        pairs[-1] = _apply_pair_score(pairs[-1], template_sequence)
+            pairs[-1] = _apply_pair_score(pairs[-1], template_sequence)
         if pairs:
             return _rank_pairs(pairs)
     for idx in range(pair_count):

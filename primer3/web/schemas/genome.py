@@ -5,6 +5,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from .common import MAX_REQUEST_SEQUENCE_LENGTH
+
 
 class UploadInitRequest(BaseModel):
     filename: str
@@ -65,6 +67,17 @@ class GenomeInfo(BaseModel):
 
 class GenomeRenameRequest(BaseModel):
     name: str = Field(min_length=1, max_length=200)
+
+
+class SequenceTemplateCreateRequest(BaseModel):
+    """Paste a template sequence and save it as a reusable genome/template.
+
+    The sequence is cleaned (uppercased, whitespace/headers stripped); IUPAC
+    characters are allowed. Length is bounded by MAX_REQUEST_SEQUENCE_LENGTH
+    so this endpoint cannot bypass the design-template budget.
+    """
+    name: str = Field(min_length=1, max_length=200)
+    sequence: str = Field(min_length=1, max_length=MAX_REQUEST_SEQUENCE_LENGTH)
 
 
 class FastaSequence(BaseModel):

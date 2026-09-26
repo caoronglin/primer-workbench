@@ -10,7 +10,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import FormField from "@/shared/components/forms/FormField"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
-import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import { useThermoCheck, useAnalysisExport } from "@/shared/api/hooks"
 import { sanitizeSequence } from "@/shared/lib/sequence-utils"
 import { cn } from "@/lib/utils"
@@ -18,9 +17,9 @@ import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
 
 function riskColor(risk) {
   switch (risk) {
-    case "pass": return "text-emerald-600 bg-emerald-50 border-emerald-200"
-    case "warning": return "text-amber-700 bg-amber-50 border-amber-200"
-    case "high": return "text-red-700 bg-red-50 border-red-200"
+    case "pass": return "text-success bg-success/10 border-success/30"
+    case "warning": return "text-warning bg-warning/10 border-warning/30"
+    case "high": return "text-destructive bg-destructive/10 border-destructive/30"
     default: return "text-muted-foreground bg-muted border-border"
   }
 }
@@ -37,7 +36,7 @@ function riskIcon(risk) {
 function riskBadge(risk, t) {
   const Icon = riskIcon(risk)
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium", riskColor(risk))}>
+    <span className={cn("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-medium", riskColor(risk))}>
       <Icon className="h-3 w-3" />
       {t(`pair.risk.${risk}`)}
     </span>
@@ -63,7 +62,7 @@ function ThermoMetric({ label, value, risk, t }) {
   return (
     <div className="rounded-md border bg-background p-3">
       <div className="flex items-center justify-between">
-        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+        <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
         {risk && riskBadge(risk, t)}
       </div>
       <div className="mt-1 font-mono text-sm font-semibold">{value}</div>
@@ -88,7 +87,7 @@ function ConditionMeta({ result, t }) {
   const conditions = params?.conditions
   if (!params || !conditions) return null
   return (
-    <div className="mt-3 rounded-md border bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
+    <div className="mt-3 rounded-md border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
       {t("thermo.model")}: {params.tm_model} · {t("thermo.saltModel")}: {params.salt_correction_method} ·
       {t("thermo.structureCutoff")}: {Number(result.thresholds?.max_structure_tm_c || 47).toFixed(0)} °C ·
       Mg²⁺ {conditions.dv_conc_mM} mM / dNTP {conditions.dntp_conc_mM} mM
@@ -129,17 +128,17 @@ function AdvancedFields({ register, control }) {
         {t("thermo.advancedParams")}
       </summary>
       <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        <FormField label={t("thermo.mvConc")}><Input type="number" min="0" step="0.1" {...register("mv_conc")} /></FormField>
-        <FormField label={t("thermo.dvConc")}><Input type="number" min="0" step="0.1" {...register("dv_conc")} /></FormField>
-        <FormField label={t("thermo.dntpConc")}><Input type="number" min="0" step="0.1" {...register("dntp_conc")} /></FormField>
-        <FormField label={t("thermo.dnaConc")}><Input type="number" min="0.1" step="1" {...register("dna_conc")} /></FormField>
-        <FormField label={t("thermo.tempC")}><Input type="number" step="0.5" {...register("temp_c")} /></FormField>
-        <FormField label={t("thermo.annealingTempC")}><Input type="number" step="0.5" {...register("annealing_temp_c")} /></FormField>
-        <FormField label={t("thermo.dmsoConc")}><Input type="number" min="0" max="20" step="0.1" {...register("dmso_conc")} /></FormField>
-        <FormField label={t("thermo.formamideConc")}><Input type="number" min="0" max="10" step="0.01" {...register("formamide_conc")} /></FormField>
-        <FormField label={t("thermo.maxNnLength")}><Input type="number" min="1" max="200" step="1" {...register("max_nn_length")} /></FormField>
-        <FormField label={t("thermo.maxLoop")}><Input type="number" min="1" max="100" step="1" {...register("max_loop")} /></FormField>
-        <FormField label={t("thermo.tmModel")}>
+        <FormField label={t("thermo.mvConc")} htmlFor="thermo-mv-conc"><Input id="thermo-mv-conc" type="number" min="0" step="0.1" {...register("mv_conc")} /></FormField>
+        <FormField label={t("thermo.dvConc")} htmlFor="thermo-dv-conc"><Input id="thermo-dv-conc" type="number" min="0" step="0.1" {...register("dv_conc")} /></FormField>
+        <FormField label={t("thermo.dntpConc")} htmlFor="thermo-dntp-conc"><Input id="thermo-dntp-conc" type="number" min="0" step="0.1" {...register("dntp_conc")} /></FormField>
+        <FormField label={t("thermo.dnaConc")} htmlFor="thermo-dna-conc"><Input id="thermo-dna-conc" type="number" min="0.1" step="1" {...register("dna_conc")} /></FormField>
+        <FormField label={t("thermo.tempC")} htmlFor="thermo-temp-c"><Input id="thermo-temp-c" type="number" step="0.5" {...register("temp_c")} /></FormField>
+        <FormField label={t("thermo.annealingTempC")} htmlFor="thermo-annealing-temp-c"><Input id="thermo-annealing-temp-c" type="number" step="0.5" {...register("annealing_temp_c")} /></FormField>
+        <FormField label={t("thermo.dmsoConc")} htmlFor="thermo-dmso-conc"><Input id="thermo-dmso-conc" type="number" min="0" max="20" step="0.1" {...register("dmso_conc")} /></FormField>
+        <FormField label={t("thermo.formamideConc")} htmlFor="thermo-formamide-conc"><Input id="thermo-formamide-conc" type="number" min="0" max="10" step="0.01" {...register("formamide_conc")} /></FormField>
+        <FormField label={t("thermo.maxNnLength")} htmlFor="thermo-max-nn-length"><Input id="thermo-max-nn-length" type="number" min="1" max="200" step="1" {...register("max_nn_length")} /></FormField>
+        <FormField label={t("thermo.maxLoop")} htmlFor="thermo-max-loop"><Input id="thermo-max-loop" type="number" min="1" max="100" step="1" {...register("max_loop")} /></FormField>
+        <FormField label={t("thermo.tmModel")} htmlFor="thermo-tm-method">
           <Controller
             control={control}
             name="tm_method"
@@ -151,7 +150,7 @@ function AdvancedFields({ register, control }) {
             )}
           />
         </FormField>
-        <FormField label={t("thermo.saltModel")}>
+        <FormField label={t("thermo.saltModel")} htmlFor="thermo-salt-method">
           <Controller
             control={control}
             name="salt_correction_method"
@@ -164,9 +163,9 @@ function AdvancedFields({ register, control }) {
             )}
           />
         </FormField>
-        <FormField label={t("thermo.dmsoFactor")}><Input type="number" min="0.01" max="2" step="0.01" {...register("dmso_fact")} /></FormField>
+        <FormField label={t("thermo.dmsoFactor")} htmlFor="thermo-dmso-fact"><Input id="thermo-dmso-fact" type="number" min="0.01" max="2" step="0.01" {...register("dmso_fact")} /></FormField>
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">{t("thermo.conditionsHint")}</p>
+      <p className="mt-2 text-xs text-muted-foreground">{t("thermo.conditionsHint")}</p>
     </details>
   )
 }
@@ -288,7 +287,7 @@ export default function ThermoPage() {
   }
 
   return (
-    <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,520px)_1fr]">
+    <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,440px)_1fr]">
       <div className="space-y-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-3">
@@ -309,8 +308,9 @@ export default function ThermoPage() {
 
               <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <TabsContent value="single">
-                  <FormField label={t("thermo.sequence")}>
+                  <FormField label={t("thermo.sequence")} htmlFor="thermo-sequence">
                     <Textarea
+                      id="thermo-sequence"
                       className="mono min-h-[100px] text-sm"
                       placeholder="e.g. ATGCGTACGATCGATCGTAGC"
                       spellCheck={false}
@@ -321,15 +321,17 @@ export default function ThermoPage() {
 
                 <TabsContent value="pair">
                   <div className="space-y-3">
-                    <FormField label={t("thermo.leftSequence")}>
+                    <FormField label={t("thermo.leftSequence")} htmlFor="thermo-left-sequence">
                       <Textarea
+                        id="thermo-left-sequence"
                         className="mono min-h-[70px] text-sm"
                         spellCheck={false}
                         {...register("left_sequence")}
                       />
                     </FormField>
-                    <FormField label={t("thermo.rightSequence")}>
+                    <FormField label={t("thermo.rightSequence")} htmlFor="thermo-right-sequence">
                       <Textarea
+                        id="thermo-right-sequence"
                         className="mono min-h-[70px] text-sm"
                         spellCheck={false}
                         {...register("right_sequence")}
@@ -349,12 +351,11 @@ export default function ThermoPage() {
           </CardContent>
         </Card>
 
-        {status && status.type !== "error" && (
+        {status && (
           <StatusMessage type={status.type} onDismiss={() => setStatus(null)}>
             {status.message}
           </StatusMessage>
         )}
-        <AlertDialog open={status?.type === "error"} title={t("status.error")} description={status?.message || ""} onClose={() => setStatus(null)} />
       </div>
 
       {/* Results */}
@@ -383,7 +384,7 @@ export default function ThermoPage() {
 
             {result && (result.warnings?.length > 0) && (
               <div className="mt-4">
-                <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-warning">
+                <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-warning">
                   {language === "zh" ? "警告" : "Warnings"}
                 </div>
                 <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">

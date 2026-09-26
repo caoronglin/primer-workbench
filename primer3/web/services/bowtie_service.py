@@ -873,7 +873,11 @@ class BowtieService:
                 "unclassified_amplicon_count": target_counts["unclassified"],
                 "target_status": target_status,
                 "expected_target": expected,
-                "status": "pass" if pair_score > 0 and amplicons else "warning",
+                "status": (
+                    "warning"
+                    if (left_hits_truncated or right_hits_truncated or amplicons_truncated)
+                    else ("pass" if pair_score > 0 and amplicons else "warning")
+                ),
                 "left_hits_truncated": left_hits_truncated,
                 "right_hits_truncated": right_hits_truncated,
                 "amplicons_truncated": amplicons_truncated,

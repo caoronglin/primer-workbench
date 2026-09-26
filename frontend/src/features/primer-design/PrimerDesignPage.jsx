@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useRef } from "react"
 import { useForm, Controller } from "react-hook-form"
-import { Play, RotateCcw, Upload, ChevronDown, ChevronRight, Settings2, Database, Trash2, FilePlus2, Loader2, MapPin, X } from "lucide-react"
+import { Play, RotateCcw, Upload, ChevronDown, ChevronRight, Settings2, Database, Trash2, FilePlus2, Loader2, MapPin, Save, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
@@ -24,7 +24,7 @@ import ResultsPanel from "@/features/results/ResultsPanel"
 import GenomeContextPanel, { GENOME_CONTEXT_WINDOW_SIZES } from "./GenomeContextPanel"
 import { mergeSpecificityReports, mergeCombinedSpecificityReports } from "./specificityRanking"
 export { mergeSpecificityReports, mergeCombinedSpecificityReports } from "./specificityRanking"
-import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGenomeRegion, useGenomeRegionWindow, useGenomeFeatures, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob } from "@/shared/api/hooks"
+import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGenomeRegion, useGenomeRegionWindow, useGenomeFeatures, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob, useSaveTemplate } from "@/shared/api/hooks"
 import { parseFastaRecords, validateSequenceText } from "@/shared/lib/sequence-utils"
 import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/primer3-design-params"
 
@@ -471,6 +471,67 @@ export function mergeBowtieReports(pairs, bowtieResult) {
   return mergeSpecificityReports(pairs, { ...bowtieResult, engine: "Bowtie 1" })
 }
 
+function defaultTemplateName() {
+  const now = new Date()
+  const pad = (value) => String(value).padStart(2, "0")
+  return `Template ${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`
+}
+
+/**
+ * Native <dialog> name prompt for the "save as template" journey. The caller
+ * owns the mutation and the resulting status message.
+ */
+function SaveTemplateDialog({ open, onSave, onCancel, saving, t }) {
+  const dialogRef = useRef(null)
+  const [name, setName] = useState("")
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (open && !dialog.open) {
+      setName(defaultTemplateName())
+      setError(null)
+      if (typeof dialog.showModal === "function") dialog.showModal()
+      else dialog.setAttribute("open", "")
+    } else if (!open && (dialog.open || dialog.hasAttribute("open"))) {
+      if (typeof dialog.close === "function") dialog.close()
+      else dialog.removeAttribute("open")
+    }
+  }, [open])
+
+  const submit = async () => {
+    const trimmed = name.trim()
+    if (!trimmed) {
+      setError(t("template.nameRequired"))
+      return
+    }
+    setError(null)
+    await onSave(trimmed)
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="save-template-title"
+      onCancel={(event) => { event.preventDefault(); onCancel?.() }}
+      className="fixed left-1/2 top-1/2 m-0 w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-slate-950/25"
+    >
+      <div className="space-y-4 p-5">
+        <h2 id="save-template-title" className="text-base font-semibold">{t("template.saveTitle")}</h2>
+        <FormField label={t("template.nameLabel")}>
+          <Input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("template.namePlaceholder")} />
+        </FormField>
+        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onCancel}>{t("template.cancel")}</Button>
+          <Button type="button" onClick={submit} disabled={saving}>{t("template.save")}</Button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
 export default function PrimerDesignPage({ initialSequence = "", onSequenceChange }) {
   const t = useT()
   const [storedDraft, , { clear: clearStoredDraft, persist: persistDraft }] = useDebouncedStorage("primer3-design-draft-v1", DESIGN_DRAFT_DEFAULTS)
@@ -491,6 +552,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const [repeatDemand, setRepeatDemand] = useState(false)
   const resultsRef = useRef(null)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
 
   useEffect(() => {
     if (!result) return undefined
@@ -500,6 +562,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
   const { data: genomes = [] } = useGenomes()
   const designMutation = useDesignPrimers()
+  const saveTemplateMutation = useSaveTemplate()
   const specificityMutation = useLocalPairSpecificity()
   const [specificityJobId, setSpecificityJobId] = useState(() => persistedDesignState.specificityJobId)
   const { data: specificityJob } = useJob(specificityJobId)
@@ -1180,6 +1243,31 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     onSequenceChange?.(EXAMPLE_SEQUENCE)
   }
 
+  function openSaveTemplate() {
+    if (!cleaned) {
+      setStatus({ type: "error", message: t("design.noSequence") })
+      return
+    }
+    setStatus(null)
+    setSaveTemplateOpen(true)
+  }
+
+  async function saveTemplate(name) {
+    if (!cleaned) {
+      setStatus({ type: "error", message: t("design.noSequence") })
+      return false
+    }
+    try {
+      await saveTemplateMutation.mutateAsync({ name, sequence: cleaned })
+      setSaveTemplateOpen(false)
+      setStatus({ type: "success", message: t("template.saved") })
+      return true
+    } catch (err) {
+      setStatus({ type: "error", message: err?.message || t("template.saveFailed") })
+      return false
+    }
+  }
+
   return (
     <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,480px)_1fr]">
       {/* Left: form */}
@@ -1334,7 +1422,11 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 </div>}
               </div>
               <FormField label={t("design.sequenceLabel")} htmlFor="design-sequence">
-                <div className="flex justify-end">
+                <div className="flex justify-end gap-1">
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={openSaveTemplate}>
+                    <Save className="h-3.5 w-3.5" />
+                    {t("design.saveAsTemplate")}
+                  </Button>
                   <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={loadExampleSequence}>
                     {t("design.loadExampleSequence")}
                   </Button>
@@ -1676,6 +1768,13 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
         description={t("genome.confirmDelete", { name: genomes.find((genome) => genome.genome_id === selectedGenomeId)?.name || selectedGenomeId })}
         onCancel={() => setConfirmDeleteOpen(false)}
         onConfirm={confirmRemoveGenome}
+      />
+      <SaveTemplateDialog
+        open={saveTemplateOpen}
+        onSave={saveTemplate}
+        onCancel={() => setSaveTemplateOpen(false)}
+        saving={saveTemplateMutation.isPending}
+        t={t}
       />
     </div>
   )

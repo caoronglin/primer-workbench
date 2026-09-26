@@ -344,6 +344,16 @@ export function useUploadGenome() {
   })
 }
 
+export function useSaveTemplate() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ name, sequence }) => apiClient.post("/api/v1/genomes/from-sequence", { name, sequence }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.genomes() })
+    },
+  })
+}
+
 export function useUploadGenomeAnnotation() {
   const qc = useQueryClient()
   return useMutation({

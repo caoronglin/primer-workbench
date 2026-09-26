@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils"
 import { useT, useI18n } from "@/shared/lib/i18n"
 import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
-import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import {
   useUploadGenome, useGenome, useGenomes, useUploadGenomeSupportingFiles, useRenameGenome,
   useJob, useReferenceResources, useInstallReferenceResource, useLocalDataCatalog,
@@ -179,7 +178,7 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
           <section className="rounded-xl border bg-muted/[0.18] p-3 sm:p-4" aria-labelledby="reference-assets-title">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 id="reference-assets-title" className="text-sm font-semibold text-foreground">{t("genome.referenceAssets")}</h3>
-              <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-[9px]">{sourceLabel}</Badge>
+              <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-xs">{sourceLabel}</Badge>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <AssetTile label="FASTA" value={genomeInfo.name} detail={[formatBytes(genomeInfo.file_size), uploadType].join(" · ")} available status={t("genome.indexed")} />
@@ -606,7 +605,8 @@ export default function GenomeWorkspace() {
               {!genomeInfo?.indexed && (
                 <div
                   className={cn(
-                    "flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 text-center transition-colors",
+                    "flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 text-center transition-colors " +
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                     isDragging ? "border-primary bg-primary/5" : "border-border hover:border-primary/50 hover:bg-muted/30",
                   )}
                   role="button"
@@ -763,12 +763,11 @@ export default function GenomeWorkspace() {
           </Card>
 
 
-          {status && status.type !== "error" && (
+          {status && (
             <StatusMessage type={status.type} onDismiss={() => setStatus(null)}>
               {status.message}
             </StatusMessage>
           )}
-          <AlertDialog open={status?.type === "error"} title={t("status.error")} description={status?.message || ""} onClose={() => setStatus(null)} />
         </div>
 
         {/* Right column */}

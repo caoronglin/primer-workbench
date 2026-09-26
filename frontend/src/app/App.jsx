@@ -19,6 +19,7 @@ const BatchPage = lazy(() => import("@/features/batch/BatchPage"))
 const MethylationDesignPage = lazy(() => import("@/features/methylation/MethylationDesignPage"))
 const UsagePage = lazy(() => import("@/features/results/UsagePage"))
 const JobHistoryPage = lazy(() => import("@/features/jobs/JobHistoryPage"))
+const PresetsPage = lazy(() => import("@/features/presets/PresetsPage"))
 
 const HASH_VIEW_ALIASES = {
   "methylation-design": "methylation",
@@ -34,6 +35,7 @@ const PAGE_MAP = {
   methylation: MethylationDesignPage,
   usage: UsagePage,
   jobs: JobHistoryPage,
+  presets: PresetsPage,
 }
 
 export function readHashView() {

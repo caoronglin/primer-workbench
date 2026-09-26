@@ -1,6 +1,7 @@
 import {
   Activity,
   BadgeCheck,
+  Bookmark,
   Clock3,
   Database,
   Map,
@@ -39,6 +40,13 @@ export const NAV_ITEMS = [
     labelEn: "Template Library",
     icon: Map,
     path: "#/genome",
+  },
+  {
+    id: "presets",
+    labelZh: "参数模板",
+    labelEn: "Presets",
+    icon: Bookmark,
+    path: "#/presets",
   },
   {
     id: "specificity",
