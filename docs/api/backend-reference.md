@@ -1,6 +1,6 @@
 # 后端函数 / API 参考
 
-> 本文件由 `scripts/docgen_backend_reference.py` 从源码 AST 生成；生成时间 2026-09-26 11:49 UTC。
+> 本文件由 `scripts/docgen_backend_reference.py` 从源码 AST 生成；生成时间 2026-09-26 11:58 UTC。
 > 状态：`参考`。无 `spec.md`，行为以当前实现为准（来源逐条标注）。
 
 ## 范围与约定
@@ -15,12 +15,12 @@
 
 | Method | Path | 处理函数 | 说明 | 来源 |
 |---|---|---|---|---|
-| `POST` | `/analysis/export` | `export_analysis` | Export a completed quality or thermodynamic analysis as a workbook. | `primer3/web/api/v1/batch.py:225` |
-| `POST` | `/batch/design` | `batch_design` | Submit a batch design job. | `primer3/web/api/v1/batch.py:65` |
-| `GET` | `/batch/{job_id}` | `get_batch_job` | Get batch job status and partial results. | `primer3/web/api/v1/batch.py:159` |
+| `POST` | `/analysis/export` | `export_analysis` | Export a completed quality or thermodynamic analysis as a workbook. | `primer3/web/api/v1/batch.py:231` |
+| `POST` | `/batch/design` | `batch_design` | Submit a batch design job. | `primer3/web/api/v1/batch.py:66` |
+| `GET` | `/batch/{job_id}` | `get_batch_job` | Get batch job status and partial results. | `primer3/web/api/v1/batch.py:165` |
 | `POST` | `/design` | `design_primers` | Design primers for a given sequence. | `primer3/web/api/v1/design.py:15` |
 | `GET` | `/engine` | `engine_info` | Get information about the Primer3 engine. | `primer3/web/api/v1/engine.py:12` |
-| `GET` | `/exports/{job_id}` | `export_results` | Export job results as CSV/TSV. | `primer3/web/api/v1/batch.py:240` |
+| `GET` | `/exports/{job_id}` | `export_results` | Export job results as CSV/TSV. | `primer3/web/api/v1/batch.py:246` |
 | `GET` | `/genome/resources` | `list_reference_resources` | List packaged demo/reference manifests available for local installation. | `primer3/web/api/v1/genome.py:197` |
 | `POST` | `/genome/resources/{resource_id}/install` | `install_reference_resource` | Install and index one packaged FASTA plus its bundled annotation. | `primer3/web/api/v1/genome.py:203` |
 | `GET` | `/genomes` | `list_genomes` | List all indexed genomes. | `primer3/web/api/v1/genome.py:232` |
@@ -50,19 +50,19 @@
 | `GET` | `/primer3/params` | `get_params` | Get Primer3 parameter registry. | `primer3/web/api/v1/primer3.py:80` |
 | `POST` | `/primer3/run` | `primer3_run` | Run a validated low-level Primer3 utility operation. | `primer3/web/api/v1/primer3.py:98` |
 | `POST` | `/promoters/design` | `design_promoter` | Design promoter primers for a CDS region. | `primer3/web/api/v1/genome.py:289` |
-| `POST` | `/quality/analyze` | `quality_analyze` | Analyze primer-pair quality and optional qPCR validation evidence. | `primer3/web/api/v1/batch.py:196` |
+| `POST` | `/quality/analyze` | `quality_analyze` | Analyze primer-pair quality and optional qPCR validation evidence. | `primer3/web/api/v1/batch.py:202` |
 | `GET` | `/ready` | `readiness_check` | Readiness check - verifies data directories exist and Primer3 engine is available. | `primer3/web/api/v1/health.py:17` |
-| `POST` | `/sequence/analyze` | `analyze_sequence` | Analyze a sequence (GC%, length, N count, windowed GC). | `primer3/web/api/v1/sequence.py:23` |
-| `POST` | `/sequence/extract` | `extract_subsequence` | Extract a subsequence by coordinates. | `primer3/web/api/v1/sequence.py:39` |
-| `POST` | `/sequence/filter` | `filter_sequence` | Preview strict base filtering (ACGTN only). | `primer3/web/api/v1/sequence.py:58` |
-| `POST` | `/sequence/reverse-complement` | `reverse_complement` | Get reverse complement of a sequence. | `primer3/web/api/v1/sequence.py:31` |
-| `POST` | `/sequence/upload` | `upload_sequence` | Upload and parse a sequence file (FASTA/FASTQ/plain). | `primer3/web/api/v1/sequence.py:49` |
-| `POST` | `/specificity/blast` | `blast_specificity` | Start a local NCBI BLAST+ Primer-BLAST-style specificity job. | `primer3/web/api/v1/specificity.py:125` |
-| `GET` | `/specificity/blast/status` | `blast_status` | Report whether local NCBI BLAST+ can be used without unpacking archives. | `primer3/web/api/v1/specificity.py:63` |
-| `POST` | `/specificity/bowtie` | `bowtie_specificity` | Start a Bowtie 1 mismatch-scoring job. | `primer3/web/api/v1/specificity.py:145` |
-| `GET` | `/specificity/bowtie/status` | `bowtie_status` | Report whether Bowtie 1 and bowtie-build are available. | `primer3/web/api/v1/specificity.py:69` |
-| `POST` | `/specificity/genome` | `genome_specificity` | Start a bounded genome-wide specificity check job. | `primer3/web/api/v1/specificity.py:91` |
-| `POST` | `/specificity/local` | `local_specificity` | Check a primer or pair within a supplied local template. | `primer3/web/api/v1/specificity.py:74` |
+| `POST` | `/sequence/analyze` | `analyze_sequence` | Analyze a sequence (GC%, length, N count, windowed GC). | `primer3/web/api/v1/sequence.py:34` |
+| `POST` | `/sequence/extract` | `extract_subsequence` | Extract a subsequence by coordinates. | `primer3/web/api/v1/sequence.py:54` |
+| `POST` | `/sequence/filter` | `filter_sequence` | Preview strict base filtering (ACGTN only). | `primer3/web/api/v1/sequence.py:73` |
+| `POST` | `/sequence/reverse-complement` | `reverse_complement` | Get reverse complement of a sequence. | `primer3/web/api/v1/sequence.py:46` |
+| `POST` | `/sequence/upload` | `upload_sequence` | Upload and parse a sequence file (FASTA/FASTQ/plain). | `primer3/web/api/v1/sequence.py:64` |
+| `POST` | `/specificity/blast` | `blast_specificity` | Start a local NCBI BLAST+ Primer-BLAST-style specificity job. | `primer3/web/api/v1/specificity.py:132` |
+| `GET` | `/specificity/blast/status` | `blast_status` | Report whether local NCBI BLAST+ can be used without unpacking archives. | `primer3/web/api/v1/specificity.py:65` |
+| `POST` | `/specificity/bowtie` | `bowtie_specificity` | Start a Bowtie 1 mismatch-scoring job. | `primer3/web/api/v1/specificity.py:152` |
+| `GET` | `/specificity/bowtie/status` | `bowtie_status` | Report whether Bowtie 1 and bowtie-build are available. | `primer3/web/api/v1/specificity.py:71` |
+| `POST` | `/specificity/genome` | `genome_specificity` | Start a bounded genome-wide specificity check job. | `primer3/web/api/v1/specificity.py:98` |
+| `POST` | `/specificity/local` | `local_specificity` | Check a primer or pair within a supplied local template. | `primer3/web/api/v1/specificity.py:76` |
 | `POST` | `/thermo` | `thermo_analysis` | Run Primer3 nearest-neighbor thermodynamic analysis. | `primer3/web/api/v1/thermo.py:19` |
 | `POST` | `/uploads` | `init_or_direct_upload` | Handle uploads: small files via multipart, large via chunked init. | `primer3/web/api/v1/genome.py:112` |
 | `DELETE` | `/uploads/{upload_id}` | `cancel_upload` | Remove staged chunks when a browser cancels or fails an upload. | `primer3/web/api/v1/genome.py:190` |
@@ -79,18 +79,18 @@ _Batch primer design service._
 
 #### class `BatchService`
 
-- 来源：`primer3/web/services/batch_service.py:44`
+- 来源：`primer3/web/services/batch_service.py:45`
 - 说明：Handles batch primer design from table input (CSV/TSV/XLSX).
-- `def process_batch(self, table_data: bytes | pd.DataFrame, params: dict[str, Any] | None = None, job = None) -> dict[str, Any]` — 来源 `primer3/web/services/batch_service.py:57`
-- `def get_result(self, job_id: str) -> dict[str, Any] | None` — 来源 `primer3/web/services/batch_service.py:312`
-- `def export_results(self, job_id: str, fmt: str = 'csv') -> tuple[bytes, str, str]` — 来源 `primer3/web/services/batch_service.py:325`
-- `def export_result_dict(self, result: dict[str, Any], fmt: str = 'csv', filename: str = 'primer3-batch-results') -> tuple[bytes, str, str]` — 来源 `primer3/web/services/batch_service.py:336`
+- `def process_batch(self, table_data: bytes | pd.DataFrame, params: dict[str, Any] | None = None, job = None) -> dict[str, Any]` — 来源 `primer3/web/services/batch_service.py:58`
+- `def get_result(self, job_id: str) -> dict[str, Any] | None` — 来源 `primer3/web/services/batch_service.py:317`
+- `def export_results(self, job_id: str, fmt: str = 'csv') -> tuple[bytes, str, str]` — 来源 `primer3/web/services/batch_service.py:330`
+- `def export_result_dict(self, result: dict[str, Any], fmt: str = 'csv', filename: str = 'primer3-batch-results') -> tuple[bytes, str, str]` — 来源 `primer3/web/services/batch_service.py:341`
 
 ```python
 def get_batch_service() -> BatchService
 ```
 
-- 来源：`primer3/web/services/batch_service.py:412`
+- 来源：`primer3/web/services/batch_service.py:417`
 
 ### `primer3/web/services/blast_service.py`
 
@@ -139,41 +139,41 @@ _Primer design business logic._
 def reset_thermo_report_cache() -> None
 ```
 
-- 来源：`primer3/web/services/design_service.py:97`
+- 来源：`primer3/web/services/design_service.py:98`
 - 说明：Public hook used by tests and long-running processes.
 
 ```python
 def clean_sequence(sequence: str) -> str
 ```
 
-- 来源：`primer3/web/services/design_service.py:121`
+- 来源：`primer3/web/services/design_service.py:122`
 - 说明：Normalize FASTA/plain DNA input into uppercase sequence without whitespace or headers.
 
 ```python
 def first_fasta_record(sequence: str) -> tuple[str, str | None, str | None]
 ```
 
-- 来源：`primer3/web/services/design_service.py:131`
+- 来源：`primer3/web/services/design_service.py:132`
 - 说明：Return first FASTA sequence plus stable id and full header name.
 
 ```python
 def clean_sequence_strict(sequence: str) -> tuple[str, list[str]]
 ```
 
-- 来源：`primer3/web/services/design_service.py:147`
+- 来源：`primer3/web/services/design_service.py:148`
 - 说明：Return Primer3-safe sequence plus sorted list of removed invalid characters.
 
 #### class `DesignService`
 
-- 来源：`primer3/web/services/design_service.py:1464`
+- 来源：`primer3/web/services/design_service.py:1465`
 - 说明：Primer3 design service - orchestrates primer design with preset merging, auto-optimization, and thermodynamic analysis.
-- `def design(self, request_data: dict[str, Any]) -> dict[str, Any]` — 来源 `primer3/web/services/design_service.py:1553`
+- `def design(self, request_data: dict[str, Any]) -> dict[str, Any]` — 来源 `primer3/web/services/design_service.py:1554`
 
 ```python
 def get_design_service() -> DesignService
 ```
 
-- 来源：`primer3/web/services/design_service.py:1982`
+- 来源：`primer3/web/services/design_service.py:1992`
 
 ### `primer3/web/services/design_specificity_workflow.py`
 
@@ -269,20 +269,19 @@ _Job management service with SSE event stream support._
 
 #### class `JobService`
 
-- 来源：`primer3/web/services/job_service.py:15`
+- 来源：`primer3/web/services/job_service.py:12`
 - 说明：Manages job lifecycle and provides SSE streaming of job updates.
-- `def get_job(self, job_id: str) -> dict[str, Any] | None` — 来源 `primer3/web/services/job_service.py:21`
-- `def require_job(self, job_id: str) -> dict[str, Any]` — 来源 `primer3/web/services/job_service.py:24`
-- `def list_jobs(self, job_type: str | None = None, status: str | None = None, limit: int = 50) -> list[dict[str, Any]]` — 来源 `primer3/web/services/job_service.py:31`
-- `def cancel_job(self, job_id: str) -> dict[str, Any]` — 来源 `primer3/web/services/job_service.py:39`
-- `def submit_job(self, job_type: str, func, *, metadata: dict[str, Any] | None = None, **kwargs) -> dict[str, Any]` — 来源 `primer3/web/services/job_service.py:47`
-- `async def event_stream(self, job_id: str, poll_interval: float = 0.5, timeout: float = 3600.0) -> AsyncGenerator[str]` — 来源 `primer3/web/services/job_service.py:57`
+- `def get_job(self, job_id: str) -> dict[str, Any] | None` — 来源 `primer3/web/services/job_service.py:18`
+- `def require_job(self, job_id: str) -> dict[str, Any]` — 来源 `primer3/web/services/job_service.py:21`
+- `def list_jobs(self, job_type: str | None = None, status: str | None = None, limit: int = 50) -> list[dict[str, Any]]` — 来源 `primer3/web/services/job_service.py:28`
+- `def cancel_job(self, job_id: str) -> dict[str, Any]` — 来源 `primer3/web/services/job_service.py:36`
+- `def submit_job(self, job_type: str, func, *, metadata: dict[str, Any] | None = None, **kwargs) -> dict[str, Any]` — 来源 `primer3/web/services/job_service.py:44`
 
 ```python
 def get_job_service() -> JobService
 ```
 
-- 来源：`primer3/web/services/job_service.py:153`
+- 来源：`primer3/web/services/job_service.py:58`
 
 ### `primer3/web/services/local_data_service.py`
 
@@ -531,7 +530,7 @@ Response wrapping data payload.
 
 ### `primer3/web/schemas/design.py`
 
-#### `SequenceRegion` — 来源 `primer3/web/schemas/design.py:13`
+#### `SequenceRegion` — 来源 `primer3/web/schemas/design.py:14`
 
 A region within a sequence (start, length).
 
@@ -540,7 +539,7 @@ A region within a sequence (start, length).
 | `start` | `int` | `—` | `ge=0` |
 | `length` | `int` | `—` | `ge=0` |
 
-#### `PrimerDesignRequest` — 来源 `primer3/web/schemas/design.py:37`
+#### `PrimerDesignRequest` — 来源 `primer3/web/schemas/design.py:38`
 
 Request body for POST /api/v1/design.
 
@@ -593,7 +592,7 @@ Request body for POST /api/v1/design.
 | `global_args` | `dict[str, Any]` | `factory(dict)` | `—` |
 | `strict_bases_only` | `bool` | `True` | `—` |
 
-#### `ThermoResult` — 来源 `primer3/web/schemas/design.py:171`
+#### `ThermoResult` — 来源 `primer3/web/schemas/design.py:165`
 
 Thermodynamic analysis result for a single primer.
 
@@ -608,7 +607,7 @@ Thermodynamic analysis result for a single primer.
 | `hairpin_risk` | `str` | `'pass'` | `—` |
 | `homodimer_risk` | `str` | `'pass'` | `—` |
 
-#### `PairThermoResult` — 来源 `primer3/web/schemas/design.py:183`
+#### `PairThermoResult` — 来源 `primer3/web/schemas/design.py:177`
 
 Thermodynamic analysis for a primer pair.
 
@@ -622,7 +621,7 @@ Thermodynamic analysis for a primer pair.
 | `end_stability_left` | `float | None` | `None` | `—` |
 | `end_stability_right` | `float | None` | `None` | `—` |
 
-#### `PrimerPair` — 来源 `primer3/web/schemas/design.py:194`
+#### `PrimerPair` — 来源 `primer3/web/schemas/design.py:188`
 
 A single primer pair result.
 
@@ -696,7 +695,7 @@ A single primer pair result.
 | `bowtie` | `dict[str, Any] | None` | `None` | `—` |
 | `specificity` | `dict[str, Any] | None` | `None` | `—` |
 
-#### `DesignMetrics` — 来源 `primer3/web/schemas/design.py:276`
+#### `DesignMetrics` — 来源 `primer3/web/schemas/design.py:270`
 
 Metrics about the design run.
 
@@ -708,7 +707,7 @@ Metrics about the design run.
 | `n_count` | `int` | `0` | `—` |
 | `engine` | `str` | `'bindings'` | `—` |
 
-#### `PrimerDesignResponse` — 来源 `primer3/web/schemas/design.py:285`
+#### `PrimerDesignResponse` — 来源 `primer3/web/schemas/design.py:279`
 
 Response from POST /api/v1/design.
 
@@ -763,7 +762,7 @@ Response from POST /api/v1/design.
 | `engine` | `dict[str, Any] | None` | `None` | `—` |
 | `message` | `str | None` | `None` | `—` |
 
-#### `NoPrimersResponse` — 来源 `primer3/web/schemas/design.py:337`
+#### `NoPrimersResponse` — 来源 `primer3/web/schemas/design.py:331`
 
 Response when no primers are found.
 

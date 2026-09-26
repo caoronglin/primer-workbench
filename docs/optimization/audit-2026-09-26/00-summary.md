@@ -1,6 +1,7 @@
 # 消融 / 审计汇总（Wave 1）
 
 - 日期：2026-09-26
+- 状态：Wave 1 审计已闭环；Wave 2/3 修复已实施并通过门禁（2026-09-26 复核：pytest 643、ruff 0、前端 lint 0、vitest 213、build 0）。W2-*.out 为 0 字节空日志，不代表未实施；实施记录见 .ai-memory/20260926/daily.md 与提交 98cc2da 及后续。
 - 基线提交：`e203250`
 - 机器：Linux HPC20D509（共享/容器化，线程数受 cgroup 限制）
 - 方法：5 个只读 subagent 并行审计（A1 后端 / A2 前端 / A3 特异性缺口 / A4 基线 / A5 UI 评审）+ captain 独立复核关键结论。

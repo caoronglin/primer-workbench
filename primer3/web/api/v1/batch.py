@@ -9,6 +9,7 @@ from fastapi.responses import Response
 
 from ...errors import NotFoundError, ValidationError
 from ...input_limits import enforce_text_length
+from ...primer3_args import validate_raw_primer3_args
 from ...repositories.job_repository import get_job_repository
 from ...services.batch_service import get_batch_service
 from ...services.export_service import get_export_service
@@ -142,6 +143,11 @@ async def batch_design(request: Request):
             f"Unsupported Content-Type: {content_type}. Use multipart/form-data or application/json."
         )
 
+    if isinstance(params.get("global_args"), dict):
+        try:
+            validate_raw_primer3_args(params["global_args"], context="batch global_args")
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
     params["preset_id"] = preset_id
 
     job = executor.submit(

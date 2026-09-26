@@ -11,6 +11,7 @@ import pandas as pd
 from ..errors import NotFoundError, ValidationError
 from ..input_limits import enforce_text_length
 from ..primer3_adapter import get_runner
+from ..primer3_args import validate_raw_primer3_args
 from ..repositories.job_repository import JobRepository, get_job_repository
 from ..repositories.preset_repository import PresetRepository, get_preset_repository
 from .design_service import (
@@ -87,6 +88,10 @@ class BatchService:
         product_size_range_column = params.get("product_size_range_column")
         preset_id_column = params.get("preset_id_column", "preset_id")
         global_args_in = params.get("global_args") or {}
+        try:
+            validate_raw_primer3_args(global_args_in, context="batch global_args")
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
         default_preset_id = params.get("preset_id", "qpcr")
         filename = params.get("filename", "input.csv")
 

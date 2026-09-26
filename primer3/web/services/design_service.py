@@ -9,6 +9,7 @@ from typing import Any
 
 from ..errors import InvalidSequenceError, Primer3Error, ValidationError
 from ..primer3_adapter import get_runner
+from ..primer3_args import validate_raw_primer3_args
 from ..repositories.preset_repository import PresetRepository, get_preset_repository
 from ..schemas.design import VALIDATION_STATUSES as _VALIDATION_STATUSES
 from .bowtie_service import MAX_SYNC_PAIRS, get_bowtie_service
@@ -1595,7 +1596,12 @@ class DesignService:
 
         global_args: dict[str, Any] = {}
         global_args.update(DEFAULT_GLOBAL_ARGS)
-        global_args.update(preset.get("global_args", {}))
+        preset_global_args = preset.get("global_args", {}) or {}
+        try:
+            validate_raw_primer3_args(preset_global_args, context="preset global_args")
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+        global_args.update(preset_global_args)
 
         # The UI count is the number of final pairs; Primer3 evaluates a broad
         # 100x pool so the service can select the best candidates after validation.
@@ -1630,6 +1636,10 @@ class DesignService:
         # Overlay raw global_args first; structured workflow controls below remain canonical.
         raw_global = request_data.get("global_args") or {}
         if isinstance(raw_global, dict):
+            try:
+                validate_raw_primer3_args(raw_global, context="global_args")
+            except ValueError as exc:
+                raise ValidationError(str(exc)) from exc
             global_args.update(raw_global)
         # Keep the structured request count canonical even when raw arguments
         # contain a stale PRIMER_NUM_RETURN value.

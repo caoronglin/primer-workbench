@@ -5,6 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, model_validator
 
+from ..primer3_args import validate_raw_primer3_args
 from .common import MAX_REQUEST_SEQUENCE_LENGTH
 
 VALIDATION_STATUSES = ("pass", "warning", "fail", "not_screened")
@@ -151,15 +152,8 @@ class PrimerDesignRequest(BaseModel):
                 raise ValueError("context window requires start < end")
             if self.context_window_end - self.context_window_start > self.bowtie_window_size:
                 raise ValueError("context window exceeds bowtie_window_size")
-        denied_raw_args = {"PRIMER_THERMODYNAMIC_PARAMETERS_PATH", "PRIMER_MISPRIMING_LIBRARY", "PRIMER_MISHYB_LIBRARY"}
-        for field_name, values in (("seq_args", self.seq_args), ("global_args", self.global_args)):
-            for key in values:
-                if not isinstance(key, str) or (not key.isupper()) or (not (key.startswith("PRIMER_") or key.startswith("SEQUENCE_"))):
-                    raise ValueError(f"unsupported raw Primer3 argument: {key}")
-                if key in denied_raw_args or key.endswith(("_PATH", "_FILE", "_LIBRARY")):
-                    raise ValueError(f"unsafe raw Primer3 argument: {key}")
-                if key in {"SEQUENCE_INCLUDED_REGION", "SEQUENCE_TARGET", "SEQUENCE_EXCLUDED_REGION", "SEQUENCE_PRIMER_PAIR_OK_REGION_LIST"}:
-                    raise ValueError(f"raw region argument must use typed region fields: {key}")
+        validate_raw_primer3_args(self.seq_args, context="seq_args")
+        validate_raw_primer3_args(self.global_args, context="global_args")
         if "SEQUENCE_TEMPLATE" in self.seq_args:
             raise ValueError("SEQUENCE_TEMPLATE must be supplied via sequence")
         return self

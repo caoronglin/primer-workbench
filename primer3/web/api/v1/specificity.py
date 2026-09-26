@@ -10,7 +10,9 @@ from pydantic import BaseModel, Field
 from pydantic import ValidationError as PydanticValidationError
 
 from ...errors import ValidationError
+from ...input_limits import enforce_text_length
 from ...repositories.upload_repository import get_upload_repository
+from ...schemas.common import MAX_REQUEST_SEQUENCE_LENGTH
 from ...schemas.specificity import (
     MAX_SPECIFICITY_PAIR_PAYLOAD_CHARS,
     BlastSpecificityRequest,
@@ -46,14 +48,14 @@ def _resolve_genome_id(genome_id: str) -> str:
 
 class LocalSpecificityRequest(BaseModel):
     """Request body for single-primer local specificity check."""
-    primer_seq: str = Field(..., description="Primer sequence to check")
-    template_seq: str | None = Field(default=None, description="Template sequence to scan against")
+    primer_seq: str = Field(..., min_length=1, max_length=MAX_REQUEST_SEQUENCE_LENGTH, description="Primer sequence to check")
+    template_seq: str | None = Field(default=None, max_length=MAX_REQUEST_SEQUENCE_LENGTH, description="Template sequence to scan against")
     max_mismatches: int = Field(default=0, ge=0, le=5, description="Maximum allowed mismatches")
 
 
 class LocalPairSpecificityRequest(BaseModel):
     """Request body for pair-based local specificity check."""
-    sequence: str = Field(..., min_length=1)
+    sequence: str = Field(..., min_length=1, max_length=MAX_REQUEST_SEQUENCE_LENGTH)
     pairs: list[dict[str, Any]] = Field(..., min_length=1, max_length=200)
     max_mismatches: int = Field(default=0, ge=0, le=5)
 
@@ -82,6 +84,11 @@ def local_specificity(body: dict):
             return service.check_local_single(request.primer_seq, template_seq, request.max_mismatches)
 
         request = LocalPairSpecificityRequest(**body)
+        for pair in request.pairs:
+            for key in ("left_seq", "right_seq", "left_sequence", "right_sequence"):
+                value = pair.get(key)
+                if isinstance(value, str):
+                    enforce_text_length(value, key)
         return service.local_check(request.sequence, request.pairs, request.max_mismatches)
     except PydanticValidationError as exc:
         raise ValidationError(str(exc)) from exc

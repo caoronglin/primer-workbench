@@ -19,11 +19,26 @@ def _required_sequence(body: dict, key: str = "sequence") -> str:
     return sequence
 
 
+def _int_arg(body: dict, key: str, default: int) -> int:
+    """Coerce a JSON scalar to int, rejecting booleans and non-integral floats."""
+    value = body.get(key, default)
+    if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+        raise ValidationError(f"{key} must be an integer")
+    try:
+        return int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError(f"{key} must be an integer") from exc
+
+
 @router.post("/sequence/analyze")
 def analyze_sequence(body: dict):
     """Analyze a sequence (GC%, length, N count, windowed GC)."""
     sequence = _required_sequence(body)
-    window_size = body.get("window_size", 60)
+    window_size = _int_arg(body, "window_size", 60)
+    if window_size < 1:
+        raise ValidationError("window_size must be >= 1")
+    if len(str(sequence)) // window_size + 1 > 10_000:
+        raise ValidationError("window_size too small; it would create more than 10000 windows")
     return get_sequence_service().analyze(sequence, window_size=window_size)
 
 
@@ -39,8 +54,8 @@ def reverse_complement(body: dict):
 def extract_subsequence(body: dict):
     """Extract a subsequence by coordinates."""
     sequence = _required_sequence(body)
-    start = body.get("start", 0)
-    end = body.get("end", len(sequence))
+    start = _int_arg(body, "start", 0)
+    end = _int_arg(body, "end", len(sequence))
     subseq = get_sequence_service().subsequence(sequence, start, end)
     return {"sequence": subseq, "start": start, "end": end, "length": len(subseq)}
 

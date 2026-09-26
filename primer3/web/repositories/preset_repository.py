@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import NotFoundError, ValidationError
+from ..primer3_args import validate_raw_primer3_args
 from ..settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -336,6 +337,10 @@ class PresetRepository:
             "builtin": False,
             "global_args": data.get("global_args", {}),
         }
+        try:
+            validate_raw_primer3_args(preset["global_args"], context="preset global_args")
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
         with self._lock:
             self._custom_presets[preset_id] = preset
             self._save()
@@ -356,6 +361,11 @@ class PresetRepository:
                     updated[key] = data[key]
             updated["id"] = preset_id
             updated["builtin"] = False  # Once edited, it becomes a user preset
+            if "global_args" in data:
+                try:
+                    validate_raw_primer3_args(updated["global_args"], context="preset global_args")
+                except ValueError as exc:
+                    raise ValidationError(str(exc)) from exc
 
             self._custom_presets[preset_id] = updated
             self._save()
@@ -415,6 +425,11 @@ class PresetRepository:
                     "builtin": False,
                     "global_args": item.get("global_args", {}),
                 }
+                try:
+                    validate_raw_primer3_args(preset["global_args"], context="imported preset global_args")
+                except ValueError:
+                    skipped += 1
+                    continue
                 self._custom_presets[pid] = preset
                 imported += 1
             self._save()
