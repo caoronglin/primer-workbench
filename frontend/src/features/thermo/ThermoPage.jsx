@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { useForm } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { Play, RotateCcw, Beaker, AlertTriangle, CheckCircle2, HelpCircle, XCircle, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -121,7 +121,7 @@ function PairResult({ result, t }) {
   )
 }
 
-function AdvancedFields({ register }) {
+function AdvancedFields({ register, control }) {
   const t = useT()
   return (
     <details className="rounded-md border bg-muted/30 p-3">
@@ -140,17 +140,29 @@ function AdvancedFields({ register }) {
         <FormField label={t("thermo.maxNnLength")}><Input type="number" min="1" max="200" step="1" {...register("max_nn_length")} /></FormField>
         <FormField label={t("thermo.maxLoop")}><Input type="number" min="1" max="100" step="1" {...register("max_loop")} /></FormField>
         <FormField label={t("thermo.tmModel")}>
-          <Select {...register("tm_method")}>
-            <option value="santalucia">SantaLucia</option>
-            <option value="breslauer">Breslauer</option>
-          </Select>
+          <Controller
+            control={control}
+            name="tm_method"
+            render={({ field }) => (
+              <Select id="thermo-tm-method" value={field.value ?? ""} onChange={field.onChange} onBlur={field.onBlur}>
+                <option value="santalucia">SantaLucia</option>
+                <option value="breslauer">Breslauer</option>
+              </Select>
+            )}
+          />
         </FormField>
         <FormField label={t("thermo.saltModel")}>
-          <Select {...register("salt_correction_method")}>
-            <option value="santalucia">SantaLucia</option>
-            <option value="owczarzy">Owczarzy</option>
-            <option value="schildkraut">Schildkraut</option>
-          </Select>
+          <Controller
+            control={control}
+            name="salt_correction_method"
+            render={({ field }) => (
+              <Select id="thermo-salt-method" value={field.value ?? ""} onChange={field.onChange} onBlur={field.onBlur}>
+                <option value="santalucia">SantaLucia</option>
+                <option value="owczarzy">Owczarzy</option>
+                <option value="schildkraut">Schildkraut</option>
+              </Select>
+            )}
+          />
         </FormField>
         <FormField label={t("thermo.dmsoFactor")}><Input type="number" min="0.01" max="2" step="0.01" {...register("dmso_fact")} /></FormField>
       </div>
@@ -188,7 +200,7 @@ export default function ThermoPage() {
   const [status, setStatus] = useState(null)
   const [draft, setDraft] = useDebouncedStorage("primer3-thermo-draft-v1", THERMO_DRAFT_DEFAULTS)
 
-  const { register, handleSubmit, reset, watch } = useForm({
+  const { register, control, handleSubmit, reset, watch } = useForm({
     defaultValues: draft,
   })
 
@@ -326,7 +338,7 @@ export default function ThermoPage() {
                   </div>
                 </TabsContent>
 
-                <AdvancedFields register={register} />
+                <AdvancedFields register={register} control={control} />
 
                 <Button type="submit" className="w-full" disabled={thermoMutation.isPending}>
                   <Play className="h-4 w-4" />

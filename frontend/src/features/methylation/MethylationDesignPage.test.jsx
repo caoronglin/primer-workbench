@@ -14,6 +14,12 @@ vi.mock("@/shared/api/hooks", () => ({
   useGenomeRegion: () => ({ mutateAsync: mocks.referenceMutateAsync, isPending: false }),
 }))
 
+/** Pick an option from the shared custom dropdown (trigger button + panel). */
+function chooseOption(trigger, optionName) {
+  fireEvent.click(trigger)
+  fireEvent.click(screen.getByRole("option", { name: optionName }))
+}
+
 describe("methylation design form", () => {
   afterEach(() => { cleanup(); vi.clearAllMocks() })
 
@@ -36,8 +42,9 @@ describe("methylation design form", () => {
         <MethylationDesignPage />
       </LanguageProvider>,
     )
-    fireEvent.change(screen.getAllByRole("combobox")[0], { target: { value: "g1" } })
-    fireEvent.change(screen.getAllByRole("combobox")[1], { target: { value: "chr1" } })
+    chooseOption(screen.getAllByRole("combobox")[0], "Demo genome")
+    await waitFor(() => expect(screen.getAllByRole("combobox")[1].hasAttribute("disabled")).toBe(false))
+    chooseOption(screen.getAllByRole("combobox")[1], "chr1")
     fireEvent.click(screen.getByRole("button", { name: "Extract and load reference sequence" }))
     await waitFor(() => expect(mocks.referenceMutateAsync).toHaveBeenCalledWith(expect.objectContaining({ genomeId: "g1", seqid: "chr1" })))
     await waitFor(() => expect(screen.getByPlaceholderText(/promoter/).value).toBe("ACGTACGT"))

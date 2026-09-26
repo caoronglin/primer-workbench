@@ -1,46 +1,86 @@
 import * as React from "react"
 
-import { cn } from "@/lib/utils"
+import { SearchableSelect } from "@/components/ui/searchable-select"
+// Re-exported for call sites that build their own menus from the same contract.
+export { DROPDOWN_PANEL_CLASS, dropdownItemClass, selectTriggerClass } from "@/components/ui/dropdown"
 
-// Single dropdown visual contract. Every dropdown in the app — the native
-// Select, the SearchableSelect combobox and menu-style popovers — uses these
-// classes, so height, padding, font, border, radius, hover/focus ring,
-// disabled state and chevron are identical everywhere. There used to be
-// per-call-site "compact"/"sm" variants; they drifted apart, so the trigger
-// now has exactly one style.
-const SELECT_BASE = [
-  "select-control h-10 w-full rounded-lg border border-border bg-surface py-2 pl-3 pr-9 text-sm shadow-xs outline-none",
-  "transition-[background-color,border-color,box-shadow] duration-150 ease-out",
-  "cursor-pointer hover:border-primary/45 hover:bg-primary/[0.035]",
-  "focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-  "aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:ring-destructive/25",
-  "disabled:cursor-not-allowed disabled:border-border disabled:bg-muted/55 disabled:text-muted-foreground disabled:opacity-100",
-].join(" ")
-
-/** Shared trigger classes for native and custom dropdowns. */
-export function selectTriggerClass({ className } = {}) {
-  return cn(SELECT_BASE, className)
+/**
+ * Collect `<option>` entries from declarative children.
+ *
+ * The shared Select keeps the native `<select><option/></select>` call-site
+ * shape (value + onChange + option children) but renders the app's own listbox,
+ * so every dropdown in the workbench — including long, clipped option labels —
+ * looks and behaves like the searchable picker on the primer-design page.
+ */
+function optionEntries(children, out = []) {
+  React.Children.forEach(children, (child) => {
+    if (child == null || typeof child === "boolean") return
+    if (Array.isArray(child)) {
+      optionEntries(child, out)
+      return
+    }
+    if (typeof child === "string" || typeof child === "number") return
+    const type = child.type
+    if (type === "option") {
+      const label = React.Children.toArray(child.props.children).map(String).join("")
+      const value = child.props.value == null ? label : String(child.props.value)
+      out.push({ value, label })
+      return
+    }
+    // Fragments and wrapper elements (e.g. `.map` results) are walked through.
+    if (child.props?.children != null) optionEntries(child.props.children, out)
+  })
+  return out
 }
 
-// Shared popover/list contract for dropdown menus (searchable select, action
-// menus). Keeps panel radius, border, surface and item hover identical.
-export const DROPDOWN_PANEL_CLASS = "z-50 rounded-lg border border-border bg-surface p-1.5 shadow-md"
+/**
+ * Drop-in replacement for a native `<select>`.
+ *
+ * Keeps `value` / `onChange({ target: { value, name } })` / `<option>` children
+ * plus `id`, `disabled` and the aria attributes, so existing call sites and
+ * tests keep their shape while sharing exactly one dropdown implementation.
+ */
+const Select = React.forwardRef(function Select({
+  children,
+  value,
+  onChange,
+  name,
+  disabled = false,
+  id,
+  className,
+  placeholder,
+  searchable,
+  onBlur,
+  "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
+  ...rest
+}, ref) {
+  const options = React.useMemo(() => optionEntries(children), [children])
+  const current = value == null ? "" : String(value)
+  const selected = options.find((option) => option.value === current)
+  const resolvedPlaceholder = placeholder ?? selected?.label ?? options[0]?.label ?? ""
 
-export function dropdownItemClass({ selected = false, className } = {}) {
-  return cn(
-    "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors",
-    "focus-visible:outline-none focus-visible:bg-muted",
-    selected ? "bg-primary/10 font-medium text-primary" : "text-foreground hover:bg-muted",
-    "disabled:cursor-not-allowed disabled:opacity-50",
-    className,
+  return (
+    <SearchableSelect
+      ref={ref}
+      id={id}
+      value={current}
+      onValueChange={(next) => onChange?.({ target: { value: next, name } })}
+      onBlur={onBlur}
+      options={options}
+      disabled={Boolean(disabled)}
+      className={className}
+      placeholder={resolvedPlaceholder}
+      searchable={searchable ?? options.length > 5}
+      aria-label={ariaLabel}
+      aria-describedby={ariaDescribedBy}
+      aria-invalid={ariaInvalid}
+      data-select-value={current}
+      {...rest}
+    />
   )
-}
-
-const Select = React.forwardRef(({ className, children, ...props }, ref) => (
-  <select ref={ref} className={selectTriggerClass({ className })} {...props}>
-    {children}
-  </select>
-))
+})
 Select.displayName = "Select"
 
 export { Select }

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from importlib.metadata import PackageNotFoundError, version
 
-FALLBACK_VERSION = "3.8.4"
+FALLBACK_VERSION = "3.8.5"
 
 
 def app_version() -> str:

@@ -151,6 +151,22 @@ describe("app shell navigation accessibility", () => {
     expect(await findA11yViolations(expanded.container)).toEqual([])
   })
 
+  it("starts with the sidebar collapsed and can expand it", async () => {
+    window.innerWidth = 1280
+    setLocation("/#/primer-design")
+    const { container } = render(withLanguage("zh", <App />))
+
+    // Collapsed default: icon-only rail (labels are not rendered, the buttons
+    // keep their accessible names) and the header offers "展开导航栏".
+    expect(container.querySelector('[data-sidebar="true"]')?.className).toContain("w-14")
+    expect(screen.queryByText("特异性检查")).toBeNull()
+    expect(screen.getByRole("button", { name: "展开导航栏" })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "展开导航栏" }))
+    expect(await screen.findByText("特异性检查")).toBeTruthy()
+    expect(container.querySelector('[data-sidebar="true"]')?.className).toContain("w-56")
+  })
+
   it("keeps the mobile close control, status rail, and jobs link reachable at 320px", async () => {
     window.innerWidth = 320
     setLocation("/#/thermo")

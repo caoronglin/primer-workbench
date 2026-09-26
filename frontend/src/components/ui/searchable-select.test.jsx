@@ -83,4 +83,122 @@ describe("SearchableSelect", () => {
     expect(screen.getByRole("option", { name: "chr1" }).className).toContain("bg-primary/10")
     expect(screen.getByRole("option", { name: "chr2" }).className).toContain("hover:bg-muted")
   })
+
+  it("opens with the keyboard, moves the active option and selects it with Enter", () => {
+    const onValueChange = vi.fn()
+    render(
+      <SearchableSelect
+        id="keyboard-list"
+        value="chr1"
+        onValueChange={onValueChange}
+        options={options}
+        searchable={false}
+        aria-label="Chromosome"
+      />,
+    )
+    const trigger = screen.getByRole("combobox", { name: "Chromosome" })
+
+    fireEvent.keyDown(trigger, { key: "ArrowDown" })
+    expect(trigger.getAttribute("aria-expanded")).toBe("true")
+    // Opening starts the active option on the current selection.
+    expect(trigger.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: "chr1" }).id,
+    )
+
+    fireEvent.keyDown(trigger, { key: "ArrowDown" })
+    expect(trigger.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: "chr2" }).id,
+    )
+
+    fireEvent.keyDown(trigger, { key: "End" })
+    expect(trigger.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: "scaf_21" }).id,
+    )
+
+    fireEvent.keyDown(trigger, { key: "Home" })
+    expect(trigger.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: "chr1" }).id,
+    )
+
+    fireEvent.keyDown(trigger, { key: "ArrowDown" })
+    fireEvent.keyDown(trigger, { key: "Enter" })
+
+    expect(onValueChange).toHaveBeenCalledWith("chr2")
+    expect(trigger.getAttribute("aria-expanded")).toBe("false")
+    expect(screen.queryByRole("option")).toBeNull()
+  })
+
+  it("moves the active option inside the search field and selects with Enter", () => {
+    const onValueChange = vi.fn()
+    render(
+      <SearchableSelect
+        id="keyboard-search"
+        value=""
+        onValueChange={onValueChange}
+        options={options}
+        placeholder="Pick"
+        searchPlaceholder="Search"
+      />,
+    )
+    const trigger = screen.getByRole("combobox")
+    fireEvent.keyDown(trigger, { key: "ArrowDown" })
+
+    const input = screen.getByRole("searchbox", { name: "Search" })
+    expect(input.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: "chr1" }).id,
+    )
+
+    fireEvent.keyDown(input, { key: "ArrowDown" })
+    expect(input.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: "chr2" }).id,
+    )
+
+    fireEvent.keyDown(input, { key: "Enter" })
+    expect(onValueChange).toHaveBeenCalledWith("chr2")
+    expect(trigger.getAttribute("aria-expanded")).toBe("false")
+  })
+
+  it("resets the active option to the first match when the query changes", () => {
+    const onValueChange = vi.fn()
+    render(
+      <SearchableSelect
+        id="keyboard-filter"
+        value=""
+        onValueChange={onValueChange}
+        options={options}
+        placeholder="Pick"
+        searchPlaceholder="Search"
+      />,
+    )
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" })
+    const input = screen.getByRole("searchbox", { name: "Search" })
+
+    fireEvent.change(input, { target: { value: "scaf" } })
+    expect(input.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: "scaf_21" }).id,
+    )
+
+    fireEvent.keyDown(input, { key: "Enter" })
+    expect(onValueChange).toHaveBeenCalledWith("scaf_21")
+  })
+
+  it("closes on Escape and returns focus to the trigger", () => {
+    render(
+      <SearchableSelect
+        id="escape"
+        value=""
+        onValueChange={vi.fn()}
+        options={options}
+        searchable={false}
+        aria-label="Chromosome"
+      />,
+    )
+    const trigger = screen.getByRole("combobox", { name: "Chromosome" })
+    fireEvent.keyDown(trigger, { key: "ArrowDown" })
+    expect(trigger.getAttribute("aria-expanded")).toBe("true")
+
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(trigger.getAttribute("aria-expanded")).toBe("false")
+    expect(document.activeElement).toBe(trigger)
+  })
 })

@@ -27,6 +27,12 @@ const pair = {
   validation_score: 93.4,
 }
 
+/** Pick an option from the shared custom dropdown (trigger button + panel). */
+function chooseOption(trigger, optionName) {
+  fireEvent.click(trigger)
+  fireEvent.click(screen.getByRole("option", { name: optionName }))
+}
+
 describe("GenomeContextPanel", () => {
   afterEach(() => {
     cleanup()
@@ -288,8 +294,8 @@ describe("GenomeContextPanel", () => {
 
     expect(screen.getByText("Zm00001eb000210 · 11,211 bp · clipped")).toBeTruthy()
     const windowSelect = screen.getByRole("combobox", { name: "Genome context window" })
-    expect(windowSelect.value).toBe("10000")
-    fireEvent.change(windowSelect, { target: { value: "20000" } })
+    expect(windowSelect.getAttribute("data-select-value")).toBe("10000")
+    chooseOption(windowSelect, "20 kb")
     expect(onContextWindowSizeChange).toHaveBeenCalledWith(20000)
 
     const gene = container.querySelector('[aria-label="Zm00001eb000210"]')

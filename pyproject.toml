@@ -1,6 +1,6 @@
 [project]
 name = "primer-web"
-version = "3.8.4"
+version = "3.8.5"
 description = "Primer3 Web Workbench - local PCR/qPCR/cloning/sequencing/CDS/promoter primer design"
 readme = "README.md"
 license = "GPL-2.0-or-later"

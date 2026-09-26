@@ -73,7 +73,7 @@ FROM python:3.14-slim AS runtime
 
 LABEL maintainer="Primer3 Web Workbench" \
       description="Local web-based primer design tool powered by Primer3" \
-      version="3.8.4"
+      version="3.8.5"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

@@ -1379,23 +1379,35 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <FormField label={t("design.taskMode")} htmlFor="design-task-mode">
-                  <Select id="design-task-mode" {...register("task_mode")}>
-                    <option value="pick_pcr_primers">{t("design.task.pickPcr")}</option>
-                    <option value="generic">{t("design.task.generic")}</option>
-                    <option value="pick_pcr_primers_and_hybridization_probe">{t("design.task.pickProbe")}</option>
-                    <option value="pick_left_only">{t("design.task.leftOnly")}</option>
-                    <option value="pick_right_only">{t("design.task.rightOnly")}</option>
-                    <option value="pick_hyb_probe_only">{t("design.task.probeOnly")}</option>
-                    <option value="check_primers">{t("design.task.check")}</option>
-                  </Select>
+                  <Controller
+                    control={control}
+                    name="task_mode"
+                    render={({ field }) => (
+                      <Select id="design-task-mode" value={field.value ?? ""} onChange={field.onChange} onBlur={field.onBlur}>
+                        <option value="pick_pcr_primers">{t("design.task.pickPcr")}</option>
+                        <option value="generic">{t("design.task.generic")}</option>
+                        <option value="pick_pcr_primers_and_hybridization_probe">{t("design.task.pickProbe")}</option>
+                        <option value="pick_left_only">{t("design.task.leftOnly")}</option>
+                        <option value="pick_right_only">{t("design.task.rightOnly")}</option>
+                        <option value="pick_hyb_probe_only">{t("design.task.probeOnly")}</option>
+                        <option value="check_primers">{t("design.task.check")}</option>
+                      </Select>
+                    )}
+                  />
                 </FormField>
                 <FormField label={t("design.primerType")} htmlFor="design-primer-type">
-                  <Select id="design-primer-type" {...register("primer_type")}>
-                    <option value="pair">{t("design.primerType.pair")}</option>
-                    <option value="left">{t("design.primerType.left")}</option>
-                    <option value="right">{t("design.primerType.right")}</option>
-                    <option value="probe">{t("design.primerType.probe")}</option>
-                  </Select>
+                  <Controller
+                    control={control}
+                    name="primer_type"
+                    render={({ field }) => (
+                      <Select id="design-primer-type" value={field.value ?? ""} onChange={field.onChange} onBlur={field.onBlur}>
+                        <option value="pair">{t("design.primerType.pair")}</option>
+                        <option value="left">{t("design.primerType.left")}</option>
+                        <option value="right">{t("design.primerType.right")}</option>
+                        <option value="probe">{t("design.primerType.probe")}</option>
+                      </Select>
+                    )}
+                  />
                 </FormField>
               </div>
 

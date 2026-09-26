@@ -54,7 +54,11 @@ export default function App() {
   const [activeView, setActiveView] = useState(() => resolveInitialView(storedState.activeView))
   const [sequence, setSequence, sequenceCache] = usePersistentSequence(storedState.sequence || "", storedState.sequenceName || "")
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 768)
-  const [sidebarCollapsed, setSidebarCollapsed] = useDebouncedStorage("primer3-sidebar-collapsed-v1", false)
+  // Sidebar starts collapsed: the workbench is form-heavy and the nav is used
+  // less often than the panels. The key is versioned so the new default applies
+  // to browsers that stored the previous expanded state; an explicit toggle is
+  // still remembered afterwards.
+  const [sidebarCollapsed, setSidebarCollapsed] = useDebouncedStorage("primer3-sidebar-collapsed-v2", true)
   const { data: engineInfo } = useEngineInfo()
   const bowtieAvailability = useBowtieAvailability()
   const blastAvailability = useBlastAvailability()

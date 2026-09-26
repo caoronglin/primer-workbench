@@ -89,6 +89,12 @@ function renderResults(props = {}) {
   )
 }
 
+/** Pick an option from the shared custom dropdown (trigger button + panel). */
+function chooseOption(trigger, optionName) {
+  fireEvent.click(trigger)
+  fireEvent.click(screen.getByRole("option", { name: optionName }))
+}
+
 describe("single-design export controls", () => {
   beforeEach(() => vi.clearAllMocks())
   afterEach(() => cleanup())
@@ -152,8 +158,7 @@ describe("single-design export controls", () => {
     ]
     renderResults({ result: { ...result, pairs } })
 
-    const sort = screen.getByRole("combobox", { name: "Sort by" })
-    fireEvent.change(sort, { target: { value: "penalty" } })
+    chooseOption(screen.getByRole("combobox", { name: "Sort by" }), "Primer3 penalty (low to high)")
 
     expect(screen.getAllByText(/Penalty (4.00|1.00)/).map((element) => element.textContent)).toEqual(["Penalty 1.00", "Penalty 4.00"])
   })

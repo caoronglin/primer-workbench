@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.8.5] - 2026-09-25
+
+### Changed
+
+- The sidebar now starts collapsed (icon-only rail) instead of expanded. The preference key moved from `primer3-sidebar-collapsed-v1` to `-v2`, so browsers that stored the previous expanded default pick up the new one; an explicit expand/collapse toggle is still remembered afterwards.
+- **Every dropdown in the app is now the same component.** The shared `Select` keeps its native call-site shape (`value` + `onChange({ target })` + `<option>` children) but renders the app's own listbox, so the primer-design page's picker style is shared by the batch, specificity, quality-review, thermo, job-history and methylation pages. This also fixes the visible defect on other pages where a long option label was hard-clipped mid-character by the browser's native select (the shared trigger truncates with an ellipsis). The dropdown contract (`selectTriggerClass`, `DROPDOWN_PANEL_CLASS`, `dropdownItemClass`) moved to `components/ui/dropdown.js` so `Select` and `SearchableSelect` share one implementation without a circular import, and `data-*` attributes are forwarded to the trigger.
+- The four `{...register(...)}` dropdown call sites became `Controller`-driven. A non-native control cannot re-render from form state, so presets or programmatic updates would have left the trigger showing the first option.
+
+### Fixed
+
+- Keyboard navigation in the shared dropdown. Replacing the native `<select>` had left the custom listbox with open-on-keypress only: ArrowDown/ArrowUp re-opened the menu instead of walking the options, and Enter could not select. The listbox now tracks an active option with `aria-activedescendant`; ArrowDown/ArrowUp (plus Home/End) move it, Enter/Space select it, Escape closes and returns focus to the trigger, and the options stay out of the tab order so Tab moves on. The search field drives the same navigation while filtering, the active row is highlighted, and it is scrolled into view when it walks past the visible rows.
+
 ## [3.8.4] - 2026-09-25
 
 ### Changed

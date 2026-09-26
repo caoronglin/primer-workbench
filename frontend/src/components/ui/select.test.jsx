@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest"
-import { cleanup, render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { Select } from "./select"
 
 afterEach(() => {
@@ -8,23 +8,83 @@ afterEach(() => {
 })
 
 describe("Select", () => {
-  it("applies the unified default native-select treatment", () => {
-    render(<Select aria-label="Genome"><option>Reference genome</option></Select>)
+  it("renders the shared dropdown trigger with the option labels", () => {
+    render(
+      <Select aria-label="Genome" value="ref">
+        <option value="ref">Reference genome</option>
+        <option value="alt">Alternative</option>
+      </Select>,
+    )
 
-    const select = screen.getByRole("combobox", { name: "Genome" })
-    expect(select.tagName).toBe("SELECT")
-    expect(select.className).toContain("select-control")
-    expect(select.className).toContain("h-10")
-    expect(select.className).toContain("focus-visible:ring-2")
+    const trigger = screen.getByRole("combobox", { name: "Genome" })
+    // Same trigger contract as the searchable picker on the primer-design page.
+    expect(trigger.tagName).toBe("BUTTON")
+    expect(trigger.className).toContain("select-control")
+    expect(trigger.className).toContain("h-10")
+    expect(trigger.getAttribute("data-select-value")).toBe("ref")
+    expect(trigger.textContent).toContain("Reference genome")
   })
 
-  it("has no per-call-site size variants, so every dropdown matches", () => {
-    render(<Select disabled aria-label="Sort"><option>Validation</option></Select>)
+  it("emits a change event shaped like a native select", () => {
+    const onChange = vi.fn()
+    render(
+      <Select aria-label="Genome" name="genome_id" value="ref" onChange={onChange}>
+        <option value="ref">Reference genome</option>
+        <option value="alt">Alternative</option>
+      </Select>,
+    )
 
-    const select = screen.getByRole("combobox", { name: "Sort" })
-    expect(select.className).toContain("h-10")
-    expect(select.className).not.toMatch(/h-8|h-9/)
-    expect(select.className).toContain("disabled:bg-muted/55")
-    expect(select.disabled).toBe(true)
+    fireEvent.click(screen.getByRole("combobox", { name: "Genome" }))
+    fireEvent.click(screen.getByRole("option", { name: "Alternative" }))
+
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][0].target).toEqual({ value: "alt", name: "genome_id" })
+  })
+
+  it("selects with the keyboard and emits the native-shaped change event", () => {
+    const onChange = vi.fn()
+    render(
+      <Select aria-label="Genome" name="genome_id" value="ref" onChange={onChange}>
+        <option value="ref">Reference genome</option>
+        <option value="alt">Alternative</option>
+      </Select>,
+    )
+    const trigger = screen.getByRole("combobox", { name: "Genome" })
+
+    fireEvent.keyDown(trigger, { key: "ArrowDown" })
+    fireEvent.keyDown(trigger, { key: "ArrowDown" })
+    expect(trigger.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: "Alternative" }).id,
+    )
+
+    fireEvent.keyDown(trigger, { key: "Enter" })
+    expect(onChange).toHaveBeenCalledWith({ target: { value: "alt", name: "genome_id" } })
+  })
+
+  it("resolves option entries from mapped and fragmented children", () => {
+    const entries = ["a", "b"]
+    render(
+      <Select aria-label="Mapped" value="b">
+        {entries.map((entry) => (
+          <option key={entry} value={entry}>{entry.toUpperCase()}</option>
+        ))}
+      </Select>,
+    )
+
+    const trigger = screen.getByRole("combobox", { name: "Mapped" })
+    expect(trigger.getAttribute("data-select-value")).toBe("b")
+    expect(trigger.textContent).toContain("B")
+  })
+
+  it("disables the control and keeps the shared disabled treatment", () => {
+    render(
+      <Select aria-label="Sort" disabled value="">
+        <option value="">Sort by</option>
+      </Select>,
+    )
+
+    const trigger = screen.getByRole("combobox", { name: "Sort" })
+    expect(trigger.disabled).toBe(true)
+    expect(trigger.className).toContain("disabled:bg-muted/55")
   })
 })
