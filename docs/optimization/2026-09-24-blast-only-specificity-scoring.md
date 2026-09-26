@@ -1,7 +1,7 @@
 # BLAST-only 特异性评分
 
-> 日期：2026-09-24
-> 状态：**已实施，静态检查完成；自动化测试与真实基因组运行未执行**
+> 日期：2026-09-24（2026-09-26 状态复核）
+> 状态：**已实施；静态检查、定向测试与真实引擎运行均已接续验证**（见下方“验证与限制”的 2026-09-26 更新；证据：后端 628 passed、`tests/benchmark` 15 passed、前端 201 tests）
 > 基线提交：`f0e6c7b`
 
 ## 目标与范围
@@ -46,5 +46,6 @@
 - `node scripts/sync-web-assets.mjs` → exit 0，已同步 30 个资源。
 - 资源一致性核对 → exit 0，`frontend/dist` 与 `primer3/web_assets` 的 32 个文件全部相同。
 - `git diff --check` → exit 0。
-- pytest、Vitest 与真实 BLAST 基因组运行未执行；因此没有声称测试套件通过或经验评分质量已校准。
+- （记录当时）pytest、Vitest 与真实 BLAST 基因组运行未执行；因此当时没有声称测试套件通过或经验评分质量已校准。
+- **2026-09-26 状态更新**：上述后续验证已执行。全量后端 628 passed（含 `tests/benchmark` 15 passed，真实 Bowtie 1.3.1 与 `scripts/prepare_tools.py` 准备的 BLAST+，0 skip），前端 28 files / 201 tests passed，3.8.5 发布门禁 exit 0。证据：[2026-09-25 复核记录](2026-09-25-workspace-revalidation.md)、[3.8.5 发布记录](2026-09-25-release-3.8.5.md)。经验评分质量仍未经湿实验校准，不得声称已校准。
 - 回滚单元：本记录列出的 BLAST 计分代码和文档改动；不回退工作树中其它既有用户修改。

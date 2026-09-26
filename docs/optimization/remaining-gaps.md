@@ -1,4 +1,6 @@
-# 剩余缺口审计（2026-08-30，基于 v3.6.0 工作区实测）
+# 剩余缺口审计（2026-08-30，基于 v3.6.0 工作区实测；2026-09-26 状态复核）
+
+> 2026-09-26 复核：下方 P0 已修复；P1 表中已闭环/已由所有者决策关闭的项已标注，剩余开放项为 k-mer 预筛、B3 湿实验、IMA 连接器、BED 坐标语义回归。
 
 本文只记录**已核实的未完成项与新增缺陷**，不重复施工方案中已通过的部分。
 每条均附 `文件:行号` 证据。
@@ -81,14 +83,14 @@ observed = [fake_legacy_amplifies(case) for case in benchmark_cases]
 
 ## P1 · 尚未完成的其他项
 
-| 项 | 现状 | 证据 |
+| 项 | 现状（2026-09-26 复核） | 证据 |
 |---|---|---|
-| **H3.1 hg38 全基因组内存门禁** | 未做。仅完成 B73 测量 1.676 GiB，文档已声明不可替代 hg38 | `w8-verification.md:71,81` |
-| **k-mer 预筛** | 尚未实现。`design_service` 的候选预筛仍是 Python 分数阈值；仓库已无 Rust 实现（`crates/` 已删除），实现前需先拿到 B1 的实测 hit 量 | `design_service.py` |
-| **B2 公开数据集基准** | 部分覆盖。`tests/test_public_dataset_accuracy.py` 只验证 Primer3 自带输入与 vendored bindings / 模拟实现的一致性；RTPrimerDB、论文脱靶案例、重复序列数据集仍不存在 | `tests/test_public_dataset_accuracy.py` |
-| **B3 湿实验回归** | 不存在 | 同上 |
-| **IMA 生物信息学知识库** | 没有仓库管理的 IMA 连接器；外部连接器状态无法由本仓库证明 | 参数校准文档 §8 |
-| **BED 坐标解析** | `bed_parser.py` 是 compatibility shim，但实际 0-based 半开到内部 1-based 的解析在 `gff_parser.py`；仍缺直接坐标语义回归 | `bed_parser.py`；`gff_parser.py:104-147` |
+| **H3.1 hg38 全基因组内存门禁** | **已由所有者决定关闭**（plan §8：不做）。仅完成 B73 测量 1.676 GiB，文档已声明不可替代 hg38 | `w8-verification.md:71,81`；`plan.md` §7/§8 |
+| **k-mer 预筛** | **开放**。`design_service` 的候选预筛仍是 Python 分数阈值；仓库已无 Rust 实现（`crates/` 已删除），实现前需先拿到 B1 的实测 hit 量 | `design_service.py` |
+| **B2 公开数据集基准** | **已由所有者决定关闭**（plan §8：不允许引入外部数据集）。仅保留 `tests/test_public_dataset_accuracy.py` 对 vendored bindings / 模拟实现的一致性检查；RTPrimerDB、论文脱靶案例、重复序列数据集不建立 | `tests/test_public_dataset_accuracy.py`；`plan.md` §8 |
+| **B3 湿实验回归** | **开放**（超出本仓库范围，需独立项目）| 同上 |
+| **IMA 生物信息学知识库** | **开放**。没有仓库管理的 IMA 连接器；外部连接器状态无法由本仓库证明 | 参数校准文档 §8 |
+| **BED 坐标解析** | **开放**。`bed_parser.py` 是 compatibility shim，实际 0-based 半开到内部 1-based 的解析在 `gff_parser.py`；仍缺直接坐标语义回归 | `bed_parser.py`；`gff_parser.py:104-147` |
 
 ---
 
@@ -108,7 +110,7 @@ observed = [fake_legacy_amplifies(case) for case in benchmark_cases]
 | `frontend/src/components/ui/select.jsx` | +14/−5 | `appearance: none` 相关 |
 | `frontend/src/components/ui/searchable-select.jsx` | 新增 | 带测试的独立组件 |
 
-**2026-08-30 历史复测**：当时未提交工作树的 gzip 总增量为 **15,231 B / 14.874 KiB**，低于 15 KiB 上限 **129 B**。该数字只适用于当时的工作树；v3.7.2 的最终口径与当前基线见 [phase-3-verification.md](phase-3-verification.md) 与 [current-baseline-2026-09-15.md](current-baseline-2026-09-15.md)。前端 Bundle 仍无 CI 自动门禁。
+**2026-08-30 历史复测**：当时未提交工作树的 gzip 总增量为 **15,231 B / 14.874 KiB**，低于 15 KiB 上限 **129 B**。该数字只适用于当时的工作树；v3.7.2 的最终口径与当前基线见 [phase-3-verification.md](phase-3-verification.md) 与 [current-baseline-2026-09-15.md](current-baseline-2026-09-15.md)。（2026-09-26 更新：当前 `.github/workflows/quality-baseline.yml` 的 frontend job 已运行 `node scripts/check-frontend-budget.mjs` 与资源同步校验，该缺口已由 CI 覆盖。）
 
 ---
 
@@ -130,9 +132,9 @@ observed = [fake_legacy_amplifies(case) for case in benchmark_cases]
 
 ## 建议优先级
 
-1. **补 B1 的 indel 覆盖**—— Bowtie 真实门禁已修复，但 3 个 gapped case 仍明确是 `not_screened`；应以 BLAST 或经过审查的 gapped criterion 覆盖。
+1. **补 B1 的 indel 覆盖**——（2026-09-26 更新：**已由第二轮 Batch D 闭环**：gapped/BLAST 判据落地、“以 BLAST 为准”，B1 期望值更新并由真实 BLAST+ 验证；见 [Batch D 记录](2026-09-17-batch-d-gapped-verification.md)。）
 2. 前端 Bundle 预算以 [phase-3-verification.md](phase-3-verification.md) 的 v3.6.0 基线口径为准（当前 HEAD 总量 238,056 B）；任何前端变更重测并记录基线提交，不再引用历史 129 B 余量。
-3. hg38 H3.1 压测（无 Docker，按用户范围）。
+3. hg38 H3.1 压测——（2026-09-26 更新：**所有者决定不做**，见 plan §8。）
 4. 补 B2 公开数据集基准。
 5. 建 IMA 生物信息学知识库（外部系统，需先定义仓库外连接契约）。
 

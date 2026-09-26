@@ -1,7 +1,7 @@
 # Primer3 Workbench 审计与修复计划（第二轮：安全 / 正确性 / 部署运行）
 
-> 日期：2026-09-16
-> 状态：**执行中**。Batch A、B、C 已实施；Batch D 已实施（gapped 证据、引擎裁决与 B1 期望值均完成，真实 Bowtie 1.3.1 与 BLAST+ 2.17.0+ 已复测）。记录见 [Batch A](docs/optimization/2026-09-17-batch-a-verification.md)、[Batch B](docs/optimization/2026-09-17-batch-b-verification.md)、[Batch C](docs/optimization/2026-09-17-batch-c-verification.md)、[Batch D](docs/optimization/2026-09-17-batch-d-gapped-verification.md)。
+> 日期：2026-09-16（2026-09-26 状态复核）
+> 状态：**实施完成，开放项集中在环境验收与 CI 计费**。Batch A/B/C/D 已实施并有验证记录；§10 复核已执行；§11 的完整发布门禁已随 3.8.5 通过（`scripts/release-gate.sh` exit 0：后端 628 passed、前端 201 tests、wheel/sdist verified）。未闭环项见 §7：Docker 运行时、真实浏览器、并发压测、长驻进程，以及 GitHub Actions 自 2026-09-25T16:20Z 起被账户计费拦截（v3.8.4/v3.8.5 便携包与 GitHub Release 未产出，最新已发布 release 为 v3.8.3）。记录见 [Batch A](docs/optimization/2026-09-17-batch-a-verification.md)、[Batch B](docs/optimization/2026-09-17-batch-b-verification.md)、[Batch C](docs/optimization/2026-09-17-batch-c-verification.md)、[Batch D](docs/optimization/2026-09-17-batch-d-gapped-verification.md)。
 > 审计基线：`auto/audit-hardening-2026` @ `e5e0123`，工作树干净（审计过程未修改受版本控制的文件）
 > 上一轮：[plan 第一轮](docs/optimization/2026-09-15-audit-execution.md)（Batch -1 → 3 已实施）；该文档保留为历史证据，其结论不再作为本轮施工依据。
 > 证据口径见 §1.2；本轮**未新增**任何科学判据、Tm 模型、3′ 规则或评分常数的改动。
@@ -414,20 +414,21 @@ Batch A/B 完成后各跑一次后端门禁；批次内新增测试必须先失�
 
 ## 7. 未验证事项与证据债
 
-| 项 | 当前原因 | 处理 |
-|---|---|---|
-| B1 真实 Bowtie 基准 | 本机无 Bowtie/bowtie-build（2 个 skip 为证） | CI 已固定 Bowtie 1.3.1；本机可用 `scripts/prepare_bowtie.sh` 安装后复测（本轮已验证 4 passed） |
-| B1 gapped 真实 BLAST 基准 | 本机默认无 `blastn`/`makeblastdb`（skip） | `scripts/prepare_tools.py --platform linux-x86_64 --dest <tmp>` + `PRIMER_BLAST_ARCHIVE_DIR` 后复测（本轮已验证 1 passed，BLAST+ 2.17.0+） |
-| 三个 indel case 的 B1 期望值 | 已按“以 BLAST 为准”更新为 `will_amplify`，并由真实 BLAST+ 2.17.0+ 验证；Bowtie 路径仍为 `not_screened`（能力缺口） | 已闭环；湿实验真值仍需独立项目 |
-| B2 公开数据集 | 所有者决定**不允许**引入外部数据集 | 不建立；发布说明不得声称已覆盖 |
-| hg38 内存门禁 | 所有者决定**不做** | 不测量；不得声称已完成 |
-| samtools 索引路径 | 本机无 samtools（1 个 skip） | CI 或显式安装后复测 |
-| 浏览器 a11y / 键盘 / 缩放 | 无浏览器与 DevTools MCP | Batch 后续执行，未测项写 `未验证` |
-| LCP/INP/长任务 | 同上 | 保持 `未验证`，不引用历史数字当结论 |
-| hg38 内存 | 硬件/数据版本未固定 | Batch D |
-| 并发压力（429/413/SSE 慢消费者） | Batch B/C 只做了单请求行为测试，未压测 | 专项压测中补 |
-| Docker 容器 smoke（`docker compose config`、`read_only`+`tmpfs`、`--limit-concurrency`） | 本环境无 `docker` 命令 | 有 Docker 的环境执行；文件级契约已由 `tests/test_deployment_hardening.py` 固定 |
-| CORS 跨源真实浏览器行为 | 仅 TestClient 复现 | Batch A 验收用真实浏览器复测 |
+| 项 | 当前状态（2026-09-26 复核） |
+|---|---|
+| B1 真实 Bowtie 基准 | **已闭环**：Bowtie 1.3.1 位于 `./bin/bowtie`，默认门禁 `tests/benchmark` 15 passed、全量 0 skip（历史结论“复测 4 passed”保留） |
+| B1 gapped 真实 BLAST 基准 | **已闭环**：`scripts/prepare_tools.py` 准备的 BLAST+ 下 gapped 用例随默认门禁通过，0 skip |
+| 三个 indel case 的 B1 期望值 | **已闭环**：按“以 BLAST 为准”更新为 `will_amplify` 并由真实 BLAST+ 验证；湿实验真值仍需独立项目 |
+| B2 公开数据集 | **按所有者决定关闭**：不允许引入外部数据集；不建立、发布说明不得声称已覆盖 |
+| hg38 内存门禁 | **按所有者决定关闭**：不测量、不得声称已完成 |
+| samtools 索引路径 | **已闭环**：samtools 已在 PATH，`tests/test_fasta_indexer.py` 6 passed、0 skip（2026-09-26 复测） |
+| 浏览器 a11y / 键盘 / 缩放 | **部分收窄**：3.8.5 新增下拉键盘 jsdom 用例（前端 201 tests）；真实浏览器 / AT、200% 缩放、390×844 窄屏仍未验证 |
+| LCP/INP/长任务 | 保持 **未验证**；不引用历史数字当结论 |
+| hg38 内存（与上表重复行） | 同“hg38 内存门禁”：所有者决定不做 |
+| 并发压力（429/413/SSE 慢消费者） | 仍未压测；保持 **未验证** |
+| Docker 容器 smoke（`docker compose config`、`read_only`+`tmpfs`、`--limit-concurrency`） | 本环境无 `docker`；文件级契约见 `tests/test_deployment_hardening.py`，运行验收未做 |
+| CORS 跨源真实浏览器行为 | 仅 TestClient 复现；真实浏览器未验证 |
+| GitHub Actions / 便携包 / GitHub Release | **被账户计费拦截**（2026-09-25T16:20Z 起，job 0 步即失败）：v3.8.4/v3.8.5 便携包未产出，最新已发布 release 为 v3.8.3；恢复 Billing 后重跑 `gh run rerun 36210295600`（tag）与 `gh run rerun 36210292807`（main） |
 
 ---
 
@@ -487,7 +488,7 @@ Batch A/B 完成后各跑一次后端门禁；批次内新增测试必须先失�
 ## 11. 2026-09-25 上传、索引与可读性优化
 
 > 日期：2026-09-25
-> 状态：**已实施，定向验证通过；完整发布门禁未完成**
+> 状态：**已实施；完整发布门禁已随 3.8.5 通过**（`scripts/release-gate.sh` exit 0：后端 628 passed、前端 201 tests、wheel/sdist verified、资源 32/32 一致）。GitHub Actions 侧因账户计费被拦截（见 §7），便携包与 GitHub Release 未产出。
 > 基线提交：`main` @ `c48cca0`
 
-上传分片默认 4 MiB，服务端持续记录已收字节，浏览器取消或传输失败时清理临时块；FASTA 索引后预备 BLAST 数据库，Bowtie 索引留给独立检查。设计页和 API 默认自动验证只请求 BLAST；正文与小字的字号及行高已提高。变更文件、定向测试、真实 BLAST 烟测、浏览器预览范围与尚未验证项目详见 [验证记录](docs/optimization/2026-09-25-upload-index-readability.md)。§10 的完整门禁和端到端科学验证仍按开放项管理。
+上传分片默认 4 MiB，服务端持续记录已收字节，浏览器取消或传输失败时清理临时块；FASTA 索引后预备 BLAST 数据库，Bowtie 索引留给独立检查。设计页和 API 默认自动验证只请求 BLAST；正文与小字的字号及行高已提高。变更文件、定向测试、真实 BLAST 烟测、浏览器预览范围与尚未验证项目详见 [验证记录](docs/optimization/2026-09-25-upload-index-readability.md)。§10 的完整门禁已随 3.8.5 通过（exit 0）；端到端科学验证与 §7 的环境验收（Docker / 真实浏览器 / 并发压测 / 长驻进程）仍按开放项管理。
