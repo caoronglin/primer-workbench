@@ -1165,28 +1165,111 @@ def _compute_pair_thermo_report(runner, left_seq: str, right_seq: str,
     }
 
 
+def _strict_span_to_display(index_map: list[int], start: int, length: int) -> tuple[int, int]:
+    """Map a 0-based half-open span on the strict template to display coordinates.
+
+    ``index_map[i]`` is the 0-based index, in the original (display) template, of
+    the i-th Primer3-safe base.  Both the start and the exclusive end are
+    converted so the returned span bounds exactly the same bases.
+    """
+    return index_map[start], index_map[start + length - 1] + 1
+
+
 def _attach_reference_interval(
-    pair: dict[str, Any], template: str | None, seqid: str | None = None, offset: int = 0
+    pair: dict[str, Any],
+    template: str | None,
+    seqid: str | None = None,
+    offset: int = 0,
+    index_map: list[int] | None = None,
 ) -> dict[str, Any]:
-    """Attach export-ready interval, strand, and amplicon template fields."""
+    """Attach export-ready interval, strand, and amplicon template fields.
+
+    Coordinates are reported in the *display* (original) template system: the
+    same sequence exposed as the response-level ``template_sequence`` and
+    measured by ``metrics.sequence_length``.  When ``strict_bases_only`` removed
+    degenerate characters before Primer3 ran, ``index_map`` translates the
+    Primer3 (strict) positions back onto that original template so genomic
+    coordinates never drift.  Components that Primer3 did not pick get ``None``
+    coordinates instead of a fabricated ``(0, 0)`` (which inverted right/probe
+    intervals in single-oligo modes).
+    """
     if not template:
         return pair
     template = clean_sequence(template)
-    try:
-        left_start = int(pair.get("left_start", 0) or 0)
-        left_length = int(pair.get("left_length", 0) or 0)
-        right_start = int(pair.get("right_start", 0) or 0)
-        right_length = int(pair.get("right_length", 0) or 0)
-        offset = int(offset or 0)
-    except (TypeError, ValueError):
-        return pair
 
-    left_end = left_start + max(0, left_length)
-    right_binding_start = right_start - max(0, right_length) + 1
-    right_end = right_start + 1
-    product_start = left_start if left_length else right_binding_start
-    product_end = right_end if right_length else left_end
-    if 0 <= product_start < product_end <= len(template):
+    def _opt_int(value: Any) -> int | None:
+        if value is None:
+            return None
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return None
+
+    left_start = _opt_int(pair.get("left_start"))
+    left_length = _opt_int(pair.get("left_length"))
+    right_start = _opt_int(pair.get("right_start"))
+    right_length = _opt_int(pair.get("right_length"))
+    internal_start = _opt_int(pair.get("internal_start"))
+    internal_length = _opt_int(pair.get("internal_length"))
+    offset = _opt_int(offset) or 0
+
+    left_present = left_start is not None and left_length is not None and left_length > 0
+    right_present = right_start is not None and right_length is not None and right_length > 0
+    internal_present = internal_start is not None and internal_length is not None and internal_length > 0
+
+    def _to_display(start: int, length: int) -> tuple[int, int]:
+        if index_map is None:
+            return start, start + length
+        return _strict_span_to_display(index_map, start, length)
+
+    if left_present:
+        left_display_start, left_end = _to_display(left_start, left_length)
+    else:
+        left_display_start = left_end = None
+
+    if right_present:
+        # Primer3 reports the right primer's 3' end; its binding window starts
+        # ``right_length`` bases earlier.
+        right_binding_start, right_end = _to_display(
+            right_start - right_length + 1, right_length
+        )
+    else:
+        right_binding_start = right_end = None
+
+    if internal_present:
+        internal_display_start, internal_end = _to_display(internal_start, internal_length)
+    else:
+        internal_display_start = internal_end = None
+
+    pair["left_start"] = left_display_start
+    pair["left_length"] = left_length if left_present else None
+    pair["left_end"] = left_end
+    pair["right_start"] = (right_end - 1) if right_present else None
+    pair["right_length"] = right_length if right_present else None
+    pair["right_binding_start"] = right_binding_start
+    pair["right_end"] = right_end
+    pair["internal_start"] = internal_display_start if internal_present else None
+    pair["internal_length"] = internal_length if internal_present else None
+    pair["left_strand"] = "+"
+    pair["right_strand"] = "-"
+
+    # Amplicon span in display coordinates: both oligos when available, else the
+    # single selected component (probe-only runs use the probe).
+    if left_present and right_present:
+        product_start, product_end = left_display_start, right_end
+    elif left_present:
+        product_start, product_end = left_display_start, left_end
+    elif right_present:
+        product_start, product_end = right_binding_start, right_end
+    elif internal_present:
+        product_start, product_end = internal_display_start, internal_end
+    else:
+        product_start = product_end = None
+    if (
+        product_start is not None
+        and product_end is not None
+        and 0 <= product_start < product_end <= len(template)
+    ):
         product_sequence = template[product_start:product_end]
         pair["product_sequence"] = product_sequence
         # This is the reference template sequence for the amplicon interval.
@@ -1194,21 +1277,19 @@ def _attach_reference_interval(
         pair["template_start"] = product_start
         pair["template_end"] = product_end
 
-    pair["left_end"] = left_end
-    pair["right_binding_start"] = right_binding_start
-    pair["right_end"] = right_end
-    pair["left_strand"] = "+"
-    pair["right_strand"] = "-"
     if seqid:
         pair["genome_seqid"] = seqid
         pair["coordinate_system"] = "chromosome"
-        pair["left_genomic_start"] = offset + left_start + 1
-        pair["left_genomic_end"] = offset + left_end
-        pair["right_genomic_start"] = offset + right_binding_start + 1
-        pair["right_genomic_end"] = offset + right_end
+        pair["left_genomic_start"] = offset + left_display_start + 1 if left_present else None
+        pair["left_genomic_end"] = offset + left_end if left_present else None
+        pair["right_genomic_start"] = offset + right_binding_start + 1 if right_present else None
+        pair["right_genomic_end"] = offset + right_end if right_present else None
+        pair["internal_genomic_start"] = offset + internal_display_start + 1 if internal_present else None
+        pair["internal_genomic_end"] = offset + internal_end if internal_present else None
     else:
         pair["coordinate_system"] = "template"
     return pair
+
 
 
 def _primer_results_to_pairs(
@@ -1375,7 +1456,7 @@ def _diff_args(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, 
     return changes
 
 
-def _apply_boundary_protection(seq_args: dict[str, Any], config: dict[str, Any] | None,
+def _apply_boundary_protection(seq_args: dict[str, Any], config: dict[str, Any] | bool | None,
                                 template_length: int,
                                 product_max: int | None = None) -> dict[str, Any]:
     """Apply boundary protection: constrain primers to windows flanking targets.
@@ -1385,9 +1466,26 @@ def _apply_boundary_protection(seq_args: dict[str, Any], config: dict[str, Any] 
     product spanning both flanking windows is at most 2*size + target; using
     at least ceil(product_max/2) guarantees the expressed product range stays
     reachable.
+
+    ``config`` accepts the shapes the request schema allows:
+
+    * ``None`` -- the client omitted the field (legacy API clients).  Retained
+      as "enabled" for backward compatibility; only the web UI ever sends an
+      explicit off value.
+    * ``False`` / ``True`` -- an explicit whole-feature toggle.
+    * ``dict`` -- ``{"enabled": bool, "size": int}; ``enabled`` defaults to
+      ``True`` when the key is absent, and an explicit ``False`` disables the
+      feature.
     """
-    settings = config if isinstance(config, dict) else {}
-    enabled = bool(settings.get("enabled", True))
+    if isinstance(config, dict):
+        settings = config
+        enabled = bool(settings.get("enabled", True))
+    elif config is None:
+        settings = {}
+        enabled = True
+    else:
+        settings = {}
+        enabled = bool(config)
     explicit_size = settings.get("size")
     size = int(explicit_size) if explicit_size else 100
     if not explicit_size and product_max:
@@ -1579,9 +1677,18 @@ class DesignService:
         strict_bases = request_data.get("strict_bases_only", True)
 
         if strict_bases:
-            sequence, _ = clean_sequence_strict(original_sequence)
+            # Derive the Primer3-safe template from the display (first-record)
+            # sequence so the strict->display index map below is exact.
+            # clean_sequence_strict keeps its existing cleaning contract; the
+            # only change is that it runs on the same record that metrics and
+            # the response-level template_sequence describe.
+            sequence, _ = clean_sequence_strict(display_sequence)
+            strict_index_to_display = [
+                index for index, base in enumerate(display_sequence) if base in VALID_BASES
+            ]
         else:
             sequence = display_sequence
+            strict_index_to_display = None
 
         if not sequence:
             raise InvalidSequenceError("Sequence is empty after cleaning; please provide a valid DNA sequence.")
@@ -1764,9 +1871,10 @@ class DesignService:
             for pair in pairs:
                 _attach_reference_interval(
                     pair,
-                    sequence,
+                    display_sequence,
                     request_data.get("coordinate_seqid"),
                     request_data.get("coordinate_offset", 0),
+                    index_map=strict_index_to_display,
                 )
                 pair["template_id"] = sequence_id
                 pair["template_name"] = sequence_name
@@ -1839,7 +1947,7 @@ class DesignService:
                 "coordinate_start": coordinate_start,
                 "coordinate_end": coordinate_end,
                 "raw": {"error": error},
-                "template_sequence": sequence,
+                "template_sequence": display_sequence,
                 "metrics": metrics,
                 "preset_id": preset_id,
                 "optimization": optimization,
@@ -1872,7 +1980,7 @@ class DesignService:
                 "coordinate_start": coordinate_start,
                 "coordinate_end": coordinate_end,
                 "raw": raw_result,
-                "template_sequence": sequence,
+                "template_sequence": display_sequence,
                 "metrics": metrics,
                 "preset_id": preset_id,
                 "optimization": optimization,
@@ -1904,7 +2012,7 @@ class DesignService:
             "coordinate_start": coordinate_start,
             "coordinate_end": coordinate_end,
             "raw": raw_result,
-            "template_sequence": sequence,
+            "template_sequence": display_sequence,
             "metrics": metrics,
             "preset_id": preset_id,
             "optimization": optimization,

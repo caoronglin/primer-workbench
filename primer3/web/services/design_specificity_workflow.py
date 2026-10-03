@@ -72,14 +72,11 @@ def queue_automatic_blast(
         }
 
     index_state = _index_status(blast, genome_id)
-    normalized_pairs = [
-        {
-            "pair_id": pair.get("pair_id", index),
-            "left_sequence": pair.get("left_seq") or pair.get("left_sequence") or "",
-            "right_sequence": pair.get("right_seq") or pair.get("right_sequence") or "",
-        }
-        for index, pair in enumerate(pairs)
-    ]
+    # Reuse the combined-path normalizer so the default BLAST route keeps the
+    # design coordinates and builds ``expected_target`` exactly like the Bowtie
+    # path; without it every product is ``unclassified`` and
+    # ``summary.on_target_pairs`` stays 0.
+    normalized_pairs = _normalise_combined_pairs(pairs)
     job = executor.submit(
         "specificity_check",
         _run_blast_specificity,

@@ -1,10 +1,11 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useFlipList } from "@/shared/hooks/useFlipList"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Select, DROPDOWN_PANEL_CLASS, dropdownItemClass } from "@/components/ui/select"
 import { useT, useI18n } from "@/shared/lib/i18n"
+import { specificityHitCounts } from "@/features/primer-design/specificityRanking"
 import {
   CheckCircle2,
   XCircle,
@@ -16,6 +17,7 @@ import {
   Check,
   AlertTriangle,
   BadgeCheck,
+  Dna,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { downloadExport } from "@/shared/api/hooks"
@@ -121,7 +123,10 @@ function hitCountText(report, side, t) {
   const hits = Array.isArray(report?.[`${side}_hits`]) ? report[`${side}_hits`] : []
   const total = report?.[`${side}_hit_count`] ?? report?.[`${side}_match_count`] ?? hits.length
   const exact = report?.[`${side}_exact_hit_count`]
-  const totalText = total == null || !Number.isFinite(Number(total)) ? "—" : String(total)
+  const cap = report?.site_limit
+  const truncated = Boolean(report?.[`${side}_hits_truncated`] ?? report?.[`${side}_hits_may_be_truncated`])
+    || (cap != null && Number(total) >= Number(cap))
+  const totalText = total == null || !Number.isFinite(Number(total)) ? "—" : `${total}${truncated ? "+" : ""}`
   return exact == null ? totalText : `${totalText} (${exact} ${t("spec.blastExactHits")})`
 }
 
@@ -334,13 +339,112 @@ function ValidationAudit({ pair, t }) {
 }
 
 /**
+ * Compact, always-visible specificity/validation annotation for a pair.
+ * The forward/reverse non-specificity rates act as the per-side conclusion;
+ * non-zero rates/counts and hard or non-specific verdicts are shown in red
+ * using the existing hard-fail i18n keys.
+ */
+const SPECIFICITY_REASON_KEYS = new Set([
+  "product_count_gt_one",
+  "off_target_only",
+  "blast_no_valid_amplicon",
+  "blast_specificity_below_45",
+  "blast_truncated_non_specific",
+])
+
+function SpecificityNote({ pair, t }) {
+  const reasons = Array.isArray(pair.validation?.checks?.hard_fail_reasons)
+    ? pair.validation.checks.hard_fail_reasons.filter((reason) => typeof reason === "string")
+    : []
+  const conflict = pair.specificity_conflict === true
+    || pair.validation?.checks?.specificity_evidence?.conflict === true
+  const specificityReasons = reasons.filter((reason) => SPECIFICITY_REASON_KEYS.has(reason))
+  const destructive = pair.validation?.checks?.hard_fail === true
+    || pair.validation_status === "fail"
+    || pair.specificity?.specific === false
+    || (pair.validation_status === "warning" && (specificityReasons.length > 0 || conflict))
+  const firstReason = reasons.find((reason) => HARD_FAIL_REASON_KEYS[reason])
+  const conclusion = destructive
+    ? (firstReason ? t(HARD_FAIL_REASON_KEYS[firstReason]) : t("design.hardFailBlastLowSpecificity"))
+    : null
+  const rates = [
+    { key: "design.templateMismatchRate", value: pair.mismatch_rate },
+  ]
+  const mismatchCount = Number(pair.mismatch_count)
+  const offTargetHits = pair.specificity ? offTargetHitCount(pair.specificity) : 0
+  return (
+    <div
+      data-specificity-note={destructive ? "destructive" : "clear"}
+      className={cn(
+        "mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] leading-tight",
+        destructive ? "text-destructive" : "text-muted-foreground",
+      )}
+    >
+      <span className="font-semibold uppercase tracking-wide">{t("design.primerEvidence")}</span>
+      {rates.map(({ key, value }) => (
+        <span key={key} className="inline-flex items-center gap-1">
+          <span>{t(key)}</span>
+          <span className={cn("font-mono", Number(value) > 0 && "font-semibold text-destructive")}>{percentageValue(value)}</span>
+        </span>
+      ))}
+      {mismatchCount > 0 && (
+        <span className="inline-flex items-center gap-1">
+          <span>{t("quality.mismatchCount")}</span>
+          <span className="font-mono font-semibold text-destructive">{pair.mismatch_count}</span>
+        </span>
+      )}
+      {offTargetHits > 0 && (
+        <span className="inline-flex items-center gap-1">
+          <span>{t("spec.blastOffTargetHits")}</span>
+          <span className="font-mono font-semibold text-destructive">{offTargetHits}</span>
+        </span>
+      )}
+      {conclusion && <span className="font-semibold">{conclusion}</span>}
+    </div>
+  )
+}
+
+// Spreadsheets treat a leading `=`, `+`, `-`, `@`, tab or CR as a formula.
+// Mirrors export_service._SPREADSHEET_FORMULA_PREFIXES on the server.
+const SPREADSHEET_FORMULA_PREFIXES = ["=", "+", "-", "@", "\t", "\r"]
+
+/** Neutralize spreadsheet formulas without touching numeric cells. */
+function neutralizeSpreadsheetFormula(value) {
+  if (typeof value === "string" && SPREADSHEET_FORMULA_PREFIXES.some((prefix) => value.startsWith(prefix))) {
+    return "'" + value
+  }
+  return value
+}
+
+/**
+ * Serialize one delimited cell with the same semantics as the server's
+ * `pandas.to_csv` (QUOTE_MINIMAL + doubled quotes): only fields containing the
+ * separator, a double quote, LF or CR are wrapped; formula prefixed text is
+ * neutralized first, exactly like `_escape_spreadsheet_frame`.
+ */
+function formatDelimitedCell(value, sep) {
+  const text = neutralizeSpreadsheetFormula(value)
+  const str = text == null ? "" : String(text)
+  if (str.includes(sep) || str.includes('"') || str.includes("\n") || str.includes("\r")) {
+    return '"' + str.replace(/"/g, '""') + '"'
+  }
+  return str
+}
+
+function serializeDelimitedRow(cells, sep) {
+  return cells.map((cell) => formatDelimitedCell(cell, sep)).join(sep)
+}
+
+/**
  * Export primer pairs as CSV (client-side fallback for single-design results).
- * The first four columns remain pair_id/name/left_seq/right_seq.
+ * The first four columns remain pair_id/name/left_seq/right_seq. Escaping and
+ * formula neutralization mirror the server export path so a FASTA header used
+ * as `sequence_name` cannot shift columns or execute as a formula.
  */
 function clientExport(result, pairs, templateSequence, format) {
   const sep = format === "tsv" ? "\t" : ","
   const templateName = result?.sequence_name || result?.sequence_id || "sequence"
-  const header = [
+  const columns = [
     "pair_id", "name", "left_seq", "right_seq",
     "left_genomic_start", "left_genomic_end", "right_genomic_start", "right_genomic_end", "product_size", "product_sequence", "template_sequence",
     "left_strand", "right_strand", "genome_seqid", "coordinate_system", "template_id", "template_name",
@@ -348,7 +452,7 @@ function clientExport(result, pairs, templateSequence, format) {
     "penalty", "quality", "rank", "quality_score", "primer3_score", "validation_score", "validation_status", "candidate_rank", "specificity_component_score", "specificity_rank", "specificity_engine", "specificity_status", "specificity_left_match_count", "specificity_right_match_count", "specificity_product_count", "specificity_specific", "bowtie_left_score", "bowtie_right_score", "bowtie_pair_score", "bowtie_scope", "bowtie_amplicon_count", "bowtie_target_status", "bowtie_on_target_amplicon_count", "bowtie_off_target_amplicon_count", "bowtie_size_match_amplicon_count", "bowtie_left_3prime_seed_mismatches", "bowtie_right_3prime_seed_mismatches", "mismatch_count", "mismatch_rate", "left_mismatch_count", "right_mismatch_count", "left_mismatch_rate", "right_mismatch_rate",
     "compl_any", "compl_end", "left_tm_thermo", "right_tm_thermo", "left_hairpin_dg", "right_hairpin_dg", "left_hairpin_risk", "right_hairpin_risk",
     "left_homodimer_dg", "right_homodimer_dg", "left_homodimer_risk", "right_homodimer_risk", "heterodimer_dg", "heterodimer_risk", "tm_diff", "tm_diff_risk", "end_stability_left", "end_stability_right",
-  ].join(sep)
+  ]
   const rows = pairs.map((p) => {
     const leftStart = p.left_genomic_start ?? (Number(p.left_start) + 1)
     const leftEnd = p.left_genomic_end ?? p.left_end ?? (Number(p.left_start) + Number(p.left_length || 0))
@@ -434,9 +538,17 @@ function clientExport(result, pairs, templateSequence, format) {
       p.pair_thermo?.tm_diff_risk ?? "",
       p.pair_thermo?.end_stability_left ?? "",
       p.pair_thermo?.end_stability_right ?? "",
-    ].join(sep)
+    ]
   })
-  const content = [header, ...rows].join("\n")
+  if (import.meta.env.DEV) {
+    // A mis-shaped row silently shifts every later column in a spreadsheet.
+    rows.forEach((row, index) => {
+      if (row.length !== columns.length) {
+        console.warn(`[clientExport] row ${index} has ${row.length} cells; expected ${columns.length}`)
+      }
+    })
+  }
+  const content = [serializeDelimitedRow(columns, sep), ...rows.map((row) => serializeDelimitedRow(row, sep))].join("\n")
   const mime = format === "tsv" ? "text/tab-separated-values" : "text/csv"
   const blob = new Blob([content], { type: mime + ";charset=utf-8" })
   const url = URL.createObjectURL(blob)
@@ -475,6 +587,28 @@ function viewQuality(pair) {
     }))
   } catch { /* ignore */ }
   window.location.hash = "#/quality-review"
+}
+
+export const BOWTIE_ANALYSIS_STORAGE_KEY = "primer3-bowtie-analysis"
+
+/**
+ * Hand a candidate pair off to the Specificity page's Bowtie section. Primer
+ * sequences are always included; genome/coordinate context is only forwarded
+ * when the design result actually carries it — never invented here.
+ */
+export function viewBowtieAnalysis(result, pair) {
+  try {
+    const seqid = result?.coordinate_seqid || result?.genome_seqid || pair?.genome_seqid || null
+    const position = result?.coordinate_position ?? null
+    sessionStorage.setItem(BOWTIE_ANALYSIS_STORAGE_KEY, JSON.stringify({
+      left: pair?.left_seq || "",
+      right: pair?.right_seq || "",
+      genome_id: result?.genome_id || null,
+      coordinate_seqid: seqid,
+      coordinate_position: position,
+    }))
+  } catch { /* ignore */ }
+  window.location.hash = "#/specificity"
 }
 
 function ExportDropdown({ result, pairs, jobId, templateSequence }) {
@@ -578,11 +712,11 @@ function ExportDropdown({ result, pairs, jobId, templateSequence }) {
 /**
  * A single primer pair card.
  */
-const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSelected, onSelect }) {
+const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSelected, onSelect, onBowtieAnalysis }) {
   const t = useT()
-  // Candidate cards stay compact: only the template-mismatch evidence and the
-  // key thermodynamics are visible. Primer sequences, the validation audit and
-  // the engine hit details live behind the expand toggle.
+  // Candidate cards stay compact: only the primer sequences (with Tm/GC and a
+  // compact specificity note) are visible. The mismatch evidence, thermodynamics,
+  // validation audit and engine hit details live behind the expand toggle.
   const [expanded, setExpanded] = useState(false)
   const [copied, setCopied] = useState(false)
   const qualityDetailsId = `primer-quality-details-${pair.pair_id ?? index}`
@@ -605,6 +739,22 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSe
   const leftCoordinateEnd = pair.left_genomic_end ?? pair.left_end ?? (Number(pair.left_start) + Number(pair.left_length || 0))
   const rightCoordinateStart = pair.right_genomic_start ?? (Number(pair.right_binding_start ?? (Number(pair.right_start) - Number(pair.right_length || 0) + 1)) + 1)
   const rightCoordinateEnd = pair.right_genomic_end ?? pair.right_end ?? (Number(pair.right_start) + 1)
+  // Genome-wide specificity comes from the BLAST report, not the template
+  // mismatch rate below. Show per-side binding sites and off-target hits;
+  // never render "not screened" as a clean zero.
+  const specificity = pair.specificity || null
+  const hitCounts = specificityHitCounts(specificity)
+  const leftHits = hitCounts ? hitCounts.left : null
+  const rightHits = hitCounts ? hitCounts.right : null
+  const leftOff = hitCounts ? hitCounts.offTargetLeft : 0
+  const rightOff = hitCounts ? hitCounts.offTargetRight : 0
+  const hitCap = specificity?.site_limit
+  const leftTrunc = specificity
+    ? Boolean(specificity.left_hits_truncated || specificity.left_hits_may_be_truncated) || (hitCap != null && Number(leftHits) >= Number(hitCap))
+    : false
+  const rightTrunc = specificity
+    ? Boolean(specificity.right_hits_truncated || specificity.right_hits_may_be_truncated) || (hitCap != null && Number(rightHits) >= Number(hitCap))
+    : false
 
   async function copyPair() {
     const text = `>pair_${pair.pair_id + 1}_left\n${pair.left_seq}\n>pair_${pair.pair_id + 1}_right\n${pair.right_seq}\n`
@@ -672,6 +822,16 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSe
               <Button
                 variant="ghost"
                 size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={() => onBowtieAnalysis?.(pair)}
+                title={t("spec.bowtieAnalyze")}
+                aria-label={t("spec.bowtieAnalyze")}
+              >
+                <Dna className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 className="h-7 w-7 p-0"
                 onClick={() => setExpanded((value) => !value)}
                 aria-expanded={expanded}
@@ -684,63 +844,89 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSe
             </span>
           </div>
 
-          {/* Template-mismatch evidence and the key thermodynamics stay visible. */}
-          <div className="mt-2">
-            <MismatchEvidence pair={pair} t={t} />
+          {/* Always visible: the pair's primer sequences (Tm/GC) plus a compact
+              specificity/validation annotation. */}
+          <div className="mt-2 space-y-1 text-xs">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="rounded-md border bg-background/60 px-2 py-1.5">
+                <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <span>{t("pair.leftPrimer")}</span>
+                  <span className="font-mono normal-case">
+                    {leftCoordinateStart}..{leftCoordinateEnd} · {pair.left_length}nt · Tm {tmValue(pair.left_tm)} · GC {pair.left_gc != null ? Number(pair.left_gc).toFixed(1) : "—"}%
+                  </span>
+                </div>
+                <div className="dna-sequence mt-1 break-all text-xs" title={pair.left_seq}>{pair.left_seq}</div>
+                <div className="mt-0.5 text-[10px] text-muted-foreground">
+                  {leftHits == null ? (
+                    t("design.notScreenedShort")
+                  ) : (
+                    <>
+                      <span className={cn("font-mono", Number(leftHits) > 1 && "font-semibold text-destructive")} title={leftTrunc ? t("design.blastHitsTruncated") : undefined}>{t("spec.blastLeftHits")} {leftHits}{leftTrunc ? "+" : ""}</span>
+                      {leftOff > 0 && <span className="ml-2 font-mono font-semibold text-destructive">{t("spec.blastOffTargetHits")} {leftOff}</span>}
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="rounded-md border bg-background/60 px-2 py-1.5">
+                <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <span>{t("pair.rightPrimer")}</span>
+                  <span className="font-mono normal-case">
+                    {rightCoordinateStart}..{rightCoordinateEnd} · {pair.right_length}nt · Tm {tmValue(pair.right_tm)} · GC {pair.right_gc != null ? Number(pair.right_gc).toFixed(1) : "—"}%
+                  </span>
+                </div>
+                <div className="dna-sequence mt-1 break-all text-xs" title={pair.right_seq}>{pair.right_seq}</div>
+                <div className="mt-0.5 text-[10px] text-muted-foreground">
+                  {rightHits == null ? (
+                    t("design.notScreenedShort")
+                  ) : (
+                    <>
+                      <span className={cn("font-mono", Number(rightHits) > 1 && "font-semibold text-destructive")} title={rightTrunc ? t("design.blastHitsTruncated") : undefined}>{t("spec.blastRightHits")} {rightHits}{rightTrunc ? "+" : ""}</span>
+                      {rightOff > 0 && <span className="ml-2 font-mono font-semibold text-destructive">{t("spec.blastOffTargetHits")} {rightOff}</span>}
+                    </>
+                  )}
+                </div>
+              </div>
+              {pair.internal_seq && (
+                <div className="rounded-md border bg-background/60 px-2 py-1.5 sm:col-span-2">
+                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <span>{t("pair.internalProbe")}</span>
+                    <span className="font-mono normal-case">{pair.internal_seq.length}nt · Tm {tmValue(pair.internal_tm)} · GC {pair.internal_gc != null ? Number(pair.internal_gc).toFixed(1) : "—"}%</span>
+                  </div>
+                  <div className="dna-sequence mt-1 break-all text-xs" title={pair.internal_seq}>{pair.internal_seq}</div>
+                  <div className="mt-0.5 text-[10px] text-muted-foreground">
+                    {t("design.internalMismatchRate")}{" "}
+                    <span className={cn("font-mono", Number(pair.internal_mismatch_rate) > 0 && "font-semibold text-destructive")}>{percentageValue(pair.internal_mismatch_rate)}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+            <SpecificityNote pair={pair} t={t} />
           </div>
-          {(left || right) && (
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {left && <ThermoBlock title={t("pair.leftPrimer")} thermo={left} />}
-              {right && <ThermoBlock title={t("pair.rightPrimer")} thermo={right} />}
-            </div>
-          )}
-          {pairT && (
-            <div className="mt-2 rounded-md border bg-background/60 p-2">
-              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("pair.heterodimer")} / {t("pair.tmDiff")} / {t("pair.endStability")}
-              </div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
-                <Metric label={t("pair.heterodimer")} value={dgValue(pairT.heterodimer_dg)} risk={pairT.heterodimer_risk} />
-                <Metric label={t("pair.tmDiff")} value={pairT.tm_diff != null ? `${Number(pairT.tm_diff).toFixed(2)} °C` : "—"} risk={pairT.tm_diff_risk} />
-                <Metric label={t("pair.endStability")} value={endStabilityValue(pairT)} risk={endStabilityRisk(pairT)} />
-                <Metric label="Compl any/end" value={`${Number(pair.compl_any || 0).toFixed(1)} / ${Number(pair.compl_end || 0).toFixed(1)}`} />
-              </div>
-            </div>
-          )}
 
-          {/* Collapsed by default: primer sequences, validation audit and the
-              engine hit details. */}
+          {/* Collapsed by default: mismatch evidence, thermodynamics, validation
+              audit and the engine hit details. */}
           {expanded && (
             <div id={qualityDetailsId} className="mt-3 space-y-2 border-t pt-2 text-xs">
-              <div className="grid gap-2 sm:grid-cols-2">
-                <div className="rounded-md border bg-background/60 px-2 py-1.5">
-                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
-                    <span>{t("pair.leftPrimer")}</span>
-                    <span className="font-mono normal-case">
-                      {leftCoordinateStart}..{leftCoordinateEnd} · {pair.left_length}nt · Tm {tmValue(pair.left_tm)} · GC {pair.left_gc != null ? Number(pair.left_gc).toFixed(1) : "—"}%
-                    </span>
-                  </div>
-                  <div className="dna-sequence mt-1 break-all text-xs" title={pair.left_seq}>{pair.left_seq}</div>
+              <MismatchEvidence pair={pair} t={t} />
+              {(left || right) && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {left && <ThermoBlock title={t("pair.leftPrimer")} thermo={left} />}
+                  {right && <ThermoBlock title={t("pair.rightPrimer")} thermo={right} />}
                 </div>
-                <div className="rounded-md border bg-background/60 px-2 py-1.5">
-                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
-                    <span>{t("pair.rightPrimer")}</span>
-                    <span className="font-mono normal-case">
-                      {rightCoordinateStart}..{rightCoordinateEnd} · {pair.right_length}nt · Tm {tmValue(pair.right_tm)} · GC {pair.right_gc != null ? Number(pair.right_gc).toFixed(1) : "—"}%
-                    </span>
+              )}
+              {pairT && (
+                <div className="rounded-md border bg-background/60 p-2">
+                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t("pair.heterodimer")} / {t("pair.tmDiff")} / {t("pair.endStability")}
                   </div>
-                  <div className="dna-sequence mt-1 break-all text-xs" title={pair.right_seq}>{pair.right_seq}</div>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
+                    <Metric label={t("pair.heterodimer")} value={dgValue(pairT.heterodimer_dg)} risk={pairT.heterodimer_risk} />
+                    <Metric label={t("pair.tmDiff")} value={pairT.tm_diff != null ? `${Number(pairT.tm_diff).toFixed(2)} °C` : "—"} risk={pairT.tm_diff_risk} />
+                    <Metric label={t("pair.endStability")} value={endStabilityValue(pairT)} risk={endStabilityRisk(pairT)} />
+                    <Metric label="Compl any/end" value={`${Number(pair.compl_any || 0).toFixed(1)} / ${Number(pair.compl_end || 0).toFixed(1)}`} />
+                  </div>
                 </div>
-                {pair.internal_seq && (
-                  <div className="rounded-md border bg-background/60 px-2 py-1.5 sm:col-span-2">
-                    <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-muted-foreground">
-                      <span>{t("pair.internalProbe")}</span>
-                      <span className="font-mono normal-case">{pair.internal_seq.length}nt · Tm {tmValue(pair.internal_tm)} · GC {pair.internal_gc != null ? Number(pair.internal_gc).toFixed(1) : "—"}%</span>
-                    </div>
-                    <div className="dna-sequence mt-1 break-all text-xs" title={pair.internal_seq}>{pair.internal_seq}</div>
-                  </div>
-                )}
-              </div>
+              )}
               <ValidationAudit pair={pair} t={t} />
               {pair.bowtie && <BowtieEvidence evidence={pair.bowtie} t={t} />}
               {pair.specificity?.source === "Local template"
@@ -817,6 +1003,12 @@ export default memo(function ResultsPanel({ result, isLoading, isSpecificityPend
     return sortedPairs.slice(start, start + PAGE_SIZE)
   }, [sortedPairs, page])
   const flipRef = useFlipList(useMemo(() => pagedPairs.map((pair, index) => String(pair.pair_id ?? pair.rank ?? index)), [pagedPairs]))
+
+  // Stable per-result handler so the memoized cards only re-render when the
+  // design result itself changes.
+  const handleBowtieAnalysis = useCallback((pair) => {
+    viewBowtieAnalysis(result, pair)
+  }, [result])
 
   // Reset to page 0 after a result shrinks below the current page.
   useEffect(() => {
@@ -946,6 +1138,7 @@ export default memo(function ResultsPanel({ result, isLoading, isSpecificityPend
                   cardRef={flipRef(String(pair.pair_id ?? pair.rank ?? pageIndex))}
                   isSelected={pair.pair_id === selectedPairId}
                   onSelect={onSelectPairId}
+                  onBowtieAnalysis={handleBowtieAnalysis}
                 />
               ))}
             </div>

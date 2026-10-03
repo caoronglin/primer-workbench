@@ -1,4 +1,5 @@
-export const MAX_GENOME_UPLOAD_SIZE = 4 * 1024 * 1024 * 1024
+// Keep aligned with the backend PRIMER_MAX_UPLOAD_SIZE default (8 GiB).
+export const MAX_GENOME_UPLOAD_SIZE = 8 * 1024 * 1024 * 1024
 
 export function formatBytes(bytes) {
   const value = Number(bytes)

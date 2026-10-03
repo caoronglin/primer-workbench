@@ -12,6 +12,7 @@ import threading
 from collections import OrderedDict
 from contextlib import contextmanager
 from copy import deepcopy
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO
 
@@ -90,6 +91,198 @@ def _gc_percent(seq: str) -> float:
     seq_u = seq.upper()
     gc = seq_u.count("G") + seq_u.count("C")
     return round(gc / len(seq_u) * 100, 2)
+
+
+_ANNOTATION_FILENAME_FORMATS = {
+    ".bed": "bed",
+    ".gtf": "gtf",
+    ".gff3": "gff3",
+    ".gff": "gff3",
+}
+
+# Compression suffixes an annotation filename may carry before its format
+# suffix.  ``.bgz``/``.bgzf`` name a BGZF stream (which is also a valid gzip
+# stream); ``.gz`` names a plain gzip stream.
+_ANNOTATION_COMPRESSION_SUFFIXES = (".bgzf", ".bgz", ".gz")
+
+
+def _strip_compression_suffix(filename: str) -> str:
+    """Remove one trailing compression suffix, case-insensitively."""
+    name = str(filename or "")
+    lowered = name.lower()
+    for suffix in _ANNOTATION_COMPRESSION_SUFFIXES:
+        if lowered.endswith(suffix):
+            return name[: -len(suffix)]
+    return name
+
+
+def _annotation_format_from_filename(filename: str) -> str | None:
+    """Return the parser declared by a recognised annotation suffix.
+
+    ``genes.gff3.bgz`` must resolve to gff3 exactly like ``genes.gff3``; the
+    BGZF/gzip suffix is transport, not format.
+    """
+    name = _strip_compression_suffix(filename)
+    return _ANNOTATION_FILENAME_FORMATS.get(Path(name).suffix.lower())
+
+
+@dataclass(frozen=True)
+class _AnnotationSniff:
+    """Outcome of peeking an annotation file whose suffix is unknown.
+
+    ``format`` is the parser the first data row calls for, or ``None`` when the
+    row fits no supported grammar.  ``line_number``/``column_number`` locate
+    that row so the caller can raise a positioned 422.  ``data_lines`` is 0 only
+    when the file has no feature rows at all, which the caller treats as an
+    empty store instead of a hard failure.
+    """
+
+    format: str | None
+    line_number: int | None = None
+    column_number: int | None = None
+    reason: str = ""
+    data_lines: int = 0
+
+
+def _sniff_annotation_format(path: Path) -> _AnnotationSniff:
+    """Decide the parser for an unknown-suffix annotation from its content.
+
+    ``annotation_type=auto`` with an unknown suffix (for example
+    ``refseq.txt``) must not silently fall back to GFF3: ``parse_gff3`` reads a
+    GTF whose attributes are only ``key "value"`` pairs inconsistently and
+    ``parse_bed`` never runs at all, so a wrong guess can publish an empty or
+    truncated feature store.  This peek decides the parser from the first data
+    row so the caller can either parse correctly or fail loudly.
+
+    Criteria (in order):
+
+    * A ``##gff-version`` directive in any header line wins immediately; this
+      also covers a header-only GFF3, which has no data row to inspect.
+    * A row with at least 9 tab-separated columns is GFF3/GTF.  Columns 4 and 5
+      must be integers (both formats agree).  Column 9 is then run through the
+      **same shared grammar the parsers and the upload validator use** (F4's
+      ``storage/uploads.py`` functions), never a stricter local copy:
+
+      - GFF3 ``key=value;...`` first;
+      - then GTF, which deliberately also accepts UCSC-style bare
+        ``key value`` and ``key "value"`` tokens and honours ``;`` inside
+        quotes.  This ordering is why V10's ``gene_id g1`` row is now GTF
+        instead of a 422: rejecting it contradicted ``parse_gtf_attributes``
+        and the pre-F6 ``gff3`` fallback, which both parse it;
+      - then legacy GFF2 ``tag value``, which ``parse_gff3`` itself falls back
+        to for generic ``.gff`` files, so it is reported as ``gff3``.
+    * Otherwise 3+ columns with integer columns 2 and 3 are BED.
+    * Anything else is undecidable and carries the offending line/column so the
+      caller can raise a positioned 422.  ``data_lines`` stays 0 when the file
+      has no feature rows at all (empty, comment-only, track/browser-only), which
+      the caller treats as an empty store rather than a hard failure.
+
+    The read is line-oriented (no fixed byte cap), so a first data row longer
+    than 8 KiB is classified in full instead of being truncated mid-column.
+    """
+    # Lazy import: the shared attribute grammar lives in ``storage/uploads.py``
+    # next to the upload validator.  Importing it here keeps sniffing and
+    # parsing on one grammar and avoids a module-level storage<->service edge.
+    from ..storage.uploads import (
+        parse_gff2_attributes,
+        parse_gff3_attributes,
+        parse_gtf_attributes,
+    )
+
+    try:
+        with open(path, encoding="utf-8-sig", errors="replace") as handle:
+            for line_number, raw_line in enumerate(handle, start=1):
+                line = raw_line.rstrip("\r\n")
+                stripped = line.strip()
+                if not stripped:
+                    continue
+                if stripped.startswith("#"):
+                    # ``utf-8-sig`` already removed any BOM, so a normal
+                    # ``##gff-version 3`` header is matched here.
+                    if "gff-version" in stripped.lower():
+                        return _AnnotationSniff(format="gff3", line_number=line_number)
+                    continue
+                if stripped.startswith(("track", "browser")):
+                    continue
+                return _sniff_first_data_row(
+                    line,
+                    line_number,
+                    parse_gff3_attributes,
+                    parse_gtf_attributes,
+                    parse_gff2_attributes,
+                )
+    except OSError:
+        return _AnnotationSniff(format=None, reason="file could not be read")
+    # No data row at all: empty or comment/header-only.  There is nothing to
+    # mis-parse, so the caller stores an empty feature store (F17 policy).
+    return _AnnotationSniff(format=None, reason="no feature rows")
+
+
+def _sniff_first_data_row(
+    line: str,
+    line_number: int,
+    parse_gff3_attributes,
+    parse_gtf_attributes,
+    parse_gff2_attributes,
+) -> _AnnotationSniff:
+    """Classify one data row as GFF3, GTF, BED, or undecidable (with position)."""
+    fields = line.split("\t")
+    if len(fields) >= 9:
+        # GFF3/GTF: seqid, source, type, start, end, score, strand, phase, attrs
+        try:
+            int(fields[3])
+            int(fields[4])
+        except ValueError:
+            return _AnnotationSniff(
+                format=None,
+                line_number=line_number,
+                column_number=4,
+                reason="columns 4/5 (start/end) are not integers",
+                data_lines=1,
+            )
+        attributes = fields[8]
+        if parse_gff3_attributes(attributes) is not None:
+            return _AnnotationSniff(format="gff3", line_number=line_number, data_lines=1)
+        # Shared GTF grammar; accepts bare ``key value`` (V10 case) and quoted
+        # values, so the sniffer can no longer reject a parseable GTF.
+        if parse_gtf_attributes(attributes) is not None:
+            return _AnnotationSniff(format="gtf", line_number=line_number, data_lines=1)
+        # Legacy GFF2 ``tag value``: ``parse_gff3`` falls back to it, so keep
+        # routing these through the gff3 parser.
+        if parse_gff2_attributes(attributes) is not None:
+            return _AnnotationSniff(format="gff3", line_number=line_number, data_lines=1)
+        return _AnnotationSniff(
+            format=None,
+            line_number=line_number,
+            column_number=9,
+            reason="column 9 (attributes) is not valid GFF3, GTF, or GFF2",
+            data_lines=1,
+        )
+    if len(fields) >= 3:
+        # BED: chrom, chromStart, chromEnd, ...
+        try:
+            int(fields[1])
+            int(fields[2])
+        except ValueError:
+            return _AnnotationSniff(
+                format=None,
+                line_number=line_number,
+                column_number=2,
+                reason="columns 2/3 (chromStart/chromEnd) are not integers",
+                data_lines=1,
+            )
+        return _AnnotationSniff(format="bed", line_number=line_number, data_lines=1)
+    return _AnnotationSniff(
+        format=None,
+        line_number=line_number,
+        column_number=1,
+        reason=(
+            "expected 9 tab-separated GFF/GTF columns or at least 3 BED columns, "
+            f"got {len(fields)}"
+        ),
+        data_lines=1,
+    )
+
 
 
 def _annotation_values(feature: dict[str, Any], *keys: str) -> set[str]:
@@ -619,7 +812,8 @@ class GenomeService:
         """
         result = deepcopy(info)
         genome_id = self._canonical_genome_id(genome_id)
-        genome_dir = self._uploads.get_genome_dir(genome_id)
+        # Read-only: a metadata refresh must not materialize the directory.
+        genome_dir = self._uploads.genome_dir(genome_id)
         # A missing/corrupt manifest cannot prove that an attached annotation
         # vanished. Preserve its last persisted count and refresh only kinds whose
         # lightweight manifest can actually be read.
@@ -649,7 +843,8 @@ class GenomeService:
 
     def get_genome_info(self, genome_id: str) -> dict[str, Any]:
         genome_id = self._canonical_genome_id(genome_id)
-        genome_dir = self._uploads.get_genome_dir(genome_id)
+        # Read-only: an unknown id must 404 without leaving an empty directory.
+        genome_dir = self._uploads.genome_dir(genome_id)
         meta_path = genome_dir / "genome_meta.json"
         disk_version = _metadata_file_version(meta_path)
         with self._meta_lock:
@@ -736,7 +931,7 @@ class GenomeService:
         fasta_path = self._uploads.get_path(genome_id)
         if fasta_path is None:
             raise NotFoundError("Genome", genome_id)
-        genome_dir = self._uploads.get_genome_dir(genome_id)
+        genome_dir = self._uploads.genome_dir(genome_id)
         index_path = genome_dir / "fasta_index.json"
         if not index_path.exists():
             raise ValidationError(
@@ -751,12 +946,17 @@ class GenomeService:
 
     def _feature_partition_dir(self, genome_id: str, kind: str) -> Path:
         genome_id = self._canonical_genome_id(genome_id)
-        return self._uploads.get_genome_dir(genome_id) / f"{kind}_features_by_seqid"
+        return self._uploads.genome_dir(genome_id) / f"{kind}_features_by_seqid"
 
     def _load_partitioned_features(self, genome_id: str, kind: str, seqid: str) -> list[dict[str, Any]] | None:
         """Read a stable generation, upgrading to a writer lock for legacy migration."""
         genome_id = self._canonical_genome_id(genome_id)
-        genome_dir = self._uploads.get_genome_dir(genome_id)
+        genome_dir = self._uploads.genome_dir(genome_id)
+        if not genome_dir.is_dir():
+            # Nothing on disk: there is no store to lock and nothing to load.
+            # The lock file itself would materialize the directory, so a read
+            # must bail out before taking it.
+            return None
         lock_path = genome_dir / ".annotation-write.lock"
         partition_dir = self._feature_partition_dir(genome_id, kind)
         with _interprocess_annotation_lock(lock_path, shared=True):
@@ -768,7 +968,7 @@ class GenomeService:
     def _load_partitioned_features_locked(self, genome_id: str, kind: str, seqid: str) -> list[dict[str, Any]] | None:
         """Load one sequence while the caller holds a stable store lock."""
         genome_id = self._canonical_genome_id(genome_id)
-        genome_dir = self._uploads.get_genome_dir(genome_id)
+        genome_dir = self._uploads.genome_dir(genome_id)
         source_path = genome_dir / f"{kind}_features.json"
         partition_dir = self._feature_partition_dir(genome_id, kind)
         key = (genome_id, kind, seqid)
@@ -844,7 +1044,7 @@ class GenomeService:
 
     def _load_feature_file(self, genome_id: str, kind: str, seqid: str | None = None) -> list[dict[str, Any]] | None:
         genome_id = self._canonical_genome_id(genome_id)
-        genome_dir = self._uploads.get_genome_dir(genome_id)
+        genome_dir = self._uploads.genome_dir(genome_id)
         path = genome_dir / f"{kind}_features.json"
         if seqid:
             partitioned = self._load_partitioned_features(genome_id, kind, seqid)
@@ -1059,7 +1259,9 @@ class GenomeService:
                     handle.write(chunk)
 
             parse_path = upload_temp
-            if safe_filename.lower().endswith(".gz"):
+            if safe_filename.lower().endswith(_ANNOTATION_COMPRESSION_SUFFIXES):
+                # BGZF is a valid multi-member gzip stream, so gzip.open reads
+                # .bgz/.bgzf annotations exactly like .gz ones.
                 expanded_size = 0
                 with tempfile.NamedTemporaryFile(
                     mode="wb", dir=genome_dir, prefix=f".{stored_filename}.", suffix=".expanded", delete=False,
@@ -1085,14 +1287,49 @@ class GenomeService:
             raise
 
         assert upload_temp is not None and parse_path is not None
-        format_filename = safe_filename[:-3] if safe_filename.lower().endswith(".gz") else safe_filename
-        inferred_format = (
-            "bed" if format_filename.lower().endswith(".bed")
-            else "gtf" if format_filename.lower().endswith(".gtf")
-            else "gff3" if format_filename.lower().endswith((".gff3", ".gff"))
-            else "gff3"
-        )
-        annotation_format = inferred_format if requested_format == "auto" else parser_format
+        format_filename = _strip_compression_suffix(safe_filename)
+        annotation_format_warnings: list[str] = []
+        format_inferred = False
+        if requested_format != "auto":
+            annotation_format = parser_format
+        else:
+            annotation_format = _annotation_format_from_filename(format_filename)
+            if annotation_format is None:
+                sniff = _sniff_annotation_format(parse_path)
+                if sniff.format is None and sniff.data_lines == 0:
+                    # F17 empty-set policy (200 + feature_count=0 + warning).
+                    # A file with zero data rows — empty, comment-only, or a
+                    # header-only GFF3 without a version directive — has nothing
+                    # that could be mis-parsed, and ``gff_parser._finish_parse``
+                    # only escalates ``parsed == 0 and data_lines > 0``.  Known
+                    # suffixes already return an empty store here, so rejecting
+                    # only the unknown-suffix path would make the outcome depend
+                    # on the filename.  Every parser yields zero features for
+                    # zero rows, so defaulting to ``gff3`` mis-reads nothing;
+                    # ``format_inferred`` stays True so the warning is surfaced.
+                    annotation_format = "gff3"
+                    format_inferred = True
+                    annotation_format_warnings.append(
+                        f"{safe_filename} contains no annotation feature rows; "
+                        f"storing an empty {annotation_format} feature store"
+                    )
+                elif sniff.format is None:
+                    upload_temp.unlink(missing_ok=True)
+                    if parse_path != upload_temp:
+                        parse_path.unlink(missing_ok=True)
+                    raise ValidationError(
+                        f"Could not determine annotation format for {safe_filename}: "
+                        f"line {sniff.line_number}, column {sniff.column_number} is not valid "
+                        f"GFF3/GTF/BED ({sniff.reason}); "
+                        "pass annotation_type=gff3, gtf, or bed explicitly."
+                    )
+                else:
+                    annotation_format = sniff.format
+                    format_inferred = True
+                    annotation_format_warnings.append(
+                        f"annotation format inferred from content as {annotation_format} "
+                        f"for {safe_filename}"
+                    )
         ann_type = "repeat" if annotation_role == "repeat" else ("bed" if annotation_format == "bed" else "gff")
         ann_json = genome_dir / f"{ann_type}_features.json"
         partition_dir = genome_dir / f"{ann_type}_features_by_seqid"
@@ -1123,9 +1360,13 @@ class GenomeService:
         filenames = dict(info.get("annotation_filenames") or {})
         counts = dict(info.get("annotation_feature_counts") or {})
         formats = dict(info.get("annotation_formats") or {})
+        inferred_formats = dict(info.get("annotation_format_inferred") or {})
+        warnings_by_kind = dict(info.get("annotation_warnings") or {})
         filenames[ann_type] = safe_filename
         counts[ann_type] = feature_count
         formats[ann_type] = annotation_format
+        inferred_formats[ann_type] = format_inferred
+        warnings_by_kind[ann_type] = annotation_format_warnings
         info = {
             **info,
             f"has_{ann_type}": True,
@@ -1134,16 +1375,24 @@ class GenomeService:
             "annotation_filenames": filenames,
             "annotation_feature_counts": counts,
             "annotation_formats": formats,
+            "annotation_format_inferred": inferred_formats,
+            "annotation_warnings": warnings_by_kind,
             "features_count": sum(counts.values()),
         }
         info = self._refresh_annotation_feature_count(genome_id, info)
         self._publish_genome_metadata(genome_id, info)
-        return {
+        result: dict[str, Any] = {
             "feature_count": feature_count,
             "type": ann_type,
             "format": annotation_format,
             "role": annotation_role,
         }
+        # Additive-only: the marker is present exactly when the parser was
+        # inferred, so existing explicit-format clients keep the frozen shape.
+        if format_inferred:
+            result["format_inferred"] = True
+            result["warnings"] = list(annotation_format_warnings)
+        return result
 
     def _load_annotation_features(
         self,
@@ -1208,7 +1457,7 @@ class GenomeService:
 
     def _iter_unscoped_repeat_features(self, genome_id: str):
         """Yield repeat features without materializing a whole-genome JSON payload."""
-        genome_dir = self._uploads.get_genome_dir(self._canonical_genome_id(genome_id))
+        genome_dir = self._uploads.genome_dir(self._canonical_genome_id(genome_id))
         source_path = genome_dir / "repeat_features.json"
         if not source_path.exists():
             return
@@ -1413,13 +1662,30 @@ class GenomeService:
         except Exception as e:
             raise AppError(f"Primer design failed: {e}", error_code="primer3_error") from e
 
-        # Convert pairs
-        from .design_service import _primer_results_to_pairs
+        # Convert pairs and attach the shared genomic interval contract.  Before
+        # this the payload mixed 1-based inclusive promoter_region coordinates
+        # with unlabelled template-local 0-based pairs and carried no
+        # coordinate_system at all (wave-2 #9).
+        from .design_service import _attach_reference_interval, _primer_results_to_pairs
         pairs = _primer_results_to_pairs(runner, result)
+        template_offset_0 = region.start - 1
+        for pair in pairs:
+            _attach_reference_interval(pair, region.sequence, seqid=seqid, offset=template_offset_0)
 
         _progress(job, percent=100, message=f"Found {len(pairs)} primer pairs", stage="promoter")
 
         return {
+            "genome_id": genome_id,
+            "coordinate_system": "chromosome",
+            "coordinate_system_detail": {
+                "promoter_region": "chromosome 1-based inclusive",
+                "pairs": (
+                    "chromosome 1-based inclusive in *_genomic_start/end; "
+                    "template-local 0-based half-open in left_start/left_end/"
+                    "right_binding_start/right_end/template_start/template_end"
+                ),
+                "cds": "chromosome 1-based inclusive",
+            },
             "promoter_region": {
                 "seqid": seqid,
                 "start": region.start,
@@ -1433,6 +1699,8 @@ class GenomeService:
                 "truncated": region.truncated,
                 "sequence": seq_str,
                 "gc_percent": _gc_percent(seq_str),
+                "coordinate_system": "chromosome",
+                "interval_semantics": "1-based-inclusive",
             },
             "pair_count": len(pairs),
             "pairs": pairs,
@@ -1440,6 +1708,8 @@ class GenomeService:
             "cds": {
                 "start": cds_start, "end": cds_end, "strand": strand,
                 "feature_id": feature_id, "transcript_id": transcript_id,
+                "coordinate_system": "chromosome",
+                "interval_semantics": "1-based-inclusive",
             },
         }
 
@@ -1480,12 +1750,21 @@ class GenomeService:
         }
 
 
-# Singleton
+# Process-local service for the currently configured data root. The repository
+# and service hold absolute storage paths/caches, so a sequential app created
+# with a different PRIMER_DATA_DIR must receive a fresh instance rather than
+# silently using the previous app's directory.
 _service: GenomeService | None = None
+_service_data_dir: Path | None = None
+_service_lock = threading.Lock()
 
 
 def get_genome_service() -> GenomeService:
-    global _service
-    if _service is None:
-        _service = GenomeService()
+    global _service, _service_data_dir
+    data_dir = get_settings().data_dir.resolve()
+    if _service is None or _service_data_dir != data_dir:
+        with _service_lock:
+            if _service is None or _service_data_dir != data_dir:
+                _service = GenomeService()
+                _service_data_dir = data_dir
     return _service

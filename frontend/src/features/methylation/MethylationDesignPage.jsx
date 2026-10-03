@@ -16,14 +16,32 @@ import { useMethylationDesign, useGenomes, useGenome, useGenomeRegion } from "@/
 import { validateSequenceText } from "@/shared/lib/sequence-utils"
 import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
 
+// NumberRangeInput stores a slot-positional value: clearing a slot leaves it in
+// place as an empty segment ("-20-27" = min unset, opt 20, max 27). Split by
+// position and return `undefined` for an unset slot so `?? fallback` applies to
+// that slot alone; compacting the array first would slide opt into min and max
+// into opt and silently rewrite the Primer3 parameters (W2 review finding #11;
+// see the contract comment in shared/components/forms/NumberRangeInput.jsx).
+function splitRangeSlots(value) {
+  const text = String(value ?? "")
+  if (text.trim() === "") return []
+  const segments = text.includes("-") ? text.split("-") : text.split(/[，,\s]+/)
+  return segments.map((segment) => {
+    const trimmed = String(segment).trim()
+    if (trimmed === "") return undefined
+    const parsed = Number(trimmed)
+    return Number.isFinite(parsed) ? parsed : undefined
+  })
+}
+
 function parsePair(value, fallback) {
-  const parts = String(value || "").split(/[-,，\s]+/).filter(Boolean).map(Number).filter(Number.isFinite)
-  return [parts[0] ?? fallback[0], parts[parts.length - 1] ?? fallback[1]]
+  const slots = splitRangeSlots(value)
+  return [slots[0] ?? fallback[0], slots[1] ?? fallback[1]]
 }
 
 function parseTriple(value, fallback) {
-  const parts = String(value || "").split(/[-,，\s]+/).filter(Boolean).map(Number).filter(Number.isFinite)
-  return [parts[0] ?? fallback[0], parts[1] ?? fallback[1], parts[2] ?? fallback[2]]
+  const slots = splitRangeSlots(value)
+  return [slots[0] ?? fallback[0], slots[1] ?? fallback[1], slots[2] ?? fallback[2]]
 }
 
 function parseRegion(value) {

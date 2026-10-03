@@ -128,9 +128,20 @@ class TestExportFormulaEscaping:
 class TestSequenceTextLimits:
     """P2-3: dict-body endpoints must bound in-memory text."""
 
-    def test_declared_limit_matches_design_and_stays_under_a_mebibyte(self):
+    def test_declared_limit_matches_design_and_stays_bounded(self):
         assert MAX_REQUEST_SEQUENCE_LENGTH == MAX_DESIGN_SEQUENCE_LENGTH
-        assert MAX_REQUEST_SEQUENCE_LENGTH <= 1024 * 1024
+        # Raised from 1,000,000 to a still finite, explicit 10,000,000 ceiling.
+        assert MAX_REQUEST_SEQUENCE_LENGTH == 10_000_000
+
+    def test_previous_one_mebibyte_limit_is_now_accepted(self, client):
+        """Pin the behaviour change: text just over the old ceiling is accepted."""
+        assert MAX_REQUEST_SEQUENCE_LENGTH >= 1_000_001
+        response = client.post(
+            "/api/v1/sequence/analyze",
+            json={"sequence": "A" * 1_000_001, "window_size": 1000},
+        )
+        assert response.status_code == 200, response.text[:200]
+        assert response.json()["length"] == 1_000_001
 
     @pytest.fixture
     def tiny_limit(self, monkeypatch):
@@ -180,3 +191,74 @@ class TestSequenceTextLimits:
                 left_sequence="A" * (MAX_REQUEST_SEQUENCE_LENGTH + 1),
                 right_sequence="ACGT",
             )
+
+
+class TestLocalSpecificityTemplateAliasIsBounded:
+    """A dict-body alias must not route around the declared sequence cap.
+
+    ``template_seq`` is bounded by ``LocalSpecificityRequest``, but the
+    ``sequence`` alias was read straight out of the raw body *after* pydantic
+    had dropped it, so one field name cost 0.1 s / 422 and the other 103.8 s /
+    200 for the same 10 MB payload.  The service is stubbed here so the red
+    state costs a millisecond instead of pinning an anyio thread for two
+    minutes: what is under test is whether the service is reached at all.
+    """
+
+    @pytest.fixture
+    def calls(self, monkeypatch):
+        from primer3.web.services import specificity_service
+
+        seen: list[tuple] = []
+
+        def fake_check(self, *args, **kwargs):
+            seen.append(args)
+            return {"binding_sites": [], "total_sites": 0}
+
+        monkeypatch.setattr(
+            specificity_service.SpecificityService, "check_local_single", fake_check
+        )
+        return seen
+
+    @pytest.mark.parametrize("field", ["template_seq", "sequence"])
+    def test_oversized_template_is_rejected(self, calls, client, field):
+        response = client.post(
+            "/api/v1/specificity/local",
+            json={"primer_seq": "ACGTACGTACGTACGT", field: "A" * (MAX_REQUEST_SEQUENCE_LENGTH + 1)},
+        )
+        assert response.status_code == 422, (field, response.text[:200])
+        assert calls == []
+
+    @pytest.mark.parametrize("field", ["template_seq", "sequence"])
+    def test_bounded_template_still_reaches_the_service(self, calls, client, field):
+        response = client.post(
+            "/api/v1/specificity/local",
+            json={"primer_seq": "ACGTACGTACGTACGT", field: "ACGT" * 8},
+        )
+        assert response.status_code == 200, response.text[:200]
+        assert len(calls) == 1
+
+    def test_canonical_name_still_wins_over_the_alias(self, calls, client):
+        response = client.post(
+            "/api/v1/specificity/local",
+            json={
+                "primer_seq": "ACGTACGTACGTACGT",
+                "template_seq": "ACGTACGTACGTACGT",
+                "sequence": "TTTTTTTTTTTTTTTT",
+            },
+        )
+        assert response.status_code == 200, response.text[:200]
+        assert calls[0][1] == "ACGTACGTACGTACGT"
+
+    def test_non_string_alias_is_bounded_after_coercion(self, calls, client):
+        # The service coerces through str(), so a list alias of a million
+        # entries is a ten-megabyte scan.  The cap has to be applied to the
+        # coerced text, not only to str payloads.
+        response = client.post(
+            "/api/v1/specificity/local",
+            json={
+                "primer_seq": "ACGTACGTACGTACGT",
+                "sequence": ["A"] * (MAX_REQUEST_SEQUENCE_LENGTH + 1),
+            },
+        )
+        assert response.status_code == 422, response.text[:200]
+        assert calls == []

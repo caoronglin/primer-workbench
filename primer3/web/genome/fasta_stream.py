@@ -1,19 +1,80 @@
 """Streaming FASTA parser and indexer - memory efficient for large files."""
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
+import threading
+from collections import OrderedDict
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO
 
 from ..errors import ValidationError
+from ..settings import get_settings
+from . import bgzf
+from .bgzf import BgzfReader
 
 logger = logging.getLogger(__name__)
 
-FASTA_HEADER_RE = re.compile(rb"^>(\S+)(?:\s+(.*))?$")
+FASTA_HEADER_RE = re.compile(rb"^>\s*(\S+)(?:\s+(.*))?$")
+
+# Content-fingerprint cache.  A SHA-256 of the stored payload is computed once
+# per file identity and reused while the identity holds.  The key includes
+# ctime_ns and the inode as well as size/mtime_ns: any in-place write advances
+# ctime (userspace cannot forge it) and any replacement changes the inode, so a
+# tamper that restores mtime -- exactly what `cp -p`/`rsync -t`/bit rot produce
+# -- still forces a fresh digest instead of reusing the pre-tamper one.
+_DIGEST_CACHE_MAX = 8
+_DIGEST_CACHE: OrderedDict[tuple[str, int, int, int, int], str] = OrderedDict()
+_DIGEST_CACHE_LOCK = threading.Lock()
+_HASH_CHUNK = 1024 * 1024
+
+
+def _stat_identity(path: Path) -> tuple[str, int, int, int, int]:
+    stat = path.stat()
+    return (str(path.resolve()), stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_ino)
+
+
+def _hash_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        while chunk := handle.read(_HASH_CHUNK):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def payload_sha256(path: Path) -> str:
+    """Return the SHA-256 fingerprint of the bytes an index was built from.
+
+    This is the SHA-256 of the *stored payload*; for a BGZF genome that is the
+    compressed file (the same digest the content-addressed upload store records
+    as ``file_hash``/genome id), for a plain or expanded FASTA the file itself.
+    A BGZF payload is verified first (:func:`bgzf.verified_payload_sha256`), so
+    a block table with a lying ``ISIZE`` trailer raises instead of returning a
+    digest for bytes that cannot be random-accessed safely.
+
+    The result is cached per ``(path, size, mtime_ns, ctime_ns, inode)``; the
+    first call after a process start (or after any change to the file) reads the
+    payload once, and later calls are O(1).
+    """
+    resolved = Path(path)
+    key = _stat_identity(resolved)
+    with _DIGEST_CACHE_LOCK:
+        cached = _DIGEST_CACHE.get(key)
+        if cached is not None:
+            _DIGEST_CACHE.move_to_end(key)
+            return cached
+    digest = bgzf.verified_payload_sha256(resolved) if bgzf.is_bgzf(resolved) else _hash_file(resolved)
+    with _DIGEST_CACHE_LOCK:
+        _DIGEST_CACHE[key] = digest
+        _DIGEST_CACHE.move_to_end(key)
+        while len(_DIGEST_CACHE) > _DIGEST_CACHE_MAX:
+            _DIGEST_CACHE.popitem(last=False)
+    return digest
 
 
 @dataclass
@@ -59,6 +120,44 @@ def _detect_newline(f: BinaryIO) -> bytes:
     return b"\n"
 
 
+@contextmanager
+def _open_fasta_binary(file_path: Path) -> Iterator[tuple[BinaryIO, int]]:
+    """Yield ``(handle, uncompressed_size)`` for a plain or BGZF FASTA.
+
+    A BGZF payload is read in place through its block index, so indexing and
+    random access never materialise an expanded copy on disk; a plain FASTA
+    keeps the original file handle.  ``uncompressed_size`` is the logical
+    sequence-text length in both cases (the file size for a plain FASTA) and is
+    only used for progress reporting.
+    """
+    path = Path(file_path)
+    handle = open(path, "rb")
+    try:
+        head = handle.read(18)
+        handle.seek(0)
+        is_bgzf = bgzf.is_bgzf_bytes(head)
+    except BaseException:
+        handle.close()
+        raise
+    if not is_bgzf:
+        try:
+            yield handle, path.stat().st_size
+        finally:
+            handle.close()
+        return
+    handle.close()
+    settings = get_settings()
+    reader = BgzfReader(
+        path,
+        max_expanded_size=settings.max_expanded_size,
+        max_compression_ratio=settings.max_compression_ratio,
+    )
+    try:
+        yield reader, reader.uncompressed_size
+    finally:
+        reader.close()
+
+
 def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], None] | None = None) -> FastaIndex:
     """Build a FASTA index by streaming through the file.
 
@@ -66,9 +165,8 @@ def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], No
     Does not load full sequences into memory.
     """
     index = FastaIndex(entries={}, path=file_path)
-    file_size = file_path.stat().st_size
 
-    with open(file_path, "rb") as f:
+    with _open_fasta_binary(file_path) as (f, file_size):
         _detect_newline(f)
 
         current_entry: FastaIndexEntry | None = None
@@ -118,13 +216,14 @@ def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], No
                 line_bases = len(line_content.replace(b" ", b"").replace(b"\t", b""))
                 line_bytes_total = len(line)
 
-                if first_line:
+                # line_width counts bases, line_bytes counts bytes.  Both are
+                # taken from the first non-empty sequence line and never reset:
+                # a short final (or otherwise ragged) line must not push the
+                # whole contig onto the slow byte-scanning fallback.
+                if first_line and line_bases > 0:
                     current_entry.line_width = line_bases
                     current_entry.line_bytes = line_bytes_total
                     first_line = False
-                elif line_bases != current_entry.line_width:
-                    current_entry.line_width = 0
-                    current_entry.line_bytes = 0
 
                 current_seq_len += line_bases
 
@@ -181,15 +280,35 @@ def load_index(index_path: Path, fasta_path: Path) -> FastaIndex:
 def index_source_matches(index: FastaIndex, fasta_path: Path) -> bool:
     """Return whether recorded source metadata still describes the FASTA file.
 
-    Legacy JSON indexes without metadata remain readable for compatibility; new
-    indexes are rejected by service callers when size or mtime changes.
+    Reuse requires the cheap stat identity (``size`` + ``mtime_ns``) *and*, when
+    the index records one, a matching SHA-256 content fingerprint.  The stat
+    identity alone cannot see an in-place edit that restores mtime (``cp -p``,
+    ``rsync -t``, bit rot), and for BGZF such an edit can silently shift every
+    later block's random access; the fingerprint can.
+
+    A payload that cannot be fingerprinted at all -- most importantly a BGZF
+    file whose block table no longer verifies -- is reported as "does not
+    match", so callers refuse the stale index instead of trusting it.
+
+    Legacy JSON indexes without metadata, or metadata predating the
+    fingerprint, keep the historical size+mtime behaviour; every index written
+    by this version carries ``source.sha256``.
     """
     source = index.metadata.get("source") if index.metadata else None
     if not isinstance(source, dict) or "size" not in source or "mtime_ns" not in source:
         return True
     try:
         stat = fasta_path.stat()
-        return int(source["size"]) == stat.st_size and int(source["mtime_ns"]) == stat.st_mtime_ns
+        if int(source["size"]) != stat.st_size or int(source["mtime_ns"]) != stat.st_mtime_ns:
+            return False
+        recorded = source.get("sha256")
+        if not recorded:
+            return True
+        return payload_sha256(fasta_path) == str(recorded)
+    except bgzf.BgzfFormatError:
+        # The stored payload itself no longer verifies (e.g. a lying ISIZE
+        # trailer): never present it as a trustworthy index source.
+        return False
     except (OSError, KeyError, TypeError, ValueError):
         return False
 
@@ -227,29 +346,50 @@ def read_sequence(file_path: Path, entry: FastaIndexEntry,
 
 
 def _read_sequence_wrapped(file_path: Path, entry: FastaIndexEntry, start: int, end: int, *, soft_masked: bool = False) -> str:
-    """Read a region accounting for line wrapping."""
-    # Compute byte positions
-    start_line = start // entry.line_width
-    start_pos_in_line = start % entry.line_width
-    end_line = (end - 1) // entry.line_width if end > 0 else 0
-    end_pos_in_line = (end - 1) % entry.line_width + 1
+    """Read a region accounting for line wrapping and intra-line whitespace.
 
-    start_byte = entry.offset + start_line * entry.line_bytes + start_pos_in_line
-    end_byte = entry.offset + end_line * entry.line_bytes + end_pos_in_line
+    ``entry.line_width`` is the number of bases per line while ``entry.line_bytes``
+    is the number of bytes per line (including any embedded spaces/tabs and the
+    newline).  Base arithmetic therefore uses ``line_width`` to find the target
+    line, but the seek uses ``line_bytes``; the returned byte range is then
+    whitespace-stripped and sliced by base count so embedded whitespace cannot
+    shift or truncate the result.
+    """
+    line_bases = entry.line_width
+    line_bytes = entry.line_bytes
 
-    with open(file_path, "rb") as f:
+    start_line = start // line_bases
+    start_pos_in_line = start % line_bases
+    wanted = end - start
+
+    # Byte offset of the first wanted line.  Every full line spans line_bytes,
+    # and start_line <= end_line so this prefix is complete.
+    start_byte = entry.offset + start_line * line_bytes
+
+    # Accumulate whole lines until we hold ``start_pos_in_line + wanted`` bases.
+    # Reading by line (rather than by a computed end byte) tolerates a short
+    # final line and blank sequence lines.
+    needed = start_pos_in_line + wanted
+    parts: list[bytes] = []
+    collected = 0
+    with _open_fasta_binary(file_path) as (f, _size):
         f.seek(start_byte)
-        raw = f.read(end_byte - start_byte)
+        while collected < needed:
+            line = f.readline()
+            if not line or line.startswith(b">"):
+                break
+            content = line.rstrip(b"\r\n").replace(b" ", b"").replace(b"\t", b"")
+            parts.append(content)
+            collected += len(content)
 
-    # Remove newline characters and spaces
-    seq = raw.replace(b"\r", b"").replace(b"\n", b"").replace(b" ", b"").replace(b"\t", b"")
-    decoded = seq.decode("ascii", errors="replace")
+    seq = b"".join(parts)
+    decoded = seq[start_pos_in_line:needed].decode("ascii", errors="replace")
     return decoded if soft_masked else decoded.upper()
 
 
 def _read_sequence_unwrapped(file_path: Path, entry: FastaIndexEntry, start: int, end: int, *, soft_masked: bool = False) -> str:
     """Read region without line wrapping info - scans through."""
-    with open(file_path, "rb") as f:
+    with _open_fasta_binary(file_path) as (f, _size):
         f.seek(entry.offset)
         seq_parts = []
         pos = 0
@@ -284,7 +424,7 @@ def stream_sequences(file_path: Path, chunk_size: int = 64 * 1024) -> Iterator[t
         raise ValueError("chunk_size must be positive")
 
     pending_header: bytes | None = None
-    with open(file_path, "rb") as handle:
+    with _open_fasta_binary(file_path) as (handle, _size):
         while True:
             header = pending_header or handle.readline()
             pending_header = None

@@ -241,9 +241,16 @@ def _primer_context(sequence: str, start: int, length: int, side: str, max_3prim
 
 def _annotate_pair(sequence: str, pair: dict[str, Any], max_3prime_distance: int) -> dict[str, Any]:
     annotated = dict(pair)
+    # Primer3 reports a right primer as its 0-based 3' anchor in ``right_start``,
+    # so the plus-strand binding window is [right_start - right_length + 1,
+    # right_start + 1). ``left_start`` already is the left primer's 5' start and
+    # is used as-is. Clamp at the template start the same way the context scanner
+    # clamps its indexes; engine output always fits, so this only guards
+    # degenerate synthetic pairs.
+    right_binding_start = max(0, int(pair["right_start"]) - int(pair["right_length"]) + 1)
     annotated["methylation_context"] = {
         "left": _primer_context(sequence, pair["left_start"], pair["left_length"], "left", max_3prime_distance),
-        "right": _primer_context(sequence, pair["right_start"], pair["right_length"], "right", max_3prime_distance),
+        "right": _primer_context(sequence, right_binding_start, pair["right_length"], "right", max_3prime_distance),
     }
     return annotated
 

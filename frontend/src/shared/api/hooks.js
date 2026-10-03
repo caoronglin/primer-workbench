@@ -7,7 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import { apiClient } from "./client"
-import { MAX_GENOME_UPLOAD_SIZE } from "@/shared/lib/upload-utils"
+import { formatBytes, MAX_GENOME_UPLOAD_SIZE } from "@/shared/lib/upload-utils"
 
 // All frontend hooks use canonical /api/v1 routes. Legacy /api aliases remain
 // backend compatibility endpoints and are intentionally not called here.
@@ -163,16 +163,80 @@ export function useJob(jobId) {
 // ---------- Genomes ----------
 // Use chunked transfer well before the backend parser limit so large FASTA files
 // never depend on one multipart request completing in memory.
-export const LARGE_GENOME_FILE_THRESHOLD = 8 * 1024 * 1024
+export const LARGE_GENOME_FILE_THRESHOLD = 64 * 1024 * 1024
 // Bound per-request memory while avoiding thousands of round trips for large FASTA files.
 export const GENOME_UPLOAD_CHUNK_SIZE = 4 * 1024 * 1024
+// Chunk-level retry budget for transient failures. A single network blip must
+// not cost the user an entire multi-gigabyte upload session.
+export const CHUNK_UPLOAD_MAX_ATTEMPTS = 3
+const CHUNK_RETRY_BASE_DELAY_MS = 250
+const CHUNK_RETRY_MAX_DELAY_MS = 5_000
+
+function abortError(signal) {
+  if (signal?.reason instanceof Error) return signal.reason
+  const error = new Error("Genome upload aborted")
+  error.name = "AbortError"
+  return error
+}
 
 function throwIfAborted(signal) {
   if (!signal?.aborted) return
-  if (signal.reason instanceof Error) throw signal.reason
-  const error = new Error("Genome upload aborted")
-  error.name = "AbortError"
-  throw error
+  throw abortError(signal)
+}
+
+/**
+ * An aborted signal means the user cancelled, which is the only situation that
+ * may release the staged chunks. Everything else keeps them for a retry.
+ */
+function isAbortError(error, signal) {
+  return error?.name === "AbortError" || Boolean(signal?.aborted)
+}
+
+/**
+ * Only transient failures are worth another attempt: an unreachable network
+ * (`status === 0`), a `TypeError` from fetch, a server-side 5xx, an explicit
+ * 429, or a signal timeout. Semantic 4xx responses (400/413/422/...) are final
+ * — retrying them would only waste the user's bandwidth.
+ */
+export function isRetryableChunkError(error) {
+  if (!error || error.name === "AbortError") return false
+  if (error.name === "TimeoutError") return true
+  const status = error.status == null ? Number.NaN : Number(error.status)
+  if (Number.isFinite(status)) return status === 0 || status === 429 || status >= 500
+  return error instanceof TypeError
+}
+
+function chunkRetryDelay(attempt) {
+  const ceiling = Math.min(CHUNK_RETRY_MAX_DELAY_MS, CHUNK_RETRY_BASE_DELAY_MS * 2 ** (attempt - 1))
+  // Half-jittered exponential backoff keeps many concurrent chunks from
+  // retrying in lockstep against a struggling server.
+  return Math.round(ceiling * (0.5 + Math.random() * 0.5))
+}
+
+function sleepWithSignal(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(abortError(signal))
+      return
+    }
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(abortError(signal))
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener?.("abort", onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener?.("abort", onAbort, { once: true })
+  })
+}
+
+function defaultChunkFailureMessage(index, count, detail) {
+  // Retries inside this function reuse the same upload id and byte range, but a
+  // *new* upload allocates a fresh id (`/api/v1/uploads` in
+  // `uploadGenomeInChunks`), so the staged chunks are not resumed. Say what
+  // actually happens instead of promising a cheap retry.
+  return `Chunk ${index} of ${count} failed: ${detail}. Already uploaded chunks are not lost, but starting the upload again transfers the whole file from the start.`
 }
 
 async function sha256Blob(blob) {
@@ -184,13 +248,165 @@ async function sha256Blob(blob) {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")
 }
 
-export async function uploadGenomeInChunks({ file, uploadProgress, signal }) {
+/**
+ * Upload one chunk with bounded retries. Transient failures reuse the same
+ * byte range (`File.slice()` is repeatable, so every attempt reads a fresh
+ * Blob view) while keeping the committed progress intact.
+ *
+ * @param {object} options
+ * @param {object} [options.messages] caller-supplied i18n formatters
+ * @param {function(number, number, string): string} [options.messages.chunkFailed]
+ *   `(index, count, detail) => string`, so the failure copy follows the active
+ *   UI language without this module importing the translation hook.
+ */
+async function uploadChunkWithRetry({
+  file, start, end, chunkIndex, chunkCount, uploadIdSegment,
+  signal, uploadProgress, loaded, total, messages,
+}) {
+  let lastError
+  for (let attempt = 1; attempt <= CHUNK_UPLOAD_MAX_ATTEMPTS; attempt += 1) {
+    throwIfAborted(signal)
+    try {
+      const chunk = file.slice(start, end)
+      const chunkHash = await sha256Blob(chunk)
+      throwIfAborted(signal)
+      const headers = { "Content-Type": "application/octet-stream" }
+      if (chunkHash) headers["X-Chunk-SHA256"] = chunkHash
+      return await apiClient.post(
+        `/api/v1/uploads/${uploadIdSegment}/chunks?chunk_index=${chunkIndex}`,
+        chunk,
+        { signal, headers },
+      )
+    } catch (error) {
+      if (isAbortError(error, signal)) {
+        if (error?.name === "AbortError") throw error
+        throwIfAborted(signal)
+        throw error
+      }
+      lastError = error
+      if (!isRetryableChunkError(error) || attempt >= CHUNK_UPLOAD_MAX_ATTEMPTS) break
+      // Report the retry without resetting progress: `loaded` still counts the
+      // bytes the server has already accepted.
+      uploadProgress?.({
+        loaded,
+        total,
+        percent: total ? Math.round((loaded / total) * 100) : 0,
+        retrying: true,
+        attempt: attempt + 1,
+        maxAttempts: CHUNK_UPLOAD_MAX_ATTEMPTS,
+        chunkIndex: chunkIndex + 1,
+        chunkCount,
+      })
+      await sleepWithSignal(chunkRetryDelay(attempt), signal)
+    }
+  }
+
+  const detail = lastError?.message || String(lastError)
+  const describe = messages?.chunkFailed || defaultChunkFailureMessage
+  const failure = new Error(describe(chunkIndex + 1, chunkCount, detail))
+  failure.name = "GenomeChunkUploadError"
+  failure.cause = lastError
+  failure.status = lastError?.status
+  failure.chunkIndex = chunkIndex
+  failure.retryable = isRetryableChunkError(lastError)
+  throw failure
+}
+
+/**
+ * One shape for every genome-upload response.
+ *
+ * ``POST /uploads/{id}/complete`` is asynchronous now, so it answers one of two
+ * bodies and neither is the old synchronous one:
+ *
+ * * **202** ``{job_id, status, upload_id, phase: "finalizing"}`` — cheap
+ *   preconditions passed and one background job owns finalize **and** indexing.
+ *   The genome id does not exist yet: it is only published when that job
+ *   reports ``completed`` (``result.genome_id``).
+ * * **200** ``{genome_id, upload_id, phase: "finalized", recovered: true}`` — an
+ *   earlier request already finalized this upload, so the finished genome is
+ *   returned directly and there is no job to track.
+ *
+ * The small-file ``POST /genomes`` response (``{genome_id, upload, index_job}``)
+ * is folded into the same contract so callers never branch on upload size.
+ *
+ * @returns {{upload_id: (string|null), genome_id: (string|null),
+ *   job_id: (string|null), phase: string, recovered: boolean}}
+ */
+export function normalizeGenomeUploadResult(response) {
+  const body = response || {}
+  const jobId = body.job_id || body.finalize_job?.job_id || body.index_job?.job_id || null
+  const genomeId = body.genome_id || body.upload?.file_hash || body.upload?.genome_id || null
+  const uploadId = body.upload_id || body.upload?.upload_id || null
+  const normalized = {
+    ...body,
+    upload_id: uploadId,
+    genome_id: genomeId,
+    // The finalize + index job to observe. For a 202 this is the only source of
+    // the published genome id, so the UI must track it to a terminal state.
+    job_id: jobId,
+    phase: body.phase || (genomeId && !body.job_id ? "finalized" : "finalizing"),
+    recovered: Boolean(body.recovered),
+  }
+  if (jobId && !normalized.index_job) {
+    // Compatibility alias for the synchronous ``index_job`` readers (the primer
+    // design page drives the shared upload mutation and pins its progress panel
+    // to ``response.index_job.job_id``). The field is a superset: the job it
+    // points at also performs the finalize step.
+    normalized.index_job = { job_id: jobId, status: body.status ?? "pending" }
+  }
+  return normalized
+}
+
+// Finalize/index ``AppError.error_code`` values the upload job can report (it
+// prefixes them onto ``job.error`` as ``<error_code>: <message>``). Anything
+// else falls back to the server text so an unmapped failure is still readable.
+const GENOME_JOB_ERROR_KEYS = {
+  validation_error: "genome.finalizeInvalidFasta",
+  upload_chunks_missing: "genome.finalizeChunksMissing",
+  upload_size_exceeded: "genome.finalizeSizeExceeded",
+  upload_size_mismatch: "genome.finalizeSizeMismatch",
+  upload_hash_mismatch: "genome.finalizeHashMismatch",
+  upload_not_found: "genome.finalizeUploadGone",
+}
+
+/**
+ * Map ``"<error_code>: <message>"`` from a genome upload job to an i18n key.
+ * Returns ``null`` for an unknown code, which means "show the server text".
+ */
+export function genomeJobErrorKey(errorText) {
+  const raw = String(errorText ?? "").trim()
+  const separator = raw.indexOf(":")
+  if (separator <= 0) return null
+  const code = raw.slice(0, separator).trim()
+  return GENOME_JOB_ERROR_KEYS[code] || null
+}
+
+/**
+ * Readable failure copy for a failed finalize/index job.
+ *
+ * A mapped ``error_code`` becomes friendly localised text while the server's own
+ * detail is kept in parentheses (for invalid FASTA the detail names the offending
+ * position). An unmapped code is shown verbatim: dropping it would hide the only
+ * diagnosis the backend produced.
+ */
+export function genomeJobErrorMessage(errorText, t) {
+  const raw = String(errorText ?? "").trim()
+  if (!raw) return t("genome.indexFailed")
+  const key = genomeJobErrorKey(raw)
+  if (!key) return raw
+  const separator = raw.indexOf(":")
+  const detail = raw.slice(separator + 1).trim()
+  const friendly = t(key)
+  return detail ? `${friendly} (${detail})` : friendly
+}
+
+export async function uploadGenomeInChunks({ file, uploadProgress, signal, messages }) {
   const total = Number(file.size)
   const filename = file.name || "genome.fasta"
   const initForm = new FormData()
   initForm.append("filename", filename)
   initForm.append("file_size", String(total))
-  uploadProgress?.({ loaded: 0, total, percent: 0 })
+  uploadProgress?.({ loaded: 0, total, percent: 0, retrying: false })
 
   const init = await apiClient.postForm("/api/v1/uploads", initForm, { signal })
   const uploadId = init?.upload_id
@@ -199,6 +415,8 @@ export async function uploadGenomeInChunks({ file, uploadProgress, signal }) {
   const chunkSize = Number.isSafeInteger(negotiatedChunkSize) && negotiatedChunkSize > 0
     ? negotiatedChunkSize
     : GENOME_UPLOAD_CHUNK_SIZE
+  const chunkCount = Math.max(1, Math.ceil(total / chunkSize))
+  const uploadIdSegment = encodeURIComponent(uploadId)
 
   try {
     let loaded = 0
@@ -206,27 +424,35 @@ export async function uploadGenomeInChunks({ file, uploadProgress, signal }) {
     while (loaded < total) {
       throwIfAborted(signal)
       const end = Math.min(loaded + chunkSize, total)
-      const chunk = file.slice(loaded, end)
-      const chunkHash = await sha256Blob(chunk)
-      throwIfAborted(signal)
-      const headers = { "Content-Type": "application/octet-stream" }
-      if (chunkHash) headers["X-Chunk-SHA256"] = chunkHash
-      await apiClient.post(
-        `/api/v1/uploads/${encodeURIComponent(uploadId)}/chunks?chunk_index=${chunkIndex}`,
-        chunk,
-        { signal, headers },
-      )
+      await uploadChunkWithRetry({
+        file, start: loaded, end, chunkIndex, chunkCount, uploadIdSegment,
+        signal, uploadProgress, loaded, total, messages,
+      })
       loaded = end
       chunkIndex += 1
-      uploadProgress?.({ loaded, total, percent: total ? Math.round((loaded / total) * 100) : 100 })
+      // Clear the retry flag: the progress object is merged into previous UI
+      // state, so a stale `retrying: true` would keep the hint on screen.
+      uploadProgress?.({ loaded, total, percent: total ? Math.round((loaded / total) * 100) : 100, retrying: false })
     }
 
     throwIfAborted(signal)
-    return await apiClient.post(`/api/v1/uploads/${encodeURIComponent(uploadId)}/complete`, null, { signal })
+    // ``/complete`` only runs cheap preconditions now and answers 202 with the
+    // background finalize+index job, so this request is short. Publish an
+    // indeterminate stage anyway: the response itself carries no usable
+    // percentage, and aborting the request before the 202 arrives is what
+    // discards the staged chunks (a user cancel).
+    uploadProgress?.({ loaded: total, total, percent: 100, phase: "finalizing", retrying: false })
+    return normalizeGenomeUploadResult(
+      await apiClient.post(`/api/v1/uploads/${uploadIdSegment}/complete`, null, { signal }),
+    )
   } catch (error) {
-    // A cancelled browser request must not retain partial chunks until the TTL sweep.
+    if (!isAbortError(error, signal)) throw error
+    // Only an explicit user cancellation releases the staged chunks. A network
+    // error, 5xx or timeout keeps them: the server's TTL sweep stays the
+    // fallback, and the user can retry without losing uploaded bytes.
     // Use a fresh request because the upload's AbortSignal may already be aborted.
-    try { await apiClient.delete(`/api/v1/uploads/${encodeURIComponent(uploadId)}`) } catch { /* TTL remains a fallback */ }
+    try { await apiClient.delete(`/api/v1/uploads/${uploadIdSegment}`) } catch { /* TTL remains a fallback */ }
+    if (signal?.aborted && error?.name !== "AbortError") throw abortError(signal)
     throw error
   }
 }
@@ -247,7 +473,7 @@ export function normalizeCodonList(value, fallback = []) {
 export function useGenomes() {
   return useQuery({
     queryKey: queryKeys.genomes(),
-    queryFn: () => apiClient.get("/api/v1/genomes").then((r) => r.genomes || []),
+    queryFn: ({ signal }) => apiClient.get("/api/v1/genomes", { signal }).then((r) => r.genomes || []),
     staleTime: 5 * 60_000,
   })
 }
@@ -255,7 +481,7 @@ export function useGenomes() {
 export function useReferenceResources() {
   return useQuery({
     queryKey: queryKeys.referenceResources(),
-    queryFn: () => apiClient.get("/api/v1/genome/resources").then((r) => r.resources || []),
+    queryFn: ({ signal }) => apiClient.get("/api/v1/genome/resources", { signal }).then((r) => r.resources || []),
     staleTime: 5 * 60_000,
   })
 }
@@ -271,7 +497,7 @@ export function useInstallReferenceResource() {
 export function useGenome(genomeId) {
   return useQuery({
     queryKey: queryKeys.genomeDetail(genomeId),
-    queryFn: () => apiClient.get(`/api/v1/genomes/${encodeURIComponent(genomeId)}`),
+    queryFn: ({ signal }) => apiClient.get(`/api/v1/genomes/${encodeURIComponent(genomeId)}`, { signal }),
     enabled: Boolean(genomeId),
     staleTime: 2 * 60_000,
   })
@@ -327,16 +553,20 @@ export function useAnalysisExport() {
 export function useUploadGenome() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ file, uploadProgress, signal }) => {
+    mutationFn: async ({ file, uploadProgress, signal, messages }) => {
       if (file.size > MAX_GENOME_UPLOAD_SIZE) {
-        throw new Error("Genome file exceeds the 4 GiB upload limit")
+        throw new Error(`Genome file exceeds the ${formatBytes(MAX_GENOME_UPLOAD_SIZE)} upload limit`)
       }
       if (file.size > LARGE_GENOME_FILE_THRESHOLD) {
-        return uploadGenomeInChunks({ file, uploadProgress, signal })
+        return normalizeGenomeUploadResult(
+          await uploadGenomeInChunks({ file, uploadProgress, signal, messages }),
+        )
       }
       const fd = new FormData()
       fd.append("file", file)
-      return apiClient.postForm("/api/v1/genomes", fd, { uploadProgress, signal })
+      return normalizeGenomeUploadResult(
+        await apiClient.postForm("/api/v1/genomes", fd, { uploadProgress, signal }),
+      )
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.genomes() })
@@ -431,7 +661,6 @@ export function useGenomeFeatures(genomeId, params) {
     },
     enabled: Boolean(genomeId) && enabled,
     staleTime: 5 * 60_000,
-    placeholderData: (prev) => prev,
   })
 }
 

@@ -170,13 +170,18 @@ function AdvancedFields({ register, control }) {
   )
 }
 
+// Empty string = "use the engine default" for that field. onSubmit only sends
+// numeric fields that are not empty, so leaving `dntp_conc` untouched lets the
+// backend contract decide (thermo.py: 0.6 with PRIMER_LEGACY_DNTP, else 0.25).
+// Hard-coding 0.6 here made that switch — and the documented 0.25 default in
+// UsagePage — unreachable from this page (W2 review finding #15).
 const THERMO_DRAFT_DEFAULTS = {
   sequence: "",
   left_sequence: "",
   right_sequence: "",
   mv_conc: 50,
   dv_conc: 1.5,
-  dntp_conc: 0.6,
+  dntp_conc: "",
   dna_conc: 50,
   dmso_conc: 0,
   dmso_fact: 0.6,

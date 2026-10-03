@@ -25,6 +25,39 @@ explicit CLI flag > environment / `.env` > `Settings` default. For example,
 `--port 9100` overrides it again. `PRIMER_OPEN_BROWSER=false` and
 `--no-browser` both suppress the browser launch.
 
+## Long-running / LAN server
+
+The reload command above is for development. To keep a server up beyond the current
+terminal, and to reach it from another machine, use the serve helper. It binds
+`0.0.0.0` by default, writes a PID file and a log, waits for `/api/v1/health` before
+reporting success, and refuses to start a second copy when the port is already
+listening (judged by the listener, not by a PID lookup, which containers often hide):
+
+```bash
+scripts/serve.sh start      # 0.0.0.0:8000 by default
+scripts/serve.sh status     # bind / listener / health / ready
+scripts/serve.sh logs 80
+scripts/serve.sh restart
+scripts/serve.sh stop
+```
+
+Override with `PRIMER_SERVE_HOST`, `PRIMER_SERVE_PORT`, `PRIMER_DATA_DIR`,
+`PRIMER_SERVE_LOG`, `PRIMER_SERVE_PID` or `PRIMER_BIN`.
+
+On Windows, or when the server must survive logout and reboot, install the
+user-level unit instead:
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp scripts/primer-web.service ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now primer-web
+loginctl enable-linger "$USER"
+```
+
+`scripts/serve.sh` launches the process with `setsid` + `nohup`, so it has to run from
+a normal shell or from systemd. A sandbox that tears down its whole process group the
+moment the command returns will take the server down with that call.
+
 The API will be available at http://127.0.0.1:8000 with:
 - API docs: http://127.0.0.1:8000/docs
 - OpenAPI JSON: http://127.0.0.1:8000/openapi.json
@@ -95,8 +128,10 @@ consumes `frontend/dist/` directly before packaging.
 | `PRIMER_WEB_PORT` | 8000 | Port for CLI/uvicorn entries (CLI flag `--port` overrides). The Docker image keeps a fixed internal 8000; change the Compose port mapping instead |
 | `PRIMER_DATA_DIR` | ./primer-data | Data directory |
 | `PRIMER_LOCAL_DATA_ROOT` | (unset) | Optional separate directory for reference/template files |
-| `PRIMER_MAX_UPLOAD_SIZE` | 4294967296 | Max upload in bytes (4 GiB) |
-| `PRIMER_MAX_PARSE_SIZE` | 67108864 | Max in-memory parser input (64MiB); must not exceed max upload size |
+| `PRIMER_MAX_UPLOAD_SIZE` | 8589934592 | Max upload in bytes (8 GiB) |
+| `PRIMER_MAX_PARSE_SIZE` | 268435456 | Max in-memory parser input (256 MiB); must not exceed max upload size |
+| `PRIMER_MAX_EXPANDED_SIZE` | 8589934592 | Max bytes one compressed upload may decompress to (8 GiB); must not be smaller than max parse size |
+| `PRIMER_MAX_COMPRESSION_RATIO` | 200 | Max expanded/compressed byte ratio for one compressed upload |
 | `PRIMER_CHUNK_SIZE` | 4194304 | Chunk size in bytes for chunked uploads (4 MiB) |
 | `PRIMER3_CORE_PATH` | (auto-detect) | Path to the `primer3_core` binary; legacy alias `PRIMER_PRIMER3_CORE_PATH` accepted |
 | `PRIMER_USE_BINDINGS` | true | Prefer Cython bindings; `false` forces the subprocess engine |

@@ -253,7 +253,7 @@ services:
   primer-web:
     init: true
     read_only: true
-    tmpfs: [/tmp]
+    tmpfs: ["/tmp:size=1g,mode=1777"]   # 显式上界，避免无界 tmpfs 吃掉半个宿主内存
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
     pids_limit: 512
@@ -262,21 +262,23 @@ services:
       resources:
         limits: {cpus: "4", memory: 8g}
     environment:
-      - PRIMER_MAX_UPLOAD_SIZE=524288000   # 与 nginx client_max_body_size 一致
+      - PRIMER_MAX_UPLOAD_SIZE=8589934592   # 8 GiB;与 nginx client_max_body_size 一致
       - PRIMER_MAX_WORKERS=4               # ≈ CPU 核数
       - PRIMER_JOB_IO_WORKERS=2
       - PRIMER_JOB_EXTERNAL_WORKERS=1      # Bowtie/BLAST 内存大户
       - PRIMER_BOWTIE_BUILD_THREADS=2      # 建索引吃内存，别默认 4
+      - TMPDIR=/data/primer-data/tmp       # multipart 暂存走数据卷磁盘，不占 /tmp 内存
 ```
 
-注意 `.env.example` 默认 4 GiB 与 Compose 的 500 MB 不一致：**上传上限必须在应用 / Compose / 反向代理三层对齐**，否则表现为「进度到 100% 却报 413」或「反代先拒」。
+上传上限必须在应用 / Compose / 反向代理三层对齐，否则表现为「进度到 100% 却报 413」或「反代先拒」。
+2026-09-27 起三者已统一为 **8 GiB**（`PRIMER_MAX_UPLOAD_SIZE=8589934592`；Compose 同步；下面 nginx 示例同步）——改这个值时请三处一起改。
 
 ### 4.3 反向代理（nginx）要点
 
 ```nginx
 location / {
   proxy_pass http://127.0.0.1:8000;
-  client_max_body_size 500m;                    # ≥ PRIMER_MAX_UPLOAD_SIZE
+  client_max_body_size 8g;                      # ≥ PRIMER_MAX_UPLOAD_SIZE（当前 8 GiB）
   proxy_read_timeout 3600s;                     # /genomes 校验大文件、/complete 同步路径
   proxy_buffering off;                          # SSE: /api/v1/jobs/{id}/events
   proxy_set_header X-Forwarded-Proto $scheme;

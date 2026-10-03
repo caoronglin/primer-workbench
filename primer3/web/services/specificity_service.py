@@ -358,7 +358,7 @@ class SpecificityService:
         if fasta_path is None:
             raise ValidationError(f"Genome file not found: {genome_id}")
 
-        genome_dir = uploads.get_genome_dir(genome_id)
+        genome_dir = uploads.genome_dir(genome_id)
         index_path = genome_dir / "fasta_index.json"
         if not index_path.exists():
             raise ValidationError(f"Genome {genome_id} is not indexed. Index it first.")

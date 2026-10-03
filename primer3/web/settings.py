@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Annotated
 
@@ -16,6 +17,118 @@ _DEFAULT_CORS_ORIGINS = [
 ]
 
 _LOG_LEVELS = {"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"}
+
+
+def _is_blank(value) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+class _AliasAwareSource:
+    """Wrap a settings source so a blank canonical alias falls through.
+
+    pydantic-settings resolves ``AliasChoices`` by taking the *first name that
+    is present*, and it drops the losing names before handing the values to
+    validation -- so by the time a ``model_validator(mode="before")`` runs, the
+    alias an operator configured is already gone and cannot be recovered.  The
+    only place the choice can still be corrected is inside the source, which
+    is what this does.  A blank winning name means one of two things, and both
+    are resolved here:
+
+    * another accepted name carries a real value -- that value wins;
+    * no name carries one -- the field was never configured, so the key is
+      dropped and the Settings default applies rather than a blank reaching a
+      typed field.
+
+    Scoped to aliased fields on purpose.  ``env_ignore_empty`` would be the
+    blunt equivalent, but blank is a meaningful value elsewhere in this model
+    (``PRIMER_CORS_ORIGINS=`` turns cross-origin access off), so a global switch
+    would trade one silent override for a security regression.
+    """
+
+    def __init__(self, source):
+        self._source = source
+
+    def _raw_values(self) -> Mapping[str, str | None]:
+        """The unfiltered, lower-cased mapping this source layer would read.
+
+        Read straight from the dotenv file and the process environment rather
+        than from the source, because by the time a source has produced its
+        output it has already picked an alias and rewritten the keys: the
+        losing alias is gone, which is exactly the value this needs.  The
+        process environment is layered last so it keeps winning over the file,
+        matching pydantic's own source order.  Keys are lower-cased because the
+        model is case-insensitive by default.
+        """
+        from dotenv import dotenv_values
+
+        merged: dict[str, str | None] = {}
+        env_file = getattr(self._source, "env_file", None)
+        if env_file is not None and not isinstance(env_file, (str, os.PathLike)):
+            env_file = None
+        for path in [env_file] if isinstance(env_file, (str, os.PathLike)) else []:
+            try:
+                merged.update({k.lower(): v for k, v in dotenv_values(path).items()})
+            except (OSError, UnicodeDecodeError):
+                continue
+        merged.update({k.lower(): v for k, v in os.environ.items()})
+        return merged
+
+    def __call__(self):
+        # pydantic-settings >= 2.15 calls a source with no arguments; the source
+        # holds the settings class it was built for.
+        values = self._source()
+        groups = _aliased_name_groups()
+        if not groups or not values:
+            return values
+        raw = self._raw_values()
+        promoted: dict = {}
+        dropped: list[str] = []
+        for first, aliases in groups.items():
+            if first not in values or not _is_blank(values[first]):
+                continue
+            replacement = next(
+                (raw[alias.lower()] for alias in aliases if not _is_blank(raw.get(alias.lower()))),
+                None,
+            )
+            if replacement is not None:
+                promoted[first] = replacement
+            else:
+                # Every accepted name is blank, so the field was never really
+                # configured: drop the key and let the Settings default apply
+                # instead of handing a blank to a typed field.
+                dropped.append(first)
+        if not promoted and not dropped:
+            return values
+        merged = {**values, **promoted}
+        for key in dropped:
+            merged.pop(key, None)
+        return merged
+
+
+_ALIAS_GROUPS_CACHE: tuple[int, dict[str, list[str]]] | None = None
+
+
+def _aliased_name_groups() -> dict[str, list[str]]:
+    """Map each aliased field's winning name to its ordered fallback names.
+
+    Cached on the field count: the model is immutable after class creation, so
+    a count change is the only signal that the map is stale.
+    """
+    global _ALIAS_GROUPS_CACHE
+    signature = len(Settings.model_fields)
+    cached = _ALIAS_GROUPS_CACHE
+    if cached is not None and cached[0] == signature:
+        return cached[1]
+    groups: dict[str, list[str]] = {}
+    for field in Settings.model_fields.values():
+        alias = field.validation_alias
+        if not isinstance(alias, AliasChoices):
+            continue
+        names = [str(choice) for choice in alias.choices if isinstance(choice, str)]
+        if len(names) > 1:
+            groups[names[0]] = names[1:]
+    _ALIAS_GROUPS_CACHE = (signature, groups)
+    return groups
 
 
 def _ensure_private_dir(directory: Path) -> None:
@@ -34,12 +147,43 @@ def _ensure_private_dir(directory: Path) -> None:
 
 class Settings(BaseSettings):
     """Application settings."""
+    # ``populate_by_name`` keeps by-field-name construction
+    # (``Settings(blastn_bin=...)``) working for fields that declare a
+    # ``validation_alias``. Without it pydantic ignores such kwargs and the
+    # value is silently dropped. It is model-wide because pydantic has no
+    # per-field switch for this, and every aliased field here
+    # (primer3_core_path, blastn_bin, thermo_cache_size) shares the regression.
+    # It only widens the accepted *input keys*; environment resolution still
+    # reads the ``PRIMER_``-prefixed names and documented aliases, so no
+    # documented variable changes.
     model_config = SettingsConfigDict(
         env_prefix="PRIMER_",
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        populate_by_name=True,
+        # `env_ignore_empty` is deliberately left False.  It is a global switch,
+        # and this model uses a blank value to mean something real
+        # (`PRIMER_CORS_ORIGINS=` disables cross-origin access,
+        # `PRIMER_LOCAL_DATA_ROOT=` means "unset").  The one place a blank is
+        # purely an artefact is a field that declares AliasChoices, where the
+        # blank canonical name wins the lookup and hides the alias the operator
+        # actually configured; that case is handled per-field by
+        # _AliasAwareSource below.
     )
+
+    @classmethod
+    def settings_customise_sources(
+        cls, settings_cls, init_settings, env_settings, dotenv_settings, file_secret_settings
+    ):
+        # Only the two text sources need the blank-alias rule; init kwargs are an
+        # explicit caller choice and keep winning over everything else.
+        return (
+            init_settings,
+            _AliasAwareSource(env_settings),
+            _AliasAwareSource(dotenv_settings),
+            file_secret_settings,
+        )
 
     # Server.
     #
@@ -101,13 +245,20 @@ class Settings(BaseSettings):
         return normalized
 
     # Upload limits
-    # Keep a 4 GiB raw-file ceiling; large genomes are still uploaded in chunks.
-    max_upload_size: int = 4 * 1024 * 1024 * 1024  # 4 GiB
+    # Keep an 8 GiB raw-file ceiling; large genomes are still uploaded in chunks.
+    max_upload_size: int = 8 * 1024 * 1024 * 1024  # 8 GiB
     chunk_size: int = 4 * 1024 * 1024  # 4 MiB; bounded per request and fewer round trips
     # Sequence and batch parsers materialize input; keep their per-request
     # memory budget deliberately below the raw upload cap. Genome annotations
     # are staged and indexed as streams, so they use max_upload_size instead.
-    max_parse_size: int = 64 * 1024 * 1024  # 64 MiB in-memory parser limit
+    max_parse_size: int = 256 * 1024 * 1024  # 256 MiB in-memory parser limit
+    # Decompression-bomb guards for compressed uploads (gzip/BGZF). A tiny
+    # compressed payload can expand without bound, so cap the total number of
+    # bytes one upload may decompress to (max_expanded_size) and the
+    # expanded/compressed byte ratio (max_compression_ratio). Both are
+    # independent of max_parse_size, which bounds one materialized parser input.
+    max_expanded_size: int = 8 * 1024 * 1024 * 1024  # 8 GiB decompressed ceiling
+    max_compression_ratio: int = 200  # expanded bytes / compressed bytes
 
     # Worker pool
     # ``max_workers`` controls concurrently running jobs; the queue is bounded
@@ -160,6 +311,17 @@ class Settings(BaseSettings):
             raise ValueError("max_parse_size must be positive")
         if self.max_parse_size > self.max_upload_size:
             raise ValueError("max_parse_size must not exceed max_upload_size")
+        if self.max_expanded_size <= 0:
+            raise ValueError("max_expanded_size must be positive")
+        if self.max_compression_ratio <= 0:
+            raise ValueError("max_compression_ratio must be positive")
+        # Consistency, not a safety bound: max_parse_size is the in-memory
+        # budget for one parser input, and a compressed upload can only reach
+        # that parser after expansion, so an expansion ceiling below the parse
+        # budget would be a misconfiguration. The upload cap stays outside the
+        # chain because a compressed file legitimately expands past its size.
+        if self.max_expanded_size < self.max_parse_size:
+            raise ValueError("max_expanded_size must not be smaller than max_parse_size")
         if self.chunk_size <= 0:
             raise ValueError("chunk_size must be positive")
         if self.fasta_indexer.lower() not in {"auto", "python", "samtools", "htslib", "seqkit", "seqtools", "seqtols"}:
@@ -187,8 +349,15 @@ class Settings(BaseSettings):
     fasta_indexer: str = "auto"
     samtools_bin: str | None = None
     seqkit_bin: str | None = None
-    # Optional BLAST+ executable overrides (also configurable via legacy env vars).
-    blastn_bin: str | None = None
+    # Optional BLAST+ executable overrides. ``PRIMER_BLASTN_BIN`` is the
+    # Settings-derived name and wins; ``PRIMER_BLAST_BIN`` is retained as a
+    # documented legacy alias resolved through Settings (never a raw os.getenv
+    # shadow read, which used to outrank the canonical name and never saw .env).
+    # ``Settings(blastn_bin=...)`` also works (model_config.populate_by_name).
+    blastn_bin: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("PRIMER_BLASTN_BIN", "PRIMER_BLAST_BIN"),
+    )
     makeblastdb_bin: str | None = None
     use_bindings: bool = True
 

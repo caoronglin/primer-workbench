@@ -38,6 +38,10 @@ class _BenchmarkUploads:
     def get_path(self, _genome_id: str) -> Path:
         return self._fasta_path
 
+    def genome_dir(self, _genome_id: str) -> Path:
+        """Read-only path accessor required by UploadRepository's split API."""
+        return self._genome_dir
+
     def get_genome_dir(self, _genome_id: str) -> Path:
         return self._genome_dir
 

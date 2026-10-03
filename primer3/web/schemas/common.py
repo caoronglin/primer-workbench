@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 # (sequence prep, low-level Primer3 calls, quality review) validate against
 # this so a single request cannot materialize unbounded text in memory.
 # File uploads use the separate PRIMER_MAX_PARSE_SIZE budget.
-MAX_REQUEST_SEQUENCE_LENGTH: int = 1_000_000
+MAX_REQUEST_SEQUENCE_LENGTH: int = 10_000_000
 
 
 class StatusResponse(BaseModel):

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from .common import MAX_REQUEST_SEQUENCE_LENGTH
 
@@ -61,6 +61,10 @@ class GenomeInfo(BaseModel):
     annotation_filenames: dict[str, str] = Field(default_factory=dict)
     annotation_feature_counts: dict[str, int] = Field(default_factory=dict)
     annotation_formats: dict[str, str] = Field(default_factory=dict)
+    # Per-annotation-source marker: True when ``annotation_type=auto`` had to
+    # infer the parser from content because the filename suffix was unknown.
+    annotation_format_inferred: dict[str, bool] = Field(default_factory=dict)
+    annotation_warnings: dict[str, list[str]] = Field(default_factory=dict)
     features_count: int = 0
     specificity_indexes: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
@@ -111,6 +115,64 @@ class PromoterDesignRequest(BaseModel):
     upstream: int = Field(default=2000, ge=0, le=50000, description="bp upstream of CDS start")
     downstream: int = Field(default=200, ge=0, le=5000, description="bp downstream into CDS")
     design_params: dict[str, Any] = Field(default_factory=dict)
+
+
+class PromoterRegionResult(BaseModel):
+    """``promoter_region`` block of a promoter-design result.
+
+    Coordinates are chromosome 1-based inclusive (``start``/``end``); the
+    ``sequence`` is exactly ``genome[start-1:end]``.
+    """
+    model_config = ConfigDict(extra="allow")
+
+    seqid: str
+    start: int
+    end: int
+    strand: str
+    length: int
+    upstream: int | None = None
+    downstream: int | None = None
+    actual_upstream: int | None = None
+    actual_downstream: int | None = None
+    truncated: bool = False
+    sequence: str = ""
+    gc_percent: float | None = None
+    coordinate_system: str | None = None
+    interval_semantics: str | None = None
+
+
+class PromoterCdsResult(BaseModel):
+    """``cds`` block of a promoter-design result; chromosome 1-based inclusive."""
+    model_config = ConfigDict(extra="allow")
+
+    start: int | None = None
+    end: int | None = None
+    strand: str | None = None
+    feature_id: str | None = None
+    transcript_id: str | None = None
+    coordinate_system: str | None = None
+    interval_semantics: str | None = None
+
+
+class PromoterDesignResult(BaseModel):
+    """Result payload of a ``promoter_design`` job (read via ``GET /jobs/{id}``).
+
+    ``pairs`` follow the shared design-pair contract: ``*_genomic_start/end``
+    are chromosome 1-based inclusive (matching ``coordinate_system``), while
+    ``left_start``/``right_binding_start``/``template_start`` remain the
+    template-local 0-based half-open values Primer3 produced.
+    """
+    model_config = ConfigDict(extra="allow")
+
+    genome_id: str | None = None
+    coordinate_system: str | None = None
+    coordinate_system_detail: dict[str, str] = Field(default_factory=dict)
+    promoter_region: PromoterRegionResult | None = None
+    pair_count: int = 0
+    pairs: list[dict[str, Any]] = Field(default_factory=list)
+    cds: PromoterCdsResult | None = None
+    warnings: list[str] = Field(default_factory=list)
+    raw: Any = None
 
 
 class GenomeFeatureQuery(BaseModel):

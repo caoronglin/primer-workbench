@@ -1,0 +1,111 @@
+{
+  "machine": "Linux-7.0.0-34-generic-x86_64-with-glibc2.43",
+  "python": "3.14.6",
+  "primer3": "libprimer3 release 2.6.1",
+  "engine": "bundled core isolated subprocess",
+  "sequence_sha256": "fb45675a346346a95ed2dc5029429482dd40dde859ac9667d6d439d912db5e8f",
+  "seed": 20261002,
+  "sequence_bp": 800,
+  "targets": [
+    [
+      220,
+      20
+    ],
+    [
+      400,
+      20
+    ]
+  ],
+  "results": {
+    "baseline_first_target": {
+      "runs": 7,
+      "p50_ms": 5.560396006330848,
+      "p95_ms": 5.860498058609664,
+      "p95_method": "nearest-rank",
+      "pairs_covering_any_target": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "first_run_amplicon_intervals_0based_halfopen": []
+    },
+    "all_targets": {
+      "runs": 7,
+      "p50_ms": 17.61967607308179,
+      "p95_ms": 18.244957085698843,
+      "p95_method": "nearest-rank",
+      "pairs_covering_any_target": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "first_run_amplicon_intervals_0based_halfopen": [
+        [
+          304,
+          551
+        ],
+        [
+          302,
+          551
+        ],
+        [
+          314,
+          551
+        ],
+        [
+          347,
+          551
+        ],
+        [
+          304,
+          592
+        ]
+      ]
+    },
+    "second_target_only_oracle": {
+      "runs": 7,
+      "p50_ms": 17.12428906466812,
+      "p95_ms": 17.490684054791927,
+      "p95_method": "nearest-rank",
+      "pairs_covering_any_target": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "first_run_amplicon_intervals_0based_halfopen": [
+        [
+          304,
+          551
+        ],
+        [
+          302,
+          551
+        ],
+        [
+          314,
+          551
+        ],
+        [
+          347,
+          551
+        ],
+        [
+          304,
+          592
+        ]
+      ]
+    }
+  }
+}

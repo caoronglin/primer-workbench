@@ -16,7 +16,8 @@
 - Sequence, FASTA, annotation, and batch files are checked in the browser for an empty file and an unsupported extension before a request is sent.
 - Upload cards show the selected filename, byte-level progress, percentage, and the current phase. Large FASTA files use chunked transfer rather than loading the whole file into browser memory.
 - Use **Cancel upload** to abort an active transfer or cancel the pending genome-indexing task. The host remains authoritative for indexing state, so reopening the page does not create a duplicate index job.
-- Reference FASTA uploads support `.fasta`, `.fa`, `.fna`, `.fas`, and gzip-compressed `.gz` files, up to the configured 4 GiB default limit.
+- Reference FASTA uploads support `.fasta`, `.fa`, `.fna`, `.fas`, and compressed FASTA: gzip (`.gz`) and BGZF (`.bgz`, `.bgzf`), up to the configured 8 GiB default limit. Annotation uploads accept `.gff`, `.gff3`, `.gtf`, and `.bed`, compressed the same way.
+- BGZF is a block-level gzip variant and is randomly accessible, so indexing reads it in place. Plain gzip has no seekable blocks, so the host expands it into a seekable payload first, which costs extra temporary disk roughly the size of the uncompressed FASTA.
 
 ## Parameters
 

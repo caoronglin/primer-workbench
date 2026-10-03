@@ -167,7 +167,7 @@ describe("app shell navigation accessibility", () => {
     expect(container.querySelector('[data-sidebar="true"]')?.className).toContain("w-56")
   })
 
-  it("keeps the mobile close control, status rail, and jobs link reachable at 320px", async () => {
+  it("keeps the mobile close control reachable at 320px", async () => {
     window.innerWidth = 320
     setLocation("/#/thermo")
     const { container } = render(withLanguage("zh", <App />))
@@ -175,11 +175,7 @@ describe("app shell navigation accessibility", () => {
     fireEvent.click(screen.getByRole("button", { name: "切换导航栏" }))
     expect(await screen.findByRole("button", { name: "关闭导航" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "热力学检查" }).getAttribute("aria-current")).toBe("page")
-    expect(screen.getByRole("link", { name: "任务历史" })).toBeTruthy()
 
-    const statusRail = screen.getByRole("group", { name: "软件组件状态" })
-    statusRail.focus()
-    expect(document.activeElement).toBe(statusRail)
     expect(await findA11yViolations(container)).toEqual([])
 
     fireEvent.click(screen.getByRole("button", { name: "关闭导航" }))

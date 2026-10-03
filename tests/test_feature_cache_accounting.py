@@ -22,6 +22,9 @@ class _StubUploads:
     def __init__(self, genome_dir: Path):
         self._genome_dir = genome_dir
 
+    def genome_dir(self, _genome_id: str) -> Path:
+        return self._genome_dir
+
     def get_genome_dir(self, _genome_id: str) -> Path:
         return self._genome_dir
 

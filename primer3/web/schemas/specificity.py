@@ -6,7 +6,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 MAX_SPECIFICITY_PRIMER_LENGTH = 1000
-MAX_SPECIFICITY_PAIR_PAYLOAD_CHARS = 1_000_000
+MAX_SPECIFICITY_PAIR_PAYLOAD_CHARS = 10_000_000
 
 
 def _validate_specificity_pairs(pairs: list[dict[str, Any]]) -> list[dict[str, Any]]:

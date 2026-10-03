@@ -6,6 +6,7 @@ import json
 import logging
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from ..errors import NotFoundError, ValidationError
@@ -40,6 +41,75 @@ def _progress(job, **kwargs):
         job.progress.update(**kwargs)
     if job is not None and hasattr(job, "cancellation_token"):
         job.cancellation_token.check()
+
+
+def _cell_is_present(value: Any) -> bool:
+    """Whether a table cell carries a usable scalar value.
+
+    ``pd.notna`` raises ``ValueError`` on a container (its truth value is
+    ambiguous) and on an ndarray, and every one of those call sites in
+    :meth:`BatchService.process_batch` sits *outside* the per-row ``try``, so a
+    single such cell used to abort the whole batch job and lose the valid rows
+    next to it.  Container cells are not a value this service can render, so
+    they read as absent and the row falls back to its existing default.
+    """
+    if isinstance(value, (list, dict, set, tuple, frozenset, np.ndarray)):
+        return False
+    return value is not None and bool(pd.notna(value))
+
+
+def _normalise_single_region(value: Any, field: str) -> list[int] | None:
+    """INCLUDED accepts one pair; never silently widen malformed constraints."""
+    if value is None:
+        return None
+    if not isinstance(value, (list, tuple)):
+        raise ValidationError(
+            f"{field} must be a [start, length] pair, got {type(value).__name__}"
+        )
+    if len(value) == 1 and isinstance(value[0], (list, tuple)):
+        value = value[0]  # a one-element list of regions
+    if len(value) != 2 or any(isinstance(part, (list, tuple, dict, set)) for part in value):
+        raise ValidationError(
+            f"{field} must be a single [start, length] pair; "
+            "libprimer3 accepts only one region for this argument"
+        )
+    if any(type(part) is not int for part in value):
+        raise ValidationError(f"{field} must contain two integers")
+    start, length = value
+    if start < 0 or length <= 0:
+        raise ValidationError(f"{field} needs a non-negative start and a positive length")
+    return [start, length]
+
+
+def _normalise_region_list(value: Any, field: str, *, allow_pair: bool = False) -> list[list[int]]:
+    """Validate the shared excluded-region list.
+
+    ``SEQUENCE_EXCLUDED_REGION`` is read by ``parse_interval_list``
+    (``read_boulder.c``), which loops ``parse_int_pair`` over the value, so
+    several regions are representable. The value has to stay a list of pairs:
+    ``format_boulder_io`` renders that as the space-delimited ``5,10 300,10``
+    the parser accepts, whereas a flattened list renders comma-delimited and is
+    rejected.
+    """
+    if value is None:
+        return []
+    if not isinstance(value, (list, tuple)):
+        raise ValidationError(f"{field} must be a list of [start, length] pairs")
+    if allow_pair and len(value) == 2 and all(type(part) is int for part in value):
+        value = [value]
+    regions: list[list[int]] = []
+    for entry in value:
+        if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+            raise ValidationError(f"{field} entries must each be a [start, length] pair")
+        if any(type(part) is not int for part in entry):
+            raise ValidationError(f"{field} entries must contain two integers")
+        start, length = entry
+        if start < 0 or length <= 0:
+            raise ValidationError(
+                f"{field} entries need a non-negative start and a positive length"
+            )
+        regions.append([start, length])
+    return regions
 
 
 class BatchService:
@@ -82,9 +152,9 @@ class BatchService:
         sequence_column = params.get("sequence_column", "sequence")
         name_column = params.get("name_column") or params.get("id_column") or "name"
         included_region_column = params.get("included_region_column") or None
-        shared_included_region = params.get("included_region")
-        shared_target_region = params.get("target_region")
-        shared_excluded_regions = params.get("excluded_regions") or []
+        shared_included_region = _normalise_single_region(params.get("included_region"), "included_region")
+        shared_target_region = _normalise_region_list(params.get("target_region"), "target_region", allow_pair=True)
+        shared_excluded_regions = _normalise_region_list(params.get("excluded_regions"), "excluded_regions")
         product_size_range_column = params.get("product_size_range_column")
         preset_id_column = params.get("preset_id_column", "preset_id")
         global_args_in = params.get("global_args") or {}
@@ -132,7 +202,7 @@ class BatchService:
             row_name = None
             if name_column and name_column in table.columns:
                 val = row.get(name_column)
-                if val is not None and pd.notna(val):
+                if _cell_is_present(val):
                     row_name = str(val)
             row_id = row_name if row_name else str(row_idx + 1)
 
@@ -140,7 +210,7 @@ class BatchService:
             row_preset_id = default_preset_id
             if preset_id_column and preset_id_column in table.columns:
                 val = row.get(preset_id_column)
-                if val is not None and pd.notna(val) and str(val).strip():
+                if _cell_is_present(val) and str(val).strip():
                     row_preset_id = str(val).strip()
 
             original_seq = ""
@@ -160,21 +230,16 @@ class BatchService:
                 }
                 if included_region_column:
                     val = row.get(included_region_column)
-                    if val is not None and pd.notna(val):
+                    if _cell_is_present(val):
                         parsed = self._parse_region(str(val))
                         if parsed:
                             seq_args["SEQUENCE_INCLUDED_REGION"] = parsed
-                elif isinstance(shared_included_region, (list, tuple)) and len(shared_included_region) == 2:
-                    seq_args["SEQUENCE_INCLUDED_REGION"] = [int(shared_included_region[0]), int(shared_included_region[1])]
-                if isinstance(shared_target_region, (list, tuple)) and len(shared_target_region) == 2:
-                    seq_args["SEQUENCE_TARGET"] = [int(shared_target_region[0]), int(shared_target_region[1])]
-                if isinstance(shared_excluded_regions, list):
-                    parsed_excluded = [
-                        [int(region[0]), int(region[1])] for region in shared_excluded_regions
-                        if isinstance(region, (list, tuple)) and len(region) == 2
-                    ]
-                    if parsed_excluded:
-                        seq_args["SEQUENCE_EXCLUDED_REGION"] = parsed_excluded
+                elif shared_included_region is not None:
+                    seq_args["SEQUENCE_INCLUDED_REGION"] = shared_included_region
+                if shared_target_region:
+                    seq_args["SEQUENCE_TARGET"] = shared_target_region
+                if shared_excluded_regions:
+                    seq_args["SEQUENCE_EXCLUDED_REGION"] = shared_excluded_regions
 
                 # Build global args for this row (preset may differ)
                 row_preset_args = self._presets.get_preset_global_args(row_preset_id)
@@ -185,7 +250,7 @@ class BatchService:
 
                 if product_size_range_column:
                     val = row.get(product_size_range_column)
-                    if val is not None and pd.notna(val):
+                    if _cell_is_present(val):
                         ranges = self._parse_product_size_range(str(val))
                         if ranges:
                             row_global_args["PRIMER_PRODUCT_SIZE_RANGE"] = ranges
@@ -193,7 +258,7 @@ class BatchService:
                 # Check for per-row product_min/product_max columns (from JSON input)
                 pmin = row.get("product_min")
                 pmax = row.get("product_max")
-                if pmin is not None and pmax is not None and pd.notna(pmin) and pd.notna(pmax):
+                if _cell_is_present(pmin) and _cell_is_present(pmax):
                     try:
                         row_global_args["PRIMER_PRODUCT_SIZE_RANGE"] = [[int(pmin), int(pmax)]]
                     except (ValueError, TypeError):

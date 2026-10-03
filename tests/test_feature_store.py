@@ -60,7 +60,7 @@ def test_genome_info_refreshes_annotation_count_from_partition_manifest(tmp_path
         "features_count": 0,
     }), encoding="utf-8")
 
-    uploads = SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir)
+    uploads = SimpleNamespace(genome_dir=lambda _genome_id: genome_dir, get_genome_dir=lambda _genome_id: genome_dir)
 
     info = GenomeService(upload_repo=uploads).get_genome_info("genome-1")
 
@@ -88,7 +88,7 @@ def test_annotation_refresh_preserves_counts_for_unavailable_manifests(tmp_path)
         "features_count": 7,
     }), encoding="utf-8")
 
-    uploads = SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir)
+    uploads = SimpleNamespace(genome_dir=lambda _genome_id: genome_dir, get_genome_dir=lambda _genome_id: genome_dir)
     info = GenomeService(upload_repo=uploads).get_genome_info("genome-1")
 
     # A transient missing/corrupt GFF manifest must not rewrite the persisted
@@ -103,7 +103,7 @@ def test_annotation_metadata_tracks_gff_and_bed_separately(tmp_path):
     (genome_dir / "genome_meta.json").write_text(json.dumps({
         "genome_id": "genome-1", "name": "reference.fa", "file_size": 20, "indexed": False,
     }), encoding="utf-8")
-    uploads = SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir)
+    uploads = SimpleNamespace(genome_dir=lambda _genome_id: genome_dir, get_genome_dir=lambda _genome_id: genome_dir)
     service = GenomeService(upload_repo=uploads)
 
     service.add_annotation(
@@ -134,7 +134,7 @@ def test_repeat_annotation_coexists_with_gene_models_and_queries_independently(t
     (genome_dir / "genome_meta.json").write_text(json.dumps({
         "genome_id": "genome-1", "name": "reference.fa", "file_size": 20, "indexed": True,
     }), encoding="utf-8")
-    uploads = SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir)
+    uploads = SimpleNamespace(genome_dir=lambda _genome_id: genome_dir, get_genome_dir=lambda _genome_id: genome_dir)
     service = GenomeService(upload_repo=uploads)
 
     service.add_annotation(
@@ -213,7 +213,7 @@ def test_streamed_annotation_uses_upload_limit_not_parse_limit(monkeypatch, tmp_
         "get_settings",
         lambda: SimpleNamespace(max_parse_size=8, max_upload_size=len(payload)),
     )
-    service = GenomeService(upload_repo=SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir))
+    service = GenomeService(upload_repo=SimpleNamespace(genome_dir=lambda _genome_id: genome_dir, get_genome_dir=lambda _genome_id: genome_dir))
 
     result = service.add_annotation("genome-1", payload, "repeats.bed", fmt="bed", role="repeat")
 
@@ -229,7 +229,7 @@ def test_failed_repeat_replacement_preserves_current_raw_source(tmp_path):
     (genome_dir / "genome_meta.json").write_text(json.dumps({
         "genome_id": "genome-1", "name": "reference.fa", "file_size": 20, "indexed": True,
     }), encoding="utf-8")
-    service = GenomeService(upload_repo=SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir))
+    service = GenomeService(upload_repo=SimpleNamespace(genome_dir=lambda _genome_id: genome_dir, get_genome_dir=lambda _genome_id: genome_dir))
     valid = gzip.compress(b"chr1\t9\t20\tTE1\n")
     service.add_annotation("genome-1", valid, "repeats.bed.gz", role="repeat")
     raw_path = genome_dir / "repeat-repeats.bed.gz"
@@ -249,7 +249,7 @@ def test_unscoped_repeat_query_streams_only_the_requested_page(monkeypatch, tmp_
         for index in range(1000)
     ]
     (genome_dir / "repeat_features.json").write_text(json.dumps({"features": features}), encoding="utf-8")
-    service = GenomeService(upload_repo=SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir))
+    service = GenomeService(upload_repo=SimpleNamespace(genome_dir=lambda _genome_id: genome_dir, get_genome_dir=lambda _genome_id: genome_dir))
     monkeypatch.setattr(
         service,
         "_load_annotation_features",
@@ -280,9 +280,12 @@ def test_genome_service_canonicalizes_aliases_for_cache_mutations_and_deletion(t
         def resolve_genome_id(self, value):
             return genome_id if value == "legacy-reference" else value
 
-        def get_genome_dir(self, value):
+        def genome_dir(self, value):
             assert value == genome_id
             return genome_dir
+
+        def get_genome_dir(self, value):
+            return self.genome_dir(value)
 
         def delete_genome(self, value):
             assert value == genome_id
@@ -313,7 +316,7 @@ def test_genome_service_filters_cds_by_selected_region(tmp_path):
         {"feature_id": "orf-outside", "seqid": "chr1", "source": "orf", "start": 300, "end": 340},
     ]}), encoding="utf-8")
 
-    uploads = SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir)
+    uploads = SimpleNamespace(genome_dir=lambda _genome_id: genome_dir, get_genome_dir=lambda _genome_id: genome_dir)
     service = GenomeService(upload_repo=uploads)
     result = service.get_features(
         "genome-1", feature_type="cds", seqid="chr1",
@@ -344,7 +347,7 @@ def test_genome_context_includes_annotation_parents_after_paginated_page(tmp_pat
         {"feature_id": "gene-target", "seqid": "chr1", "type": "gene", "start": 1, "end": 1000, "attributes": {"ID": "gene-target", "description": "target function"}},
     ]}), encoding="utf-8")
 
-    service = GenomeService(upload_repo=SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir))
+    service = GenomeService(upload_repo=SimpleNamespace(genome_dir=lambda _genome_id: genome_dir, get_genome_dir=lambda _genome_id: genome_dir))
     without_context = service.get_features("genome-1", seqid="chr1", region_start=1, region_end=1000, page=1, page_size=500)
     assert {item["feature_id"] for item in without_context["items"]}.isdisjoint({"tx-target", "gene-target"})
 
@@ -385,6 +388,9 @@ def test_genome_index_prepares_blast_and_defers_bowtie(monkeypatch, tmp_path):
 
         def get_path(self, _genome_id):
             return fasta_path
+
+        def genome_dir(self, _genome_id):
+            return genome_dir
 
         def get_genome_dir(self, _genome_id):
             return genome_dir
@@ -443,6 +449,9 @@ def test_genome_info_refreshes_specificity_index_state_from_manifests(monkeypatc
     }), encoding="utf-8")
 
     class Uploads:
+        def genome_dir(self, _genome_id):
+            return genome_dir
+
         def get_genome_dir(self, _genome_id):
             return genome_dir
 

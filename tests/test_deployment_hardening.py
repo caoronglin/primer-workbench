@@ -27,7 +27,11 @@ def test_compose_runtime_is_restricted():
     service = _compose()["services"]["primer-web"]
     assert service["init"] is True
     assert service["read_only"] is True
-    assert "/tmp" in service["tmpfs"]
+    # /tmp stays a tmpfs but must be explicitly bounded: an unbounded tmpfs
+    # silently takes half of the host RAM (2026-09-27 upload-limit work).
+    tmp_mounts = [entry for entry in service["tmpfs"] if entry.split(":", 1)[0] == "/tmp"]
+    assert len(tmp_mounts) == 1, service["tmpfs"]
+    assert "size=" in tmp_mounts[0], tmp_mounts[0]
     assert service["security_opt"] == ["no-new-privileges:true"]
     assert service["cap_drop"] == ["ALL"]
     assert service["pids_limit"] == 512
@@ -36,9 +40,19 @@ def test_compose_runtime_is_restricted():
     assert limits["cpus"] and limits["memory"]
 
 
+def test_compose_spools_uploads_onto_the_data_volume():
+    """Multipart spooling must not consume RAM now that uploads may reach 8 GiB."""
+    service = _compose()["services"]["primer-web"]
+    env = {item.split("=", 1)[0]: item.split("=", 1)[1] for item in service["environment"]}
+    tmpdir = env.get("TMPDIR")
+    assert tmpdir, "TMPDIR must be pinned so tempfile does not fall back to the /tmp tmpfs"
+    assert tmpdir.startswith("/data/"), tmpdir
+    assert env["PRIMER_DATA_DIR"] in tmpdir, (env["PRIMER_DATA_DIR"], tmpdir)
+
+
 def test_compose_bounds_workers_and_retention():
     env = {item.split("=", 1)[0]: item.split("=", 1)[1] for item in _compose()["services"]["primer-web"]["environment"]}
-    assert env["PRIMER_MAX_UPLOAD_SIZE"] == "524288000"
+    assert env["PRIMER_MAX_UPLOAD_SIZE"] == "8589934592"
     assert int(env["PRIMER_MAX_WORKERS"]) >= 1
     assert int(env["PRIMER_JOB_EXTERNAL_WORKERS"]) <= int(env["PRIMER_MAX_WORKERS"])
     assert float(env["PRIMER_CLEANUP_INTERVAL_SECONDS"]) > 0

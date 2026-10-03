@@ -17,6 +17,7 @@ import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import ConfirmDialog from "@/shared/components/feedback/ConfirmDialog"
 import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
+import { parseRegions, regionsToPreview } from "@/shared/lib/regions"
 import { useCancelJob } from "@/features/jobs/useJobHistory"
 import { formatBytes, MAX_GENOME_UPLOAD_SIZE, validateUploadFile } from "@/shared/lib/upload-utils"
 import SequenceMetrics from "@/shared/components/data-display/SequenceMetrics"
@@ -26,11 +27,21 @@ import { mergeSpecificityReports, mergeCombinedSpecificityReports } from "./spec
 export { mergeSpecificityReports, mergeCombinedSpecificityReports } from "./specificityRanking"
 import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGenomeRegion, useGenomeRegionWindow, useGenomeFeatures, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob, useSaveTemplate } from "@/shared/api/hooks"
 import { parseFastaRecords, validateSequenceText } from "@/shared/lib/sequence-utils"
+import { SEQUENCE_TEXT_ACCEPT, readSequenceFileText } from "@/shared/lib/sequenceFile"
 import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/primer3-design-params"
 
 export function genomeHasRepeatAnnotation(genome) {
   return Boolean(genome?.has_repeat || genome?.annotation_filenames?.repeat)
 }
+
+// Bio-file extensions accepted by the reference upload. BGZF (`.bgz` / `.bgzf`)
+// is a block-level gzip variant the backend can seek inside, so it is accepted
+// wherever plain gzip (`.gz`) is. `accept` and the client-side validation read
+// the same arrays so a file that the picker offers is never rejected locally.
+export const REFERENCE_FASTA_EXTENSIONS = [".fa", ".fasta", ".fna", ".fas", ".gz", ".bgz", ".bgzf"]
+export const REFERENCE_FASTA_ACCEPT = REFERENCE_FASTA_EXTENSIONS.join(",")
+export const REFERENCE_ANNOTATION_EXTENSIONS = [".gff", ".gff3", ".gtf", ".bed", ".gz", ".bgz", ".bgzf"]
+export const REFERENCE_ANNOTATION_ACCEPT = REFERENCE_ANNOTATION_EXTENSIONS.join(",")
 
 // Workflow demo only: a short GAPDH fragment to try the design flow without
 // preparing a sequence first. It is not a validated assay design.
@@ -106,34 +117,24 @@ export function reduceCandidateSelection({ pairs, selectedPairId, runId, lastIni
   return { selectedPairId, selectionUnavailable: false, lastInitializedRunId }
 }
 /**
- * Parse a "min-max" or "min-opt-max" range string into [min, max] or [min, opt, max].
+ * Parse a "min-max" or "min-opt-max" range string into a slot-positional array.
+ *
+ * NumberRangeInput writes a slot-positional value: a cleared slot stays in
+ * place as an empty segment ("-20-27" = min unset, opt 20, max 27). Return
+ * `undefined` for an unset slot so `?? default` applies to that slot alone;
+ * compacting the array would shift opt into min and max into opt and silently
+ * rewrite the Primer3 parameters (W2 review finding #11).
  */
 function parseRange(str) {
-  const parts = String(str || "").split(/[-,，\s]+/).filter(Boolean).map(Number).filter((n) => !Number.isNaN(n))
-  return parts
-}
-
-function parseRegions(str, templateLength = null) {
-  if (!str || !str.trim()) return { regions: [], invalid: false, outOfBounds: false, templateLength }
-  let invalid = false
-  const regions = str.split(/[;；]/).map((entry) => entry.trim()).filter(Boolean).flatMap((entry) => {
-    const lengthPair = entry.match(/^(\d+)\s*(?:,|，)\s*(\d+)$/) || entry.match(/^(\d+)\s+(\d+)$/)
-    const rangePair = entry.match(/^(\d+)\s*[-–—]\s*(\d+)$/)
-    if (lengthPair) {
-      const start = Number(lengthPair[1])
-      const length = Number(lengthPair[2])
-      if (Number.isSafeInteger(start) && Number.isSafeInteger(length) && length > 0) return [{ start, length }]
-    } else if (rangePair) {
-      const start = Number(rangePair[1])
-      const end = Number(rangePair[2])
-      if (Number.isSafeInteger(start) && Number.isSafeInteger(end) && end > start) return [{ start, length: end - start }]
-    }
-    invalid = true
-    return []
+  const text = String(str ?? "")
+  if (text.trim() === "") return []
+  const segments = text.includes("-") ? text.split("-") : text.split(/[，,\s]+/)
+  return segments.map((segment) => {
+    const trimmed = String(segment).trim()
+    if (trimmed === "") return undefined
+    const value = Number(trimmed)
+    return Number.isNaN(value) ? undefined : value
   })
-  const outOfBounds = Number.isSafeInteger(templateLength)
-    && regions.some(({ start, length }) => start + length > templateLength)
-  return { regions, invalid, outOfBounds, templateLength }
 }
 
 function RegionInputFeedback({ state, t }) {
@@ -144,7 +145,7 @@ function RegionInputFeedback({ state, t }) {
     return <p role="alert" className="text-xs text-destructive">{t("design.regionOutOfBounds", { length: state.templateLength })}</p>
   }
   if (!state.regions.length) return null
-  const ranges = state.regions.map(({ start, length }) => `[${start},${start + length})`).join(" · ")
+  const ranges = regionsToPreview(state.regions)
   return <p className="text-xs text-muted-foreground">{t("design.regionInputPreview", { ranges })}</p>
 }
 
@@ -291,6 +292,31 @@ const DESIGN_DRAFT_DEFAULTS = {
   included_regions: "", target_regions: "", excluded_regions: "", auto_optimize: false, explain_results: false,
   screen_specificity: false, specificity_max_mismatches: 0, specificity_prefilter_min_primer3_score: 60, specificity_prefilter_min_validation_score: 60,
   specificity_candidate_multiplier: 10, specificity_candidate_cap: 200, boundary_protection: false, prefer_terminal_gc: false, global_args: {},
+}
+
+// The loaded-segment claim lives next to the design draft so a refresh can
+// restore it. See "coordinate claim invariant" inside PrimerDesignPage.
+export const LOADED_SEGMENT_STORAGE_KEY = "primer3-design-loaded-segment-v1"
+
+/**
+ * Content fingerprint of a template (two seeded FNV-1a passes, length-prefixed).
+ *
+ * The coordinate claim below is restored across a refresh only when the bytes
+ * that come back from IndexedDB fingerprint to the extracted template. A plain
+ * length check would accept a same-length but different sequence and silently
+ * shift every genomic coordinate, so a content check is required. This is a
+ * session-local identity check (never a scientific or cryptographic claim).
+ */
+export function sequenceFingerprint(text) {
+  const value = String(text ?? "")
+  let primary = 0x811c9dc5
+  let secondary = 0x9e3779b9
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index)
+    primary = Math.imul(primary ^ code, 0x01000193) >>> 0
+    secondary = Math.imul(secondary ^ code, 0x85ebca6b) >>> 0
+  }
+  return `${value.length}:${primary.toString(36)}.${secondary.toString(36)}`
 }
 
 function parseCoordinateInteger(value) {
@@ -535,6 +561,10 @@ function SaveTemplateDialog({ open, onSave, onCancel, saving, t }) {
 export default function PrimerDesignPage({ initialSequence = "", onSequenceChange }) {
   const t = useT()
   const [storedDraft, , { clear: clearStoredDraft, persist: persistDraft }] = useDebouncedStorage("primer3-design-draft-v1", DESIGN_DRAFT_DEFAULTS)
+  // Last successful extraction, persisted so a refresh can re-adopt the claim
+  // only when the restored template bytes still match. See the coordinate claim
+  // invariant below its consumers.
+  const [loadedSegment, setLoadedSegment] = useDebouncedStorage(LOADED_SEGMENT_STORAGE_KEY, null)
   const [storedDesignResult, , { clear: clearStoredDesignResult, persist: persistDesignResult }] = useDebouncedStorage(
     DESIGN_RESULT_STORAGE_KEY,
     { result: null, specificityJobId: null },
@@ -728,18 +758,77 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const [featureRegion, setFeatureRegion] = useState(null)
   const [contextRequest, setContextRequest] = useState(null)
   const [contextWindowSize, setContextWindowSize] = useState(GENOME_CONTEXT_WINDOW_SIZES[0])
-  const [coordinateOffset, setCoordinateOffset] = useState(0)
+  const [contextFeaturePage, setContextFeaturePage] = useState(1)
+  const [contextRepeatPage, setContextRepeatPage] = useState(1)
+  // P2-e: the selected gene model is an identity owned here, not derived from
+  // the current page — otherwise flipping a page silently re-points it at
+  // whichever model the new page happens to carry first. A scope change
+  // (genome / seqid / window) starts a new window and clears it with the page.
+  const [selectedContextAnnotationId, setSelectedContextAnnotationId] = useState(null)
+  // ----- coordinate claim invariant (W2 #12, V11-ND-1/2/3) ------------------
+  // A submit payload may advertise `coordinate_seqid` ONLY when the template in
+  // the editor really is the genomic segment that `coordinate_offset` (0-based)
+  // and `coordinate_start`/`coordinate_end` (1-based inclusive) describe. If it
+  // cannot, the payload must claim no chromosome coordinate system at all:
+  // `coordinate_seqid`/`coordinate_start`/`coordinate_end` are null and
+  // `coordinate_offset` is 0. A stale claim silently shifts every displayed
+  // genomic coordinate, so the claim is *derived*, never assumed.
+  //
+  // `loadedSegment` is the claim recorded by the last successful extraction
+  // (genome + seqid + 0-based [start, end) + 1-based extraction position +
+  // content fingerprint). It is accepted only while every part still matches the
+  // live state:
+  //   * the editor bytes fingerprint to the extracted template, so an IndexedDB
+  //     refresh matches while typing / FASTA upload / example / reset does not;
+  //   * coordinate mode is on with the same seqid;
+  //   * the selected reference genome is still the one the segment came from.
+  // Deriving the validity — instead of eagerly clearing the offset in every
+  // replacement path — is what closes V11-ND-1/ND-2: no path can forget to
+  // release, and a genuine remount still restores the claim because the restored
+  // bytes are byte-identical. The interval fields are driven by the loaded
+  // segment too (V11-ND-3), so offset/start/end/position always describe one
+  // segment: offset = 0-based start, start = offset + 1, end = offset + length.
+  const sequenceFingerprintValue = useMemo(() => sequenceFingerprint(sequence || ""), [sequence])
+  const loadedSegmentActive = Boolean(
+    loadedSegment
+    && loadedSegment.fingerprint
+    && loadedSegment.fingerprint === sequenceFingerprintValue
+    && coordinateMode
+    && coordinateSeqid
+    && selectedGenomeId
+    && loadedSegment.seqid === coordinateSeqid
+    && loadedSegment.genomeId === selectedGenomeId
+  )
+  const coordinateOffset = loadedSegmentActive ? Number(loadedSegment.start) || 0 : 0
+  const coordinateClaim = loadedSegmentActive
+    ? {
+        coordinate_seqid: loadedSegment.seqid,
+        coordinate_offset: coordinateOffset,
+        coordinate_start: coordinateOffset + 1,
+        coordinate_end: Number(loadedSegment.end) || (coordinateOffset + (Number(loadedSegment.length) || 0)),
+        coordinate_position: Number.isFinite(Number(loadedSegment.position)) ? Number(loadedSegment.position) : null,
+      }
+    : {
+        coordinate_seqid: null,
+        coordinate_offset: 0,
+        coordinate_start: null,
+        coordinate_end: null,
+        coordinate_position: null,
+      }
 
   useEffect(() => {
-    if (!coordinateMode || !selectedGenomeId || !coordinateSeqid || !coordinateSelection) {
+    if (!coordinateMode || !selectedGenomeId || !coordinateSeqid) {
+      // No coordinate system: a genomic offset cannot be interpreted.
       setFeatureRegion(null)
       setContextRequest(null)
-      setCoordinateOffset(0)
       return undefined
     }
     setFeatureRegion(null)
     setContextRequest(null)
-    setCoordinateOffset(0)
+    // A seqid/genome change is intentionally NOT released here: it is already
+    // rejected by `loadedSegmentActive` above, and a temporarily unresolvable
+    // selection (mid-edit interval) must not discard the loaded segment either.
+    if (!coordinateSelection) return undefined
     const timer = setTimeout(() => {
       setFeatureRegion({
         start: coordinateSelection.start,
@@ -759,11 +848,22 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     end: featureRegion?.end,
     enabled: Boolean(featureRegion),
   })
-  const contextPosition = coordinateSelection?.position ?? null
   const contextRegion = useMemo(() => {
     if (!contextRequest) return null
     return getContextWindowRegion(contextRequest.position, contextWindowSize)
   }, [contextRequest, contextWindowSize])
+  // P2-d: the page belongs to one window. A different genome, chromosome or
+  // window starts again at page 1 so a page number from a denser window can
+  // never be read as this window's page identity.
+  // P2-e: the annotation selection is window-scoped as well. It survives paging
+  // inside one window, but a selection ID belonging to another genome or window
+  // is not a valid identity here, so it is released instead of kept as a ghost.
+  // P2-f: the TE / repeat page is window-scoped for the same reason.
+  useEffect(() => {
+    setContextFeaturePage(1)
+    setContextRepeatPage(1)
+    setSelectedContextAnnotationId(null)
+  }, [selectedGenomeId, contextRequest?.seqid, contextRequest?.position, contextWindowSize])
   const { data: contextData, isFetching: contextLoading } = useGenomeRegionWindow(selectedGenomeId, {
     seqid: contextRequest?.seqid,
     position: contextRequest?.position,
@@ -771,7 +871,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     enabled: Boolean(contextRegion && selectedGenome?.indexed),
   })
   const { data: contextFeatureData, isFetching: contextFeatureDataLoading, error: contextFeatureError } = useGenomeFeatures(selectedGenomeId, {
-    page: 1,
+    page: contextFeaturePage,
     pageSize: 500,
     track: "reference",
     includeAncestors: true,
@@ -782,7 +882,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   })
 
   const { data: repeatFeatureData, isFetching: repeatFeatureLoading, error: repeatFeatureError } = useGenomeFeatures(selectedGenomeId, {
-    page: 1,
+    page: contextRepeatPage,
     pageSize: 500,
     track: "repeat",
     seqid: contextRequest?.seqid,
@@ -794,6 +894,42 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     enabled: Boolean(contextRegion && selectedGenome?.indexed && hasRepeatAnnotation && repeatDemand),
   })
 
+  // P2-f: the repeat track pages exactly like the reference annotations. The TE
+  // track has no ancestor closure, so the drawn count is items.length; the
+  // window total and page count still come from the server.
+  const repeatFeatureSummary = useMemo(() => {
+    const data = repeatFeatureData
+    const reportedPage = Math.max(1, Number(data?.page) || 1)
+    return {
+      page: reportedPage,
+      totalPages: Math.max(0, Number(data?.total_pages) || 0),
+      total: Math.max(0, Number(data?.total) || 0),
+      loaded: Array.isArray(data?.items) ? data.items.length : 0,
+      partial: Boolean(data?.has_more) || reportedPage > 1,
+    }
+  }, [repeatFeatureData])
+
+  const contextFeatureSummary = useMemo(() => {
+    const data = contextFeatureData
+    const ancestorsIncluded = Math.max(0, Number(data?.annotation_context?.ancestors_included) || 0)
+    const itemCount = Array.isArray(data?.items) ? data.items.length : 0
+    const totalPages = Math.max(0, Number(data?.total_pages) || 0)
+    const reportedPage = Math.max(1, Number(data?.page) || 1)
+    return {
+      page: reportedPage,
+      totalPages,
+      total: Math.max(0, Number(data?.total) || 0),
+      // A page may hold more records than its page_size once the ancestor
+      // closure is appended, so the drawn primary count is items minus the
+      // ancestors the server itself reported.
+      loadedPrimary: Math.max(0, itemCount - ancestorsIncluded),
+      ancestorsIncluded,
+      unresolvedParentIds: Array.isArray(data?.annotation_context?.unresolved_parent_ids) ? data.annotation_context.unresolved_parent_ids : [],
+      // "Partial" means the drawn set is not the whole window: another page
+      // exists, or the user is looking at a page after the first.
+      partial: Boolean(data?.has_more) || reportedPage > 1,
+    }
+  }, [contextFeatureData])
   const contextFeatures = useMemo(
     () => mapContextFeatures(contextFeatureData?.items, contextData?.start, contextData?.length),
     [contextFeatureData?.items, contextData?.length, contextData?.start],
@@ -831,6 +967,8 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
   useEffect(() => {
     if (indexJob?.status === "completed" || indexJob?.status === "succeeded") {
+      const finalizedGenomeId = indexJob.result?.genome_id
+      if (finalizedGenomeId) setValue("genome_id", finalizedGenomeId)
       setReferenceUploadProgress(null)
       setStatus({ type: "success", message: t("genome.indexedReady") })
       setIndexJobId(null)
@@ -841,7 +979,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     } else if (indexJob) {
       setReferenceUploadProgress((previous) => previous ? { ...previous, percent: indexJob.progress?.percent ?? previous.percent, message: indexJob.progress?.message || previous.message } : previous)
     }
-  }, [indexJob, t])
+  }, [indexJob, t, setValue])
 
   useEffect(() => {
     if (!specificityJobId || !specificityJob) return
@@ -893,12 +1031,18 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   // Sync initialSequence from app shell
   useEffect(() => {
     if (initialSequence && initialSequence !== sequence) {
+      // A template pushed in from the shell replaces the editor content. The
+      // loaded-segment claim is not cleared explicitly: `loadedSegmentActive`
+      // accepts it again only when the pushed bytes are byte-identical, which is
+      // exactly the IndexedDB refresh path (V11-ND-1), and rejects it otherwise.
       setValue("sequence", initialSequence)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSequence])
 
   function updateSequence(value) {
+    // A replaced template drops the genomic claim by content, not by an explicit
+    // release: see `loadedSegmentActive` (coordinate claim invariant above).
     setValue("sequence", value)
     onSequenceChange?.(value)
   }
@@ -917,7 +1061,25 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
         downstream: coordinateSelection.downstream,
       })
       updateSequence(data.sequence)
-      setCoordinateOffset(Number(data.start) || 0)
+      // Record what is now in the editor: the backend returns 0-based [start,
+      // end) plus the 1-based extraction position, so the submitted claim can be
+      // rebuilt without re-deriving it from the (edited) form fields.
+      const extractedStart = Number(data.start)
+      const extractedEnd = Number(data.end)
+      const extractedLength = Number.isFinite(Number(data.length))
+        ? Number(data.length)
+        : extractedEnd - extractedStart
+      setLoadedSegment(Number.isFinite(extractedStart) && data.sequence
+        ? {
+            genomeId: selectedGenomeId,
+            seqid: coordinateSeqid,
+            start: extractedStart,
+            end: Number.isFinite(extractedEnd) ? extractedEnd : extractedStart + extractedLength,
+            length: extractedLength,
+            position: Number.isFinite(Number(data.position)) ? Number(data.position) : null,
+            fingerprint: sequenceFingerprint(data.sequence),
+          }
+        : null)
       if (coordinateSelection.customRange) {
         setValue("coordinate_interval_start", String(Number(data.start) + 1))
         setValue("coordinate_interval_end", String(Number(data.end)))
@@ -934,9 +1096,9 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   async function handleGenomeUpload(event) {
     const file = event.target.files?.[0]
     if (!file) return
-    const validation = validateUploadFile(file, { extensions: [".fa", ".fasta", ".fna", ".fas", ".gz"], maxBytes: MAX_GENOME_UPLOAD_SIZE })
+    const validation = validateUploadFile(file, { extensions: REFERENCE_FASTA_EXTENSIONS, maxBytes: MAX_GENOME_UPLOAD_SIZE })
     if (validation) {
-      setStatus({ type: "error", message: validation === "too_large" ? t("upload.fileTooLarge", { size: formatBytes(MAX_GENOME_UPLOAD_SIZE) }) : validation === "empty" ? t("upload.fileEmpty") : t("upload.fileType", { extensions: ".fa, .fasta, .fna, .gz" }) })
+      setStatus({ type: "error", message: validation === "too_large" ? t("upload.fileTooLarge", { size: formatBytes(MAX_GENOME_UPLOAD_SIZE) }) : validation === "empty" ? t("upload.fileEmpty") : t("upload.fileType", { extensions: REFERENCE_FASTA_EXTENSIONS.join(", ") }) })
       event.target.value = ""
       return
     }
@@ -1074,11 +1236,9 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       genome_id: data.genome_id || null,
       sequence_id: data.sequence_id || null,
       sequence_name: data.sequence_name || null,
-      coordinate_seqid: data.coordinate_seqid || null,
-      coordinate_offset: coordinateOffset,
-      coordinate_position: coordinateMode && Number.isFinite(contextPosition) ? contextPosition : null,
-      coordinate_start: coordinateMode && coordinateSelection ? coordinateSelection.start : null,
-      coordinate_end: coordinateMode && coordinateSelection ? coordinateSelection.end : null,
+      // All-or-nothing, loaded-segment driven (coordinate claim invariant above):
+      // a chromosome claim is only sent when it really describes this template.
+      ...coordinateClaim,
       context_window_start: contextData?.start ?? null,
       context_window_end: contextData?.end ?? null,
       task_mode: data.task_mode || "pick_pcr_primers",
@@ -1091,8 +1251,8 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       primer_tm_opt: tmParts[1] ?? 60,
       primer_tm_max: tmParts[2] ?? 64,
       primer_gc_min: gcParts[0] ?? 30,
-      primer_gc_max: gcParts[gcParts.length - 1] ?? 70,
-      product_size_ranges: prodParts.length >= 2 ? [[prodParts[0], prodParts[1]]] : [[80, 400]],
+      primer_gc_max: gcParts[1] ?? 70,
+      product_size_ranges: prodParts.length >= 2 ? [[prodParts[0] ?? 80, prodParts[1] ?? 400]] : [[80, 400]],
       included_regions: included,
       target_regions: targets,
       excluded_regions: excluded,
@@ -1111,7 +1271,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       bowtie_window_scoring: false,
       bowtie_max_mismatches: Number.isFinite(Number(data.specificity_max_mismatches)) ? Math.min(3, Math.max(0, Number(data.specificity_max_mismatches))) : 2,
       bowtie_window_size: 10000,
-      boundary_protection: data.boundary_protection ? { enabled: true } : null,
+      boundary_protection: { enabled: Boolean(data.boundary_protection) },
       prefer_terminal_gc: Boolean(data.prefer_terminal_gc),
     }
 
@@ -1162,27 +1322,31 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     }
   }
 
-  function handleFileUpload(e) {
+  async function handleFileUpload(e) {
     const file = e.target.files?.[0]
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = (ev) => {
-      const text = String(ev.target?.result || "")
-      const records = parseFastaRecords(text)
-      if (records.length > 0) {
-        const record = records[0]
-        updateSequence(record.sequence)
-        setValue("sequence_id", record.id)
-        setValue("sequence_name", record.name)
-        if (records.length > 1) setStatus({ type: "success", message: t("design.fastaFirstRecord", { count: records.length, name: record.name }) })
-      } else {
-        updateSequence(text)
-        setValue("sequence_id", "")
-        setValue("sequence_name", "")
-      }
-    }
-    reader.readAsText(file)
     if (fileRef.current) fileRef.current.value = ""
+    if (!file) return
+    let text
+    try {
+      // Compressed input is decompressed (BGZF block by block) instead of being
+      // decoded as text; a raw byte read would silently produce mojibake.
+      text = await readSequenceFileText(file)
+    } catch (error) {
+      setStatus({ type: "error", message: t(error?.i18nKey || "header.sequenceFileReadFailed") })
+      return
+    }
+    const records = parseFastaRecords(text)
+    if (records.length > 0) {
+      const record = records[0]
+      updateSequence(record.sequence)
+      setValue("sequence_id", record.id)
+      setValue("sequence_name", record.name)
+      if (records.length > 1) setStatus({ type: "success", message: t("design.fastaFirstRecord", { count: records.length, name: record.name }) })
+    } else {
+      updateSequence(text)
+      setValue("sequence_id", "")
+      setValue("sequence_name", "")
+    }
   }
 
   function resetForm() {
@@ -1191,6 +1355,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     setDesignRunId(null)
     clearStoredDraft()
     clearStoredDesignResult()
+    setLoadedSegment(null)
     setResult(null)
     setStatus(null)
     updateSequence("")
@@ -1213,7 +1378,10 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     }
   }, [sequence])
   const annotationFeatures = useMemo(() => {
-    if (!featureRegion || featureDataLoading) return []
+    // The annotation tracks are drawn in template coordinates by subtracting the
+    // genomic offset. Without a verified loaded segment that subtraction would
+    // fabricate positions, so nothing is drawn (coordinate claim invariant).
+    if (!featureRegion || featureDataLoading || !loadedSegmentActive) return []
     return (featureData?.items || [])
       .filter((feature) => {
         const source = String(feature.source || "").toLowerCase()
@@ -1236,9 +1404,11 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       })
       .filter((feature) => feature.end > 0 && feature.start < (cleaned?.length || Number.MAX_SAFE_INTEGER))
       .map((feature) => ({ ...feature, start: Math.max(0, feature.start), end: Math.min(cleaned?.length || feature.end, feature.end) }))
-  }, [featureData?.items, featureDataLoading, featureRegion, coordinateSeqid, coordinateOffset, cleaned?.length])
+  }, [featureData?.items, featureDataLoading, featureRegion, coordinateSeqid, coordinateOffset, loadedSegmentActive, cleaned?.length])
 
   function loadExampleSequence() {
+    // The example is not the extracted segment, so `loadedSegmentActive` rejects
+    // the claim once these bytes land in the editor.
     setValue("sequence", EXAMPLE_SEQUENCE, { shouldValidate: true })
     onSequenceChange?.(EXAMPLE_SEQUENCE)
   }
@@ -1279,7 +1449,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
               <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
                 <Upload className="h-4 w-4" /> {t("upload")}
               </Button>
-              <input ref={fileRef} type="file" accept=".fa,.fasta,.fastq,.fq,.txt,.seq" className="hidden" aria-label={t("upload")} onChange={handleFileUpload} />
+              <input ref={fileRef} type="file" accept={SEQUENCE_TEXT_ACCEPT} className="hidden" aria-label={t("upload")} onChange={handleFileUpload} />
               <Button variant="ghost" size="sm" onClick={resetForm}>
                 <RotateCcw className="h-4 w-4" /> {t("reset")}
               </Button>
@@ -1315,7 +1485,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                     "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-3 py-2 text-xs hover:bg-muted " + (uploadGenomeMutation.isPending || indexJobId ? "pointer-events-none opacity-60" : "")
                   }>
                     <FilePlus2 className="h-3.5 w-3.5" /> {t("genome.uploadReference")}
-                    <input type="file" accept=".fa,.fasta,.fna,.fas,.gz" className="hidden" onChange={handleGenomeUpload} disabled={uploadGenomeMutation.isPending || Boolean(indexJobId)} />
+                    <input type="file" accept={REFERENCE_FASTA_ACCEPT} className="hidden" onChange={handleGenomeUpload} disabled={uploadGenomeMutation.isPending || Boolean(indexJobId)} />
                   </label>
                 </div>
                 {selectedGenomeId && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -1326,8 +1496,8 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                   <Button type="button" variant="ghost" size="sm" className="ml-auto h-7 gap-1 px-2 text-xs text-destructive" onClick={removeSelectedGenome} disabled={deleteGenomeMutation.isPending}><Trash2 className="h-3 w-3" />{t("genome.deleteReference")}</Button>
                 </div>}
                 {selectedGenomeId && <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-xs"><span className="flex-1">{annotationFile?.name || t("genome.chooseAnnotation")}</span><input type="file" accept=".gff,.gff3,.gtf,.bed,.gz" className="hidden" onChange={(event) => setAnnotationFile(event.target.files?.[0] || null)} /></label>
-                  <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-xs"><span className="flex-1">{repeatAnnotationFile?.name || t("genome.chooseRepeatAnnotation")}</span><input type="file" accept=".gff,.gff3,.gtf,.bed,.gz" className="hidden" onChange={(event) => setRepeatAnnotationFile(event.target.files?.[0] || null)} /></label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-xs"><span className="flex-1">{annotationFile?.name || t("genome.chooseAnnotation")}</span><input type="file" accept={REFERENCE_ANNOTATION_ACCEPT} className="hidden" onChange={(event) => setAnnotationFile(event.target.files?.[0] || null)} /></label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-xs"><span className="flex-1">{repeatAnnotationFile?.name || t("genome.chooseRepeatAnnotation")}</span><input type="file" accept={REFERENCE_ANNOTATION_ACCEPT} className="hidden" onChange={(event) => setRepeatAnnotationFile(event.target.files?.[0] || null)} /></label>
                   <label className="flex cursor-pointer items-center gap-2 rounded border bg-background px-2 py-1.5 text-xs"><span className="flex-1">{faiFile?.name || t("genome.chooseFai")}</span><input type="file" accept=".fai" className="hidden" onChange={(event) => setFaiFile(event.target.files?.[0] || null)} /></label>
                 </div>}
                 {selectedGenomeId && (annotationFile || repeatAnnotationFile || faiFile) && <Button type="button" variant="outline" size="sm" className="mt-2 h-7 w-full gap-1 text-xs" onClick={attachReferenceFiles} disabled={supportingFilesMutation.isPending || !selectedGenome?.indexed}><Upload className="h-3 w-3" />{supportingFilesMutation.isPending ? t("genome.attaching") : t("genome.attachSupporting")}</Button>}
@@ -1389,10 +1559,10 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                   {coordinateCustomRange ? (
                     <>
                       <FormField label={t("genome.coordinateRangeStart")} htmlFor="coordinate-interval-start">
-                        <Input id="coordinate-interval-start" type="number" min="1" aria-describedby="coordinate-custom-interval-hint coordinate-interval-error" aria-invalid={coordinateRangeInvalid || undefined} {...register("coordinate_interval_start")} />
+                        <Input id="coordinate-interval-start" type="number" min="1" aria-describedby={coordinateRangeInvalid ? "coordinate-custom-interval-hint coordinate-interval-error" : "coordinate-custom-interval-hint"} aria-invalid={coordinateRangeInvalid || undefined} {...register("coordinate_interval_start")} />
                       </FormField>
                       <FormField label={t("genome.coordinateRangeEnd")} htmlFor="coordinate-interval-end">
-                        <Input id="coordinate-interval-end" type="number" min="1" aria-describedby="coordinate-custom-interval-hint coordinate-interval-error" aria-invalid={coordinateRangeInvalid || undefined} {...register("coordinate_interval_end")} />
+                        <Input id="coordinate-interval-end" type="number" min="1" aria-describedby={coordinateRangeInvalid ? "coordinate-custom-interval-hint coordinate-interval-error" : "coordinate-custom-interval-hint"} aria-invalid={coordinateRangeInvalid || undefined} {...register("coordinate_interval_end")} />
                       </FormField>
                     </>
                   ) : (
@@ -1437,7 +1607,10 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                   placeholder={t("sequence.placeholder")}
                   spellCheck={false}
                   {...register("sequence", {
-                    onChange: (e) => onSequenceChange?.(e.target.value),
+                    // Typing replaces the loaded template, so the persisted
+                    // coordinate claim stops matching its fingerprint and is
+                    // rejected by `loadedSegmentActive` (invariant above).
+                    onChange: (e) => { onSequenceChange?.(e.target.value) },
                   })}
                 />
               </FormField>
@@ -1718,8 +1891,22 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           context={contextData}
           features={contextFeatures}
           repeatFeatures={repeatFeatures}
-          featuresTruncated={Boolean(contextFeatureData?.has_more)}
-          repeatFeaturesTruncated={Boolean(hasRepeatAnnotation && repeatFeatureData?.has_more)}
+          featuresTruncated={contextFeatureSummary.partial}
+          featuresPage={contextFeatureSummary.page}
+          featuresTotalPages={contextFeatureSummary.totalPages}
+          featuresTotal={contextFeatureSummary.total}
+          featuresLoadedCount={contextFeatureSummary.loadedPrimary}
+          featuresAncestorCount={contextFeatureSummary.ancestorsIncluded}
+          featuresUnresolvedParentIds={contextFeatureSummary.unresolvedParentIds}
+          onFeaturesPageChange={(nextPage) => setContextFeaturePage(Math.max(1, Number(nextPage) || 1))}
+          selectedAnnotationId={selectedContextAnnotationId}
+          onSelectAnnotationId={setSelectedContextAnnotationId}
+          repeatFeaturesTruncated={Boolean(hasRepeatAnnotation && repeatFeatureSummary.partial)}
+          repeatFeaturesPage={repeatFeatureSummary.page}
+          repeatFeaturesTotalPages={repeatFeatureSummary.totalPages}
+          repeatFeaturesTotal={repeatFeatureSummary.total}
+          repeatFeaturesLoadedCount={repeatFeatureSummary.loaded}
+          onRepeatFeaturesPageChange={(nextPage) => setContextRepeatPage(Math.max(1, Number(nextPage) || 1))}
           loading={contextLoading}
           featuresLoading={contextFeatureDataLoading}
           repeatLoading={Boolean(hasRepeatAnnotation && repeatFeatureLoading)}
@@ -1731,7 +1918,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           pairs={visibleResult?.pairs || EMPTY_PAIRS}
           regions={designRegions}
           coordinateOffset={coordinateOffset}
-          coordinateMode={coordinateMode}
+          coordinateMode={loadedSegmentActive}
           contextWindowSize={contextWindowSize}
           onContextWindowSizeChange={setContextWindowSize}
           selectedPairId={selectedPairId}

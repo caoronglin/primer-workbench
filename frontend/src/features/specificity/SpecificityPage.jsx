@@ -47,6 +47,37 @@ function seedEvidenceText(report, separator = "/") {
   return values.every((value) => value == null) ? "—" : values.map((value) => value == null ? "—" : Number(value)).join(separator)
 }
 
+/** i18n keys for the engine's per-pair BLAST status token. */
+const BLAST_STATUS_KEYS = {
+  single_amplicon: "spec.blastStatusSingleAmplicon",
+  multiple_amplicons: "spec.blastStatusMultipleAmplicons",
+  incomplete_pair: "spec.blastStatusIncompletePair",
+  multiple_binding_sites: "spec.blastStatusMultipleBindingSites",
+  no_oriented_amplicon: "spec.blastStatusNoOrientedAmplicon",
+}
+
+function blastStatusLabel(status, t) {
+  if (!status) return "—"
+  return BLAST_STATUS_KEYS[status] ? t(BLAST_STATUS_KEYS[status]) : status
+}
+
+/**
+ * Verdict badge for one BLAST pair.
+ *
+ * Evidence honesty: `specific === false` on an `incomplete_pair` means the pair
+ * could not be evaluated (for example a single-strand search can never assemble
+ * a forward-plus/reverse-minus product), which is *not* the same claim as a
+ * confirmed off-target. Incomplete evidence gets the warning treatment and the
+ * "incomplete pair" wording; only a genuinely off-target pair is shown as
+ * destructive. Mirrors the pairing ResultsPanel uses.
+ */
+function blastVerdict(report, t) {
+  if (report.specific === true) return { variant: "secondary", label: t("spec.blastSpecific") }
+  if (report.status === "incomplete_pair") return { variant: "warning", label: t("spec.blastStatusIncompletePair") }
+  if (report.specific === false) return { variant: "destructive", label: t("spec.blastOffTarget") }
+  return { variant: "outline", label: blastStatusLabel(report.status, t) }
+}
+
 function SpecSummary({ result, t, language }) {
   if (!result) return null
   const { total_sites, forward_sites, reverse_sites, primer_tm, primer_tm_source, template_length, binding_sites } = result
@@ -212,22 +243,37 @@ function BlastSummary({ job, t, language }) {
       <div className="text-[11px] text-muted-foreground">
         {t("spec.blastEvidenceSummary")}: {summary.off_target_hit_pairs || 0} {t("spec.blastOffTargetHits")} · {summary.multiple_binding_site_pairs || 0} {t("spec.blastMultipleBinding")} · {summary.truncated_hit_pairs || 0} {t("spec.blastTruncated")}
       </div>
+      {/* The job-level `warnings` list explains *why* evidence is incomplete
+          (e.g. a single-strand search can never assemble a product). It is not
+          attached to any single pair, so it is reported once for the job. */}
+      {Array.isArray(result.warnings) && result.warnings.length > 0 && (
+        <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
+          <div className="mb-1 flex items-center gap-1.5 font-medium">
+            <AlertTriangle className="h-3.5 w-3.5" />
+            {t("status.warning")}
+          </div>
+          <ul className="list-disc space-y-1 pl-4">
+            {result.warnings.slice(0, 8).map((warning, index) => <li key={`${index}-${warning}`}>{warning}</li>)}
+          </ul>
+        </div>
+      )}
       <div className="space-y-2">
         {(result.reports || []).slice(0, 20).map((report) => {
           const bindingSites = [
             ...(report.left_hits || []).map((hit) => ({ ...hit, primer: t("spec.blastLeftHits") })),
             ...(report.right_hits || []).map((hit) => ({ ...hit, primer: t("spec.blastRightHits") })),
           ]
+          const verdict = blastVerdict(report, t)
           return (
             <div key={report.pair_index} className="rounded-md border p-2 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">{language === "zh" ? "引物对" : "Pair"} {report.pair_index + 1}</span>
-                <Badge variant={report.specific ? "secondary" : "destructive"}>
-                  {report.specific ? t("spec.blastSpecific") : t("spec.blastOffTarget")}
+                <Badge variant={verdict.variant}>
+                  {verdict.label}
                 </Badge>
               </div>
               <div className="mt-1 text-muted-foreground">
-                {report.left_hits?.length || 0} {t("spec.blastLeftHits")} ({report.left_exact_hit_count ?? "—"} {t("spec.blastExactHits")}) · {report.right_hits?.length || 0} {t("spec.blastRightHits")} ({report.right_exact_hit_count ?? "—"} {t("spec.blastExactHits")}) · {report.amplicons?.length || 0} {t("spec.blastAmplicons")} · {t("spec.blastStatus")}: {report.status || "—"}
+                {report.left_hits?.length || 0} {t("spec.blastLeftHits")} ({report.left_exact_hit_count ?? "—"} {t("spec.blastExactHits")}) · {report.right_hits?.length || 0} {t("spec.blastRightHits")} ({report.right_exact_hit_count ?? "—"} {t("spec.blastExactHits")}) · {report.amplicons?.length || 0} {t("spec.blastAmplicons")} · {t("spec.blastStatus")}: {blastStatusLabel(report.status, t)}
               </div>
               <div className="mt-1 text-[11px] text-muted-foreground">
                 {t("spec.blastSeed")}: {report.three_prime_seed_mismatch_evidence?.left_hits_with_seed_mismatch || 0} / {report.three_prime_seed_mismatch_evidence?.right_hits_with_seed_mismatch || 0} · {t("spec.blastOffTargetHits")}: {(report.left_off_target_hit_count || 0) + (report.right_off_target_hit_count || 0)} · {t("spec.blastCoverage")}: {report.left_hits?.[0]?.query_coverage ?? "—"}% / {report.right_hits?.[0]?.query_coverage ?? "—"}%
@@ -402,6 +448,8 @@ export default function SpecificityPage({ initialSequence = "" }) {
   const [bowtieRightSeq, setBowtieRightSeq] = useState("")
   const [bowtieMaxMismatches, setBowtieMaxMismatches] = useState(2)
   const [bowtieStatus, setBowtieStatus] = useState(null)
+  const bowtieAutoRunRef = useRef(false)
+  const pendingBowtieAutoRunRef = useRef(false)
   const [localMode, setLocalMode] = useState("single")
   const [primerSeq, setPrimerSeq] = useState("")
   const [localRightSeq, setLocalRightSeq] = useState("")
@@ -552,6 +600,45 @@ export default function SpecificityPage({ initialSequence = "" }) {
       setBowtieStatus({ type: "error", message: err.message || String(err) })
     }
   }
+
+  // Read a Bowtie handoff from a results-panel candidate card. The key is
+  // removed immediately so a refresh or remount never replays the analysis.
+  useEffect(() => {
+    try {
+      const stored = sessionStorage.getItem("primer3-bowtie-analysis")
+      if (!stored) return
+      sessionStorage.removeItem("primer3-bowtie-analysis")
+      const data = JSON.parse(stored)
+      if (data.left) setBowtieLeftSeq(data.left)
+      if (data.right) setBowtieRightSeq(data.right)
+      if (data.genome_id) setBowtieGenomeId(String(data.genome_id))
+      if (data.coordinate_seqid) setBowtieSeqid(String(data.coordinate_seqid))
+      if (data.coordinate_position != null && data.coordinate_position !== "") {
+        setBowtiePosition(String(data.coordinate_position))
+      }
+      pendingBowtieAutoRunRef.current = Boolean(
+        data.left && data.right && data.genome_id && data.coordinate_seqid
+        && data.coordinate_position != null && data.coordinate_position !== "",
+      )
+    } catch { /* ignore */ }
+  }, [])
+
+  // Auto-run the prefilled Bowtie analysis once, and only when the handoff was
+  // complete and Bowtie is actually available. Partial handoffs stay prefilled
+  // for the user to finish; unavailable Bowtie is shown as unavailable.
+  useEffect(() => {
+    if (bowtieAutoRunRef.current || !pendingBowtieAutoRunRef.current) return
+    if (!bowtieAvailability.data?.available) return
+    if (!bowtieGenomeId || !bowtieSeqid || bowtiePosition === "") return
+    if (sanitizeSequence(bowtieLeftSeq).cleaned.length < 8) return
+    if (sanitizeSequence(bowtieRightSeq).cleaned.length < 8) return
+    bowtieAutoRunRef.current = true
+    pendingBowtieAutoRunRef.current = false
+    runBowtie()
+    // runBowtie closes over the current form state; the refs above make this a
+    // single-shot trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bowtieGenomeId, bowtieSeqid, bowtiePosition, bowtieLeftSeq, bowtieRightSeq, bowtieAvailability.data?.available])
 
   const onExample = () => {
     setPrimerSeq("ATGCGTACGATCGATCGTAGC")

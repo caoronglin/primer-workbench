@@ -3,10 +3,24 @@ import { BookOpen, CheckCircle2, Globe, Loader2, Menu, Moon, PanelLeftClose, Pan
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/shared/lib/i18n"
 import { useTheme } from "@/app/AppProviders"
+import { MAX_SEQUENCE_FILE_BYTES, readSequenceFileText } from "@/shared/lib/sequenceFile"
 
-export const MAX_HEADER_SEQUENCE_FILE_BYTES = 8 * 1024 * 1024
+// The compressed-reading implementation lives in the shared module so the plain
+// sequence pickers on Primer Design and Sequence Prep can use it too. These
+// re-exports keep `Header.jsx` as the module's original public surface.
+export {
+  COMPRESSED_SEQUENCE_EXTENSIONS,
+  isCompressedSequenceFile,
+  parseBgzfBlockSize,
+  isConcatenatedGzipError,
+  SequenceFileError,
+  readSequenceFileText,
+} from "@/shared/lib/sequenceFile"
 
-export default function Header({ onToggleSidebar, sidebarCollapsed = false, engineInfo, sequenceName = "", onSequenceUpload }) {
+/** Quick-design sequence files are capped at the shared decompressed size. */
+export const MAX_HEADER_SEQUENCE_FILE_BYTES = MAX_SEQUENCE_FILE_BYTES
+
+export default function Header({ onToggleSidebar, sidebarCollapsed = false, sequenceName = "", onSequenceUpload }) {
   const { t, language, setLanguage } = useI18n()
   const uploadRef = useRef(null)
   const [uploading, setUploading] = useState(false)
@@ -23,9 +37,9 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
     }
     setUploading(true)
     try {
-      onSequenceUpload?.(await file.text(), file.name)
-    } catch {
-      setUploadError(t("header.sequenceFileReadFailed"))
+      onSequenceUpload?.(await readSequenceFileText(file), file.name)
+    } catch (error) {
+      setUploadError(t(error?.i18nKey || "header.sequenceFileReadFailed"))
     } finally {
       setUploading(false)
     }
@@ -63,7 +77,7 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
         <input
           ref={uploadRef}
           type="file"
-          accept=".fa,.fasta,.fna,.fas,.fastq,.fq,.txt,.seq"
+          accept=".fa,.fasta,.fna,.fas,.fastq,.fq,.txt,.seq,.gz,.bgz,.bgzf"
           className="hidden"
           aria-label={sequenceName ? t("workspace.replaceSequence") : t("workspace.uploadSequence")}
           onChange={handleSequenceUpload}
@@ -86,13 +100,6 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
             <span className="truncate">{sequenceName}</span>
           </span>
         )}
-        {engineInfo && (
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-success/20 bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success">
-            <span className="h-1.5 w-1.5 rounded-full bg-success" />
-            D509引物设计平台 · {engineInfo.version || __APP_VERSION__}
-          </span>
-        )}
-
         <Button
           variant="ghost"
           size="icon"

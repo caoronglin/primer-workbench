@@ -1,7 +1,11 @@
 import pytest
 from pydantic import ValidationError
 
-from primer3.web.schemas.specificity import BlastSpecificityRequest, BowtieSpecificityRequest
+from primer3.web.schemas.specificity import (
+    MAX_SPECIFICITY_PAIR_PAYLOAD_CHARS,
+    BlastSpecificityRequest,
+    BowtieSpecificityRequest,
+)
 
 GENOME_ID = "a" * 64
 PAIRS = [{"left_sequence": "ACGTACGT", "right_sequence": "TGCATGCA"}]
@@ -30,7 +34,7 @@ def test_specificity_schema_rejects_oversized_primer_sequences(schema):
 def test_specificity_schema_rejects_oversized_nested_pair_payload():
     pairs = [{
         "left_sequence": "ACGTACGT", "right_sequence": "TGCATGCA",
-        "untrusted_metadata": "x" * 1_000_001,
+        "untrusted_metadata": "x" * (MAX_SPECIFICITY_PAIR_PAYLOAD_CHARS + 1),
     }]
     with pytest.raises(ValidationError, match="pair payload must not exceed"):
         BlastSpecificityRequest(genome_id=GENOME_ID, pairs=pairs)

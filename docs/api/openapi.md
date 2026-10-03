@@ -23,10 +23,11 @@ All errors follow problem+json style:
 
 ## Request and upload limits
 
-- `PRIMER_MAX_UPLOAD_SIZE` defaults to 4 GiB for persisted uploads.
-- `PRIMER_MAX_PARSE_SIZE` defaults to 64 MiB for sequence, batch, and annotation; genome files larger than the parser limit use chunked upload
+- `PRIMER_MAX_UPLOAD_SIZE` defaults to 8 GiB for persisted uploads.
+- `PRIMER_MAX_PARSE_SIZE` defaults to 256 MiB for sequence, batch, and annotation; genome files larger than the parser limit use chunked upload
   parser inputs. Inputs are consumed in bounded chunks and requests exceeding
   this limit receive HTTP 413; the parse limit must not exceed the upload limit.
+- Compressed uploads are additionally bounded by `PRIMER_MAX_EXPANDED_SIZE` (default 8 GiB of decompressed output) and `PRIMER_MAX_COMPRESSION_RATIO` (default 200 expanded/compressed bytes); the expanded limit must not be smaller than the parse limit.
 - Chunked and direct multipart uploads enforce the configured upload limit.
 - Job admission is bounded by `PRIMER_MAX_WORKERS + PRIMER_JOB_QUEUE_SIZE`; a saturated queue returns HTTP 429 with error code `job_queue_full`.
 - `PRIMER_JOB_IO_WORKERS` and `PRIMER_JOB_EXTERNAL_WORKERS` limit indexing/upload and Bowtie/BLAST lanes independently.

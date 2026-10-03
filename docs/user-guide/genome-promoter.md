@@ -4,8 +4,10 @@
 
 1. Navigate to **Template Library** (模板库)
 2. Click the **Drag FASTA here, or click to choose** upload area (拖拽 FASTA 到此处，或点击选择)
-3. Select a FASTA file (.fa, .fasta, .fna, or a gzip-compressed FASTA)
-   - Files up to 8 MiB use direct upload; larger files use chunked upload, up to the configured 4 GiB default limit.
+3. Select a FASTA file (.fa, .fasta, .fna), optionally compressed
+   - **BGZF** (`.bgz`, `.bgzf`) is a block-level gzip variant. It is randomly accessible, so the FASTA index is built without expanding the whole file and regions are read straight from the compressed payload.
+   - **Plain gzip** (`.gz`) has no random-access blocks. The host expands it into a seekable payload on local disk before indexing, so it needs extra temporary disk space roughly equal to the uncompressed FASTA.
+   - Files up to 64 MiB use direct upload; larger files use chunked upload, up to the configured 8 GiB default limit.
    - The upload panel shows transfer progress. Cancel removes staged chunks; interrupted uploads are also cleaned by retention sweeps.
 4. Wait for FASTA indexing and BLAST database preparation (job progress is shown while the page is open and resumes after refresh in Template Library). If BLAST is unavailable, its status remains unavailable; Bowtie indexes are prepared only when a separate Bowtie check is requested.
 5. Once indexed, genome overview shows sequence count and total length
@@ -14,7 +16,7 @@
 
 After genome indexing:
 1. Click **Upload Annotation** (上传注释)
-2. Select GFF3, GTF, or BED file
+2. Select a GFF3, GTF, or BED file, optionally compressed with gzip (`.gz`, `.gff.gz`, `.gtf.gz`, `.bed.gz`) or BGZF (`.bgz`, `.bgzf`); BGZF is the random-access variant
 3. Annotations appear in the feature browser
 
 ## Finding CDS/ORFs
@@ -50,5 +52,6 @@ To design primers for a gene promoter region:
 
 - Genomes are indexed once and stored locally
 - FASTA index allows random access without loading full sequences
+- BGZF-compressed genomes keep that random access inside the compressed file; plain `.gz` uploads are expanded once into a seekable payload, costing extra temporary disk until indexing completes.
 - Upload and indexing time depends on file size, storage speed, and available local indexing tools; check the job progress for the current file.
 - All data stays on your local machine — no cloud uploads

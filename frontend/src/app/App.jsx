@@ -2,9 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useState } from "react"
 import Sidebar from "@/shared/components/layout/Sidebar"
 import Header from "@/shared/components/layout/Header"
 import LoadingShell from "@/shared/components/layout/LoadingShell"
-import SoftwareStatus from "@/shared/components/feedback/SoftwareStatus"
 import { NAV_ITEMS, DEFAULT_VIEW } from "@/app/navigation"
-import { useBlastAvailability, useBowtieAvailability, useEngineInfo } from "@/shared/api/hooks"
 import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
 import { usePersistentSequence } from "@/shared/hooks/usePersistentSequence"
 import { useI18n } from "@/shared/lib/i18n"
@@ -61,9 +59,6 @@ export default function App() {
   // to browsers that stored the previous expanded state; an explicit toggle is
   // still remembered afterwards.
   const [sidebarCollapsed, setSidebarCollapsed] = useDebouncedStorage("primer3-sidebar-collapsed-v2", true)
-  const { data: engineInfo } = useEngineInfo()
-  const bowtieAvailability = useBowtieAvailability()
-  const blastAvailability = useBlastAvailability()
 
   // Keep hash in sync
   useEffect(() => {
@@ -121,7 +116,6 @@ export default function App() {
               else setSidebarCollapsed((v) => !v)
             }}
             sidebarCollapsed={sidebarCollapsed}
-            engineInfo={engineInfo}
             sequenceName={sequenceCache.name}
             onSequenceUpload={(value, name) => setSequence(value, { name })}
           />
@@ -133,53 +127,8 @@ export default function App() {
               />
             </Suspense>
           </main>
-          <StatusBar engineInfo={engineInfo} bowtieAvailability={bowtieAvailability} blastAvailability={blastAvailability} />
         </div>
       </div>
     </div>
   )
-}
-
-function StatusBar({ engineInfo, bowtieAvailability, blastAvailability }) {
-  const { t } = useI18n()
-  const coreVersion = engineInfo?.primer3_version || "2.6.1"
-  const pyVersion = engineInfo?.primer3_py_version || "2.3.0"
-  const coreAvailable = engineInfo ? engineInfo.subprocess_available !== false : null
-  const pyAvailable = engineInfo ? engineInfo.bindings_available !== false : null
-  const bowtieReady = bowtieAvailability?.data?.available === true
-  const blastReady = blastAvailability?.data?.available === true
-  const bowtieState = bowtieAvailability?.isLoading ? null : bowtieReady
-  const blastState = blastAvailability?.isLoading ? null : blastReady
-  const coreStatus = engineInfo ? (coreAvailable ? t("software.available") : t("software.unavailable")) : t("software.checking")
-  const pyStatus = engineInfo ? (pyAvailable ? t("software.available") : t("software.unavailable")) : t("software.checking")
-  const bowtieStatus = bowtieAvailability?.isLoading ? t("software.checking") : (bowtieReady ? t("software.available") : t("software.unavailable"))
-  const blastStatus = blastAvailability?.isLoading ? t("software.checking") : (blastReady ? t("software.available") : t("software.unavailable"))
-  /* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Keep the horizontally scrollable status rail keyboard reachable on mobile. */
-  return (
-    <footer className="flex min-h-10 shrink-0 items-center gap-2 overflow-hidden border-t bg-surface px-3 py-1.5 text-xs text-foreground/80 md:flex-wrap md:gap-x-3 md:gap-y-1 md:overflow-visible md:px-4">
-      <span className="inline-flex shrink-0 items-center gap-1.5">
-        <span className={engineInfo ? "h-1.5 w-1.5 rounded-full bg-success" : "h-1.5 w-1.5 rounded-full bg-muted-foreground/50"} />
-        {engineInfo ? t("status.ready") : t("status.disconnected")}
-      </span>
-      <div
-        className="status-chip-rail flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 md:flex-wrap md:gap-x-2 md:gap-y-1 md:overflow-visible"
-        role="group"
-        aria-label={t("software.statusRail")}
-        tabIndex={0}
-      >
-        <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="Primer3 Core" version={coreVersion} status={coreStatus} available={coreAvailable} />
-        <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="primer3-py" version={pyVersion} status={pyStatus} available={pyAvailable} />
-        <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="Bowtie 1" version={bowtieAvailability?.data?.version || "1.3.1"} status={bowtieStatus} available={bowtieState} />
-        <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="NCBI BLAST+" version={blastAvailability?.data?.version || "2.17.0+"} status={blastStatus} available={blastState} />
-        <SoftwareStatus compact className="shrink-0 whitespace-nowrap" name="D509引物设计平台" version={__APP_VERSION__} status={t("software.available")} available />
-      </div>
-      <div className="ml-auto flex shrink-0 items-center">
-        <a className="inline-flex items-center gap-1 rounded px-2 py-1 font-semibold text-primary underline-offset-2 hover:bg-accent hover:text-accent-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" href="#/jobs" aria-label={t("nav.jobs")} title={t("nav.jobs")}>
-          <span className="sm:hidden">{t("nav.jobsShort")}</span>
-          <span className="hidden sm:inline">{t("nav.jobs")}</span>
-        </a>
-      </div>
-    </footer>
-  )
-  /* eslint-enable jsx-a11y/no-noninteractive-tabindex */
 }

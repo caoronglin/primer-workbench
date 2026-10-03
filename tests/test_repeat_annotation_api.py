@@ -120,7 +120,10 @@ def test_annotation_endpoints_use_upload_limit_instead_of_parse_limit(client, mo
         "get_settings",
         lambda: SimpleNamespace(max_parse_size=8, max_upload_size=len(payload) + 1),
     )
-    service = GenomeService(upload_repo=SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir))
+    service = GenomeService(upload_repo=SimpleNamespace(
+        genome_dir=lambda _genome_id: genome_dir,
+        get_genome_dir=lambda _genome_id: genome_dir,
+    ))
     monkeypatch.setattr(genome_api, "get_genome_service", lambda: service)
 
     direct = client.post(

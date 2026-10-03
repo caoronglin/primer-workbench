@@ -1,8 +1,28 @@
 # 文档索引
 
-> 本次更新：2026-09-26，按复核结果回写 plan §7/§11、BLAST-only 记录与 remaining-gaps 状态；确认 GitHub Actions 自 2026-09-25T16:20Z 起因账户计费拦截，v3.8.4/v3.8.5 便携包与 GitHub Release 未产出（最新 release 为 v3.8.3）；3.8.5 发布记录已登记（全站下拉统一、下拉键盘导航修复、侧边栏默认折叠）。既有批次的历史验证结果未重新全量核验。
+> 本次更新：2026-10-03，登记浏览器 P2-e（`genome-annotation-selection-verification.md`）：窗口注释翻页时所选基因模型的 ID 跨页保留，新页仍含它则继续高亮、不含则显式提示「所选注释不在当前页」，总页数为 1 时不提示，可一键撤回。门禁实测：前端 56 files / 445 tests / lint exit 0 / build exit 0 / `sync-web-assets` 后 `dist` 与 `web_assets` 无差异。修正一处此前的表述：引物行选中态实测与注释分页无关，翻页丢的是作为参照系的模型身份。
+> 此前 2026-10-02：登记 P1 缺陷修复与配置契约收口（`p1-corrections-2026-10-02.md`）：5 项 P1 + 4 项 P2，均先有失败测试再修。门禁实测：后端 1269 passed / ruff exit 0、前端 49 files 360 tests / lint exit 0 / build exit 0 / `sync-web-assets` 后 `dist` 与 `web_assets` 无差异。该轮同时记录三项**复核后撤回**的判断（`SpecificityNote` 的 `data-specificity-note="clear"`、`PromoterDesignResult` 坐标字段类型、`plan.md` 数字漂移）——均经验证不构成缺陷，未改动。
+> 此前 2026-09-29：登记异步基因组 finalize 与 `get_genome_dir` 读写语义分离（`async-genome-upload-2026-09-29.md`）；该轮门禁已由收尾复核实测：后端 1225 passed / ruff exit 0、前端 47 files 347 tests / lint exit 0 / build exit 0（并修掉 `PrimerDesignPage.jsx` 该轮引入的 1 条 `react-hooks/exhaustive-deps` warning）。同日登记设计稿 `genome-upload-annotation-region-2026-09-29.md`（上传/解压优化、CDS/protein 注释、三区间输入），状态为待确认、未实施。
+> 此前 2026-09-26：按复核结果回写 plan §7/§11、BLAST-only 记录与 remaining-gaps 状态；确认 GitHub Actions 自 2026-09-25T16:20Z 起因账户计费拦截，v3.8.4/v3.8.5 便携包与 GitHub Release 未产出（最新 release 为 v3.8.3）；3.8.5 发布记录已登记（全站下拉统一、下拉键盘导航修复、侧边栏默认折叠）。既有批次的历史验证结果未重新全量核验。
 > 状态口径：`参考` 当前有效；`已实施` 已落地并有验证记录；`历史` 保留为证据，不指导施工；
 > `已被取代` 由其它文档接替；`开放` 仍有未完成事项。
+
+## 本轮扩展
+
+| 文档 | 状态 | 说明 |
+|---|---|---|
+| [基因组扩展与消融设计](optimization/genome-extension-ablation-2026-10-02.md) | 方案设计完成；实施开放 | v2 明确模板库、浏览器、酶切、环状向外扩增、合成优化契约及验收；区间已实施，候选库和环状映射只完成隔离消融 |
+| [依赖与环状映射消融结果](optimization/extension-dependency-ablation-2026-10-02.json) | 隔离实测 | Biopython 选定/全库扫描、DnaChisel 逐约束增量、2697 个环状区间；未接入生产 |
+| [依赖消融脚本](optimization/extension-dependency-ablation.py) | 复现实验 | 在隔离环境运行，不导入主程序、不改变项目依赖 |
+| [区间消融原始结果](optimization/region-ablation-2026-10-02.json) | 验证记录 | 机器、版本、数据指纹、各组 P50/P95 和产物区间 |
+| [模板库 P1-a 验证](optimization/genome-library-selection-verification.md) | 源码与回归完成；完整浏览器验收开放 | 常驻列表、搜索/来源/分页、第六项可达、GET 取消；已补验真实页面基本控件和产物一致；浏览器会话已清理 |
+| [浏览器 P2-a 结合区验证](optimization/genome-browser-binding-verification.md) | 已实施；真实详情验收开放 | 缺失侧不伪造 chr1:1–1，单侧/双侧/合法零起点回归；53 files / 422 tests；限制构建线程后打包通过 |
+| [浏览器 P2-b 模型与 SVG 验证](optimization/genome-model-completeness-verification.md) | 已实施；分页/性能/真实详情仍开放 | 恢复第13项后结构、XMLNS正确声明；53 files / 429 tests；性能成本如实记录 |
+| [模型完整性受控消融](optimization/genome-model-ablation.json) | 原始结果 | 13/166模型，n=7，旧新DOM与P50/P95；不是提速结论 |
+| [模型完整性实验源](optimization/genome-model-ablation.test.jsx) | 隔离实验 | 实际React组件单变量对照，仅在临时前端测试路径执行，不进入生产 |
+| [浏览器 P2-c 注释快照验证](optimization/genome-annotation-snapshot-verification.md) | 已实施；分页 UI 已由 P2-d 接续；模型选择协作见 P2-e；真实浏览器仍开放 | 移除跨窗口占位数据，阻止旧染色体注释串图；54 files / 436 tests |
+| [浏览器 P2-d 注释分页验证](optimization/genome-feature-pagination-verification.md) | 已实施；跨页模型选择已由 P2-e 接续；重复轨道分页/真实浏览器仍开放 | 服务端口径计数、本页主记录=items−祖先、可达末页、未解析父记录具名；55 files / 440 tests |
+| [浏览器 P2-e 跨页模型选择验证](optimization/genome-annotation-selection-verification.md) | 已实施；真实浏览器仍开放 | 所选模型身份跨页保留、不在本页时具名提示、1 页无提示、可撤回；56 files / 445 tests；并纠正「引物对定位随翻页丢失」的表述 |
 
 ## 入口
 
@@ -42,6 +62,7 @@
 
 | 文档 | 状态 | 说明 |
 |---|---|---|
+| [p1-corrections-2026-10-02.md](optimization/p1-corrections-2026-10-02.md) | 已实施 | 5 项 P1（特异性别名绕过长度上限、批量设计值类型崩溃、本地筛查命中数恒 0 与 `not_screened` 误显、`.env` 数据目录被覆盖、`.env.example` 空值遮蔽 legacy alias）+ 4 项 P2（启动脚本压过 `PRIMER_WEB_HOST`、systemd 干净克隆启动失败、负数输入致槽位错位、分片失败文案虚假承诺）。门禁实测：后端 1269 passed / ruff exit 0、前端 49 files 360 tests / lint exit 0 / build exit 0 |
 | [2026-09-17-batch-a-verification.md](optimization/2026-09-17-batch-a-verification.md) | 已实施 | 第二轮 CORS / 空目录配置修复：527 passed，3 skipped；真实浏览器未验证 |
 | [2026-09-17-batch-b-verification.md](optimization/2026-09-17-batch-b-verification.md) | 已实施 | 第二轮 413 CORS / 导出公式转义 / 请求长度上限：554 passed，3 skipped |
 | [2026-09-17-batch-c-verification.md](optimization/2026-09-17-batch-c-verification.md) | 已实施 | 第二轮 保留策略 / 目录权限 / Cookie 与日志 / Compose 加固：576 passed，3 skipped；容器未验证 |
@@ -55,6 +76,15 @@
 | [2026-09-25-release-3.8.3.md](optimization/2026-09-25-release-3.8.3.md) | 已发布 | 候选卡片默认折叠（只留模板证据+关键热力学）、下拉字体钉死 15px（修「图谱窗口」10px 根因）、截断证据在可判定非特异时给出 fail 裁决；门禁 628 passed / 前端 194 tests；候选列表合并方案待所有者确认 |
 | [2026-09-25-release-3.8.4.md](optimization/2026-09-25-release-3.8.4.md) | 已发布（本地） | 方案 B：基因窗口主图绘制全部候选（选中高亮、可点击切换、整行命中区），移除图谱下方候选列表；门禁 628 passed / 前端 193 tests；GitHub 便携包未产出（CI 计费阻塞） |
 | [2026-09-25-release-3.8.5.md](optimization/2026-09-25-release-3.8.5.md) | 已发布（本地） | 全站下拉统一为共享 listbox（含 `aria-activedescendant` / 方向键 / Enter 键盘导航修复）、侧边栏默认折叠；门禁 628 passed / 前端 201 tests；GitHub Actions 因计费未运行（便携包/Release 未产出） |
+| [audit-2026-09-26/00-summary.md](optimization/audit-2026-09-26/00-summary.md) | 已执行；Wave 2/3 修复已实施并通过门禁 | 第一轮审计（Wave 1，5 个只读子 Agent：后端/前端/特异性/基线/UI），基线 `e203250`；含 5 份 reports 与 10 份 briefs。目录此前漏登记，2026-09-26 补登 |
+| [genome-upload-fixes-2026-09-27.md](optimization/genome-upload-fixes-2026-09-27.md) | 已修复；全量门禁通过（1196 passed / ruff 0 / 前端 332 passed），服务已重启并端到端验证；未提交 | 基因组上传"失败"诊断与修复：FASTA 校验器 9.9 MiB/s → 538 MiB/s（4 GiB 校验 423 s → ~8 s，差分等价 8 万例 0 分歧）、分片断连不再 500、前端瞬时失败不再作废整个上传；含证据链与被否掉的假设 |
+| [upload-limits-and-bgzf-2026-09-27.md](optimization/upload-limits-and-bgzf-2026-09-27.md) | 已实施；全量门禁通过（817 passed / ruff 0 / 前端 323 passed / lint 0 / build 0），未提交 | 上传上限调高至 8 GiB（三层对齐）并新增 BGZF（`.bgz`/`.bgzf`）支持：原地随机访问（不展开整份文件）、解压炸弹双上限（四条路径）、外部比对工具按需落纯 FASTA；含对抗验证（后端 8/10、前端 12/12，0 断言放宽）与验证反哺收口（S1 静默数据损坏、nginx 500m 挡 8 GiB、前端同类乱码 bug） |
+| [wave2-fixes-2026-09-27.md](optimization/wave2-fixes-2026-09-27.md) | 已实施；全量门禁通过（763 passed / ruff 0 / 前端 288 passed / lint 0 / build 0），未提交 | Wave 2 的 2 条 P1 + 11 条 P2 修复，含验证反哺的第 3 轮收口（1 个真回归、1 处新行为、4 项过度修复、6 条下游缺口全部处理）；0 断言被放宽；含行为变更、已知遗留与回滚单元 |
+| [async-genome-upload-2026-09-29.md](optimization/async-genome-upload-2026-09-29.md) | 已实施；全量门禁通过（1225 passed / ruff 0 / 前端 347 passed / lint 0 / build 0）、live smoke 通过；未提交 | `/uploads/{id}/complete` 改为 202 + 单个 finalize+index 后台作业（幂等去重、已发布恢复、finalize 与索引之间的取消检查点、错误码前缀进 `job.error`），`get_genome_dir` 读写语义分离（读路径不再制造空目录，19 处调用点逐点分类）；含服务实测、用户数据现状与遗留风险 |
+| [genome-upload-annotation-region-2026-09-29.md](optimization/genome-upload-annotation-region-2026-09-29.md) | **待确认（设计稿，未实施）** | 所有者三项需求的设计方案：上传/解压的 IO 遍数与前端串行分片优化点（含 4 GiB 与 1.19 GiB `.gz` 两条路径的字节流推导）、注释类型缺口定位在前端 `featureKind()` 与缺失的类型筛选器、以及本次发现的**跨页区间语义冲突**（`BatchPage` 把 `100-250` 读成 `[100,350)`，与设计页 `[100,250)` 不一致）；含 5 个待拍板开放点 |
+| [wave2-full-repo-review-2026-09-26.md](optimization/wave2-full-repo-review-2026-09-26.md) | 已执行；32 项经独立对抗验证 CONFIRMED（P1×2）、5 项被证伪；**2 条 P1 与 11 条 P2 已修复**（见 wave2-fixes-2026-09-27.md） | 全仓扩展审查：6 个只读分区覆盖 Wave 1 未审的 services/genome/api/schemas/repositories/基础设施 + 前端全部 + `primer3` 核心与构建发布；自评 5 个 P1 仅 2 个成立（空格分隔 BED 静默丢数据、右引物甲基化窗口错位）；含可达性判定与脚本自证偏差分析 |
+| [p1-fixes-2026-09-26.md](optimization/p1-fixes-2026-09-26.md) | 已实施；全量门禁通过（670 passed / ruff 0 / vitest 226 / build 0），未提交 | 修复第二轮确认的 5 项 P1（执行器 AB-BA 真死锁、FASTA 行内空白错读、`boundary_protection` 开关失效、strict 坐标漂移、单引物倒挂坐标），含新增 21 条非 legacy 回归测试与 API 行为变更清单 |
+| [code-review-ablation-2026-09-26.md](optimization/code-review-ablation-2026-09-26.md) | 已执行；37 项发现经独立对抗验证 CONFIRMED，**5 项 P1 已修复**（见 p1-fixes-2026-09-26.md） | 8 文件 × 5 上下文 arm 的单变量消融审查（`nwafu/DeepSeek-V4.1-Flash`）；3 个验证器 37/37 确认、0 证伪；P1 五项（执行器 AB-BA 真死锁、FASTA 行内空白错读、`boundary_protection` 开关失效、strict 坐标漂移、单引物倒挂坐标） |
 | [current-baseline-2026-09-15.md](optimization/current-baseline-2026-09-15.md) | 参考 | 当前 HEAD 的测试、构建与扫描基线 |
 | [2026-09-15-audit-execution.md](optimization/2026-09-15-audit-execution.md) | 已实施 | Batch -1 → 3 执行记录与未验证项 |
 | [phase-3-verification.md](optimization/phase-3-verification.md) | 已实施 | 2026-09-10 增量实施与验证记录（C01–C08） |

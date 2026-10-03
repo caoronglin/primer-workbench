@@ -633,7 +633,13 @@ class JobExecutor:
         max_records = getattr(self, "_history_max_records", 0)
         terminal: list[tuple[datetime, str]] = []
         expired: set[str] = set()
-        with getattr(self, "_history_cleanup_lock", nullcontext()):
+        # Global lock order is ``_lock`` -> ``_history_cleanup_lock``. Callers
+        # already holding ``_lock`` (``_persist`` on a terminal job, reached
+        # from ``submit``/``_take_item`` under ``_condition``) would otherwise
+        # race a cleanup that took the history lock first and deadlock AB-BA.
+        # ``_lock`` is an RLock, so the nested acquisition in the pop loop and
+        # the glob/header scan stay reentrant for those callers.
+        with getattr(self, "_lock", nullcontext()), getattr(self, "_history_cleanup_lock", nullcontext()):
             for job_file in self._jobs_dir.glob("*.json"):
                 try:
                     header = self._history_header(job_file)

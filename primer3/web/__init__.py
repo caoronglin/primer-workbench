@@ -7,6 +7,31 @@ The package __init__ re-exports create_app and main for backward compatibility.
 from .app import create_app
 
 
+def _dotenv_data_dir() -> str | None:
+    """Read ``PRIMER_DATA_DIR`` out of the ``.env`` file Settings will read.
+
+    Settings ranks ``os.environ`` above its dotenv source, so anything injected
+    into the environment here outranks the file.  Returning the file's value
+    first is what keeps the documented precedence (explicit flag > environment
+    / ``.env`` > Settings default) true when the two disagree.
+    """
+    from pathlib import Path
+
+    from dotenv import dotenv_values
+
+    env_file = Path.cwd() / ".env"
+    if not env_file.is_file():
+        return None
+    try:
+        value = dotenv_values(env_file).get("PRIMER_DATA_DIR")
+    except (OSError, UnicodeDecodeError):
+        return None
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    return value or None
+
+
 def _resolve_data_dir() -> None:
     """Preserve the CLI default-data-dir rule used before the settings layer."""
     import os
@@ -14,6 +39,14 @@ def _resolve_data_dir() -> None:
     from pathlib import Path
 
     if "PRIMER_DATA_DIR" in os.environ:
+        return
+    # The dotenv file has not been loaded into the environment yet, so ask it
+    # directly.  Injecting a CWD-derived path without this check silently
+    # overrode `PRIMER_DATA_DIR` from `.env` and created a second, empty data
+    # tree in the working directory.
+    configured = _dotenv_data_dir()
+    if configured is not None:
+        os.environ["PRIMER_DATA_DIR"] = configured
         return
     if getattr(sys, "frozen", False):
         base = Path(sys.executable).parent

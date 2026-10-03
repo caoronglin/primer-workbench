@@ -5,6 +5,7 @@ import tempfile
 from pathlib import Path
 
 from fastapi import Request, UploadFile
+from starlette.requests import ClientDisconnect
 
 from .errors import FileTooLargeError
 from .settings import get_settings
@@ -33,6 +34,16 @@ async def stage_request_limited(request: Request, directory: Path, limit: int) -
                     raise FileTooLargeError(total, limit)
                 staged.write(chunk)
         return staged_path, total
+    except ClientDisconnect:
+        # The client aborted the request body (refresh, cancel, network drop).
+        # Nobody can receive a response, and the partial staging file must never
+        # survive as ``.chunk-request-*.part`` garbage: drop it, and let the
+        # caller decide the (unobservable) reply while the upload stays
+        # retryable.  Re-raising after cleanup keeps this helper free of any
+        # route-layer response dependency.
+        if staged_path is not None:
+            staged_path.unlink(missing_ok=True)
+        raise
     except Exception:
         if staged_path is not None:
             staged_path.unlink(missing_ok=True)

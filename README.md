@@ -202,8 +202,10 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 | `PRIMER_WEB_PORT`        | `8000`             | Bind port for the CLI/uvicorn entries. The Docker image listens on a fixed internal `8000`; change the host mapping in `docker-compose.yml` instead |
 | `PRIMER_DATA_DIR`        | `./primer-data`    | Directory for uploads, jobs, and state     |
 | `PRIMER_LOCAL_DATA_ROOT` | (unset)            | Optional separate host directory for reference/template files; blank values use `PRIMER_DATA_DIR/local-data`, not the working directory |
-| `PRIMER_MAX_UPLOAD_SIZE` | `4294967296`       | Max storage upload size in bytes (4 GiB)  |
-| `PRIMER_MAX_PARSE_SIZE`  | `67108864`         | Max parser input in memory (64 MiB); must not exceed upload size |
+| `PRIMER_MAX_UPLOAD_SIZE` | `8589934592`       | Max storage upload size in bytes (8 GiB)  |
+| `PRIMER_MAX_PARSE_SIZE`  | `268435456`        | Max parser input in memory (256 MiB); must not exceed upload size |
+| `PRIMER_MAX_EXPANDED_SIZE` | `8589934592`     | Max bytes one compressed upload may decompress to (8 GiB); must not be smaller than the parse limit |
+| `PRIMER_MAX_COMPRESSION_RATIO` | `200`         | Max expanded/compressed byte ratio for one compressed upload |
 | `PRIMER_CHUNK_SIZE`      | `4194304`          | Chunk size in bytes for chunked uploads (4 MiB) |
 | `PRIMER_MAX_WORKERS`     | `4`                | Concurrent persisted-job workers            |
 | `PRIMER_JOB_QUEUE_SIZE`  | `32`               | Pending jobs admitted beyond active workers|
@@ -225,7 +227,7 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 | `PRIMER_FASTA_INDEXER`   | `auto`             | `samtools` → `seqkit` → Python fallback   |
 | `PRIMER_SAMTOOLS_BIN`    | (auto-detect)      | Optional path to bundled/system `samtools` |
 | `PRIMER_SEQKIT_BIN`      | (auto-detect)      | Optional path to bundled/system `seqkit`   |
-| `PRIMER_BLASTN_BIN`      | (auto-detect)      | Optional path to `blastn` executable       |
+| `PRIMER_BLASTN_BIN`      | (auto-detect)      | Optional path to `blastn` executable. `PRIMER_BLAST_BIN` is still accepted as a legacy alias (the canonical name wins) |
 | `PRIMER_MAKEBLASTDB_BIN` | (auto-detect)      | Optional path to `makeblastdb` executable  |
 | `PRIMER_OPEN_BROWSER`    | `true`             | Open browser on startup (CLI entry)        |
 | `PRIMER_THERMO_CACHE_SIZE` | `10000`          | Thermodynamic calculation cache size. `PRIMER_THERMO_CACHE` is still accepted as a legacy alias |
