@@ -524,6 +524,10 @@ function Stat({ label, value, tone = "text-foreground", title }) {
 
 
 export const GENOME_CONTEXT_WINDOW_SIZES = [10_000, 20_000, 50_000]
+// P2-g: records per page for the window annotation paging. 500 is the service
+// ceiling (`page_size` is validated with le=500), so the choices stay at or
+// below it instead of promising a size the API would reject.
+export const GENOME_CONTEXT_PAGE_SIZES = [100, 250, 500]
 
 const ZOOM_LEVELS = [1, 1.25, 1.5, 2, 2.5, 3]
 // Dense repeat tracks keep the first 50 annotations keyboard-focusable; the
@@ -539,6 +543,8 @@ export default memo(function GenomeContextPanel({
   // advance from. The response's own `page` is unknown while it is in flight,
   // so a second click computed from it would re-request the same page.
   featuresRequestedPage = null,
+  featuresPageSize = GENOME_CONTEXT_PAGE_SIZES[GENOME_CONTEXT_PAGE_SIZES.length - 1],
+  onFeaturesPageSizeChange = null,
   featuresTotalPages = 0,
   featuresTotal = 0,
   featuresLoadedCount = 0,
@@ -848,6 +854,33 @@ export default memo(function GenomeContextPanel({
   // has more than one page; a single-page window cannot page the record away.
   const annotationSelectionOffPage = hasAnnotationSelection && !selectedAnnotationFeature && featuresTotalPages > 1
   const showAnnotationSelectionControls = hasAnnotationSelection && featuresTotalPages > 1
+  const referencePagingRowVisible = featuresTotalPages > 0 || featurePageCount > 0 || featuresUnresolvedParentIds.length > 0
+  // P2-g: the record count per page governs the whole window, so the control
+  // has to stay reachable even when only the TE track is paged — a window can
+  // carry TE records and no reference annotation at all (found in a real
+  // browser on exactly such a contig).
+  const renderPageSizeControl = (marginClass) => {
+    if (typeof onFeaturesPageSizeChange !== "function") return null
+    return (
+      <label className={marginClass + " inline-flex items-center gap-1 text-[10px] text-muted-foreground"}>
+        <span className="whitespace-nowrap">{t("design.contextFeaturePageSize")}</span>
+        <Select
+          className="h-7 w-[4.5rem] text-[10px]"
+          value={String(featuresPageSize)}
+          data-testid="feature-page-size"
+          aria-label={t("design.contextFeaturePageSize")}
+          onChange={(event) => {
+            const nextSize = Number(event.target.value)
+            if (GENOME_CONTEXT_PAGE_SIZES.includes(nextSize)) onFeaturesPageSizeChange(nextSize)
+          }}
+        >
+          {GENOME_CONTEXT_PAGE_SIZES.map((size) => (
+            <option key={size} value={size}>{t("design.contextFeaturePageSizeOption", { size: formatNumber(size) })}</option>
+          ))}
+        </Select>
+      </label>
+    )
+  }
   const focusAnnotationClipped = Boolean(focusAnnotation && featureIsClipped(focusAnnotation, length))
   const focusAnnotationName = focusAnnotation ? String(featureLabel(focusAnnotation, t("design.contextNoFeatureNames"))) : ""
   const focusAnnotationSummary = focusAnnotationBounds
@@ -1275,8 +1308,14 @@ export default memo(function GenomeContextPanel({
                 </Button>
               </span>
             )}
+            {/* P2-g: page size belongs to the window, so it applies to both the
+                reference annotations and the TE overlay. The owner resets the
+                page when it changes — page 3 of 500 and page 3 of 100 are
+                different records, and carrying the number over would silently
+                jump the user somewhere else. */}
+            {renderPageSizeControl("ml-auto")}
             {typeof onFeaturesPageChange === "function" && featurePageCount > 1 && (
-              <span className="ml-auto inline-flex items-center gap-1">
+              <span className="inline-flex items-center gap-1">
                 <Button
                   variant="outline"
                   size="sm"
@@ -1317,8 +1356,9 @@ export default memo(function GenomeContextPanel({
                 })}
               </span>
             )}
+            {!referencePagingRowVisible && renderPageSizeControl("ml-auto")}
             {typeof onRepeatFeaturesPageChange === "function" && repeatPageCount > 1 && (
-              <span className="ml-auto inline-flex items-center gap-1">
+              <span className={(referencePagingRowVisible ? "ml-auto " : "") + "inline-flex items-center gap-1"}>
                 <Button
                   variant="outline"
                   size="sm"

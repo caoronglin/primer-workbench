@@ -332,6 +332,8 @@ const STRINGS = {
   "design.contextFeaturePageSummary": { zh: "第 {page} / {pages} 页 · 本页 {loaded} 条注释（另含 {ancestors} 条祖先记录）· 窗口共 {total} 条", en: "Page {page} of {pages} · {loaded} annotations on this page (plus {ancestors} ancestor records) · {total} in this window" },
   "design.contextFeaturePagePrev": { zh: "上一页注释", en: "Previous annotation page" },
   "design.contextFeaturePageNext": { zh: "下一页注释", en: "Next annotation page" },
+  "design.contextFeaturePageSize": { zh: "每页条数", en: "Records per page" },
+  "design.contextFeaturePageSizeOption": { zh: "{size} 条", en: "{size}" },
   "design.contextAnnotationSelectionOffPage": { zh: "所选注释不在当前页（第 {page} / {pages} 页）：{id}", en: "The selected annotation is not on this page (page {page} of {pages}): {id}" },
   "design.contextAnnotationSelectionClear": { zh: "清除所选注释", en: "Clear selected annotation" },
   "design.contextFeatureParentsUnresolved": { zh: "本页注释的父记录未能在注释中解析：{parents}", en: "Parent records for this page could not be resolved from the annotation: {parents}" },

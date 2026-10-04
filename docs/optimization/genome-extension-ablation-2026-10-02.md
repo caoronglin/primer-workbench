@@ -2,7 +2,7 @@
 
 > 日期：2026-10-03
 > 状态：**方案设计完成；实施未完成**。区间批次已验证；P1-a 常驻库选择/筛选/分页源码与前端门禁已完成，见 [P1-a 验证](genome-library-selection-verification.md)。基因组浏览器 P2-a…P2-f 已分批实施，且已做过一轮**真实浏览器验收**（20/20 通过，见 [浏览器验收记录](genome-browser-acceptance-verification.md)）。Biopython / DnaChisel 仅隔离消融，尚未集成；其余能力以本文门禁分批实施
-> 设计版本：v2；设计阶段仅更改设计及隔离实验文件。后续目标轮次 2–7 已分批实施 P1-a、[P2-a 缺失结合区修复](genome-browser-binding-verification.md)、[P2-b 已加载模型完整性及有效 SVG](genome-model-completeness-verification.md)、[P2-c 窗口注释快照隔离](genome-annotation-snapshot-verification.md)、[P2-d 窗口注释分页](genome-feature-pagination-verification.md)、[P2-e 翻页保持所选基因模型](genome-annotation-selection-verification.md) 和 [P2-f 重复轨道分页复核](genome-repeat-pagination-verification.md)，以各批次验证记录为准
+> 设计版本：v2；设计阶段仅更改设计及隔离实验文件。后续目标轮次 2–7 已分批实施 P1-a、[P2-a 缺失结合区修复](genome-browser-binding-verification.md)、[P2-b 已加载模型完整性及有效 SVG](genome-model-completeness-verification.md)、[P2-c 窗口注释快照隔离](genome-annotation-snapshot-verification.md)、[P2-d 窗口注释分页](genome-feature-pagination-verification.md)、[P2-e 翻页保持所选基因模型](genome-annotation-selection-verification.md)、[P2-f 重复轨道分页复核](genome-repeat-pagination-verification.md) 和 [P2-g 每页条数](genome-page-size-verification.md)，以各批次验证记录为准
 > 基线提交：`4d18630`；工作树非干净，保留全部已有改动
 
 ## 范围与准入规则
@@ -178,6 +178,8 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /tmp/primer-extension-ablation/bin/pyth
 复用 `/features?seqid&type&track&start&end&page&page_size&include_ancestors=true`。接口的 start/end 仍为 1-based closed；转成图层 0-based half-open 只经具名函数。total 是查询匹配项总数，祖先闭包使 items.length 可能大于 page_size；已加载主项、祖先项、绘制模型数分别统计，不能直接用 items.length 判断分页完成。unresolved_parent_ids 明示，不伪造父节点。
 
 分页代替静默 slice(0,12)：主图默认选中模型，其他模型按页查看；保留全数据入口和已加载/总数。SVG 导出注明“当前视图”，全注释导出不从被裁剪 SVG 反推。
+
+2026-10-03 轮次 7（同批续）：**P2-g 每页条数**——参考注释与 TE 轨道共用一个每页条数（100/250/500，上限取服务端 `page_size` 的 `le=500`），改尺寸时两条轨道一同回到第 1 页（第 3 页/500 与第 3 页/100 是不同记录）。装配层 4 项 + 完整 58 files / 453 tests；真实浏览器在仅有 TE 注释的 contig（chrTE，20 kb / 1,400 条 TE）上复核：`第 1 / 2 页 · 本页 500 条 · 窗口共 715 条` → 翻页 `第 2 / 2 页 · 本页 215 条` → 改成 100 后 `第 1 / 8 页 · 本页 100 条`，375 px 无溢出。浏览器同时抓出一个装配层盖不到的缺陷：控件原本寄生在参考注释那一行，纯 TE 窗口里不可达，已修并补测。见 [P2-g 验证](genome-page-size-verification.md)。
 
 2026-10-03 轮次 7：一、**真实浏览器验收完成**——真实 Chromium + 真实后端 + 经真实 API 上传的 1,400 条参考注释 / 39 条 TE 注释，20 项全部通过、0 控制台错误：四档宽度（375/768/1440/1920）无横向溢出、深浅主题取值确实切换、键盘 Enter 固定 / Esc 关闭、键盘与点击均可选中模型、缩放 100→200 %、导出 SVG 并在第二个页面 `file://` 打开（根节点 svg、无 parsererror）、chrDENSE 窗口两页分页（第 1 页 500 条 / 窗口共 670 条）与跨页身份提示与切回恢复。边界：本机 `user-1001.slice` 的 `pids.max=1024` 下 Chromium 只能单进程启动，且模型选择的一次点击为派发 DOM 事件（键盘路径为原生），详见 [浏览器验收记录](genome-browser-acceptance-verification.md)。二、**P2-f 复核与修正**——该切片由另一方在基线提交前 6 分钟写入工作树并被 `git add -A` 一并入库，带进 3 个红测试；本轮修掉两个真实缺陷（翻页时控件整行卸载；“下一页”目标页号取自在途不可知的响应页，导致慢响应下末页不可达，均改为使用 owner 正在请求的页 + 最近一次已知总页数控制挂载），并把 1 个“末页提示应消失”的错误预期改为“末页提示必须在场、单页才消失”，顺带更正本文件 P2-d 记录里同源的错误描述；重复轨道的分页文案与单测断言对齐。57 files / 449 tests。见 [P2-f 复核](genome-repeat-pagination-verification.md)。
 

@@ -22,7 +22,7 @@ import { useCancelJob } from "@/features/jobs/useJobHistory"
 import { formatBytes, MAX_GENOME_UPLOAD_SIZE, validateUploadFile } from "@/shared/lib/upload-utils"
 import SequenceMetrics from "@/shared/components/data-display/SequenceMetrics"
 import ResultsPanel from "@/features/results/ResultsPanel"
-import GenomeContextPanel, { GENOME_CONTEXT_WINDOW_SIZES } from "./GenomeContextPanel"
+import GenomeContextPanel, { GENOME_CONTEXT_PAGE_SIZES, GENOME_CONTEXT_WINDOW_SIZES } from "./GenomeContextPanel"
 import { mergeSpecificityReports, mergeCombinedSpecificityReports } from "./specificityRanking"
 export { mergeSpecificityReports, mergeCombinedSpecificityReports } from "./specificityRanking"
 import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGenomeRegion, useGenomeRegionWindow, useGenomeFeatures, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob, useSaveTemplate } from "@/shared/api/hooks"
@@ -760,6 +760,17 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const [contextWindowSize, setContextWindowSize] = useState(GENOME_CONTEXT_WINDOW_SIZES[0])
   const [contextFeaturePage, setContextFeaturePage] = useState(1)
   const [contextRepeatPage, setContextRepeatPage] = useState(1)
+  // P2-g: one records-per-page setting for the whole window, applied to the
+  // reference annotations and the TE overlay alike. Changing it resets both
+  // tracks to page 1: page 3 of 500 and page 3 of 100 are different records, so
+  // keeping the page number would silently move the user elsewhere. The size
+  // itself survives a scope change, like the window size does.
+  const [contextFeaturePageSize, setContextFeaturePageSize] = useState(GENOME_CONTEXT_PAGE_SIZES[GENOME_CONTEXT_PAGE_SIZES.length - 1])
+  function changeContextFeaturePageSize(nextSize) {
+    setContextFeaturePageSize(nextSize)
+    setContextFeaturePage(1)
+    setContextRepeatPage(1)
+  }
   // P2-e: the selected gene model is an identity owned here, not derived from
   // the current page — otherwise flipping a page silently re-points it at
   // whichever model the new page happens to carry first. A scope change
@@ -872,7 +883,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   })
   const { data: contextFeatureData, isFetching: contextFeatureDataLoading, error: contextFeatureError } = useGenomeFeatures(selectedGenomeId, {
     page: contextFeaturePage,
-    pageSize: 500,
+    pageSize: contextFeaturePageSize,
     track: "reference",
     includeAncestors: true,
     seqid: contextRequest?.seqid,
@@ -883,7 +894,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
   const { data: repeatFeatureData, isFetching: repeatFeatureLoading, error: repeatFeatureError } = useGenomeFeatures(selectedGenomeId, {
     page: contextRepeatPage,
-    pageSize: 500,
+    pageSize: contextFeaturePageSize,
     track: "repeat",
     seqid: contextRequest?.seqid,
     start: contextRegion?.start,
@@ -1894,6 +1905,8 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           featuresTruncated={contextFeatureSummary.partial}
           featuresPage={contextFeatureSummary.page}
           featuresRequestedPage={contextFeaturePage}
+          featuresPageSize={contextFeaturePageSize}
+          onFeaturesPageSizeChange={changeContextFeaturePageSize}
           featuresTotalPages={contextFeatureSummary.totalPages}
           featuresTotal={contextFeatureSummary.total}
           featuresLoadedCount={contextFeatureSummary.loadedPrimary}
