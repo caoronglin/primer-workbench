@@ -84,6 +84,7 @@ function View({ initialSelection = null }) {
     featuresAncestorCount={ancestorsIncluded}
     featuresUnresolvedParentIds={features.data?.annotation_context?.unresolved_parent_ids || []}
     onFeaturesPageChange={setPage}
+    featuresRequestedPage={page}
     selectedAnnotationId={selectedAnnotationId}
     onSelectAnnotationId={setSelectedAnnotationId}
     pairs={[pair]}

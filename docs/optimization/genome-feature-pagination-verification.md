@@ -15,7 +15,9 @@ P2-b 移除了客户端静默上限后，面板绘制全部已加载模型；`Pr
 - [GenomeContextPanel.jsx](../../frontend/src/features/primer-design/GenomeContextPanel.jsx)：新增受控 props（页号、总页数、总数、本页主记录数、祖先记录数、未解析父 id、翻页回调），在图例下方渲染一行计数与上一页/下一页。
 - [i18n.jsx](../../frontend/src/shared/lib/i18n.jsx)：5 组新文案；`design.contextFeaturesTruncated` 改写为“分页显示、当前页之外不在图内”，不再声称固定 500 条。
 
-计数一律来自服务端响应，不用 `items.length` 判断分页完成：祖先闭包在切片之后追加（`_annotation_ancestor_closure` 每个新增祖先计数 1），所以 `items.length` 可能超过 `page_size`。本页主记录数 = `items.length − annotation_context.ancestors_included`；“部分视图” = `has_more || page > 1`，翻到末页时该提示自动消失，SVG 导出旁的“仅含当前页视图”标记随之消失。`unresolved_parent_ids` 直接点名，不伪造父节点。翻页按钮为受控 Button，首页/末页禁用。
+计数一律来自服务端响应，不用 `items.length` 判断分页完成：祖先闭包在切片之后追加（`_annotation_ancestor_closure` 每个新增祖先计数 1），所以 `items.length` 可能超过 `page_size`。本页主记录数 = `items.length − annotation_context.ancestors_included`；“部分视图” = `has_more || page > 1`，只有整个窗口一页装得下时该提示才消失；翻到末页时导出旁边的“仅含当前页视图”标记随之消失（末页本身仍是部分视图，第 1/2 页的记录确实不在图内）。`unresolved_parent_ids` 直接点名，不伪造父节点。翻页按钮为受控 Button，首页/末页禁用。
+
+> 2026-10-03 目标轮次 7 更正：本文件原写“翻到末页时该提示自动消失”，与代码不符。按 `has_more || page > 1`，多页窗口的末页提示仍然在场；只有在单页窗口才消失。已在 [P2-f 复核](genome-repeat-pagination-verification.md) 的 F3 用真实浏览器复核（末页提示在场，单页消失），产品行为未改。
 
 后端 `page/page_size/total/total_pages/has_more/annotation_context` 契约未改，重复轨道仍为独立的 500 条左端截断并保留既有说明。
 

@@ -94,6 +94,7 @@ function View() {
     featuresTotal={Math.max(0, Number(features.data?.total) || 0)}
     featuresLoadedCount={Array.isArray(features.data?.items) ? features.data.items.length : 0}
     onFeaturesPageChange={setFeaturePage}
+    featuresRequestedPage={featurePage}
     repeatFeatures={mapContextFeatures(repeat.data?.items, region.data?.start, region.data?.length)}
     repeatLoading={repeat.isFetching}
     repeatFeaturesTruncated={Boolean(repeat.data?.has_more) || Number(repeat.data?.page) > 1}
@@ -102,6 +103,7 @@ function View() {
     repeatFeaturesTotal={Math.max(0, Number(repeat.data?.total) || 0)}
     repeatFeaturesLoadedCount={Array.isArray(repeat.data?.items) ? repeat.data.items.length : 0}
     onRepeatFeaturesPageChange={setRepeatPageNumber}
+    repeatFeaturesRequestedPage={repeatPageNumber}
     showRepeatTrack
   />
 }
@@ -165,7 +167,7 @@ it("keeps a single-page TE window free of repeat paging controls", async () => {
   expect(view.container.textContent).not.toContain("分页显示")
 })
 
-it("drops the partial-view warning once the last page is showing", async () => {
+it("keeps the partial-view warning on the last page and drops it only when the window fits one page", async () => {
   serve({ repeat: DENSE_REPEAT, gene: { 1: () => genePage({ page: 1, total: 1, ids: ["g1"] }) } })
   mount()
   await waitFor(() => expect(screen.getByTestId("repeat-page-summary")).toBeTruthy())
@@ -173,5 +175,10 @@ it("drops the partial-view warning once the last page is showing", async () => {
   await act(async () => { fireEvent.click(screen.getByTestId("repeat-page-next")) })
   await act(async () => { fireEvent.click(screen.getByTestId("repeat-page-next")) })
   await waitFor(() => expect(screen.getByTestId("repeat-page-summary").textContent).toContain("第 3 / 3 页"))
-  expect(screen.queryByRole("status")).toBeNull()
+  // The last page is still a partial view of the window: records from pages 1
+  // and 2 are absent from the map and from the exported SVG, so the notice
+  // stays. It disappears only when the whole window is one page (covered by the
+  // single-page case above).
+  expect(screen.getByRole("status").textContent).toContain("分页显示")
+  expect(screen.getByTestId("repeat-page-next").disabled).toBe(true)
 })

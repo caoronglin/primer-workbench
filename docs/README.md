@@ -1,6 +1,7 @@
 # 文档索引
 
-> 本次更新：2026-10-03，登记浏览器 P2-e（`genome-annotation-selection-verification.md`）：窗口注释翻页时所选基因模型的 ID 跨页保留，新页仍含它则继续高亮、不含则显式提示「所选注释不在当前页」，总页数为 1 时不提示，可一键撤回。门禁实测：前端 56 files / 445 tests / lint exit 0 / build exit 0 / `sync-web-assets` 后 `dist` 与 `web_assets` 无差异。修正一处此前的表述：引物行选中态实测与注释分页无关，翻页丢的是作为参照系的模型身份。
+> 本次更新：2026-10-03（轮次 7），两件事：① **基因组浏览器真实浏览器验收已完成**（`genome-browser-acceptance-verification.md`）——真实 Chromium + 真实后端 + 真实上传注释，20 项全部通过、0 控制台错误（四档宽度 375/768/1440/1920、深浅主题、键盘 Enter/Esc、模型选中、100→200 % 缩放、导出 SVG 并在浏览器中打开、密集窗口两页分页与跨页身份提示与恢复），边界是本机 `pids.max=1024` 下 Chromium 只能单进程启动，且模型选择的一次点击为派发事件。② **P2-f 重复轨道分页复核与修正**（`genome-repeat-pagination-verification.md`）——该切片由另一方在基线提交前 6 分钟写入工作树、被 `git add -A` 一并入库，带进 3 个红测试；本轮修掉 2 个真实缺陷（翻页控件整行卸载、下一页目标页号取自在途不可知的响应页，末页从慢响应出发不可达）与 1 个错误预期，并更正 P2-d 记录里“末页提示消失”的不实描述。门禁实测：前端 57 files / 449 tests / lint exit 0 / build exit 0 / `sync-web-assets` 后 `dist` 与 `web_assets` 无差异。
+> 此前 2026-10-03，登记浏览器 P2-e（`genome-annotation-selection-verification.md`）：窗口注释翻页时所选基因模型的 ID 跨页保留，新页仍含它则继续高亮、不含则显式提示「所选注释不在当前页」，总页数为 1 时不提示，可一键撤回。门禁实测：前端 56 files / 445 tests / lint exit 0 / build exit 0 / `sync-web-assets` 后 `dist` 与 `web_assets` 无差异。修正一处此前的表述：引物行选中态实测与注释分页无关，翻页丢的是作为参照系的模型身份。
 > 此前 2026-10-02：登记 P1 缺陷修复与配置契约收口（`p1-corrections-2026-10-02.md`）：5 项 P1 + 4 项 P2，均先有失败测试再修。门禁实测：后端 1269 passed / ruff exit 0、前端 49 files 360 tests / lint exit 0 / build exit 0 / `sync-web-assets` 后 `dist` 与 `web_assets` 无差异。该轮同时记录三项**复核后撤回**的判断（`SpecificityNote` 的 `data-specificity-note="clear"`、`PromoterDesignResult` 坐标字段类型、`plan.md` 数字漂移）——均经验证不构成缺陷，未改动。
 > 此前 2026-09-29：登记异步基因组 finalize 与 `get_genome_dir` 读写语义分离（`async-genome-upload-2026-09-29.md`）；该轮门禁已由收尾复核实测：后端 1225 passed / ruff exit 0、前端 47 files 347 tests / lint exit 0 / build exit 0（并修掉 `PrimerDesignPage.jsx` 该轮引入的 1 条 `react-hooks/exhaustive-deps` warning）。同日登记设计稿 `genome-upload-annotation-region-2026-09-29.md`（上传/解压优化、CDS/protein 注释、三区间输入），状态为待确认、未实施。
 > 此前 2026-09-26：按复核结果回写 plan §7/§11、BLAST-only 记录与 remaining-gaps 状态；确认 GitHub Actions 自 2026-09-25T16:20Z 起因账户计费拦截，v3.8.4/v3.8.5 便携包与 GitHub Release 未产出（最新 release 为 v3.8.3）；3.8.5 发布记录已登记（全站下拉统一、下拉键盘导航修复、侧边栏默认折叠）。既有批次的历史验证结果未重新全量核验。
@@ -22,7 +23,9 @@
 | [模型完整性实验源](optimization/genome-model-ablation.test.jsx) | 隔离实验 | 实际React组件单变量对照，仅在临时前端测试路径执行，不进入生产 |
 | [浏览器 P2-c 注释快照验证](optimization/genome-annotation-snapshot-verification.md) | 已实施；分页 UI 已由 P2-d 接续；模型选择协作见 P2-e；真实浏览器仍开放 | 移除跨窗口占位数据，阻止旧染色体注释串图；54 files / 436 tests |
 | [浏览器 P2-d 注释分页验证](optimization/genome-feature-pagination-verification.md) | 已实施；跨页模型选择已由 P2-e 接续；重复轨道分页/真实浏览器仍开放 | 服务端口径计数、本页主记录=items−祖先、可达末页、未解析父记录具名；55 files / 440 tests |
-| [浏览器 P2-e 跨页模型选择验证](optimization/genome-annotation-selection-verification.md) | 已实施；真实浏览器仍开放 | 所选模型身份跨页保留、不在本页时具名提示、1 页无提示、可撤回；56 files / 445 tests；并纠正「引物对定位随翻页丢失」的表述 |
+| [浏览器 P2-e 跨页模型选择验证](optimization/genome-annotation-selection-verification.md) | 已实施 | 所选模型身份跨页保留、不在本页时具名提示、1 页无提示、可撤回；56 files / 445 tests；并纠正「引物对定位随翻页丢失」的表述 |
+| [浏览器 P2-f 重复轨道分页复核](optimization/genome-repeat-pagination-verification.md) | 已实施；已随轮次 7 修正 | TE 轨道按服务端 total/total_pages 分页；修掉“控件随数据卸载 + 下一页目标取自在途响应页”两个缺陷；1 个错误预期与 1 条过期文案；57 files / 449 tests |
+| [基因组浏览器真实浏览器验收](optimization/genome-browser-acceptance-verification.md) | 已执行（受限浏览器） | 真实 Chromium + 真实后端：20/20 通过、0 控制台错误；四档宽度、深浅主题、键盘、缩放、SVG 打开、密集分页与跨页身份；边界为本机 pids.max=1024 |
 
 ## 入口
 

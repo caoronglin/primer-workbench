@@ -57,6 +57,7 @@ function View({ page, onPageChange }) {
       featuresAncestorCount={ancestorsIncluded}
       featuresUnresolvedParentIds={features.data?.annotation_context?.unresolved_parent_ids || []}
       onFeaturesPageChange={onPageChange}
+      featuresRequestedPage={page}
     />
   </>
 }
@@ -146,6 +147,33 @@ it("names unresolved parent records instead of drawing an invented parent", asyn
   mount(1)
   await waitFor(() => expect(screen.getByTestId("feature-page-unresolved")).toBeTruthy())
   expect(screen.getByTestId("feature-page-unresolved").textContent).toContain("missing-transcript")
+})
+
+it("keeps paging through a fast second click while the next page is still in flight", async () => {
+  // A page response replaces the record set, so the panel cannot learn the new
+  // page number until it lands. If the controls advance from the response's
+  // page, a second click during the request re-requests the same page and the
+  // last page becomes unreachable from a slow response.
+  const pendingTwo = deferred()
+  pagesByNumber({
+    1: pageResponse({ page: 1, total: 1300, primaryIds: ["keep-0"] }),
+    2: pendingTwo.promise,
+    3: pageResponse({ page: 3, total: 1300, primaryIds: ["last-0"] }),
+  })
+  const view = mount(1)
+  view.track((next) => view.setPage(next))
+  await waitFor(() => expect(view.container.querySelector('[aria-label="keep-0 structure"]')).toBeTruthy())
+  const next = () => screen.getByRole("button", { name: "下一页注释" })
+  await act(async () => { fireEvent.click(next()) })
+  // Still on the request for page 2: no response has landed yet.
+  await act(async () => { fireEvent.click(next()) })
+  await waitFor(() => expect(screen.getByTestId("feature-page-summary").textContent).toContain("第 3 / 3 页"))
+  expect(view.container.querySelector('[aria-label="last-0 structure"]')).toBeTruthy()
+  expect(next().disabled).toBe(true)
+  // The abandoned page-2 response must not paint over the page the user asked for.
+  await act(async () => pendingTwo.resolve(pageResponse({ page: 2, total: 1300, primaryIds: ["stale-0"] })))
+  expect(view.container.querySelector('[aria-label="last-0 structure"]')).toBeTruthy()
+  expect(view.container.querySelector('[aria-label="stale-0 structure"]')).toBeNull()
 })
 
 it("does not leave a previous page visible while the next page is loading", async () => {

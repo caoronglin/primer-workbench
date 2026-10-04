@@ -376,7 +376,9 @@ describe("GenomeContextPanel", () => {
     expect(screen.getByText(/Hide repeats/i)).toBeTruthy()
 
     expect(screen.getAllByText("TE / repeat").length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByRole("status").textContent).toContain("more than 500 TE annotations")
+    // P2-f retired the "more than 500" claim: the repeat track pages now, so the
+    // notice states that records outside the current page are not on the map.
+    expect(screen.getByRole("status").textContent).toContain("TE / repeat annotations in this window are paged")
     const repeat = container.querySelector('[aria-label="TE / repeat: Gypsy42"]')
     expect(repeat?.getAttribute("tabindex")).toBe("0")
     expect(repeat?.getAttribute("role")).toBe("button")

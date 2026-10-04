@@ -535,6 +535,10 @@ export default memo(function GenomeContextPanel({
   repeatFeatures = [],
   featuresTruncated = false,
   featuresPage = 1,
+  // P2-f: the page the owner is *asking for*, which is what the controls must
+  // advance from. The response's own `page` is unknown while it is in flight,
+  // so a second click computed from it would re-request the same page.
+  featuresRequestedPage = null,
   featuresTotalPages = 0,
   featuresTotal = 0,
   featuresLoadedCount = 0,
@@ -550,6 +554,7 @@ export default memo(function GenomeContextPanel({
   // reference annotations. The TE track has no ancestor closure, so the drawn
   // count is exactly items.length for this page.
   repeatFeaturesPage = 1,
+  repeatFeaturesRequestedPage = null,
   repeatFeaturesTotalPages = 0,
   repeatFeaturesTotal = 0,
   repeatFeaturesLoadedCount = 0,
@@ -582,6 +587,21 @@ export default memo(function GenomeContextPanel({
   // 2026-09-24 design: the TE / repeat track is visible by default; annotation
   // categories are drawn on the shared map axis instead of in card columns.
   const [showRepeatTrack, setShowRepeatTrack] = useState(true)
+  // P2-f: the paging controls must stay reachable while a page request is in
+  // flight. A page response replaces `features`/`repeatFeatures` wholesale, so
+  // mounting the controls off the live `total_pages` makes them disappear on
+  // every click and forces one full round trip per page — the last page then
+  // cannot be reached from a slow response. Only the controls read this
+  // remembered count; every number the user reads still comes from a live
+  // response, and no page's records are kept on screen while another loads.
+  const lastFeaturePagesRef = useRef(0)
+  const lastRepeatPagesRef = useRef(0)
+  useEffect(() => { if (featuresTotalPages > 0) lastFeaturePagesRef.current = featuresTotalPages }, [featuresTotalPages])
+  useEffect(() => { if (repeatFeaturesTotalPages > 0) lastRepeatPagesRef.current = repeatFeaturesTotalPages }, [repeatFeaturesTotalPages])
+  const featurePageCount = Math.max(featuresTotalPages, lastFeaturePagesRef.current)
+  const repeatPageCount = Math.max(repeatFeaturesTotalPages, lastRepeatPagesRef.current)
+  const featureControlPage = Math.max(1, number(featuresRequestedPage, number(featuresPage, 1)))
+  const repeatControlPage = Math.max(1, number(repeatFeaturesRequestedPage, number(repeatFeaturesPage, 1)))
   // 2026-09-10 design: gene structure is always drawn — no track switch for
   // genes; repeated tracks were merged into one structure row per gene.
   const pinnedSourceRef = useRef(null)
@@ -1210,7 +1230,7 @@ export default memo(function GenomeContextPanel({
         {/* P2-d: page identity comes from the server response (total/total_pages/
             ancestors_included), never from items.length, because the ancestor
             closure can make a page hold more records than its own page_size. */}
-        {(featuresTotalPages > 0 || featuresUnresolvedParentIds.length > 0) && (
+        {(featuresTotalPages > 0 || featurePageCount > 0 || featuresUnresolvedParentIds.length > 0) && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/80 bg-background/75 px-2 py-1.5 text-[10px] text-muted-foreground">
             {featuresTotalPages > 0 && (
               <span data-testid="feature-page-summary">
@@ -1255,14 +1275,14 @@ export default memo(function GenomeContextPanel({
                 </Button>
               </span>
             )}
-            {typeof onFeaturesPageChange === "function" && featuresTotalPages > 1 && (
+            {typeof onFeaturesPageChange === "function" && featurePageCount > 1 && (
               <span className="ml-auto inline-flex items-center gap-1">
                 <Button
                   variant="outline"
                   size="sm"
                   className="h-7 px-2 text-[10px]"
-                  onClick={() => onFeaturesPageChange(featuresPage - 1)}
-                  disabled={featuresPage <= 1}
+                  onClick={() => onFeaturesPageChange(featureControlPage - 1)}
+                  disabled={featureControlPage <= 1}
                   aria-label={t("design.contextFeaturePagePrev")}
                 >
                   {t("design.contextFeaturePagePrev")}
@@ -1271,8 +1291,8 @@ export default memo(function GenomeContextPanel({
                   variant="outline"
                   size="sm"
                   className="h-7 px-2 text-[10px]"
-                  onClick={() => onFeaturesPageChange(featuresPage + 1)}
-                  disabled={featuresPage >= featuresTotalPages}
+                  onClick={() => onFeaturesPageChange(featureControlPage + 1)}
+                  disabled={featureControlPage >= featurePageCount}
                   aria-label={t("design.contextFeaturePageNext")}
                 >
                   {t("design.contextFeaturePageNext")}
@@ -1285,25 +1305,27 @@ export default memo(function GenomeContextPanel({
         {/* P2-f: the TE / repeat track pages on the same service contract. It
             carries no ancestor closure, so this page's drawn count is exactly
             items.length — no derivation, and no claim about the other pages. */}
-        {repeatFeaturesTotalPages > 0 && (
+        {(repeatFeaturesTotalPages > 0 || repeatPageCount > 0) && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/80 bg-background/75 px-2 py-1.5 text-[10px] text-muted-foreground">
-            <span data-testid="repeat-page-summary">
-              {t("design.contextRepeatPageSummary", {
-                page: formatNumber(repeatFeaturesPage),
-                pages: formatNumber(repeatFeaturesTotalPages),
-                loaded: formatNumber(repeatFeaturesLoadedCount),
-                total: formatNumber(repeatFeaturesTotal),
-              })}
-            </span>
-            {typeof onRepeatFeaturesPageChange === "function" && repeatFeaturesTotalPages > 1 && (
+            {repeatFeaturesTotalPages > 0 && (
+              <span data-testid="repeat-page-summary">
+                {t("design.contextRepeatPageSummary", {
+                  page: formatNumber(repeatFeaturesPage),
+                  pages: formatNumber(repeatFeaturesTotalPages),
+                  loaded: formatNumber(repeatFeaturesLoadedCount),
+                  total: formatNumber(repeatFeaturesTotal),
+                })}
+              </span>
+            )}
+            {typeof onRepeatFeaturesPageChange === "function" && repeatPageCount > 1 && (
               <span className="ml-auto inline-flex items-center gap-1">
                 <Button
                   variant="outline"
                   size="sm"
                   className="h-7 px-2 text-[10px]"
                   data-testid="repeat-page-prev"
-                  onClick={() => onRepeatFeaturesPageChange(repeatFeaturesPage - 1)}
-                  disabled={repeatFeaturesPage <= 1}
+                  onClick={() => onRepeatFeaturesPageChange(repeatControlPage - 1)}
+                  disabled={repeatControlPage <= 1}
                   aria-label={t("design.contextRepeatPagePrev")}
                 >
                   {t("design.contextRepeatPagePrev")}
@@ -1313,8 +1335,8 @@ export default memo(function GenomeContextPanel({
                   size="sm"
                   className="h-7 px-2 text-[10px]"
                   data-testid="repeat-page-next"
-                  onClick={() => onRepeatFeaturesPageChange(repeatFeaturesPage + 1)}
-                  disabled={repeatFeaturesPage >= repeatFeaturesTotalPages}
+                  onClick={() => onRepeatFeaturesPageChange(repeatControlPage + 1)}
+                  disabled={repeatControlPage >= repeatPageCount}
                   aria-label={t("design.contextRepeatPageNext")}
                 >
                   {t("design.contextRepeatPageNext")}
@@ -1345,7 +1367,7 @@ export default memo(function GenomeContextPanel({
                   const fullLabel = String(feature.attributes?.Name || feature.attributes?.name || feature.name || featureLabel(feature, t("design.contextLegendRepeat")))
                   const info = makeFeatureHoverInfo({ ...feature, label: fullLabel }, t("design.contextLegendRepeat"), { includeFunctionStatus: false, includeAncestry: false })
                   const keyboardAccessible = index < MAX_FOCUSABLE_REPEAT_FEATURES
-                  return <g key={feature.key} {...(keyboardAccessible ? interactiveProps(info) : pointerOnlyProps(info))} data-feature-id={feature.feature_id || feature.key} aria-label={keyboardAccessible ? t("design.contextRepeatFeatureLabel", { feature: fullLabel }) : undefined}>
+                  return <g key={feature.key} {...(keyboardAccessible ? interactiveProps(info) : pointerOnlyProps(info))} data-feature-id={feature.feature_id || feature.key} data-repeat-label={fullLabel} aria-label={keyboardAccessible ? t("design.contextRepeatFeatureLabel", { feature: fullLabel }) : undefined}>
                     <rect x={mapX(feature.start)} y={repeatY} width={Math.max(3, mapX(feature.end) - mapX(feature.start))} height="13" rx="2" className="fill-warning/45 stroke-warning/80" strokeWidth="1" />
                     <title>{t("design.contextRepeatFeatureLabel", { feature: fullLabel })}</title>
                   </g>
