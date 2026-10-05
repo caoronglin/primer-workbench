@@ -89,3 +89,143 @@ class EnzymeCatalogEntry(BaseModel):
         "supported", "unverified_type_ijs", "unavailable_uncharacterised"
     ]
     note: str
+
+
+# Outward amplification reads the circle into memory as well, and Primer3 then
+# designs on the retained backbone, so the same bound applies.
+MAX_OUTWARD_SEQUENCE_LENGTH = 500_000
+
+# Primer3 is asked to place each oligo inside a window at one end of the
+# retained backbone. The window bounds where a binding site may be found, not how
+# long the oligo is; Primer3's own PRIMER_MIN_SIZE/PRIMER_MAX_SIZE decide that.
+MAX_BINDING_WINDOW = 5_000
+MIN_BINDING_WINDOW = 20
+MAX_TAIL_LENGTH = 200
+
+
+class OutwardDesignRequest(BaseModel):
+    """Design an outward-facing pair on one circular template.
+
+    `delete` removes the clockwise interval `[start, end)` and amplifies what is
+    left; `linearize` opens the circle at a single breakpoint and amplifies the
+    whole molecule. The topology is declared, never inferred from a sequence or
+    a template name: guessing circularity is how a linear plasmid gets reported
+    with a wrap-around amplicon.
+    """
+
+    sequence: str | None = Field(default=None, max_length=MAX_OUTWARD_SEQUENCE_LENGTH)
+    template_id: str | None = Field(default=None, max_length=128)
+    seqid: str | None = Field(default=None, max_length=200)
+    operation: Literal["delete", "linearize"]
+    start: int = Field(..., ge=0)
+    end: int | None = Field(default=None, ge=0)
+    forward_window: int = Field(default=60, ge=MIN_BINDING_WINDOW, le=MAX_BINDING_WINDOW)
+    reverse_window: int = Field(default=60, ge=MIN_BINDING_WINDOW, le=MAX_BINDING_WINDOW)
+    # Explicit 5' tails. They are written by the caller, never inferred: a tail
+    # is a cloning decision (restriction site, overlap, assembly handle), and a
+    # guessed one silently changes the oligo being ordered.
+    forward_tail: str = Field(default="", max_length=MAX_TAIL_LENGTH)
+    reverse_tail: str = Field(default="", max_length=MAX_TAIL_LENGTH)
+    num_return: int = Field(default=3, ge=1, le=10)
+    product_size_range: str = Field(default="", max_length=64)
+    extra_args: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _exactly_one_source(self):
+        has_sequence = bool(self.sequence and self.sequence.strip())
+        has_template = bool(self.template_id and self.template_id.strip())
+        if has_sequence == has_template:
+            raise ValueError("provide exactly one of sequence or template_id")
+        if self.operation == "linearize" and self.end is not None:
+            raise ValueError("linearize takes a single breakpoint; it does not take an interval end")
+        if self.operation == "delete" and self.end is None:
+            raise ValueError("delete requires both start and end")
+        if has_template and not self.seqid and self.template_id and "|" in self.template_id:
+            seqid, _, genome_id = self.template_id.partition("|")
+            if seqid and genome_id:
+                self.seqid = seqid
+                self.template_id = genome_id
+        return self
+
+    @field_validator("forward_tail", "reverse_tail")
+    @classmethod
+    def _clean_tails(cls, value: str) -> str:
+        cleaned = "".join(value.split()).upper()
+        invalid = sorted({base for base in cleaned if base not in "ACGTN"})
+        if invalid:
+            raise ValueError(f"5' tail must be DNA bases; found {''.join(invalid)}")
+        return cleaned
+
+
+class OriginalSegment(BaseModel):
+    """One half-open interval of the original circular molecule."""
+
+    start: int
+    end: int
+    length: int
+
+
+class OutwardPrimer(BaseModel):
+    """One oligo, reported both on the backbone and on the original circle."""
+
+    strand: Literal["forward", "reverse"]
+    # Backbone coordinates are 0-based half-open on the retained backbone; the
+    # circle segments are the same bases after the rotation is undone.
+    backbone_start: int
+    backbone_end: int
+    original_segments: list[OriginalSegment]
+    annealing_seq: str
+    oligo: str
+    tail: str = ""
+    gc_percent: float = 0.0
+    tm: float = 0.0
+
+
+class OutwardPair(BaseModel):
+    """One outward-facing pair and the stretch it actually amplifies."""
+
+    pair_id: int
+    forward: OutwardPrimer
+    reverse: OutwardPrimer
+    # The amplified stretch on the original circle. Two segments when it wraps
+    # the origin; it is never flattened into one start/end pair.
+    amplicon_segments: list[OriginalSegment]
+    amplicon_length: int
+    retained_length: int
+    covers_whole_backbone: bool
+
+
+class OutwardTransformation(BaseModel):
+    """What the circle was turned into before Primer3 saw it."""
+
+    operation: Literal["delete", "linearize"]
+    rotation_origin: int
+    sequence_length: int
+    deleted_length: int
+    retained_length: int
+    deleted_start: int
+    deleted_end: int
+
+
+class OutwardDesignResponse(BaseModel):
+    status: Literal["completed"] = "completed"
+    coordinate_system: Literal["0-based-half-open"] = DIGEST_COORDINATE_SYSTEM
+    topology: Literal["circular"] = "circular"
+    source: dict
+    transformation: OutwardTransformation
+    pairs: list[OutwardPair]
+    # Candidates the engine returned that fell outside the declared binding
+    # windows. They are reported rather than dropped so a caller can tell "no
+    # options exist" from "options exist but not where you asked".
+    rejected_candidates: list[dict] = Field(default_factory=list)
+    # False, and honestly so: the vendored bindings do not deliver Primer3's
+    # position constraint to the engine, so the windows were applied afterwards.
+    # See POSITION_CONSTRAINT_UNAVAILABLE in the service for the measurement.
+    position_constraint_enforced: bool = False
+    position_constraint_note: str = ""
+    # True when the retained backbone is exactly what gets amplified. It is not
+    # automatic: a binding site may sit away from the window edge, and then the
+    # product is shorter than the backbone.
+    amplicon_covers_backbone: bool
+    product_size_range: str = ""
+    warnings: list[str] = Field(default_factory=list)

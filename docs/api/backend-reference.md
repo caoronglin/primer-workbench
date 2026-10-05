@@ -1,6 +1,6 @@
 # 后端函数 / API 参考
 
-> 本文件由 `scripts/docgen_backend_reference.py` 从源码 AST 生成；生成时间 2026-10-05 11:48 UTC。
+> 本文件由 `scripts/docgen_backend_reference.py` 从源码 AST 生成；生成时间 2026-10-05 14:34 UTC。
 > 状态：`参考`。无 `spec.md`，行为以当前实现为准（来源逐条标注）。
 
 ## 范围与约定
@@ -18,8 +18,9 @@
 | `POST` | `/analysis/export` | `export_analysis` | Export a completed quality or thermodynamic analysis as a workbook. | `primer3/web/api/v1/batch.py:321` |
 | `POST` | `/batch/design` | `batch_design` | Submit a batch design job. | `primer3/web/api/v1/batch.py:115` |
 | `GET` | `/batch/{job_id}` | `get_batch_job` | Get batch job status and partial results. | `primer3/web/api/v1/batch.py:255` |
-| `POST` | `/cloning/digest` | `digest` | Digest a pasted sequence or one stored template with an enzyme set. | `primer3/web/api/v1/cloning.py:37` |
-| `GET` | `/cloning/enzymes` | `list_enzymes` | Enzyme catalogue with the cut notation this build can stand behind. | `primer3/web/api/v1/cloning.py:23` |
+| `POST` | `/cloning/digest` | `digest` | Digest a pasted sequence or one stored template with an enzyme set. | `primer3/web/api/v1/cloning.py:47` |
+| `GET` | `/cloning/enzymes` | `list_enzymes` | Enzyme catalogue with the cut notation this build can stand behind. | `primer3/web/api/v1/cloning.py:33` |
+| `POST` | `/cloning/outward-design` | `outward_design` | Design an outward-facing pair on a circular template. | `primer3/web/api/v1/cloning.py:58` |
 | `POST` | `/design` | `design_primers` | Design primers for a given sequence. | `primer3/web/api/v1/design.py:15` |
 | `GET` | `/engine` | `engine_info` | Get information about the Primer3 engine. | `primer3/web/api/v1/engine.py:12` |
 | `GET` | `/exports/{job_id}` | `export_results` | Export job results as CSV/TSV. | `primer3/web/api/v1/batch.py:336` |
@@ -369,6 +370,20 @@ def get_methylation_design_service() -> MethylationDesignService
 
 - 来源：`primer3/web/services/methylation_service.py:509`
 
+### `primer3/web/services/outward_design_service.py`
+
+_Outward amplification on a circular template (deletion PCR / linearisation)._
+
+#### class `OutwardDesignError` (RuntimeError)
+
+- 来源：`primer3/web/services/outward_design_service.py:86`
+- 说明：Primer3 could not produce a pair within the declared windows.
+
+#### class `OutwardDesignService`
+
+- 来源：`primer3/web/services/outward_design_service.py:121`
+- `def design(self, request: OutwardDesignRequest) -> OutwardDesignResponse` — 来源 `primer3/web/services/outward_design_service.py:171`
+
 ### `primer3/web/services/preset_service.py`
 
 _Preset management service - delegates to PresetRepository._
@@ -547,6 +562,97 @@ One enzyme as the catalogue reports it.
 | `cuts_both_strands_separately` | `bool` | `—` | `—` |
 | `capability` | `Literal['supported', 'unverified_type_ijs', 'unavailable_uncharacterised']` | `—` | `—` |
 | `note` | `str` | `—` | `—` |
+
+#### `OutwardDesignRequest` — 来源 `primer3/web/schemas/cloning.py:106`
+
+Design an outward-facing pair on one circular template.
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `sequence` | `str | None` | `None` | `max_length=MAX_OUTWARD_SEQUENCE_LENGTH` |
+| `template_id` | `str | None` | `None` | `max_length=128` |
+| `seqid` | `str | None` | `None` | `max_length=200` |
+| `operation` | `Literal['delete', 'linearize']` | `—` | `—` |
+| `start` | `int` | `—` | `ge=0` |
+| `end` | `int | None` | `None` | `ge=0` |
+| `forward_window` | `int` | `60` | `ge=MIN_BINDING_WINDOW, le=MAX_BINDING_WINDOW` |
+| `reverse_window` | `int` | `60` | `ge=MIN_BINDING_WINDOW, le=MAX_BINDING_WINDOW` |
+| `forward_tail` | `str` | `''` | `max_length=MAX_TAIL_LENGTH` |
+| `reverse_tail` | `str` | `''` | `max_length=MAX_TAIL_LENGTH` |
+| `num_return` | `int` | `3` | `ge=1, le=10` |
+| `product_size_range` | `str` | `''` | `max_length=64` |
+| `extra_args` | `dict[str, str]` | `factory(dict)` | `—` |
+
+#### `OriginalSegment` — 来源 `primer3/web/schemas/cloning.py:160`
+
+One half-open interval of the original circular molecule.
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `start` | `int` | `—` | `—` |
+| `end` | `int` | `—` | `—` |
+| `length` | `int` | `—` | `—` |
+
+#### `OutwardPrimer` — 来源 `primer3/web/schemas/cloning.py:168`
+
+One oligo, reported both on the backbone and on the original circle.
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `strand` | `Literal['forward', 'reverse']` | `—` | `—` |
+| `backbone_start` | `int` | `—` | `—` |
+| `backbone_end` | `int` | `—` | `—` |
+| `original_segments` | `list[OriginalSegment]` | `—` | `—` |
+| `annealing_seq` | `str` | `—` | `—` |
+| `oligo` | `str` | `—` | `—` |
+| `tail` | `str` | `''` | `—` |
+| `gc_percent` | `float` | `0.0` | `—` |
+| `tm` | `float` | `0.0` | `—` |
+
+#### `OutwardPair` — 来源 `primer3/web/schemas/cloning.py:184`
+
+One outward-facing pair and the stretch it actually amplifies.
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `pair_id` | `int` | `—` | `—` |
+| `forward` | `OutwardPrimer` | `—` | `—` |
+| `reverse` | `OutwardPrimer` | `—` | `—` |
+| `amplicon_segments` | `list[OriginalSegment]` | `—` | `—` |
+| `amplicon_length` | `int` | `—` | `—` |
+| `retained_length` | `int` | `—` | `—` |
+| `covers_whole_backbone` | `bool` | `—` | `—` |
+
+#### `OutwardTransformation` — 来源 `primer3/web/schemas/cloning.py:198`
+
+What the circle was turned into before Primer3 saw it.
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `operation` | `Literal['delete', 'linearize']` | `—` | `—` |
+| `rotation_origin` | `int` | `—` | `—` |
+| `sequence_length` | `int` | `—` | `—` |
+| `deleted_length` | `int` | `—` | `—` |
+| `retained_length` | `int` | `—` | `—` |
+| `deleted_start` | `int` | `—` | `—` |
+| `deleted_end` | `int` | `—` | `—` |
+
+#### `OutwardDesignResponse` — 来源 `primer3/web/schemas/cloning.py:210`
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `status` | `Literal['completed']` | `'completed'` | `—` |
+| `coordinate_system` | `Literal['0-based-half-open']` | `DIGEST_COORDINATE_SYSTEM` | `—` |
+| `topology` | `Literal['circular']` | `'circular'` | `—` |
+| `source` | `dict` | `—` | `—` |
+| `transformation` | `OutwardTransformation` | `—` | `—` |
+| `pairs` | `list[OutwardPair]` | `—` | `—` |
+| `rejected_candidates` | `list[dict]` | `factory(list)` | `—` |
+| `position_constraint_enforced` | `bool` | `False` | `—` |
+| `position_constraint_note` | `str` | `''` | `—` |
+| `amplicon_covers_backbone` | `bool` | `—` | `—` |
+| `product_size_range` | `str` | `''` | `—` |
+| `warnings` | `list[str]` | `factory(list)` | `—` |
 
 ### `primer3/web/schemas/common.py`
 
