@@ -31,6 +31,7 @@ export const queryKeys = {
   usage: () => ["usage"],
   batchJob: (jobId) => ["batch", jobId],
   quality: (key) => ["quality", key],
+  cloningEnzymes: () => ["cloning-enzymes"],
   blastStatus: () => ["specificity", "blast-status"],
   bowtieStatus: () => ["specificity", "bowtie-status"],
 }
@@ -127,6 +128,23 @@ export function useDesignPrimers() {
 export function useMethylationDesign() {
   return useMutation({
     mutationFn: (payload) => apiClient.post("/api/v1/methylation/design", payload),
+  })
+}
+
+// ---------- Cloning check ----------
+export function useCloningEnzymes() {
+  return useQuery({
+    queryKey: queryKeys.cloningEnzymes(),
+    queryFn: () => apiClient.get("/api/v1/cloning/enzymes"),
+    // The catalogue is a static library snapshot; a digest must never run
+    // against a list that a later refetch silently changed under it.
+    staleTime: 30 * 60_000,
+  })
+}
+
+export function useCloningDigest() {
+  return useMutation({
+    mutationFn: (payload) => apiClient.post("/api/v1/cloning/digest", payload),
   })
 }
 

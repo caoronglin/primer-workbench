@@ -5,6 +5,7 @@ import {
   Clock3,
   Database,
   Map,
+  Scissors,
   Search,
   SlidersHorizontal,
   Snowflake,
@@ -68,6 +69,13 @@ export const NAV_ITEMS = [
     labelEn: "Thermo Check",
     icon: Activity,
     path: "#/thermo",
+  },
+  {
+    id: "cloning",
+    labelZh: "克隆检查",
+    labelEn: "Cloning Check",
+    icon: Scissors,
+    path: "#/cloning",
   },
   {
     id: "jobs",

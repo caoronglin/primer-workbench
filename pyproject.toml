@@ -23,6 +23,11 @@ Homepage = "https://github.com/caoronglin/primer-workbench"
 Repository = "https://github.com/caoronglin/primer-workbench"
 
 [project.optional-dependencies]
+cloning = [
+    # 虚拟酶切与克隆检查的酶库。缺少它时端点返回 available:false，
+    # 而不是把空结果当成"没有位点"。
+    "biopython>=1.88",
+]
 dev = [
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",

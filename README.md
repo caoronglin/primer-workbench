@@ -164,6 +164,19 @@ primer
 The application starts on `http://127.0.0.1:8000` and opens your browser
 automatically.
 
+#### Optional extra: virtual cloning check
+
+The cloning check (virtual restriction digestion) uses Biopython's enzyme
+catalogue, which ships as the `cloning` extra:
+
+```bash
+pip install -e ".[cloning]"
+```
+
+It is also in `requirements.txt`, so the container and portable builds include
+it. Without it the app still runs: the cloning page reports the enzyme library
+as unavailable instead of showing an empty digestion.
+
 ### Option 2: Docker Compose
 
 ```bash
@@ -494,6 +507,8 @@ Key API endpoints (prefixed with `/api/v1`):
 | POST | `/batch/design` | Submit batch design job |
 | GET | `/batch/{id}` | Get batch job status/results |
 | GET | `/presets` | List presets |
+| GET | `/cloning/enzymes` | Enzyme catalogue with the cut notation this build can stand behind |
+| POST | `/cloning/digest` | Virtual restriction digestion (cloning check) |
 | GET | `/genome/resources` | List packaged FASTA/GFF3 reference manifests |
 | POST | `/genome/resources/{id}/install` | Install and index a bundled reference as a Host job |
 | POST | `/genomes` | Direct genome FASTA upload and indexing job |

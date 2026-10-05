@@ -14,6 +14,7 @@ const ThermoPage = lazy(() => import("@/features/thermo/ThermoPage"))
 const SpecificityPage = lazy(() => import("@/features/specificity/SpecificityPage"))
 const GenomeWorkspace = lazy(() => import("@/features/genome/GenomeWorkspace"))
 const BatchPage = lazy(() => import("@/features/batch/BatchPage"))
+const CloningCheckPage = lazy(() => import("@/features/cloning/CloningCheckPage"))
 const MethylationDesignPage = lazy(() => import("@/features/methylation/MethylationDesignPage"))
 const UsagePage = lazy(() => import("@/features/results/UsagePage"))
 const JobHistoryPage = lazy(() => import("@/features/jobs/JobHistoryPage"))
@@ -30,6 +31,7 @@ const PAGE_MAP = {
   specificity: SpecificityPage,
   genome: GenomeWorkspace,
   batch: BatchPage,
+  cloning: CloningCheckPage,
   methylation: MethylationDesignPage,
   usage: UsagePage,
   jobs: JobHistoryPage,
