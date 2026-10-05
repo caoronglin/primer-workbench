@@ -43,7 +43,7 @@ afterEach(cleanup)
 describe("genome library reachability", () => {
   it.each([false, true])("keeps the sixth template reachable with selected=%s", (selected) => {
     setup(selected)
-    const sixth = screen.getByRole("button", { name: /Genome 5/ })
+    const sixth = screen.getByRole("button", { name: /^Genome 5/ })
     fireEvent.click(sixth)
     expect(state.selected).toBe("g5")
     expect(localStorage.getItem("primer3-current-genome")).toBe("g5")
@@ -57,7 +57,7 @@ describe("genome library reachability", () => {
   })
   it("blocks selection and reference installation during an upload", () => {
     setup(true, true)
-    const sixth = screen.getByRole("button", { name: /Genome 5/ })
+    const sixth = screen.getByRole("button", { name: /^Genome 5/ })
     expect(sixth.disabled).toBe(true)
     fireEvent.click(sixth)
     expect(state.selected).toBe("g0")

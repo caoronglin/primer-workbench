@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from ._version import app_version
 from .api.v1 import api_router
 from .errors import register_error_handlers
+from .genome.references import get_genome_reference_registry
 from .job_owner import JOB_OWNER_COOKIE, new_owner_token, reset_job_owner, set_job_owner
 from .logging import register_middleware, resolve_log_level, setup_logging
 from .maintenance import run_maintenance
@@ -85,6 +86,11 @@ async def lifespan(app: FastAPI):
     logger.info("Data directory: %s", settings.data_dir)
     settings.ensure_dirs()
     executor = get_executor()
+    # One process-wide registry: the worker loop takes reader references from
+    # it and the genome service refuses deletes while one is held. Exposed on
+    # app.state for diagnostics and tests, never persisted.
+    app.state.executor = executor
+    app.state.genome_references = get_genome_reference_registry()
     # All legacy run_in_executor(None, ...) calls share this bounded pool; do
     # not let asyncio create its larger per-loop default pool.
     asyncio.get_running_loop().set_default_executor(get_io_executor())

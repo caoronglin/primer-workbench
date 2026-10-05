@@ -1,20 +1,38 @@
 import { useMemo, useState } from "react"
+import { Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import ConfirmDialog from "@/shared/components/feedback/ConfirmDialog"
 import { useI18n, useT } from "@/shared/lib/i18n"
 import { cn } from "@/lib/utils"
 
 const PAGE_SIZE = 50
 const isReference = (genome) => Boolean(genome.resource_id || genome.is_demo_resource)
 
-export default function GenomeLibraryPanel({ genomes = [], selectedGenomeId, onSelect, isPending, error, onRetry, busy = false }) {
+/**
+ * Turn an ApiError into something the panel can act on. A 409 is the server
+ * refusing to delete because a job is still reading the genome: the entry has
+ * to stay in the library and the message has to name what the user is waiting
+ * for, so it is never reported as a failed removal of something that is fine.
+ */
+function deleteFailureText(error, t) {
+  const details = error?.data?.error?.details
+  if (error?.status === 409 && Array.isArray(details?.job_ids) && details.job_ids.length) {
+    return t("genome.libraryDeleteBusy", { jobs: details.job_ids.join(", ") })
+  }
+  return error?.message || t("genome.libraryDeleteFailed")
+}
+
+export default function GenomeLibraryPanel({ genomes = [], selectedGenomeId, onSelect, isPending, error, onRetry, busy = false, onDeleted, onDeleteGenome }) {
   const t = useT()
   const { language } = useI18n()
   const [search, setSearch] = useState("")
   const [source, setSource] = useState("all")
   const [page, setPage] = useState(0)
+  const [pendingDelete, setPendingDelete] = useState(null)
+  const [deleteError, setDeleteError] = useState(null)
   const filtered = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase(language)
     return genomes.filter((genome) => {
@@ -28,6 +46,21 @@ export default function GenomeLibraryPanel({ genomes = [], selectedGenomeId, onS
   // A deletion or refetch can shrink the list while the user is on a later page.
   const visiblePage = Math.min(page, pages - 1)
   const items = filtered.slice(visiblePage * PAGE_SIZE, (visiblePage + 1) * PAGE_SIZE)
+
+  function confirmDelete() {
+    if (!pendingDelete) return
+    const target = pendingDelete
+    setPendingDelete(null)
+    setDeleteError(null)
+    if (!onDeleteGenome) {
+      setDeleteError(t("genome.libraryDeleteFailed"))
+      return
+    }
+    onDeleteGenome(target.genome_id, {
+      onSuccess: () => onDeleted?.(target.genome_id),
+      onError: (mutationError) => setDeleteError(deleteFailureText(mutationError, t)),
+    })
+  }
 
   return (
     <Card>
@@ -53,19 +86,34 @@ export default function GenomeLibraryPanel({ genomes = [], selectedGenomeId, onS
             <p role="status" className="text-xs text-muted-foreground">{t("genome.libraryCount", { shown: items.length, matched: filtered.length, total: genomes.length })}</p>
             {!filtered.length && !error && <p className="text-sm text-muted-foreground">{t(genomes.length ? "genome.libraryNoMatches" : "genome.libraryEmpty")}</p>}
             <div className="max-h-80 space-y-1 overflow-y-auto">
-              {items.map((genome) => <button key={genome.genome_id} type="button" aria-pressed={selectedGenomeId === genome.genome_id}
-                disabled={busy} onClick={() => onSelect(genome.genome_id)}
-                className={cn("flex w-full items-center justify-between gap-3 rounded-md border px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
-                  selectedGenomeId === genome.genome_id ? "border-primary bg-primary/5" : "hover:bg-muted/50")}>
-                <span className="min-w-0">
-                  <span className="block truncate font-medium" title={genome.name}>{genome.name || genome.genome_id}</span>
-                  <span className="text-xs text-muted-foreground">{t(isReference(genome) ? "genome.sourceBundled" : "genome.sourceUpload")}
-                    {genome.sequence_count != null && <> · {t("genome.librarySequences", { count: new Intl.NumberFormat(language).format(genome.sequence_count) })}</>}
+              {items.map((genome) => <div key={genome.genome_id} className="flex items-stretch gap-1">
+                <button type="button" aria-pressed={selectedGenomeId === genome.genome_id}
+                  disabled={busy} onClick={() => onSelect(genome.genome_id)}
+                  className={cn("flex min-w-0 flex-1 items-center justify-between gap-3 rounded-md border px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                    selectedGenomeId === genome.genome_id ? "border-primary bg-primary/5" : "hover:bg-muted/50")}>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium" title={genome.name}>{genome.name || genome.genome_id}</span>
+                    <span className="text-xs text-muted-foreground">{t(isReference(genome) ? "genome.sourceBundled" : "genome.sourceUpload")}
+                      {genome.sequence_count != null && <> · {t("genome.librarySequences", { count: new Intl.NumberFormat(language).format(genome.sequence_count) })}</>}
+                    </span>
                   </span>
-                </span>
-                {selectedGenomeId === genome.genome_id && <Badge variant="outline" className="shrink-0">{t("genome.librarySelected")}</Badge>}
-              </button>)}
+                  {selectedGenomeId === genome.genome_id && <Badge variant="outline" className="shrink-0">{t("genome.librarySelected")}</Badge>}
+                </button>
+                {/* The selected genome is in use by the workspace, so its entry
+                    has no delete button: refusing server-side with a 409 the
+                    user cannot act on would be the worse experience. */}
+                {selectedGenomeId !== genome.genome_id && (
+                  <Button type="button" variant="ghost" size="icon" disabled={busy || !onDeleteGenome}
+                    aria-label={t("genome.libraryDelete", { name: genome.name || genome.genome_id })}
+                    title={t("genome.libraryDelete", { name: genome.name || genome.genome_id })}
+                    onClick={() => { setDeleteError(null); setPendingDelete(genome) }}
+                    className="shrink-0 text-muted-foreground hover:text-destructive">
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                )}
+              </div>)}
             </div>
+            {deleteError && <div role="alert" className="text-sm text-destructive">{deleteError}</div>}
             {pages > 1 && <div className="flex items-center justify-between gap-2">
               <Button type="button" variant="outline" size="sm" disabled={visiblePage === 0} onClick={() => setPage(visiblePage - 1)}>{t("genome.libraryPrevious")}</Button>
               <span className="text-xs text-muted-foreground">{t("genome.libraryPage", { page: visiblePage + 1, pages })}</span>
@@ -73,6 +121,13 @@ export default function GenomeLibraryPanel({ genomes = [], selectedGenomeId, onS
             </div>}
           </>}
       </CardContent>
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={t("genome.libraryDeleteTitle")}
+        description={t("genome.libraryDeleteConfirm", { name: pendingDelete?.name || pendingDelete?.genome_id || "" })}
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </Card>
   )
 }

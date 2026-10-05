@@ -67,6 +67,41 @@ class JobCancelledError(AppError):
         )
 
 
+class ResourceBusyError(AppError):
+    """Raised when a resource is in use and the request must not proceed.
+
+    Used by the genome delete path: the payload is deleted first and the
+    metadata afterwards, so a job still reading those bytes has to be told to
+    wait rather than have the genome pulled out from under it. The blocking job
+    ids travel in `details` so the UI can name what the user is waiting for.
+    """
+
+    def __init__(
+        self,
+        resource: str,
+        *,
+        job_ids: list[str] | None = None,
+        operation: str = "operation",
+    ):
+        blocking = [job_id for job_id in (job_ids or []) if job_id]
+        message = (
+            f"Genome {resource} is in use; retry when the running job finishes."
+            if blocking
+            else f"Genome {resource} is being removed; retry once the current operation finishes."
+        )
+        super().__init__(
+            message,
+            status_code=409,
+            error_code="resource_busy",
+            details={
+                "resource": resource,
+                "resource_type": "genome",
+                "operation": operation,
+                "job_ids": blocking,
+            },
+        )
+
+
 class JobQueueFullError(AppError):
     """Raised when the bounded worker queue cannot accept another job."""
 

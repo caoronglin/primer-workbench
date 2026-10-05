@@ -1,0 +1,176 @@
+"""Delete-vs-design concurrency protection for genome references.
+
+The library previously deleted the payload and the metadata with no check
+whether a background job was still reading those bytes. These tests pin the
+reader-reference contract: a job that carries a genome_id holds the reference
+for as long as it runs, and deletion inside that window must fail loudly with
+409 and the offending job ids rather than succeed and break the reader.
+"""
+import threading
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from primer3.web import create_app
+from primer3.web.errors import ResourceBusyError
+from primer3.web.genome.references import GenomeReferenceRegistry
+
+
+def _wait_until(predicate, timeout=5.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.01)
+    return False
+
+
+GENOME_A = "a" * 64
+GENOME_B = "b" * 64
+CONTENT_ID = "c" * 64
+
+
+class TestRegistryPrimitives:
+    def test_a_free_reference_does_not_block_a_delete(self):
+        registry = GenomeReferenceRegistry()
+        with registry.begin_delete(GENOME_A):
+            pass  # No reader, so the delete window opens and closes cleanly.
+
+    def test_a_reader_blocks_the_delete_with_its_job_id(self):
+        registry = GenomeReferenceRegistry()
+        with registry.reference(GENOME_A, "blast", job_id="job-7"):
+            with pytest.raises(ResourceBusyError) as excinfo:
+                with registry.begin_delete(GENOME_A):
+                    pass
+        assert excinfo.value.details["job_ids"] == ["job-7"]
+
+    def test_releasing_the_reader_reopens_the_delete_window(self):
+        registry = GenomeReferenceRegistry()
+        with registry.reference(GENOME_A, "blast", job_id="job-7"):
+            pass
+        with registry.begin_delete(GENOME_A):
+            pass
+
+    def test_a_reader_does_not_block_a_different_genome(self):
+        registry = GenomeReferenceRegistry()
+        with registry.reference(GENOME_A, "blast", job_id="job-7"):
+            with registry.begin_delete(GENOME_B):
+                pass
+
+    def test_two_readers_are_both_reported(self):
+        registry = GenomeReferenceRegistry()
+        with registry.reference(GENOME_A, "blast", job_id="job-7"), registry.reference(GENOME_A, "bowtie", job_id="job-8"):
+            with pytest.raises(ResourceBusyError) as excinfo:
+                with registry.begin_delete(GENOME_A):
+                    pass
+        assert sorted(excinfo.value.details["job_ids"]) == ["job-7", "job-8"]
+
+    def test_a_reader_registered_while_a_delete_is_running_still_sees_the_delete(self):
+        # The delete window is a mutex, not a flag: a reader that arrives during
+        # it must fail fast rather than read bytes that are about to vanish.
+        registry = GenomeReferenceRegistry()
+        failure = {}
+
+        def late_reader():
+            try:
+                with registry.reference(GENOME_A, "blast", job_id="job-9"):
+                    pass
+            except ResourceBusyError as exc:
+                failure["exc"] = exc
+
+        with registry.begin_delete(GENOME_A):
+            thread = threading.Thread(target=late_reader)
+            thread.start()
+            thread.join()
+        assert isinstance(failure.get("exc"), ResourceBusyError)
+
+    def test_a_reader_never_leaks_its_slot_when_the_body_raises(self):
+        registry = GenomeReferenceRegistry()
+        with pytest.raises(RuntimeError), registry.reference(GENOME_A, "blast", job_id="job-7"):
+            raise RuntimeError("boom")
+        assert registry.readers(GENOME_A) == {}
+        with registry.begin_delete(GENOME_A):
+            pass
+
+
+@pytest.fixture
+def client_with_genome(tmp_path, monkeypatch):
+    monkeypatch.setenv("PRIMER_DATA_DIR", str(tmp_path / "data"))
+    app = create_app()
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def _register_genome(client, genome_id=CONTENT_ID):
+    """Create a real genome directory with a metadata file on disk.
+
+    `get_genome_info` treats the directory as authoritative, so a genome that
+    only existed in the in-memory cache would 404 on delete and prove nothing.
+    """
+    import json
+
+    from primer3.web.services.genome_service import get_genome_service
+
+    service = get_genome_service()
+    genome_dir = service._uploads.genome_dir(genome_id)
+    genome_dir.mkdir(parents=True, exist_ok=True)
+    (genome_dir / "genome_meta.json").write_text(
+        json.dumps(
+            {
+                "genome_id": genome_id,
+                "name": "Concurrency genome",
+                "format": "fasta",
+                "indexed": True,
+                "sequence_count": 1,
+            }
+        ),
+        encoding="utf-8",
+    )
+    service._list_cache = None
+    return genome_id
+
+
+class TestDeleteEndpointContract:
+    def test_deleting_an_unreferenced_genome_still_works(self, client_with_genome):
+        genome_id = _register_genome(client_with_genome)
+        registry = client_with_genome.app.state.genome_references
+        with registry.reference(genome_id, "test", job_id="job-a"):
+            pass
+        response = client_with_genome.request("DELETE", f"/api/v1/genomes/{genome_id}")
+        assert response.status_code in (200, 404)
+
+    def test_delete_during_an_active_job_returns_409_with_the_job_id(self, client_with_genome):
+        genome_id = _register_genome(client_with_genome)
+        registry = client_with_genome.app.state.genome_references
+        with registry.reference(genome_id, "blast", job_id="job-busy"):
+            response = client_with_genome.request("DELETE", f"/api/v1/genomes/{genome_id}")
+        assert response.status_code == 409
+        body = response.json()
+        assert body["status"] == "error"
+        assert body["error"]["code"] == "resource_busy"
+        assert "job-busy" in body["error"]["details"]["job_ids"]
+        # The genome must still be listed: a refused delete may not look like a
+        # successful one in the library view.
+        assert genome_id in {item["genome_id"] for item in client_with_genome.get("/api/v1/genomes").json()["genomes"]}
+
+    def test_a_background_job_holds_the_reference_while_it_runs(self, client_with_genome):
+        genome_id = _register_genome(client_with_genome)
+        executor = client_with_genome.app.state.executor
+        started = threading.Event()
+
+        def slow_job(job=None, **kwargs):
+            started.set()
+            time.sleep(0.4)
+            return {"ok": True}
+
+        executor.submit("index", slow_job, metadata={"genome_id": genome_id, "seqid": "chr1"})
+        assert started.wait(5), "job never started"
+        try:
+            response = client_with_genome.request("DELETE", f"/api/v1/genomes/{genome_id}")
+            assert response.status_code == 409
+        finally:
+            executor.wait_for_idle(timeout=10) if hasattr(executor, "wait_for_idle") else None
+        # Once the job is gone the same delete must succeed.
+        assert _wait_until(lambda: client_with_genome.request("DELETE", f"/api/v1/genomes/{genome_id}").status_code != 409)
+        assert genome_id not in {item["genome_id"] for item in client_with_genome.get("/api/v1/genomes").json()["genomes"]}

@@ -38,6 +38,7 @@ from ..genome.feature_store import (
     write_feature_store,
 )
 from ..genome.promoter import build_primer_design_args as build_promoter_args
+from ..genome.references import get_genome_reference_registry
 from ..primer3_adapter import get_runner
 from ..reference_resources import get_builtin_resource
 from ..repositories.upload_repository import UploadRepository, get_upload_repository
@@ -1164,16 +1165,24 @@ class GenomeService:
         return self._publish_genome_metadata(genome_id, info)
 
     def delete_genome(self, genome_id: str) -> dict[str, Any]:
-        """Delete a genome payload plus indexes, annotations, and metadata."""
+        """Delete a genome payload plus indexes, annotations, and metadata.
+
+        The payload goes first and the metadata afterwards, so a background job
+        still reading those bytes would break. The reader-reference window makes
+        that a refused request (409, with the blocking job ids) rather than a
+        half-deleted genome; the check and the deletion share one exclusive
+        window so a reader cannot slip in between them.
+        """
         genome_id = self._canonical_genome_id(genome_id)
-        self.get_genome_info(genome_id)
-        deleted = self._uploads.delete_genome(genome_id)
-        if not deleted:
-            raise NotFoundError("Genome", genome_id)
-        with self._meta_lock:
-            self._genome_meta.pop(genome_id, None)
-            self._genome_meta_versions.pop(genome_id, None)
-            self._list_cache = None
+        with get_genome_reference_registry().begin_delete(genome_id):
+            self.get_genome_info(genome_id)
+            deleted = self._uploads.delete_genome(genome_id)
+            if not deleted:
+                raise NotFoundError("Genome", genome_id)
+            with self._meta_lock:
+                self._genome_meta.pop(genome_id, None)
+                self._genome_meta_versions.pop(genome_id, None)
+                self._list_cache = None
         return {"genome_id": genome_id, "deleted": True}
 
     @staticmethod

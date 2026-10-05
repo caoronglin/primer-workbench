@@ -20,6 +20,7 @@ from time import monotonic
 from typing import Any
 
 from ..errors import AppError, JobQueueFullError
+from ..genome.references import get_genome_reference_registry
 from ..job_owner import current_job_owner
 from ..settings import get_settings
 from ..storage import get_jobs_dir
@@ -492,8 +493,15 @@ class JobExecutor:
         progress_persist_interval: float | None = None,
         resource_limits: dict[str, int] | None = None,
         priority_aging_seconds: float = _DEFAULT_PRIORITY_AGING_SECONDS,
+        genome_references=None,
     ):
         settings = get_settings()
+        # A job that names a genome in its metadata holds a reader reference on
+        # that genome for as long as it runs, so a concurrent delete returns 409
+        # instead of pulling indexed bytes out from under the reader.
+        self.genome_references = (
+            get_genome_reference_registry() if genome_references is None else genome_references
+        )
         self._max_workers = settings.max_workers if max_workers is None else int(max_workers)
         self._queue_size = settings.job_queue_size if queue_size is None else int(queue_size)
         self._progress_persist_interval = (
@@ -975,8 +983,17 @@ class JobExecutor:
                 continue
             job = item.job
             future = job._future
+            # Hold the genome reader reference across the whole job body, and
+            # release it on every exit path including a raise.
+            genome_id = self.genome_references.genome_id_from_metadata(job.metadata)
+            reference = (
+                self.genome_references.reference(genome_id, job.job_type, job_id=job.job_id)
+                if genome_id
+                else nullcontext()
+            )
             try:
-                result = item.func(job=job, **item.kwargs)
+                with reference:
+                    result = item.func(job=job, **item.kwargs)
             except Exception as exc:
                 is_failure = self._finish_failure(job, exc)
                 self._persist(job)

@@ -13,7 +13,7 @@ import { useT, useI18n } from "@/shared/lib/i18n"
 import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import {
-  useUploadGenome, useGenome, useGenomes, useUploadGenomeSupportingFiles, useRenameGenome,
+  useUploadGenome, useGenome, useGenomes, useUploadGenomeSupportingFiles, useRenameGenome, useDeleteGenome,
   useJob, useReferenceResources, useInstallReferenceResource, useLocalDataCatalog,
   genomeJobErrorMessage, queryKeys,
 } from "@/shared/api/hooks"
@@ -334,6 +334,7 @@ export default function GenomeWorkspace() {
   const { data: genomesList = [], isPending: libraryPending, error: libraryError, refetch: refetchLibrary } = useGenomes()
   const { data: referenceResources = [] } = useReferenceResources()
   const installResourceMutation = useInstallReferenceResource()
+  const deleteGenome = useDeleteGenome()
   const localDataMutation = useLocalDataCatalog()
 
   // Job queries are refetched by TanStack Query and receive an AbortSignal so
@@ -647,6 +648,18 @@ export default function GenomeWorkspace() {
               }
               setStatus(null)
               try { window.localStorage.setItem("primer3-current-genome", id) } catch { /* Persistence is optional. */ }
+            }}
+            onDeleteGenome={deleteGenome.mutate}
+            onDeleted={(id) => {
+              // Clear any local view of the removed genome so the workspace
+              // cannot keep showing annotations for something that is gone.
+              if (genomeId === id) {
+                setGenomeId("")
+                setSupportFiles({ annotation: null, repeatAnnotation: null, fai: null })
+                setStatus(null)
+                try { window.localStorage.removeItem("primer3-current-genome") } catch { /* Persistence is optional. */ }
+              }
+              refetchLibrary()
             }} />
           <Card className="border-primary/20 bg-primary/5">
             <CardHeader className="pb-2">
