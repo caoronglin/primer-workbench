@@ -66,6 +66,10 @@ function View() {
   const features = useGenomeFeatures(scope.genomeId, {
     page, pageSize: PAGE_SIZE, featureType, track: "reference", includeAncestors: true,
     seqid: scope.seqid, start: scope.start, end: scope.end,
+    // The catalog's revision is the feature query's identity: a re-published
+    // annotation changes the types on offer, so the page list must be refetched
+    // under the new identity instead of continuing to serve the old snapshot.
+    revision: catalog.data?.annotation_revision,
   })
   const itemCount = Array.isArray(features.data?.items) ? features.data.items.length : 0
   return <GenomeContextPanel
@@ -156,6 +160,31 @@ it("re-requests with the existing type parameter and returns to page 1", async (
   await waitFor(() => expect(screen.getByTestId("feature-page-summary").textContent).toContain("第 1 / 3 页"))
   expect(screen.getByTestId("feature-page-summary").textContent).toContain("窗口共 1,200 条")
   expect(screen.queryByTestId("feature-type-filter-chip")).toBeNull()
+})
+
+it("refetches the feature page under a new identity after the annotation is re-published", async () => {
+  serve({ totalByType: { "": 1200 } })
+  mount()
+  await waitFor(() => expect(screen.getByTestId("feature-page-summary")).toBeTruthy())
+  expect(screen.getByTestId("feature-page-summary").textContent).toContain("窗口共 1,200 条")
+
+  // A republication changes the catalog's revision, which is what makes the old
+  // feature snapshot stale. Only the catalog is invalidated here: the feature
+  // query has to notice on its own, through the revision in its identity, and
+  // then show the new snapshot's rows instead of the cached ones.
+  vi.mocked(apiClient.get).mockImplementation((url) => {
+    const parsed = new URL(url, "http://x")
+    if (parsed.pathname.endsWith("/region")) return Promise.resolve(window_)
+    if (parsed.pathname.endsWith("/feature-types")) return Promise.resolve({ ...CATALOG, annotation_revision: "gff:def456" })
+    return Promise.resolve(featurePage({ page: Number(parsed.searchParams.get("page")), total: 999, make: gene }))
+  })
+  await act(async () => {
+    for (const client of clients) {
+      await client.invalidateQueries({ queryKey: ["genomes", scope.genomeId, "feature-types"] })
+    }
+  })
+
+  await waitFor(() => expect(screen.getByTestId("feature-page-summary").textContent).toContain("窗口共 999 条"), { timeout: 3000 })
 })
 
 it("never invents a type list when the catalog is not available", async () => {

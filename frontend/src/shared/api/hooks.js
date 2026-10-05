@@ -661,9 +661,18 @@ export function useRenameGenome() {
 }
 
 export function useGenomeFeatures(genomeId, params) {
-  const { page = 1, pageSize = 50, featureType, minLength, strand, seqid, start, end, track, includeAncestors = false, enabled = true } = params || {}
+  const {
+    page = 1, pageSize = 50, featureType, minLength, strand, seqid, start, end, track,
+    includeAncestors = false, enabled = true,
+    // The catalog's `annotation_revision` identifies the annotation snapshot
+    // the type filter was chosen from. Keeping it in the query identity means a
+    // re-published annotation refetches the page list under the new snapshot
+    // instead of showing rows next to a type list from the previous one. It is
+    // never sent to the service: the server has no such parameter.
+    revision = null,
+  } = params || {}
   return useQuery({
-    queryKey: queryKeys.genomeFeatures(genomeId, { page, pageSize, featureType, minLength, strand, seqid, start, end, track, includeAncestors }),
+    queryKey: queryKeys.genomeFeatures(genomeId, { page, pageSize, featureType, minLength, strand, seqid, start, end, track, includeAncestors, revision }),
     queryFn: ({ signal }) => {
       const qs = new URLSearchParams()
       qs.set("page", String(page))

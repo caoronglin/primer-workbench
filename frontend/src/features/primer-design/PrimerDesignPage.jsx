@@ -897,6 +897,21 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     windowSize: contextWindowSize,
     enabled: Boolean(contextRegion && selectedGenome?.indexed),
   })
+  // P2-i: the catalog is per sequence and per track; by contract it counts the
+  // whole selection, so it is fetched once per scope rather than per page. It
+  // is declared before the feature pages because P2-j puts its revision in
+  // their query identity.
+  const { data: contextFeatureTypes, isFetching: contextFeatureTypesLoading } = useGenomeFeatureTypes(selectedGenomeId, {
+    seqid: contextRequest?.seqid,
+    track: "reference",
+    enabled: Boolean(contextRequest?.seqid && selectedGenome?.indexed),
+  })
+  // P2-j: the catalog's revision is the annotation snapshot the type filter was
+  // chosen from. It joins the query identity of the feature pages on this track,
+  // so a re-published annotation refetches the rows instead of pairing them
+  // with a type list from the previous store. The repeat track is a different
+  // store with its own revision, so it is not covered by the reference one.
+  const contextAnnotationRevision = contextFeatureTypes?.annotation_revision || null
   const { data: contextFeatureData, isFetching: contextFeatureDataLoading, error: contextFeatureError } = useGenomeFeatures(selectedGenomeId, {
     page: contextFeaturePage,
     pageSize: contextFeaturePageSize,
@@ -906,16 +921,10 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     seqid: contextRequest?.seqid,
     start: contextRegion?.start,
     end: contextRegion?.end,
+    revision: contextAnnotationRevision,
     enabled: Boolean(contextRegion && selectedGenome?.indexed),
   })
 
-  // P2-i: the catalog is per sequence and per track; by contract it counts the
-  // whole selection, so it is fetched once per scope rather than per page.
-  const { data: contextFeatureTypes, isFetching: contextFeatureTypesLoading } = useGenomeFeatureTypes(selectedGenomeId, {
-    seqid: contextRequest?.seqid,
-    track: "reference",
-    enabled: Boolean(contextRequest?.seqid && selectedGenome?.indexed),
-  })
   const { data: repeatFeatureData, isFetching: repeatFeatureLoading, error: repeatFeatureError } = useGenomeFeatures(selectedGenomeId, {
     page: contextRepeatPage,
     pageSize: contextFeaturePageSize,
