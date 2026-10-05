@@ -82,6 +82,10 @@ def read_cloning_dependencies() -> dict[str, str]:
     return _read_optional_dependencies("cloning")
 
 
+def read_synthesis_dependencies() -> dict[str, str]:
+    return _read_optional_dependencies("synthesis")
+
+
 def _read_optional_dependencies(extra: str) -> dict[str, str]:
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     declared = data["project"].get("optional-dependencies", {}).get(extra, [])
@@ -115,7 +119,7 @@ class TestDependencyContract:
 
     def test_every_pin_satisfies_its_declared_range(self):
         runtime = read_pyproject_dependencies()
-        extras = {**read_dev_dependencies(), **read_cloning_dependencies()}
+        extras = {**read_dev_dependencies(), **read_cloning_dependencies(), **read_synthesis_dependencies()}
         pins = read_requirements()
         declared = {**runtime, **extras}
         mismatches = {
@@ -130,6 +134,7 @@ class TestDependencyContract:
             set(read_pyproject_dependencies())
             | set(read_dev_dependencies())
             | set(read_cloning_dependencies())
+            | set(read_synthesis_dependencies())
         )
         unknown = sorted(set(read_requirements()) - allowed)
         assert unknown == [], f"requirements.txt pins undeclared packages: {unknown}"
@@ -151,3 +156,17 @@ class TestDependencyContract:
         # The cloning check degrades to `available: false` when the extra is
         # absent, so the extra must exist and must actually name Biopython.
         assert "biopython" in read_cloning_dependencies()
+
+
+def test_synthesis_extra_provides_the_solver_and_its_seed_source():
+    """The back-translation seed only works if numpy is there.
+
+    DnaChisel's `reverse_translate` draws from `numpy.random.randint`, and
+    `randomize_codons` defaults to False. Without numpy the seed a caller
+    supplies would be recorded in the report and control nothing, which is
+    worse than not offering a seed at all.
+    """
+    declared = read_synthesis_dependencies()
+    assert "dnachisel" in declared, "the solver must be declared, not assumed present"
+    assert "numpy" in declared, "the seed has to reach the RNG that actually draws"
+    assert "biopython" in declared, "the independent recheck needs its own translation and enzyme code"

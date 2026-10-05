@@ -13,3 +13,7 @@ biopython==1.88
 # 便携包 / CI 校验脚本与 tests/test_packaging.py 需要解析 YAML；
 # 安装运行时依赖时一并装上，避免精简镜像里缺模块。
 pyyaml==6.0.3
+# 密码子/合成优化（pyproject 的 `synthesis` extra）。dnachisel 惰性导入，
+# 普通引物设计路径不加载；numpy 是它的依赖，且反向翻译的种子要靠它。
+dnachisel==3.2.16
+numpy==2.5.3

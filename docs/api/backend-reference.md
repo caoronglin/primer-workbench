@@ -1,6 +1,6 @@
 # 后端函数 / API 参考
 
-> 本文件由 `scripts/docgen_backend_reference.py` 从源码 AST 生成；生成时间 2026-10-05 14:34 UTC。
+> 本文件由 `scripts/docgen_backend_reference.py` 从源码 AST 生成；生成时间 2026-10-05 14:49 UTC。
 > 状态：`参考`。无 `spec.md`，行为以当前实现为准（来源逐条标注）。
 
 ## 范围与约定
@@ -67,6 +67,7 @@
 | `GET` | `/specificity/bowtie/status` | `bowtie_status` | Report whether Bowtie 1 and bowtie-build are available. | `primer3/web/api/v1/specificity.py:71` |
 | `POST` | `/specificity/genome` | `genome_specificity` | Start a bounded genome-wide specificity check job. | `primer3/web/api/v1/specificity.py:106` |
 | `POST` | `/specificity/local` | `local_specificity` | Check a primer or pair within a supplied local template. | `primer3/web/api/v1/specificity.py:76` |
+| `POST` | `/synthesis/optimize` | `optimize` | Start a codon-optimisation job. | `primer3/web/api/v1/synthesis.py:21` |
 | `POST` | `/thermo` | `thermo_analysis` | Run Primer3 nearest-neighbor thermodynamic analysis. | `primer3/web/api/v1/thermo.py:19` |
 | `POST` | `/uploads` | `init_or_direct_upload` | Handle uploads: small files via multipart, large via chunked init. | `primer3/web/api/v1/genome.py:284` |
 | `DELETE` | `/uploads/{upload_id}` | `cancel_upload` | Remove staged chunks when a browser cancels or fails an upload. | `primer3/web/api/v1/genome.py:434` |
@@ -508,6 +509,37 @@ def get_specificity_service() -> SpecificityService
 ```
 
 - 来源：`primer3/web/services/specificity_service.py:594`
+
+### `primer3/web/services/synthesis_service.py`
+
+_Codon and synthesis optimisation: protein to DNA, or a CDS rewritten._
+
+#### class `SynthesisEngineUnavailableError` (RuntimeError)
+
+- 来源：`primer3/web/services/synthesis_service.py:61`
+- 说明：The solver is not installed, or the pinned codon table is missing.
+
+```python
+def codon_table_snapshot() -> tuple[dict[str, dict[str, float]], str, str]
+```
+
+- 来源：`primer3/web/services/synthesis_service.py:96`
+- 说明：Return the locked table, its id and its hash.
+- 可能抛出：`SynthesisEngineUnavailableError`
+
+```python
+def translate(dna: str) -> str
+```
+
+- 来源：`primer3/web/services/synthesis_service.py:118`
+- 说明：Translate with the standard code, refusing anything ambiguous.
+- 可能抛出：`SynthesisEngineUnavailableError`, `ValueError`
+
+#### class `SynthesisService`
+
+- 来源：`primer3/web/services/synthesis_service.py:212`
+- 说明：Optimise a protein or CDS and re-check the result independently.
+- `def optimize(self, request: SynthesisRequest, job = None) -> SynthesisReport` — 来源 `primer3/web/services/synthesis_service.py:304`
 
 ### `primer3/web/services/thermo_service.py`
 
@@ -1424,6 +1456,106 @@ Primer-BLAST-style genome specificity request.
 | `query_coverage` | `float` | `100.0` | `ge=90.0, le=100.0` |
 | `dust` | `Literal['no', 'yes']` | `'no'` | `—` |
 | `strand` | `Literal['both', 'plus', 'minus']` | `'both'` | `—` |
+
+### `primer3/web/schemas/synthesis.py`
+
+#### `SynthesisConstraints` — 来源 `primer3/web/schemas/synthesis.py:40`
+
+The whitelist. Anything not here is not expressible in the request.
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `avoid_enzyme_sites` | `list[str]` | `factory(list)` | `max_length=MAX_AVOID_ENZYMES` |
+| `max_homopolymer` | `int | None` | `None` | `ge=4, le=12` |
+| `avoid_patterns` | `list[str]` | `factory(list)` | `max_length=16` |
+
+#### `SynthesisRequest` — 来源 `primer3/web/schemas/synthesis.py:89`
+
+Optimise a protein into DNA, or rewrite a CDS without changing it.
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `input_kind` | `Literal['protein', 'cds']` | `—` | `—` |
+| `sequence` | `str` | `—` | `min_length=1, max_length=MAX_SYNTHESIS_INPUT_LENGTH` |
+| `genetic_code` | `str` | `'standard'` | `—` |
+| `seed` | `int | None` | `None` | `ge=0, le=2 ** 31 - 1` |
+| `constraints` | `SynthesisConstraints` | `factory(SynthesisConstraints)` | `—` |
+| `include_stop_codon` | `bool` | `True` | `—` |
+
+#### `ConstraintStatus` — 来源 `primer3/web/schemas/synthesis.py:147`
+
+One constraint, measured before and after by an independent check.
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `name` | `str` | `—` | `—` |
+| `satisfied_before` | `bool` | `—` | `—` |
+| `satisfied_after` | `bool` | `—` | `—` |
+| `violations_before` | `int` | `—` | `—` |
+| `violations_after` | `int` | `—` | `—` |
+| `detail` | `str` | `''` | `—` |
+
+#### `CodonUsageReport` — 来源 `primer3/web/schemas/synthesis.py:158`
+
+Raw numbers about the sequence, with no interpretation attached.
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `codon_table_id` | `str` | `—` | `—` |
+| `codon_table_version` | `str` | `—` | `—` |
+| `codon_table_sha256` | `str` | `—` | `—` |
+| `mean_codon_usage_frequency` | `float` | `—` | `—` |
+| `gc_percent` | `float` | `—` | `—` |
+| `interpretation` | `str` | `—` | `—` |
+
+#### `SynthesisDiffSite` — 来源 `primer3/web/schemas/synthesis.py:176`
+
+One codon that differs between the baseline and the product.
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `codon_index` | `int` | `—` | `—` |
+| `dna_start` | `int` | `—` | `—` |
+| `dna_end` | `int` | `—` | `—` |
+| `baseline_codon` | `str` | `—` | `—` |
+| `optimized_codon` | `str` | `—` | `—` |
+| `amino_acid` | `str` | `—` | `—` |
+
+#### `SynthesisReport` — 来源 `primer3/web/schemas/synthesis.py:187`
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `status` | `Literal['completed']` | `'completed'` | `—` |
+| `input_kind` | `Literal['protein', 'cds']` | `—` | `—` |
+| `genetic_code` | `str` | `—` | `—` |
+| `seed` | `int | None` | `—` | `—` |
+| `baseline_dna` | `str` | `—` | `—` |
+| `optimized_dna` | `str` | `—` | `—` |
+| `baseline_protein` | `str` | `—` | `—` |
+| `optimized_protein` | `str` | `—` | `—` |
+| `protein_identity_ratio` | `float` | `—` | `—` |
+| `protein_identical` | `bool` | `—` | `—` |
+| `constraints` | `list[ConstraintStatus]` | `—` | `—` |
+| `rejected_patterns` | `list[str]` | `—` | `—` |
+| `objective` | `CodonUsageReport` | `—` | `—` |
+| `objective_score_raw` | `float` | `—` | `—` |
+| `objective_score_note` | `str` | `—` | `—` |
+| `diff_sites` | `list[SynthesisDiffSite]` | `—` | `—` |
+| `changed_codon_count` | `int` | `—` | `—` |
+| `changed_nucleotide_count` | `int` | `—` | `—` |
+| `elapsed_ms` | `float` | `—` | `—` |
+| `engine` | `dict` | `—` | `—` |
+| `warnings` | `list[str]` | `factory(list)` | `—` |
+
+#### `SynthesisJobResponse` — 来源 `primer3/web/schemas/synthesis.py:213`
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `job_id` | `str` | `—` | `—` |
+| `status` | `str` | `—` | `—` |
+| `input_kind` | `str` | `—` | `—` |
+| `genetic_code` | `str` | `—` | `—` |
+| `seed` | `int | None` | `—` | `—` |
 
 ### `primer3/web/schemas/thermo.py`
 

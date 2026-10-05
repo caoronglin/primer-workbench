@@ -28,6 +28,17 @@ cloning = [
     # 而不是把空结果当成"没有位点"。
     "biopython>=1.88",
 ]
+synthesis = [
+    # 密码子/合成优化。缺少它时 /synthesis/optimize 在提交阶段就报
+    # unavailable，不会排一个注定失败的任务。求解时惰性导入，
+    # 普通引物设计路径不加载它。
+    "dnachisel>=3.2.16",
+    # 反向翻译走 numpy.random.randint，种子必须能真的控制基线。
+    "numpy>=2.0",
+    # 独立复核用 Biopython 重新翻译和重新找酶切位点，
+    # 不用求解器自己的说法当证据。
+    "biopython>=1.88",
+]
 dev = [
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
