@@ -1,7 +1,7 @@
 # P5 密码子与合成优化：后端已实施
 
 > 日期：2026-10-05
-> 状态：**后端已实施并通过验收测量**。`POST /api/v1/synthesis/optimize` 可用，60 次运行蛋白恒等率 100%、零残留违规。**前端页面未做**，UI 无入口。
+> 状态：**已实施**（后端 + 前端页面 + 导航入口）。60 次运行蛋白恒等率 100%、零残留违规。浏览器验收未做。
 > 基线提交：`68736f6`（P4 向外扩增几何层）
 > 父方案：[扩展设计 v2](genome-extension-ablation-2026-10-02.md) §E line 234
 
@@ -80,10 +80,29 @@
 | `.venv/bin/python -m ruff check primer3 tests` | All checks passed（exit 0） |
 | `tests/test_synthesis_optimize.py` | 42 passed |
 | `tests/test_dependency_contract.py` | 6 passed |
+| `cd frontend && npm run test:run -- …singleThread=true` | **63 files / 482 tests passed**（exit 0） |
+| `npm run lint` | exit 0 |
+| `npm run build` | exit 0 |
+| `node scripts/check-frontend-budget.mjs` | **increment +4,629 B**（限 15,360 B，未重新基线） |
+| `node scripts/sync-web-assets.mjs` | 35 assets |
 
 新增依赖：`dnachisel==3.2.16`、`numpy==2.5.3`（`requirements.txt` + `pyproject.toml` 的 `synthesis` extra），`biopython` 复用 `cloning` extra 已有的 pin。
 
-**本轮无前端改动**：没有页面、没有 hook、没有 i18n、没有导航项，前端门禁未重跑（工作树无前端 diff）。
+## 前端
+
+`#/synthesis` 独立页面（`SynthesisPage.jsx`），侧边栏「合成优化」在克隆检查之后、任务历史之前。表单：输入类型（蛋白/CDS）、序列、种子、回避的酶、同聚物上限、回避片段。种子字段只对蛋白出现——CDS 不反向翻译，seed 传 `null`。
+
+报告区按父方案 line 242 的要求把每样东西都摊开：蛋白一致性的 Badge（不一致时是 `destructive` 变体而不是绿色）、改动密码子/碱基数、耗时、**每条约束的优化前后违规计数**（不是只给一个对勾）、基线 DNA、优化后 DNA、改动位点表。
+
+三处刻意不做的事：
+
+- 分数那一块**永远带着解释**。`objective_score_raw` 后面紧跟 `objective_score_note`，`mean_codon_usage_frequency` 后面紧跟 `interpretation`。一个 0 到 1 之间的数字裸着放在界面上，读起来就是 CAI。测试断言这两句解释在页面上真的出现了。
+- 报告的 `warnings` 渲染成 `role="alert"`。蛋白不一致时后端会写"这条序列不能拿去下单"，那句话必须让人看见。
+- 任务失败显示错误原文并**不显示任何结果块**，不留一个空白的结果区假装跑过了。
+
+草稿按 `primer3-synthesis-draft-v1` 持久化。测试用 `cleanup()` + `localStorage.clear()` 隔离——`Select` 是应用自绘的 listbox 而非原生 `<select>`，所以选 CDS 要点开触发器再点选项，这条写进了测试代码。
+
+8 项前端测试，其中三项专门测诚实性：分数解释必须在场、蛋白不一致时不能显示成功、任务失败时不能出现结果块。
 
 ## 契约
 
@@ -97,7 +116,7 @@
 
 ## 未验证
 
-- **没有前端页面**，UI 无入口，没做浏览器验收。
+- **没有浏览器验收**。前端 63 files / 482 tests 全部是 jsdom 装配级证据。
 - **没有不可解场景的测试**。没构造出必然无解的约束组合（翻译保持 + 某模式的唯一编码），DnaChisel 的 `NoSolutionError` 路径未跑通、未测。
 - **没有超时**。首版不设迭代上限；450 aa 三项全开 68.8 ms 看不出问题，但更长的 CDS（父方案上限 30,000 nt = 10,000 aa）未测，可能线性放大到分钟级。父方案 line 240 的"超时返回原样可追踪状态"未实现。
 - **取消未验证**。任务走执行器，`/jobs/{id}/cancel` 存在，但没测优化中的取消行为，也没确认取消后不会留下半成品模板。

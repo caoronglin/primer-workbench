@@ -1,15 +1,4 @@
-import {
-  Activity,
-  BadgeCheck,
-  Bookmark,
-  Clock3,
-  Database,
-  Map,
-  Scissors,
-  Search,
-  SlidersHorizontal,
-  Snowflake,
-} from "lucide-react"
+import { Activity, BadgeCheck, Bookmark, Clock3, Database, FlaskConical, Map, Scissors, Search, SlidersHorizontal, Snowflake } from "lucide-react"
 
 /**
  * Navigation items for the app shell.
@@ -76,6 +65,13 @@ export const NAV_ITEMS = [
     labelEn: "Cloning Check",
     icon: Scissors,
     path: "#/cloning",
+  },
+  {
+    id: "synthesis",
+    labelZh: "合成优化",
+    labelEn: "Synthesis",
+    icon: FlaskConical,
+    path: "#/synthesis",
   },
   {
     id: "jobs",

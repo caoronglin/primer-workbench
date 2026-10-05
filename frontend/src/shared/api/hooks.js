@@ -32,6 +32,7 @@ export const queryKeys = {
   batchJob: (jobId) => ["batch", jobId],
   quality: (key) => ["quality", key],
   cloningEnzymes: () => ["cloning-enzymes"],
+  synthesisJob: (jobId) => ["synthesis-job", jobId],
   blastStatus: () => ["specificity", "blast-status"],
   bowtieStatus: () => ["specificity", "bowtie-status"],
 }
@@ -145,6 +146,13 @@ export function useCloningEnzymes() {
 export function useCloningDigest() {
   return useMutation({
     mutationFn: (payload) => apiClient.post("/api/v1/cloning/digest", payload),
+  })
+}
+
+// ---------- Synthesis ----------
+export function useSynthesisOptimize() {
+  return useMutation({
+    mutationFn: (payload) => apiClient.post("/api/v1/synthesis/optimize", payload),
   })
 }
 
