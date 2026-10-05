@@ -31,6 +31,7 @@ from ..genome.feature_store import (
     build_feature_partitions_from_json,
     iter_feature_json,
     load_feature_partition,
+    load_partition_manifest,
     partition_feature_count,
     partition_manifest_exists,
     partition_store_generation,
@@ -947,6 +948,93 @@ class GenomeService:
     def _feature_partition_dir(self, genome_id: str, kind: str) -> Path:
         genome_id = self._canonical_genome_id(genome_id)
         return self._uploads.genome_dir(genome_id) / f"{kind}_features_by_seqid"
+
+    # ------------------------------------------------------------------
+    # Feature type catalog (P2-h)
+    # ------------------------------------------------------------------
+    def get_feature_types(
+        self,
+        genome_id: str,
+        seqid: str | None = None,
+        annotation_track: str | None = None,
+    ) -> dict[str, Any]:
+        """Which annotation types this genome carries, and how many of each.
+
+        The counts cover the whole ``seqid``/``track`` selection, never a window
+        total, and they come from the per-seqid partition manifest the
+        publication pass already wrote. No annotation record is read here, so a
+        client may poll this while moving around the genome. A store written
+        before the histogram existed reports ``available: false`` and asks for
+        an explicit rebuild instead of scanning the annotation to invent numbers.
+        """
+        genome_id = self._canonical_genome_id(genome_id)
+        info = self.get_genome_info(genome_id)
+        track = str(annotation_track or "reference").strip().lower()
+        if track == "te":
+            track = "repeat"
+        if track not in {"reference", "repeat"}:
+            raise ValidationError("Annotation track must be reference or repeat.")
+        # Same kinds the feature query reads for this track, so the catalog can
+        # never promise a type the query would not return.
+        kinds = ("gff", "bed", "cds") if track == "reference" else ("repeat",)
+        genome_dir = self._uploads.genome_dir(genome_id)
+        counts: dict[str, int] = {}
+        revisions: list[str] = []
+        available = True
+        rebuild_required = False
+        for kind in kinds:
+            partition_dir = self._feature_partition_dir(genome_id, kind)
+            manifest = load_partition_manifest(partition_dir)
+            if not manifest:
+                # No manifest is only a problem when records exist without a
+                # partition store to count them from.
+                if (genome_dir / f"{kind}_features.json").exists():
+                    available = False
+                    rebuild_required = True
+                continue
+            per_seqid = manifest.get("type_counts")
+            if not isinstance(per_seqid, dict):
+                available = False
+                rebuild_required = True
+                continue
+            generation = manifest.get("generation")
+            if isinstance(generation, str) and generation:
+                revisions.append(f"{kind}:{generation}")
+            for stored_seqid, per_type in per_seqid.items():
+                if seqid and stored_seqid != seqid:
+                    continue
+                if not isinstance(per_type, dict):
+                    available = False
+                    rebuild_required = True
+                    continue
+                for feature_type, raw_count in per_type.items():
+                    try:
+                        value = int(raw_count)
+                    except (TypeError, ValueError):
+                        continue
+                    counts[str(feature_type)] = counts.get(str(feature_type), 0) + value
+        types = [
+            {"type": feature_type, "count": value}
+            for feature_type, value in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+        ]
+        note = "" if available else (
+            "This annotation store predates the type catalog; re-publish the annotation file "
+            "(attach it again) to rebuild the counts."
+        )
+        return {
+            "genome_id": genome_id,
+            "genome_name": info.get("name"),
+            "track": track,
+            "seqid": seqid,
+            # Derived from the partition generation, which changes on every
+            # republication: clients can treat it as the catalog's own identity.
+            "annotation_revision": ";".join(sorted(revisions)) or None,
+            "types": types,
+            "total": sum(row["count"] for row in types),
+            "available": available,
+            "rebuild_required": rebuild_required,
+            "note": note,
+        }
 
     def _load_partitioned_features(self, genome_id: str, kind: str, seqid: str) -> list[dict[str, Any]] | None:
         """Read a stable generation, upgrading to a writer lock for legacy migration."""

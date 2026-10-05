@@ -14,6 +14,7 @@ from ...primer3_args import validate_raw_primer3_args
 from ...reference_resources import list_builtin_resources
 from ...repositories.upload_repository import get_upload_repository
 from ...schemas.genome import (
+    FeatureTypeCatalog,
     GenomeRenameRequest,
     PromoterDesignRequest,
     PromoterDesignResult,
@@ -469,6 +470,23 @@ def install_reference_resource(resource_id: str):
 def get_genome(genome_id: str):
     """Get genome info (metadata, stats)."""
     return get_genome_service().get_genome_info(genome_id)
+
+
+@router.get("/genomes/{genome_id}/feature-types", response_model=FeatureTypeCatalog)
+def get_feature_types(
+    genome_id: str,
+    seqid: str | None = Query(None),
+    annotation_track: Literal["reference", "repeat", "te"] | None = Query(None, alias="track"),
+):
+    """List the annotation types a genome carries, with whole-selection counts.
+
+    P2-h: counts come from the per-seqid partition manifest written during
+    publication, so this never scans the annotation. A store without that
+    histogram answers ``available: false`` instead of reading records.
+    """
+    return get_genome_service().get_feature_types(
+        genome_id, seqid=seqid, annotation_track=annotation_track
+    )
 
 
 @router.get("/genomes")

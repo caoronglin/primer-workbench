@@ -2,7 +2,7 @@
 
 > 日期：2026-10-03
 > 状态：**方案设计完成；实施未完成**。区间批次已验证；P1-a 常驻库选择/筛选/分页源码与前端门禁已完成，见 [P1-a 验证](genome-library-selection-verification.md)。基因组浏览器 P2-a…P2-f 已分批实施，且已做过一轮**真实浏览器验收**（20/20 通过，见 [浏览器验收记录](genome-browser-acceptance-verification.md)）。Biopython / DnaChisel 仅隔离消融，尚未集成；其余能力以本文门禁分批实施
-> 设计版本：v2；设计阶段仅更改设计及隔离实验文件。后续目标轮次 2–7 已分批实施 P1-a、[P2-a 缺失结合区修复](genome-browser-binding-verification.md)、[P2-b 已加载模型完整性及有效 SVG](genome-model-completeness-verification.md)、[P2-c 窗口注释快照隔离](genome-annotation-snapshot-verification.md)、[P2-d 窗口注释分页](genome-feature-pagination-verification.md)、[P2-e 翻页保持所选基因模型](genome-annotation-selection-verification.md)、[P2-f 重复轨道分页复核](genome-repeat-pagination-verification.md) 和 [P2-g 每页条数](genome-page-size-verification.md)，以各批次验证记录为准
+> 设计版本：v2；设计阶段仅更改设计及隔离实验文件。后续目标轮次 2–7 已分批实施 P1-a、[P2-a 缺失结合区修复](genome-browser-binding-verification.md)、[P2-b 已加载模型完整性及有效 SVG](genome-model-completeness-verification.md)、[P2-c 窗口注释快照隔离](genome-annotation-snapshot-verification.md)、[P2-d 窗口注释分页](genome-feature-pagination-verification.md)、[P2-e 翻页保持所选基因模型](genome-annotation-selection-verification.md)、[P2-f 重复轨道分页复核](genome-repeat-pagination-verification.md)、[P2-g 每页条数](genome-page-size-verification.md) 和 [P2-h 注释类型目录](genome-feature-type-catalog-verification.md)，以各批次验证记录为准
 > 基线提交：`4d18630`；工作树非干净，保留全部已有改动
 
 ## 范围与准入规则
@@ -178,6 +178,8 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /tmp/primer-extension-ablation/bin/pyth
 复用 `/features?seqid&type&track&start&end&page&page_size&include_ancestors=true`。接口的 start/end 仍为 1-based closed；转成图层 0-based half-open 只经具名函数。total 是查询匹配项总数，祖先闭包使 items.length 可能大于 page_size；已加载主项、祖先项、绘制模型数分别统计，不能直接用 items.length 判断分页完成。unresolved_parent_ids 明示，不伪造父节点。
 
 分页代替静默 slice(0,12)：主图默认选中模型，其他模型按页查看；保留全数据入口和已加载/总数。SVG 导出注明“当前视图”，全注释导出不从被裁剪 SVG 反推。
+
+2026-10-03 轮次 7（同批续二）：**P2-h 注释类型目录接口**——`GET /api/v1/genomes/{id}/feature-types?seqid=&track=`，返回该 seqid/track 的**全量**类型计数（接口不接受窗口参数，从契约上排除了“把窗口数字当总量”），类型串原样保留、repeat 仍为 track、未知 track 返回 422。计数是发布注释时**本来就走一遍**的分区写入的副产物（manifest 里的 `type_counts`），读取路径不碰任何注释记录；测试用“被调用即失败”的桩强制这一点。旧 store（没有该直方图）返回 `available:false` + `rebuild_required:true` + 空列表 + 重建提示，而不是扫一遍 GFF 凑数字；重建路径复用既有的重新附加注释，不新增端点。7 项接口测试 + 完整后端 1321 passed / ruff exit 0，`docs/api/backend-reference.md` 已刷新。前端类型筛选控件仍未接入，`annotation_revision` 目前取自 manifest generation、尚未纳入查询身份。见 [P2-h 验证](genome-feature-type-catalog-verification.md)。
 
 2026-10-03 轮次 7（同批续）：**P2-g 每页条数**——参考注释与 TE 轨道共用一个每页条数（100/250/500，上限取服务端 `page_size` 的 `le=500`），改尺寸时两条轨道一同回到第 1 页（第 3 页/500 与第 3 页/100 是不同记录）。装配层 4 项 + 完整 58 files / 453 tests；真实浏览器在仅有 TE 注释的 contig（chrTE，20 kb / 1,400 条 TE）上复核：`第 1 / 2 页 · 本页 500 条 · 窗口共 715 条` → 翻页 `第 2 / 2 页 · 本页 215 条` → 改成 100 后 `第 1 / 8 页 · 本页 100 条`，375 px 无溢出。浏览器同时抓出一个装配层盖不到的缺陷：控件原本寄生在参考注释那一行，纯 TE 窗口里不可达，已修并补测。见 [P2-g 验证](genome-page-size-verification.md)。
 

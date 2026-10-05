@@ -20,6 +20,19 @@ PARTITION_VERSION = 1
 MAX_OPEN_PARTITIONS = 256
 
 
+def feature_type_of(feature: dict[str, Any]) -> str:
+    """The annotation type as written, never normalized.
+
+    The type catalog reports the original spelling so the UI can offer the real
+    types present in this annotation instead of a guess.
+    """
+    for key in ("type", "feature_type", "source"):
+        value = feature.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
 def _partition_name(seqid: str) -> str:
     return hashlib.sha256(seqid.encode("utf-8")).hexdigest() + ".json"
 
@@ -91,6 +104,11 @@ def _write_partitions(partition_dir: Path, features: Iterable[dict[str, Any]]) -
     handles: OrderedDict[str, Any] = OrderedDict()
     manifest_seqids: dict[str, str] = {}
     counts: dict[str, int] = {}
+    # P2-h: the type histogram is a by-product of this single pass, so the
+    # catalog never has to read the records back. Memory is bounded by the
+    # number of distinct types per sequence, which the annotation itself bounds.
+    type_counts: dict[str, dict[str, int]] = {}
+    total_types: dict[str, int] = {}
     total = 0
     try:
         for feature in features:
@@ -118,6 +136,11 @@ def _write_partitions(partition_dir: Path, features: Iterable[dict[str, Any]]) -
                 handle.write(",\n")
             json.dump(feature, handle, ensure_ascii=False, separators=(",", ":"))
             counts[seqid] += 1
+            feature_type = feature_type_of(feature)
+            if feature_type:
+                per_seqid = type_counts.setdefault(seqid, {})
+                per_seqid[feature_type] = per_seqid.get(feature_type, 0) + 1
+                total_types[feature_type] = total_types.get(feature_type, 0) + 1
             total += 1
         for seqid, filename in manifest_seqids.items():
             handle = handles.pop(seqid, None)
@@ -130,6 +153,8 @@ def _write_partitions(partition_dir: Path, features: Iterable[dict[str, Any]]) -
             "generation": uuid.uuid4().hex,
             "feature_count": total,
             "seqids": {seqid: {"file": filename, "count": counts[seqid]} for seqid, filename in manifest_seqids.items()},
+            "type_counts": type_counts,
+            "types": total_types,
         }
         with (temp_dir / "manifest.json").open("w", encoding="utf-8") as handle:
             json.dump(manifest, handle, ensure_ascii=False, indent=2)
@@ -248,6 +273,19 @@ def partition_store_generation(partition_dir: Path) -> str | None:
     except (OSError, ValueError, TypeError):
         return None
     return f"legacy:{stat.st_mtime_ns}:{stat.st_size}"
+
+
+def load_partition_manifest(partition_dir: Path) -> dict[str, Any]:
+    """Read one partition manifest without touching any annotation record."""
+    manifest_path = partition_dir / "manifest.json"
+    if not manifest_path.exists():
+        return {}
+    try:
+        with manifest_path.open(encoding="utf-8") as handle:
+            manifest = json.load(handle)
+    except (OSError, ValueError):
+        return {}
+    return manifest if isinstance(manifest, dict) else {}
 
 
 def partition_feature_count(partition_dir: Path) -> int | None:

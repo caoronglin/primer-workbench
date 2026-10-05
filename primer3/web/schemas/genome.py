@@ -37,6 +37,35 @@ class UploadInfo(BaseModel):
     sha256: str | None = None
 
 
+class FeatureTypeCount(BaseModel):
+    """One annotation type as written in the source file, never normalized."""
+
+    type: str
+    count: int
+
+
+class FeatureTypeCatalog(BaseModel):
+    """Whole-selection type counts for a genome/seqid/track.
+
+    ``count`` is the total number of records of that type across the selected
+    sequence (or the whole track when ``seqid`` is null) — not a window total.
+    ``available: false`` means the store predates the catalog and the counts
+    must be rebuilt by re-publishing the annotation; the counts are then empty
+    rather than guessed from a full annotation scan.
+    """
+
+    genome_id: str
+    genome_name: str | None = None
+    track: str
+    seqid: str | None = None
+    annotation_revision: str | None = None
+    types: list[FeatureTypeCount]
+    total: int = 0
+    available: bool = True
+    rebuild_required: bool = False
+    note: str = ""
+
+
 class GenomeInfo(BaseModel):
     genome_id: str
     name: str
