@@ -498,6 +498,12 @@ def _select_promoter_feature(features: list[dict[str, Any]], feature_id: str) ->
     return selected, transcript_id
 
 
+# `type` values that select a source *format* rather than an annotation type.
+# They keep their historical meaning; every other value is matched against the
+# feature's own `type` string (P2-i).
+LEGACY_TYPE_SELECTORS = frozenset({"orf", "bed", "gff", "cds"})
+
+
 class GenomeService:
     """Handles genome upload, indexing, CDS scanning, and promoter primer design."""
 
@@ -1540,6 +1546,21 @@ class GenomeService:
             return [
                 f for f in features
                 if str(f.get("type", "")).lower() == "cds" or f.get("source") == "orf"
+            ]
+        if ft_lower and ft_lower not in LEGACY_TYPE_SELECTORS:
+            # P2-i: any other `type` value is a real annotation type (gene,
+            # mRNA, exon, UTR, a custom type). Matching case-insensitively keeps
+            # the GFF spelling in the response while letting the UI send the
+            # catalog's own string. Before this, every ordinary type silently
+            # returned the whole selection, so a UI labelled "showing gene
+            # only" would have been showing everything.
+            #
+            # `orf` / `bed` / `gff` / `cds` stay format selectors with their
+            # documented meaning; a GFF that declares a feature literally typed
+            # "gff" is still addressed by that selector, as before.
+            return [
+                f for f in features
+                if str(f.get("type", "")).strip().lower() == ft_lower.strip()
             ]
         return features
 

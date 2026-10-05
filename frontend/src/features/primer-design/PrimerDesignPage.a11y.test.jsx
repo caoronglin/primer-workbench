@@ -14,6 +14,7 @@ vi.mock("@/shared/api/hooks", () => ({
   useGenomeRegion: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useGenomeRegionWindow: () => ({ data: undefined, isLoading: false }),
   useGenomeFeatures: () => ({ data: undefined, isLoading: false }),
+  useGenomeFeatureTypes: () => ({ data: undefined, isLoading: false }),
   useUploadGenome: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUploadGenomeSupportingFiles: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDeleteGenome: () => ({ mutateAsync: vi.fn(), isPending: false }),

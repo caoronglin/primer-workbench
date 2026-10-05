@@ -2,7 +2,7 @@
 
 > 日期：2026-10-03
 > 状态：**方案设计完成；实施未完成**。区间批次已验证；P1-a 常驻库选择/筛选/分页源码与前端门禁已完成，见 [P1-a 验证](genome-library-selection-verification.md)。基因组浏览器 P2-a…P2-f 已分批实施，且已做过一轮**真实浏览器验收**（20/20 通过，见 [浏览器验收记录](genome-browser-acceptance-verification.md)）。Biopython / DnaChisel 仅隔离消融，尚未集成；其余能力以本文门禁分批实施
-> 设计版本：v2；设计阶段仅更改设计及隔离实验文件。后续目标轮次 2–7 已分批实施 P1-a、[P2-a 缺失结合区修复](genome-browser-binding-verification.md)、[P2-b 已加载模型完整性及有效 SVG](genome-model-completeness-verification.md)、[P2-c 窗口注释快照隔离](genome-annotation-snapshot-verification.md)、[P2-d 窗口注释分页](genome-feature-pagination-verification.md)、[P2-e 翻页保持所选基因模型](genome-annotation-selection-verification.md)、[P2-f 重复轨道分页复核](genome-repeat-pagination-verification.md)、[P2-g 每页条数](genome-page-size-verification.md) 和 [P2-h 注释类型目录](genome-feature-type-catalog-verification.md)，以各批次验证记录为准
+> 设计版本：v2；设计阶段仅更改设计及隔离实验文件。后续目标轮次 2–7 已分批实施 P1-a、[P2-a 缺失结合区修复](genome-browser-binding-verification.md)、[P2-b 已加载模型完整性及有效 SVG](genome-model-completeness-verification.md)、[P2-c 窗口注释快照隔离](genome-annotation-snapshot-verification.md)、[P2-d 窗口注释分页](genome-feature-pagination-verification.md)、[P2-e 翻页保持所选基因模型](genome-annotation-selection-verification.md)、[P2-f 重复轨道分页复核](genome-repeat-pagination-verification.md)、[P2-g 每页条数](genome-page-size-verification.md)、[P2-h 注释类型目录](genome-feature-type-catalog-verification.md) 和 [P2-i 类型筛选](genome-feature-type-filter-verification.md)，以各批次验证记录为准
 > 基线提交：`4d18630`；工作树非干净，保留全部已有改动
 
 ## 范围与准入规则
@@ -178,6 +178,8 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /tmp/primer-extension-ablation/bin/pyth
 复用 `/features?seqid&type&track&start&end&page&page_size&include_ancestors=true`。接口的 start/end 仍为 1-based closed；转成图层 0-based half-open 只经具名函数。total 是查询匹配项总数，祖先闭包使 items.length 可能大于 page_size；已加载主项、祖先项、绘制模型数分别统计，不能直接用 items.length 判断分页完成。unresolved_parent_ids 明示，不伪造父节点。
 
 分页代替静默 slice(0,12)：主图默认选中模型，其他模型按页查看；保留全数据入口和已加载/总数。SVG 导出注明“当前视图”，全注释导出不从被裁剪 SVG 反推。
+
+2026-10-03 轮次 7（同批续三）：**P2-i 注释类型筛选**——面板分页行内的单选下拉，选项与计数全部来自 P2-h 目录（含实际自定义类型），筛选走既有 `type` 参数；改类型与改每页条数共用同一个回到第 1 页的动作；目录 `available:false` 时只留“全部类型”并透出服务端的重建说明，不编造列表。**本轮的真实收获来自浏览器**：装配测试绿着的时候，真实点击 `gene` 发现 chip 写“仅显示 gene”却返回全部 670 条——服务端 `type` 只有 orf/bed/gff/cds 四个格式选择器生效，普通注释类型（gene/exon/mRNA/UTR/自定义）一直被忽略。已改为按记录 `type` 匹配（大小写不敏感、响应保留原拼写），四个格式选择器语义显式保留（`LEGACY_TYPE_SELECTORS`），祖先闭包与分页计数不变。前端 3 项装配 + 后端 6 项（含“目录计数与过滤查询逐类型核对一致”）+ 浏览器 4 项（670 → 68 条，0 控制台错误），完整门禁后端 1327 passed / 前端 59 files / 456 tests。注意：筛选是**记录级**的，选 gene 时每个基因锚点各占一行且没有 exon/CDS 段，因此结构行数可能上升而不是下降；界面不宣称模型级筛选。见 [P2-i 验证](genome-feature-type-filter-verification.md)。
 
 2026-10-03 轮次 7（同批续二）：**P2-h 注释类型目录接口**——`GET /api/v1/genomes/{id}/feature-types?seqid=&track=`，返回该 seqid/track 的**全量**类型计数（接口不接受窗口参数，从契约上排除了“把窗口数字当总量”），类型串原样保留、repeat 仍为 track、未知 track 返回 422。计数是发布注释时**本来就走一遍**的分区写入的副产物（manifest 里的 `type_counts`），读取路径不碰任何注释记录；测试用“被调用即失败”的桩强制这一点。旧 store（没有该直方图）返回 `available:false` + `rebuild_required:true` + 空列表 + 重建提示，而不是扫一遍 GFF 凑数字；重建路径复用既有的重新附加注释，不新增端点。7 项接口测试 + 完整后端 1321 passed / ruff exit 0，`docs/api/backend-reference.md` 已刷新。前端类型筛选控件仍未接入，`annotation_revision` 目前取自 manifest generation、尚未纳入查询身份。见 [P2-h 验证](genome-feature-type-catalog-verification.md)。
 

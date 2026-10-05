@@ -25,7 +25,7 @@ import ResultsPanel from "@/features/results/ResultsPanel"
 import GenomeContextPanel, { GENOME_CONTEXT_PAGE_SIZES, GENOME_CONTEXT_WINDOW_SIZES } from "./GenomeContextPanel"
 import { mergeSpecificityReports, mergeCombinedSpecificityReports } from "./specificityRanking"
 export { mergeSpecificityReports, mergeCombinedSpecificityReports } from "./specificityRanking"
-import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGenomeRegion, useGenomeRegionWindow, useGenomeFeatures, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob, useSaveTemplate } from "@/shared/api/hooks"
+import { useDesignPrimers, useLocalPairSpecificity, useGenomes, useGenome, useGenomeRegion, useGenomeRegionWindow, useGenomeFeatures, useGenomeFeatureTypes, useUploadGenome, useUploadGenomeSupportingFiles, useDeleteGenome, useJob, useSaveTemplate } from "@/shared/api/hooks"
 import { parseFastaRecords, validateSequenceText } from "@/shared/lib/sequence-utils"
 import { SEQUENCE_TEXT_ACCEPT, readSequenceFileText } from "@/shared/lib/sequenceFile"
 import { DESIGN_PARAM_SECTIONS, parsePrimer3Value, designParamHelp } from "@/primer3-design-params"
@@ -768,6 +768,18 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const [contextFeaturePageSize, setContextFeaturePageSize] = useState(GENOME_CONTEXT_PAGE_SIZES[GENOME_CONTEXT_PAGE_SIZES.length - 1])
   function changeContextFeaturePageSize(nextSize) {
     setContextFeaturePageSize(nextSize)
+    resetContextPaging()
+  }
+  // P2-i: the type filter is part of the query identity, so any change to it
+  // starts again at page 1 instead of keeping a page number that now means a
+  // different slice of the window. Repeat stays a track: this filter never
+  // lists or sets it.
+  const [contextFeatureType, setContextFeatureType] = useState(null)
+  function changeContextFeatureType(nextType) {
+    setContextFeatureType(nextType || null)
+    resetContextPaging()
+  }
+  function resetContextPaging() {
     setContextFeaturePage(1)
     setContextRepeatPage(1)
   }
@@ -869,11 +881,15 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   // P2-e: the annotation selection is window-scoped as well. It survives paging
   // inside one window, but a selection ID belonging to another genome or window
   // is not a valid identity here, so it is released instead of kept as a ghost.
-  // P2-f: the TE / repeat page is window-scoped for the same reason.
+  // P2-f: the TE / repeat page is window-scoped for the same reason. P2-i: the
+  // type filter is window-scoped too — a different chromosome carries different
+  // types, so keeping a type from the previous window would offer a filter the
+  // new window cannot satisfy.
   useEffect(() => {
     setContextFeaturePage(1)
     setContextRepeatPage(1)
     setSelectedContextAnnotationId(null)
+    setContextFeatureType(null)
   }, [selectedGenomeId, contextRequest?.seqid, contextRequest?.position, contextWindowSize])
   const { data: contextData, isFetching: contextLoading } = useGenomeRegionWindow(selectedGenomeId, {
     seqid: contextRequest?.seqid,
@@ -884,6 +900,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   const { data: contextFeatureData, isFetching: contextFeatureDataLoading, error: contextFeatureError } = useGenomeFeatures(selectedGenomeId, {
     page: contextFeaturePage,
     pageSize: contextFeaturePageSize,
+    featureType: contextFeatureType,
     track: "reference",
     includeAncestors: true,
     seqid: contextRequest?.seqid,
@@ -892,6 +909,13 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
     enabled: Boolean(contextRegion && selectedGenome?.indexed),
   })
 
+  // P2-i: the catalog is per sequence and per track; by contract it counts the
+  // whole selection, so it is fetched once per scope rather than per page.
+  const { data: contextFeatureTypes, isFetching: contextFeatureTypesLoading } = useGenomeFeatureTypes(selectedGenomeId, {
+    seqid: contextRequest?.seqid,
+    track: "reference",
+    enabled: Boolean(contextRequest?.seqid && selectedGenome?.indexed),
+  })
   const { data: repeatFeatureData, isFetching: repeatFeatureLoading, error: repeatFeatureError } = useGenomeFeatures(selectedGenomeId, {
     page: contextRepeatPage,
     pageSize: contextFeaturePageSize,
@@ -1907,6 +1931,10 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
           featuresRequestedPage={contextFeaturePage}
           featuresPageSize={contextFeaturePageSize}
           onFeaturesPageSizeChange={changeContextFeaturePageSize}
+          featureTypes={contextFeatureTypes}
+          featureTypesLoading={contextFeatureTypesLoading}
+          selectedFeatureType={contextFeatureType}
+          onSelectFeatureType={changeContextFeatureType}
           featuresTotalPages={contextFeatureSummary.totalPages}
           featuresTotal={contextFeatureSummary.total}
           featuresLoadedCount={contextFeatureSummary.loadedPrimary}

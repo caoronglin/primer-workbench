@@ -545,6 +545,12 @@ export default memo(function GenomeContextPanel({
   featuresRequestedPage = null,
   featuresPageSize = GENOME_CONTEXT_PAGE_SIZES[GENOME_CONTEXT_PAGE_SIZES.length - 1],
   onFeaturesPageSizeChange = null,
+  // P2-i: the type filter reuses the existing `type` parameter; its option
+  // list and counts come from the catalog (whole selection, never the window).
+  featureTypes = null,
+  featureTypesLoading = false,
+  selectedFeatureType = null,
+  onSelectFeatureType = null,
   featuresTotalPages = 0,
   featuresTotal = 0,
   featuresLoadedCount = 0,
@@ -855,14 +861,18 @@ export default memo(function GenomeContextPanel({
   const annotationSelectionOffPage = hasAnnotationSelection && !selectedAnnotationFeature && featuresTotalPages > 1
   const showAnnotationSelectionControls = hasAnnotationSelection && featuresTotalPages > 1
   const referencePagingRowVisible = featuresTotalPages > 0 || featurePageCount > 0 || featuresUnresolvedParentIds.length > 0
+  // P2-i: only the catalog's own types are offered. If it cannot answer, the
+  // filter still works as "全部" and says why — it never invents a list.
+  const catalogAvailable = featureTypes?.available !== false
+  const catalogTypeRows = catalogAvailable && Array.isArray(featureTypes?.types) ? featureTypes.types : []
+  const activeFeatureType = String(selectedFeatureType ?? "")
   // P2-g: the record count per page governs the whole window, so the control
   // has to stay reachable even when only the TE track is paged — a window can
   // carry TE records and no reference annotation at all (found in a real
   // browser on exactly such a contig).
   const renderPageSizeControl = (marginClass) => {
     if (typeof onFeaturesPageSizeChange !== "function") return null
-    return (
-      <label className={marginClass + " inline-flex items-center gap-1 text-[10px] text-muted-foreground"}>
+    return (      <label className={marginClass + " inline-flex items-center gap-1 text-[10px] text-muted-foreground"}>
         <span className="whitespace-nowrap">{t("design.contextFeaturePageSize")}</span>
         <Select
           className="h-7 w-[4.5rem] text-[10px]"
@@ -1314,6 +1324,39 @@ export default memo(function GenomeContextPanel({
                 different records, and carrying the number over would silently
                 jump the user somewhere else. */}
             {renderPageSizeControl("ml-auto")}
+            {/* P2-i: type filter. `repeat` stays a track and is never listed as
+                a type; the counts come from the catalog, which reports the whole
+                selection rather than the current window. */}
+            {typeof onSelectFeatureType === "function" && (
+              <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                <span className="whitespace-nowrap">{t("design.contextFeatureType")}</span>
+                <Select
+                  className="h-7 w-[8rem] text-[10px]"
+                  value={activeFeatureType}
+                  aria-label={t("design.contextFeatureType")}
+                  disabled={featureTypesLoading && !featureTypes}
+                  onChange={(event) => {
+                    const nextType = String(event.target.value || "")
+                    onSelectFeatureType(nextType || null)
+                  }}
+                >
+                  <option value="">{t("design.contextFeatureTypeAll", { total: formatNumber(featuresTotal) })}</option>
+                  {catalogTypeRows.map((row) => (
+                    <option key={row.type} value={row.type}>{String(row.type) + " (" + formatNumber(row.count) + ")"}</option>
+                  ))}
+                </Select>
+              </label>
+            )}
+            {!catalogAvailable && (
+              <span role="status" className="text-warning" data-testid="feature-type-unavailable">
+                {t("design.contextFeatureTypeUnavailable", { note: String(featureTypes?.note || "").trim() })}
+              </span>
+            )}
+            {activeFeatureType && (
+              <span className="inline-flex items-center gap-1 text-[10px] text-primary" data-testid="feature-type-filter-chip">
+                {t("design.contextFeatureTypeFiltered", { type: activeFeatureType })}
+              </span>
+            )}
             {typeof onFeaturesPageChange === "function" && featurePageCount > 1 && (
               <span className="inline-flex items-center gap-1">
                 <Button

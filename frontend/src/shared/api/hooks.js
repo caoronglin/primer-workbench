@@ -26,6 +26,7 @@ export const queryKeys = {
   referenceResources: () => ["genome-reference-resources"],
   genomeDetail: (id) => ["genomes", id],
   genomeFeatures: (id, params) => ["genomes", id, "features", params],
+  genomeFeatureTypes: (id, params) => ["genomes", id, "feature-types", params],
   genomeRegion: (id, params) => ["genomes", id, "region", params],
   usage: () => ["usage"],
   batchJob: (jobId) => ["batch", jobId],
@@ -658,6 +659,27 @@ export function useGenomeFeatures(genomeId, params) {
       if (track) qs.set("track", track)
       if (includeAncestors) qs.set("include_ancestors", "true")
       return apiClient.get(`/api/v1/genomes/${encodeURIComponent(genomeId)}/features?${qs.toString()}`, { signal })
+    },
+    enabled: Boolean(genomeId) && enabled,
+    staleTime: 5 * 60_000,
+  })
+}
+
+/**
+ * P2-i: the annotation type catalog for one sequence/track. It answers with
+ * whole-selection counts, so the UI never presents a window number as a total,
+ * and it reports `available: false` when the store predates the catalog instead
+ * of guessing a type list.
+ */
+export function useGenomeFeatureTypes(genomeId, { seqid, track, enabled = true } = {}) {
+  return useQuery({
+    queryKey: queryKeys.genomeFeatureTypes(genomeId, { seqid, track }),
+    queryFn: ({ signal }) => {
+      const qs = new URLSearchParams()
+      if (seqid) qs.set("seqid", seqid)
+      if (track) qs.set("track", track)
+      const suffix = qs.toString()
+      return apiClient.get(`/api/v1/genomes/${encodeURIComponent(genomeId)}/feature-types${suffix ? "?" + suffix : ""}`, { signal })
     },
     enabled: Boolean(genomeId) && enabled,
     staleTime: 5 * 60_000,

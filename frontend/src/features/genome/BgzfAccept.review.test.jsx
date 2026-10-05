@@ -34,6 +34,7 @@ vi.mock("@/shared/api/hooks", async (importOriginal) => {
     useGenomeRegion: mutation,
     useGenomeRegionWindow: () => query(null),
     useGenomeFeatures: () => query({ items: [], has_more: false }),
+    useGenomeFeatureTypes: () => query({ types: [], total: 0, available: true }),
     useDeleteGenome: mutation,
     useSaveTemplate: mutation,
     // BatchPage

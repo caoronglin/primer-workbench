@@ -34,6 +34,7 @@ vi.mock("@/shared/api/hooks", async (importOriginal) => {
     useGenomeRegion: () => ({ mutateAsync: hk.regionMutate, isPending: false }),
     useGenomeRegionWindow: () => query({ sequence: "ACGT", start: 0, end: 4, length: 4, position: 3 }),
     useGenomeFeatures: () => query({ items: [], has_more: false }),
+    useGenomeFeatureTypes: () => query({ types: [], total: 0, available: true }),
     useUploadGenome: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useUploadGenomeSupportingFiles: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useDeleteGenome: () => ({ mutateAsync: vi.fn(), isPending: false }),
