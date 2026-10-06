@@ -604,7 +604,7 @@ def test_a_failed_job_carries_the_error_code_so_the_ui_can_branch():
                 "input_kind": "protein",
                 "sequence": PROTEIN_SHORT,
                 "seed": 7,
-                # Unavoidable: every product starts with ATG.
+                # This fixture starts with M, whose standard-code codon is ATG.
                 "constraints": {"avoid_patterns": ["ATG"]},
             },
         )

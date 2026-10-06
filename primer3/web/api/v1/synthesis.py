@@ -1,5 +1,6 @@
 """Synthesis optimisation endpoint: submit a job, then read the report."""
 import hashlib
+import json
 
 from fastapi import APIRouter, Request
 
@@ -41,6 +42,10 @@ def optimize(body: SynthesisRequest):
     except SynthesisEngineUnavailableError as exc:
         raise ValidationError(str(exc)) from exc
 
+    # Hash the validated request, including defaults and every constraint.
+    # Sequence-only hashing incorrectly reused an active job with other rules.
+    payload = json.dumps(body.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+    request_digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
     executor = get_executor()
     job = executor.submit(
         "synthesis_optimize",
@@ -53,15 +58,9 @@ def optimize(body: SynthesisRequest):
             "engine": "dnachisel",
         },
         priority="interactive",
-        # A digest, not the payload: the executor caps a dedupe key at 4096
-        # bytes, and embedding the sequence made every protein past roughly four
-        # thousand residues fail submission with an opaque 500. Hashing keeps
-        # identical requests deduplicating while the key length stops depending
-        # on the input.
-        dedupe_key=(
-            f"synthesis:{body.input_kind}:{body.genetic_code}:{body.seed}:"
-            f"{hashlib.sha256(body.sequence.encode()).hexdigest()}"
-        ),
+        # A fixed-length digest stays below the executor's 4096-byte cap even
+        # at the declared 30k input limit. Keep list order: it reaches the solver.
+        dedupe_key=f"synthesis:v2:{request_digest}",
         request=body,
         # Zero means "no deadline", which is the only honest spelling of that.
         timeout_seconds=get_settings().synthesis_timeout_seconds or None,
