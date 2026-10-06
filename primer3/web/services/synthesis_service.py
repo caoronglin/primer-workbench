@@ -29,7 +29,13 @@ import hashlib
 import time
 from typing import Any
 
-from ..errors import ValidationError
+from ..errors import (
+    AppError,
+    JobCancelledError,
+    SynthesisInfeasibleError,
+    SynthesisTimeoutError,
+    ValidationError,
+)
 from ..schemas.synthesis import (
     CodonUsageReport,
     ConstraintStatus,
@@ -61,6 +67,31 @@ PROTEIN_IDENTITY_NOTE = (
 )
 
 _STOP_CODONS = ("TAA", "TAG", "TGA")
+
+
+def _cancelled(job) -> bool:
+    """Whether the caller has asked for this job to stop.
+
+    `Job.cancellation_token` is a property, but a test double or a future job
+    type may expose it as a method, so both shapes are accepted rather than
+    assuming one. An object that exposes neither is treated as not cancelled:
+    inventing a cancellation would abort a run nobody asked to abort.
+    """
+    token = getattr(job, "cancellation_token", None)
+    if callable(token):
+        token = token()
+    return bool(getattr(token, "cancelled", False))
+
+
+def _is_module_error(exc: BaseException) -> bool:
+    """True for failures raised by this module rather than by the solver.
+
+    The solver wrapper turns everything else into an infeasible state, which
+    is right for the engine and wrong for our own bugs: a typo in a report
+    builder would otherwise be reported to the user as "your constraints are
+    contradictory".
+    """
+    return isinstance(exc, (SynthesisEngineUnavailableError, ValidationError))
 
 
 class SynthesisEngineUnavailableError(RuntimeError):
@@ -306,13 +337,26 @@ class SynthesisService:
             protein = protein[:-1]
         return protein if protein.endswith("*") else protein + "*"
 
-    def optimize(self, request: SynthesisRequest, job=None) -> SynthesisReport:
+    def optimize(self, request: SynthesisRequest, job=None, timeout_seconds: float | None = None) -> SynthesisReport:
         started = time.perf_counter()
         table, table_id, table_digest = codon_table_snapshot()
         engine = self._engine()
         warnings: list[str] = []
+        deadline = None if timeout_seconds is None else started + max(timeout_seconds, 0.0)
 
         def stage(percent: float, message: str) -> None:
+            # Cancellation and the deadline are checked here rather than inside
+            # the solver because `problem.optimize()` is one blocking call: a
+            # stage boundary is the only place this process regains control, so
+            # a cancelled run stops at the next boundary instead of running to
+            # the end and then being thrown away.
+            if job is not None and _cancelled(job):
+                raise JobCancelledError(job.job_id)
+            if deadline is not None and time.perf_counter() > deadline:
+                raise SynthesisTimeoutError(
+                    timeout_seconds=timeout_seconds,
+                    elapsed_ms=round((time.perf_counter() - started) * 1000.0, 3),
+                )
             # The steps are reported because they are the ones a caller waits
             # on, and "still running" for two minutes with no state is exactly
             # when a user wonders whether the job is stuck.
@@ -336,9 +380,9 @@ class SynthesisService:
             objectives=[engine["CodonOptimize"](species=CODON_TABLE_SPECIES)],
             logger=None,
         )
-        problem.resolve_constraints()
+        self._solve(problem, request, resolve=True)
         stage(55, "Optimising")
-        problem.optimize()
+        self._solve(problem, request, resolve=False)
         optimized_dna = problem.sequence
 
         stage(85, "Re-checking the product independently")
@@ -356,6 +400,64 @@ class SynthesisService:
             elapsed_ms=elapsed_ms,
             warnings=warnings,
         )
+
+    def _solve(self, problem, request: SynthesisRequest, *, resolve: bool) -> None:
+        """Run one solver call and turn its failure modes into named states.
+
+        DnaChisel signals unsatisfiable constraints with `NoSolutionError`, but
+        on some inputs it aborts with a plain internal error instead — measured
+        on a pinned-base fixture as `AttributeError: 'NoneType' object has no
+        attribute 'evaluate'`. Handing that to a user verbatim says nothing about
+        their request, so every engine-internal failure out of the solver becomes
+        infeasible with the original text kept as detail. Failures raised by this
+        module's own code are re-raised untouched so a real bug stays traceable.
+        """
+        constraint_id = None
+        try:
+            # Inside the guard on purpose: this only picks wording for an error
+            # message, and a mistake here must not become a second, unrelated
+            # failure on top of the one being reported.
+            constraint_id = self._likely_constraint_id(request)
+            if resolve:
+                problem.resolve_constraints()
+            else:
+                problem.optimize()
+        except AppError:
+            raise
+        except Exception as exc:
+            if _is_module_error(exc):
+                raise
+            if type(exc).__name__ == "NoSolutionError":
+                detail = str(getattr(exc, "message", "") or "")
+                offender = getattr(exc, "constraint", None)
+                named = constraint_id
+                if offender is not None and getattr(offender, "id", None):
+                    named = str(offender.id)
+                raise SynthesisInfeasibleError(
+                    constraint_id=named, detail=detail, engine_error=type(exc).__name__
+                ) from exc
+            raise SynthesisInfeasibleError(
+                constraint_id=constraint_id, engine_error=f"{type(exc).__name__}: {exc}"
+            ) from exc
+
+    def _likely_constraint_id(self, request: SynthesisRequest) -> str | None:
+        """Name the constraint most likely responsible, for the error message.
+
+        This is a hint, not a diagnosis. A tight homopolymer ceiling is the usual
+        culprit because a run of K, R, I or N cannot be broken synonymously, but
+        the engine has the final say and may name a different one. Every lookup
+        goes through getattr so the wording can never itself raise.
+        """
+        constraints = request.constraints
+        ceiling = getattr(constraints, "max_homopolymer", None)
+        if ceiling is not None and ceiling <= 6:
+            return "max_homopolymer"
+        if getattr(constraints, "avoid_patterns", None):
+            return "avoid_patterns"
+        if getattr(constraints, "avoid_enzyme_sites", None):
+            return "avoid_enzyme_sites"
+        return None
+
 
     def _report(
         self,

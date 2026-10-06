@@ -102,6 +102,49 @@ class ResourceBusyError(AppError):
         )
 
 
+class SynthesisInfeasibleError(AppError):
+    """Raised when the constraints cannot all hold on the given sequence.
+
+    This is a distinct state, not a validation error and not a solver crash: the
+    input is well formed, the solver ran, and the answer is "no". Reporting it
+    as a failure would blame the tool for a request that is simply impossible,
+    so the offending constraint travels with the message to make it actionable.
+    """
+
+    def __init__(self, *, constraint_id: str | None = None, detail: str = "", engine_error: str = ""):
+        where = constraint_id or "the constraint set"
+        message = f"No sequence satisfies {where} together with the other constraints."
+        if detail:
+            message = f"{message} {detail}"
+        if engine_error:
+            # Kept separate: the engine's own text is often an internal
+            # AttributeError, which explains the failure but not the fix.
+            message = f"{message} Solver detail: {engine_error}"
+        super().__init__(
+            message,
+            status_code=422,
+            error_code="synthesis_infeasible",
+            details={"constraint_id": constraint_id, "engine_error": engine_error},
+        )
+
+
+class SynthesisTimeoutError(AppError):
+    """Raised when optimisation passes its deadline.
+
+    A timeout is reported rather than returned as a partial sequence: a
+    half-solved sequence that looks finished is the worse outcome, because the
+    independent re-check would never get the chance to catch it.
+    """
+
+    def __init__(self, *, timeout_seconds: float, elapsed_ms: float = 0.0):
+        super().__init__(
+            f"Optimisation exceeded its {timeout_seconds:g}s deadline and was stopped; no sequence was produced.",
+            status_code=504,
+            error_code="synthesis_timeout",
+            details={"timeout_seconds": timeout_seconds, "elapsed_ms": elapsed_ms},
+        )
+
+
 class JobQueueFullError(AppError):
     """Raised when the bounded worker queue cannot accept another job."""
 

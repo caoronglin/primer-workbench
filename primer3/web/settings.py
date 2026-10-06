@@ -293,6 +293,8 @@ class Settings(BaseSettings):
             raise ValueError("job_progress_persist_interval must not be negative")
         if self.cleanup_interval_seconds < 0:
             raise ValueError("cleanup_interval_seconds must not be negative")
+        if self.synthesis_timeout_seconds < 0:
+            raise ValueError("synthesis_timeout_seconds must not be negative (0 disables the deadline)")
         if self.bowtie_window_cache_limit < 0:
             raise ValueError("bowtie_window_cache_limit must not be negative")
         if self.job_ttl_hours < 0:
@@ -344,6 +346,13 @@ class Settings(BaseSettings):
     # Bowtie 1 can parallelize first-time index construction. The service also
     # caps this request to the host's reported CPU count.
     bowtie_build_threads: int = 4
+    # A codon optimisation that runs for minutes is usually a constraint set the
+    # solver cannot satisfy rather than a slow one. The deadline is checked at
+    # stage boundaries and reports a timeout instead of returning a partial
+    # sequence, because a half-solved sequence that looks finished would never
+    # get the independent re-check that would catch it. Zero disables the
+    # deadline; a negative value is rejected so "no limit" has one spelling.
+    synthesis_timeout_seconds: float = 300.0
     # Optional mature FASTA indexers. ``auto`` prefers samtools/htslib, then
     # SeqKit, and finally the bounded Python fallback.
     fasta_indexer: str = "auto"

@@ -434,3 +434,152 @@ class TestHttpContract:
         status = report["constraints"][0]
         assert status["satisfied_after"] is True
         assert translate(report["optimized_dna"]) == report["baseline_protein"]
+
+
+# --- Cancellation, timeout and infeasibility ---------------------------------
+#
+# The spec says these three "return a traceable state as-is, and an unfinished
+# sequence never overwrites the original template". None of that works if the
+# engine's own failure text reaches the user, so these tests pin the state
+# rather than the wording.
+
+class _StubToken:
+    def __init__(self, cancelled=False):
+        self.cancelled = cancelled
+
+
+class _StubJob:
+    """Mirrors the real `Job` surface the service touches.
+
+    `cancellation_token` is a property on the real class, so the double has to be
+    one too: a method here is what let a wrong `job.cancellation_token()` call
+    pass every test and then fail inside the executor.
+    """
+
+    def __init__(self, job_id="job-stub", cancelled=False):
+        self.job_id = job_id
+        self.progress = type("P", (), {"update": lambda self, **kw: None})()
+        self.cancellation_token = _StubToken(cancelled)
+
+
+def test_a_cancelled_run_stops_at_the_next_stage_boundary():
+    from primer3.web.errors import JobCancelledError
+
+    job = _StubJob(job_id="job-42", cancelled=True)
+    service = SynthesisService(engine_loader=lambda: _import_engine())
+    with pytest.raises(JobCancelledError) as caught:
+        service.optimize(request_for(PROTEIN_SHORT), job=job)
+    assert caught.value.details["job_id"] == "job-42"
+
+
+def test_a_run_that_passes_its_deadline_reports_a_timeout_not_a_slow_success():
+    from primer3.web.errors import SynthesisTimeoutError
+
+    # A deadline already in the past must trip before any solving happens.
+    service = SynthesisService(engine_loader=lambda: _import_engine())
+    with pytest.raises(SynthesisTimeoutError) as caught:
+        service.optimize(request_for(PROTEIN_SHORT), job=_StubJob(), timeout_seconds=0.0)
+    assert "timeout" in caught.value.error_code
+
+
+def test_a_timed_out_run_never_returns_a_sequence():
+    from primer3.web.errors import SynthesisTimeoutError
+
+    service = SynthesisService(engine_loader=lambda: _import_engine())
+    try:
+        report = service.optimize(request_for(PROTEIN_SHORT), timeout_seconds=0.0)
+    except SynthesisTimeoutError:
+        return
+    # Returning a report at all is the failure: an unfinished optimisation must
+    # not hand back a sequence that looks finished.
+    raise AssertionError(f"a zero-second deadline still produced {report!r}")
+
+
+def test_an_unsatisfiable_run_reports_infeasible_and_names_the_offending_constraint():
+    from primer3.web.errors import SynthesisInfeasibleError
+
+    # Every protein product starts with ATG, so forbidding that pattern makes the
+    # request unsatisfiable no matter how the rest is back-translated. Two earlier
+    # attempts at this fixture were wrong and are worth recording: twelve
+    # threonines are satisfiable (T has two codons, ACT/ACC alternate), and five
+    # methionines are satisfiable too (ATGATG has no homopolymer at all).
+    impossible = request_for(
+        PROTEIN_SHORT,
+        constraints=SynthesisConstraints(avoid_patterns=["ATG"]),
+    )
+    service = SynthesisService(engine_loader=lambda: _import_engine())
+    with pytest.raises(SynthesisInfeasibleError) as caught:
+        service.optimize(impossible)
+    # The user has to be able to tell which constraint to relax, so the
+    # identifier travels with the failure.
+    assert "avoid_patterns" in str(caught.value)
+    # DnaChisel's own text is kept because it names the offending position,
+    # which is strictly more useful than the identifier alone.
+    assert "ATG" in str(caught.value)
+
+
+def test_a_failed_optimisation_never_reports_a_sequence():
+    """Whatever the engine raises, the job must not end up with a sequence."""
+
+    class _ExplodingProblem:
+        def __init__(self, **kwargs):
+            self.sequence = "ATGTAA"
+
+        def resolve_constraints(self):
+            raise AttributeError("'NoneType' object has no attribute 'evaluate'")
+
+        def optimize(self):
+            raise AssertionError("must not be reached")
+
+    engine = _import_engine()
+    engine["DnaOptimizationProblem"] = _ExplodingProblem
+    service = SynthesisService(engine_loader=lambda: engine)
+    with pytest.raises(Exception) as caught:
+        service.optimize(request_for(PROTEIN_SHORT))
+    # An engine-internal AttributeError is meaningless to a user, so it is
+    # wrapped into something that names the cause.
+    assert not isinstance(caught.value, AttributeError), "raw engine error leaked to the caller"
+
+
+def test_the_deadline_comes_from_settings_and_zero_means_no_deadline():
+    from primer3.web.settings import Settings
+
+    # Documented behaviour, not an implementation detail: the default is finite,
+    # zero is the only spelling of "no limit", and a negative value is a
+    # configuration mistake rather than a second way to disable it.
+    assert Settings().synthesis_timeout_seconds > 0
+    assert Settings(synthesis_timeout_seconds=0).synthesis_timeout_seconds == 0
+    with pytest.raises(ValueError, match="synthesis_timeout_seconds"):
+        Settings(synthesis_timeout_seconds=-1)
+
+
+def test_a_run_without_a_deadline_still_produces_a_report():
+    """Disabling the deadline must not change what a normal run returns."""
+    service = SynthesisService(engine_loader=lambda: _import_engine())
+    report = service.optimize(request_for(PROTEIN_SHORT), timeout_seconds=None)
+    assert report.protein_identical is True
+    assert report.optimized_dna
+
+
+def test_a_long_protein_is_accepted_instead_of_failing_with_a_500():
+    """A 6000-residue protein is inside the declared 30k limit.
+
+    It used to fail with `internal_error` because the dedupe key embedded the
+    whole sequence and blew past the executor's 4096-byte cap. A test that only
+    inspected the key format would have passed while the endpoint kept failing,
+    so this one drives the endpoint and requires a job back.
+    """
+    from fastapi.testclient import TestClient
+
+    from primer3.web.app import create_app
+
+    long_protein = "MKTAYIAKQR" * 600
+    assert len(long_protein) <= 30_000
+    with TestClient(create_app()) as client:
+        response = client.post(
+            "/api/v1/synthesis/optimize",
+            json={"input_kind": "protein", "sequence": long_protein, "seed": 7},
+        )
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] in {"queued", "running", "completed"}
+    assert response.json()["job_id"]

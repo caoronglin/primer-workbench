@@ -1,4 +1,6 @@
 """Synthesis optimisation endpoint: submit a job, then read the report."""
+import hashlib
+
 from fastapi import APIRouter
 
 from ...errors import ValidationError
@@ -8,6 +10,7 @@ from ...services.synthesis_service import (
     SynthesisService,
     codon_table_snapshot,
 )
+from ...settings import get_settings
 from ...workers.executor import get_executor
 
 router = APIRouter(tags=["synthesis"])
@@ -45,8 +48,18 @@ def optimize(body: SynthesisRequest):
             "engine": "dnachisel",
         },
         priority="interactive",
-        dedupe_key=f"synthesis:{body.input_kind}:{body.genetic_code}:{body.seed}:{body.model_dump_json()}",
+        # A digest, not the payload: the executor caps a dedupe key at 4096
+        # bytes, and embedding the sequence made every protein past roughly four
+        # thousand residues fail submission with an opaque 500. Hashing keeps
+        # identical requests deduplicating while the key length stops depending
+        # on the input.
+        dedupe_key=(
+            f"synthesis:{body.input_kind}:{body.genetic_code}:{body.seed}:"
+            f"{hashlib.sha256(body.sequence.encode()).hexdigest()}"
+        ),
         request=body,
+        # Zero means "no deadline", which is the only honest spelling of that.
+        timeout_seconds=get_settings().synthesis_timeout_seconds or None,
     )
     return SynthesisJobResponse(
         job_id=job.job_id,
