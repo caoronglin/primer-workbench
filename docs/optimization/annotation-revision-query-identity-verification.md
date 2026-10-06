@@ -1,7 +1,7 @@
 # P2-j 注释修订号纳入查询身份
 
 > 日期：2026-10-05
-> 状态：**已实施**。`annotation_revision` 进入 feature 查询身份，重新发布注释时页面按新快照重取；完整门禁通过。密集模型冷/热性能测量未做。
+> 状态：**已实施**。`annotation_revision` 进入 feature 查询身份，重新发布注释时页面按新快照重取；完整门禁通过。密集模型冷/热性能**已测量**（见 [密集模型性能](genome-dense-model-performance-verification.md)）：基因×模型配对是二次的（拟合指数 1.80），10⁵ 规模外推约 61 秒故未实测。
 > 基线提交：`682e0c7`（P1 删除并发保护）
 > 父方案：[扩展设计 v2](genome-extension-ablation-2026-10-02.md) §P2 line 198
 
@@ -57,7 +57,7 @@ repeat 轨道**不**用参考轨的 revision：两者是不同 store、各有各
 - **没有真实浏览器验收**。全部是 jsdom 装配级证据。
 - **重复轨道的 revision 未处理**。repeat 目录接口本轮没有，`useGenomeFeatureTypes` 只对 reference track 调用。要让 repeat 也绑定快照，需要一个 repeat 的目录或修订来源，未做。
 - **CDS 摘要那条查询（line 865，`featureType: "cds"`）没接 revision**。它不受类型筛选影响，绑 reference 轨道的 revision 会带来无谓重取；若将来该轨道的注释可能被重发布，需要另行处理。
-- **P2 剩余的密集模型冷/热性能测量未做**。这需要构造 10 万级基因模型的注释集并测首屏与翻页耗时，本轮没有。
+- **P2 剩余的密集模型冷/热性能已测**（后续轮次），结论见 [密集模型性能](genome-dense-model-performance-verification.md)：`GenomeContextPanel` 逐基因 `find` 模型是二次配对，10⁵ 规模外推约 61 秒因此未实测；480 模型时首次挂载 401 ms、热 P50 249 ms。真实浏览器数字与翻页耗时仍未测。
 - 客户端仍以 `staleTime: 5 * 60_000` 为准；revision 进入身份解决的是"同一缓存条目被不同快照复用"，不改变过期策略本身。
 
 ## 回滚单元
