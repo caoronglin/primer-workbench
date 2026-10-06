@@ -216,3 +216,22 @@ class SynthesisJobResponse(BaseModel):
     input_kind: str
     genetic_code: str
     seed: int | None
+
+
+class SynthesisTemplateRequest(BaseModel):
+    """Display name for the derived library entry.
+
+    Validated by the genome service, which owns the naming rules; the length
+    bound here only keeps an unbounded string out of the log.
+    """
+    name: str = Field(..., min_length=1, max_length=200)
+
+
+class SynthesisTemplateResponse(BaseModel):
+    genome_id: str
+    name: str
+    # SHA-256 of the sequence this entry was derived from. Content addressing
+    # means the lineage is re-derivable, not something a reader has to trust.
+    parent_sha256: str
+    source_job_id: str
+    optimized_sha256: str

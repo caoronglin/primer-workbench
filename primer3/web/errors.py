@@ -128,6 +128,42 @@ class SynthesisInfeasibleError(AppError):
         )
 
 
+class SynthesisNotSavableError(AppError):
+    """Raised when a job that is not `completed` is asked to persist a template.
+
+    A distinct state from "failed": the run may have failed, been cancelled or
+    timed out, and none of those produce a sequence worth storing. Saving one
+    anyway would put a partial record in the library wearing the appearance of
+    a product, which is exactly what the report's independent re-check exists
+    to prevent.
+    """
+
+    def __init__(self, *, status: str, job_id: str):
+        super().__init__(
+            f"Job {job_id} is '{status}', not 'completed'; there is no finished sequence to save.",
+            status_code=422,
+            error_code="synthesis_not_savable",
+            details={"status": status, "job_id": job_id},
+        )
+
+
+class SynthesisResultUnavailableError(AppError):
+    """Raised when a completed job's report cannot be read back.
+
+    Distinct from "not savable": the run finished, so the honest report is that
+    the result could not be retrieved, not that there was no result. Merging the
+    two once produced a message saying a completed job was "not completed".
+    """
+
+    def __init__(self, *, job_id: str):
+        super().__init__(
+            f"Job {job_id} finished but its report could not be read back; nothing was saved.",
+            status_code=500,
+            error_code="synthesis_result_unavailable",
+            details={"job_id": job_id},
+        )
+
+
 class SynthesisTimeoutError(AppError):
     """Raised when optimisation passes its deadline.
 

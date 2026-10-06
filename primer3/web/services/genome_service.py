@@ -596,6 +596,31 @@ class GenomeService:
         self._publish_genome_metadata(genome_id, {"genome_id": genome_id, "name": safe_name})
         return result
 
+    def store_fasta(self, name: str, fasta: str) -> dict[str, Any]:
+        """Persist an already-formed FASTA as one genome entry.
+
+        `save_pasted_template` cannot serve a caller that built a multi-record
+        FASTA itself: it runs `clean_sequence`, which discards record headers
+        and would collapse the file to a single sequence. The entry id is the
+        file's content hash, so writing the same bytes twice reuses the entry.
+        """
+        safe_name = str(name or "").strip()
+        if not safe_name or any(ch in safe_name for ch in "\r\n\t><"):
+            raise ValidationError("Template name must be non-empty, single-line, and free of '>' or '<'")
+        body = str(fasta or "").strip()
+        if not body.startswith(">"):
+            raise ValidationError("A FASTA must start with '>'")
+        records = [block for block in body.split(">") if block.strip()]
+        if not records:
+            raise ValidationError("A FASTA must contain at least one record")
+        for record in records:
+            if not record.splitlines()[0].strip():
+                raise ValidationError("Every FASTA record needs a header line")
+        result = self._uploads.save_file(f"{safe_name}.fa", body.encode() + b"\n", "text/x-fasta")
+        genome_id = result["file_hash"]
+        self._publish_genome_metadata(genome_id, {"genome_id": genome_id, "name": safe_name})
+        return {"genome_id": genome_id, "name": safe_name, "record_count": len(records)}
+
     def write_upload_chunk(self, upload_id: str, chunk_index: int, data: bytes, expected_sha256: str | None = None) -> dict[str, Any]:
         return self._uploads.write_chunk(upload_id, chunk_index, data, expected_sha256)
 

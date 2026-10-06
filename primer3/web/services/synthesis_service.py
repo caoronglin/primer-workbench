@@ -33,6 +33,8 @@ from ..errors import (
     AppError,
     JobCancelledError,
     SynthesisInfeasibleError,
+    SynthesisNotSavableError,
+    SynthesisResultUnavailableError,
     SynthesisTimeoutError,
     ValidationError,
 )
@@ -458,6 +460,75 @@ class SynthesisService:
             return "avoid_enzyme_sites"
         return None
 
+
+    def save_derived_template(self, *, job: dict[str, Any], name: str) -> dict[str, Any]:
+        """Persist a finished run as a new library entry, keeping its source.
+
+        The spec's phrase is "save as a new derived template, keeping the
+        original data and the parent hash", and the three halves are not
+        decoration:
+
+        - the entry is **new** — content addressing means re-saving the same
+          result returns the same `genome_id` rather than forking the library;
+        - the original is **kept**, so the FASTA carries the baseline as its
+          own record instead of only recording that an original existed;
+        - the parent is **hash-addressed**, so a reader can re-derive the
+          relationship instead of trusting a label.
+
+        A run that is not `completed` is refused. Persisting a cancelled or
+        timed-out job would put a partial sequence in the library looking like
+        a product, which is the one outcome the whole report exists to prevent.
+        """
+        job_id = str(job.get("job_id") or "")
+        status = str(job.get("status") or "")
+        if status != "completed":
+            raise SynthesisNotSavableError(status=status or "unknown", job_id=job_id)
+        # `Job.to_dict()` hands back the report as a `SynthesisReport` object,
+        # not the dict a JSON client sees, so a dict-only check rejects every
+        # real run. Reading one field from a completed job that lacks it is a
+        # different failure from "the run did not finish", and reporting the
+        # first as the second produced the nonsense message "is 'completed',
+        # not 'completed'".
+        report = job.get("result")
+        if report is None:
+            raise SynthesisResultUnavailableError(job_id=job_id)
+        fields = report if isinstance(report, dict) else report.model_dump()
+        baseline_dna = str(fields.get("baseline_dna") or "").strip().upper()
+        optimized_dna = str(fields.get("optimized_dna") or "").strip().upper()
+        if not baseline_dna or not optimized_dna:
+            raise SynthesisResultUnavailableError(job_id=job_id)
+
+        job_id = str(job.get("job_id") or "")
+        parent_sha256 = hashlib.sha256(baseline_dna.encode()).hexdigest()
+        optimized_sha256 = hashlib.sha256(optimized_dna.encode()).hexdigest()
+        # Two records, so the source survives next to the product. One record
+        # holding only the optimised sequence would make the original
+        # unrecoverable from the library alone.
+        fasta = (
+            f">{optimized_sha256[:16]} role=optimized derived_from={parent_sha256} job={job_id}\n"
+            f"{optimized_dna}\n"
+            f">{parent_sha256[:16]} role=baseline job={job_id}\n"
+            f"{baseline_dna}\n"
+        )
+        genomes = self._genomes()
+        # `save_pasted_template` is the wrong door: it runs `clean_sequence`,
+        # which would strip the two record headers and collapse the entry back
+        # to one sequence. The FASTA is written whole.
+        result = genomes.store_fasta(name, fasta)
+        return {
+            "genome_id": result["genome_id"],
+            "name": name,
+            "parent_sha256": parent_sha256,
+            "source_job_id": job_id,
+            "optimized_sha256": optimized_sha256,
+        }
+
+    def _genomes(self):
+        # Imported here so a test can drive the service without the genome
+        # pipeline, and so an unavailable genome extra cannot break synthesis.
+        from .genome_service import GenomeService
+
+        return GenomeService()
 
     def _report(
         self,

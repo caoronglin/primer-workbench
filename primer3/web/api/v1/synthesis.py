@@ -1,10 +1,15 @@
 """Synthesis optimisation endpoint: submit a job, then read the report."""
 import hashlib
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
-from ...errors import ValidationError
-from ...schemas.synthesis import SynthesisJobResponse, SynthesisRequest
+from ...errors import NotFoundError, ValidationError
+from ...repositories.job_repository import get_job_repository
+from ...schemas.synthesis import (
+    SynthesisJobResponse,
+    SynthesisRequest,
+    SynthesisTemplateRequest,
+)
 from ...services.synthesis_service import (
     SynthesisEngineUnavailableError,
     SynthesisService,
@@ -68,3 +73,19 @@ def optimize(body: SynthesisRequest):
         genetic_code=body.genetic_code,
         seed=body.seed,
     )
+
+
+@router.post("/synthesis/jobs/{job_id}/save-template")
+async def save_synthesis_template(job_id: str, body: SynthesisTemplateRequest, request: Request):
+    """Persist a finished run as a new library entry derived from its source.
+
+    The entry holds both the optimised product and the baseline it was derived
+    from, so the original is not replaced by the thing derived from it. A run
+    that is not `completed` has nothing worth persisting, so it is refused
+    rather than saved as a half-finished record.
+    """
+    repo = get_job_repository()
+    job = repo.get(job_id, owner_id=getattr(request.state, "job_owner", None))
+    if not job:
+        raise NotFoundError("Job", job_id)
+    return get_synthesis_service().save_derived_template(job=job, name=body.name)

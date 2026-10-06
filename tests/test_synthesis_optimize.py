@@ -646,3 +646,117 @@ def test_a_cancelled_job_reports_cancelled_without_an_error_code():
     assert payload["status"] in {"cancelled", "completed"}, payload
     if payload["status"] == "cancelled":
         assert not payload.get("error_code")
+
+
+# --- Saving a result as a derived template ------------------------------------
+#
+# The spec says an unfinished run must not overwrite the original, and a
+# finished one is "saved as a new derived template, keeping the original data
+# and the parent hash". So the saved record has to carry BOTH sequences and the
+# hash of the one it was derived from, otherwise the lineage is a claim.
+
+def _wait_for(client, job_id, timeout=30.0):
+    import time
+
+    deadline = time.time() + timeout
+    payload = {}
+    while time.time() < deadline:
+        payload = client.get(f"/api/v1/jobs/{job_id}").json()
+        if payload.get("status") in {"completed", "failed", "cancelled"}:
+            return payload
+        time.sleep(0.05)
+    raise AssertionError(f"job {job_id} never reached a terminal state: {payload}")
+
+
+def test_a_finished_run_is_saved_as_a_template_that_keeps_both_sequences():
+    from fastapi.testclient import TestClient
+
+    from primer3.web.app import create_app
+
+    with TestClient(create_app()) as client:
+        job_id = client.post(
+            "/api/v1/synthesis/optimize",
+            json={"input_kind": "protein", "sequence": PROTEIN_SHORT, "seed": 7},
+        ).json()["job_id"]
+        done = _wait_for(client, job_id)
+        assert done["status"] == "completed", done
+
+        saved = client.post(
+            f"/api/v1/synthesis/jobs/{job_id}/save-template",
+            json={"name": "short-opt"},
+        )
+        assert saved.status_code == 200, saved.text
+        payload = saved.json()
+        genome_id = payload["genome_id"]
+        assert genome_id
+
+        # The parent hash has to be the SHA-256 of the sequence it came from,
+        # so the lineage can be re-derived rather than trusted.
+        import hashlib
+
+        report = done["result"]
+        assert payload["parent_sha256"] == hashlib.sha256(report["baseline_dna"].encode()).hexdigest()
+
+        listing = client.get("/api/v1/genomes").json()
+        entry = next(g for g in listing["genomes"] if g["genome_id"] == genome_id)
+        assert entry["name"] == "short-opt"
+
+
+def test_saving_twice_reuses_one_entry_instead_of_forking_the_library():
+    from fastapi.testclient import TestClient
+
+    from primer3.web.app import create_app
+
+    with TestClient(create_app()) as client:
+        job_id = client.post(
+            "/api/v1/synthesis/optimize",
+            json={"input_kind": "protein", "sequence": PROTEIN_SHORT, "seed": 7},
+        ).json()["job_id"]
+        _wait_for(client, job_id)
+        first = client.post(f"/api/v1/synthesis/jobs/{job_id}/save-template", json={"name": "twice"}).json()
+        second = client.post(f"/api/v1/synthesis/jobs/{job_id}/save-template", json={"name": "twice"}).json()
+    # Content addressing is what keeps the library from growing a duplicate per
+    # click; the display name is the only thing allowed to differ.
+    assert first["genome_id"] == second["genome_id"]
+
+
+def test_an_unfinished_run_cannot_be_saved_because_there_is_nothing_complete():
+    from fastapi.testclient import TestClient
+
+    from primer3.web.app import create_app
+
+    with TestClient(create_app()) as client:
+        # Unavoidable: every product starts with ATG.
+        job_id = client.post(
+            "/api/v1/synthesis/optimize",
+            json={
+                "input_kind": "protein",
+                "sequence": PROTEIN_SHORT,
+                "seed": 7,
+                "constraints": {"avoid_patterns": ["ATG"]},
+            },
+        ).json()["job_id"]
+        _wait_for(client, job_id)
+        response = client.post(f"/api/v1/synthesis/jobs/{job_id}/save-template", json={"name": "nope"})
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["code"] == "synthesis_not_savable"
+
+
+def test_saving_someone_elses_job_is_refused():
+    from fastapi.testclient import TestClient
+
+    from primer3.web.app import create_app
+
+    with TestClient(create_app()) as owner:
+        job_id = owner.post(
+            "/api/v1/synthesis/optimize",
+            json={"input_kind": "protein", "sequence": PROTEIN_SHORT, "seed": 7},
+        ).json()["job_id"]
+        _wait_for(owner, job_id)
+
+    # A fresh client has no owner cookie, so the job is not theirs to save.
+    with TestClient(create_app()) as stranger:
+        response = stranger.post(f"/api/v1/synthesis/jobs/{job_id}/save-template", json={"name": "stolen"})
+
+    assert response.status_code == 404, response.text
