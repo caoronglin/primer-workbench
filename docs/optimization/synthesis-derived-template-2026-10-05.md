@@ -1,7 +1,7 @@
 # P5 派生模板落盘：保留原始数据与父 hash
 
 > 日期：2026-10-05
-> 状态：**已完成（后端）**。§E 要求的「保存为新派生模板，保留原始数据及父 hash」已实施并在真实服务上验收。前端入口**未做**。
+> 状态：**已完成**。§E 要求的「保存为新派生模板，保留原始数据及父 hash」已实施、真实服务验收通过，并已接入前端入口。
 > 基线提交：`8825c74`
 > 上游：[P5 取消/超时/无解](synthesis-cancel-timeout-infeasible-2026-10-05.md)
 
@@ -83,7 +83,50 @@ Job 6de51b33… is 'completed', not 'completed'
 
 回滚单元：单个提交 revert。新增端点与可选 schema 字段，不影响既有响应；落盘条目是内容寻址的独立文件，删除该提交不删除已存条目（需要时按 genome_id 单独清理）。
 
-## 未验证
+
+---
+
+## 前端入口（续）
+
+按 goal 里自己写的「用户看不到即等于没做」，只有 curl 能触发的能力不算做完。
+
+新增 `useSaveSynthesisTemplate()`（`frontend/src/shared/api/hooks.js:168`）与 `SaveTemplate` 组件：报告卡片底部一个名称输入 + 「保存为模板」按钮，保存成功后显示条目名。
+
+三个决定：
+
+**job id 显式随请求传**，不传「最近一次结果」。传 id 的理由是服务端的条目就是以它为键，且「保存最近一次」在连跑两次时会存错那一个。测试断言 `payload` 严格等于 `{ jobId, name }`。
+
+**名称为空时按钮 disabled，而不是点了等服务端报错**。服务端确实有这条规则（`ValidationError`），但为了知道它而往返一次是错误的接口形态。测试断言按钮 `disabled === true` 且 `saveTemplate` 未被调用。
+
+**未完成时不渲染这个控件，而不是渲染成 disabled**。没有可保存的东西时，一个灰按钮只会引出「怎样才能启用它」这个问题。这条与上一处相反不是自相矛盾：空名称是**输入未完成**，按钮还指向一个存在的动作；未完成的任务是**动作不存在**。
+
+`Save` 图标带 `aria-hidden="true"`——它旁边有文字标签，是装饰而非控件的唯一内容，与本项目 18 处 `Loader2` 的同类规则一致。
+
+### 门禁（前后端合并）
+
+| 命令 | 结果 |
+|---|---|
+| `.venv/bin/python -m pytest tests/ -q` | **1480 passed, 1 skipped, 34 deselected**（285.49 s，exit 0） |
+| `.venv/bin/python -m ruff check primer3 tests` | All checks passed!（exit 0） |
+| `npm run lint` | exit 0 |
+| `npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true` | **506 tests passed**（29.26 s，67 files） |
+| `npm run build` | exit 0 |
+| `node scripts/sync-web-assets.mjs` | Synced 35 assets |
+| `node scripts/check-frontend-budget.mjs` | Bundle budget OK |
+
+### 实施中的两个自身失误
+
+**三处措辞不一致。** 真实 i18n 写「没有序列**能**同时满足这些条件」，我先写进 mock 表时成了「没有序列**可以**满足这些条件」，测试断言又写成第三种。一次失败是 mock 表与断言不一致，再改一处后换成另一个测试用旧措辞失败——两次都像功能 bug，实际是我自己的三份文本不一致。**i18n 文案只有一份来源，测试应引用它而不是复述它。**
+
+**`saveTemplate` 忘了加进 `beforeEach` 的 `mockReset()`**。既有的 `optimize` 和 `getJob` 都在清空，新加的 mock 不清会让实现跨测试泄漏。补上后 14 个测试全过。
+
+## 未验证（合并后更新）
+
+- **前端入口未在真实浏览器验收**。本轮前端验证全部是 jsdom：按钮布局、输入框与 `FormField` 的对齐、窄屏换行、英文文案长度导致的按钮换行，都没看过。
+- **未验证条目名冲突**、**未验证保存后是否被索引任务处理与是否参与特异性比对**、**30,000 aa 产物落盘未测**、`_publish_genome_metadata` 失败留孤儿目录未验证、**保存拒绝只测了 failed 而 cancelled 未单独测** —— 承自上一节。
+- **合成产物进入基因组库的归类本身存疑**。一个 102 bp 的合成片段与 4,748 条序列的参考基因组在同一个库里，这是否符合使用者预期没有验证过。若不合适，`store_fasta` 的落点需要重新决定，而不只是加个标签。
+
+## 原始未验证清单（后端阶段）
 
 - **前端没有入口**。报告页上还没有「保存为模板」按钮，§E 的能力当前只能用 curl 触发。这是最主要的一条。
 - **未验证条目名冲突**。同一个 `name` 存两次（内容不同）会得到两个 `genome_id` 而显示名相同，库列表里会看到两个同名项。`save_pasted_template` 原本也有这个行为，不是新引入的，但派生模板会让它更容易发生（每次运行都产生一个新条目）。

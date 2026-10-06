@@ -156,6 +156,21 @@ export function useSynthesisOptimize() {
   })
 }
 
+/**
+ * Persist a finished synthesis run as a new library entry derived from it.
+ *
+ * The server refuses anything that is not `completed`; a cancelled or timed-out
+ * job has no sequence worth storing, and a partial record wearing the
+ * appearance of a product is the outcome the report's re-check exists to
+ * prevent. The name is sent because the entry is a display-named library item,
+ * not a hidden side effect.
+ */
+export function useSaveSynthesisTemplate() {
+  return useMutation({
+    mutationFn: ({ jobId, name }) => apiClient.post(`/api/v1/synthesis/jobs/${jobId}/save-template`, { name }),
+  })
+}
+
 // ---------- Thermo ----------
 export function useThermoCheck() {
   return useMutation({

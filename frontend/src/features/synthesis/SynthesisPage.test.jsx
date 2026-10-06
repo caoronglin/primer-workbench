@@ -57,9 +57,11 @@ const REPORT = {
 
 const optimize = vi.fn()
 const getJob = vi.fn()
+const saveTemplate = vi.fn()
 
 vi.mock("@/shared/api/hooks", () => ({
   useSynthesisOptimize: () => ({ mutate: optimize, isPending: false, isError: false, error: null }),
+  useSaveSynthesisTemplate: () => ({ mutate: saveTemplate, isPending: false, isError: false, error: null }),
   useJob: (jobId) => ({ data: jobId ? getJob(jobId) : undefined }),
 }))
 
@@ -94,9 +96,12 @@ vi.mock("@/shared/lib/i18n", () => ({
       "synthesis.diffAfter": "优化后",
       "synthesis.diffAminoAcid": "氨基酸",
       "synthesis.jobFailed": "优化任务失败",
-      "synthesis.jobInfeasible": "约束无法同时满足，没有序列可以满足这些条件",
+      "synthesis.jobInfeasible": "约束无法同时满足，没有序列能同时满足这些条件",
       "synthesis.jobTimeout": "超过时限仍未完成，已停止；没有产生序列",
       "synthesis.jobCancelled": "优化任务已取消",
+      "synthesis.saveTemplate": "保存为模板",
+      "synthesis.templateName": "模板名称",
+      "synthesis.templateSaved": "已保存为模板 {name}",
     }
     const text = table[key] ?? key
     return text.replace(/\{(\w+)\}/g, (_match, name) => String(params[name] ?? ""))
@@ -117,6 +122,7 @@ beforeEach(() => {
   window.localStorage.clear()
   optimize.mockReset()
   getJob.mockReset()
+  saveTemplate.mockReset()
 })
 
 afterEach(() => {
@@ -255,7 +261,7 @@ describe("synthesis page", () => {
 
     // "These constraints cannot all hold" is an answer the user can act on;
     // "the job failed" is not, and the two must not read the same.
-    await waitFor(() => expect(screen.getByText("约束无法同时满足，没有序列可以满足这些条件")).toBeTruthy())
+    await waitFor(() => expect(screen.getByText("约束无法同时满足，没有序列能同时满足这些条件")).toBeTruthy())
     expect(screen.queryByText("优化任务失败")).toBeNull()
   })
 
@@ -284,5 +290,56 @@ describe("synthesis page", () => {
     // `error` is a plain string on the wire, so `error.message` is always
     // undefined here. The raw text still has to reach the user.
     await waitFor(() => expect(screen.getByText("Traceback (most recent call last)")).toBeTruthy())
+  })
+
+  it("a finished report offers to save the result, and says so once saved", async () => {
+    optimize.mockImplementation((_payload, options) => options.onSuccess({ job_id: "job-1" }))
+    getJob.mockReturnValue({ status: "completed", result: REPORT })
+    saveTemplate.mockImplementation((_payload, options) =>
+      options.onSuccess({ genome_id: "abc123", name: "opt-1" }),
+    )
+    renderPage()
+    fireEvent.change(screen.getByLabelText("序列"), { target: { value: PROTEIN } })
+    fireEvent.click(screen.getByTestId("synthesis-run"))
+
+    await waitFor(() => expect(screen.getByTestId("synthesis-verdict")).toBeTruthy())
+    fireEvent.change(screen.getByLabelText("模板名称"), { target: { value: "opt-1" } })
+    fireEvent.click(screen.getByTestId("synthesis-save-template"))
+
+    await waitFor(() => expect(screen.getByText("已保存为模板 opt-1")).toBeTruthy())
+    const [payload] = saveTemplate.mock.calls[0]
+    // The job id has to travel: the server keys the entry off it, and saving
+    // "the latest result" would persist whatever finished most recently.
+    expect(payload).toEqual({ jobId: "job-1", name: "opt-1" })
+  })
+
+  it("will not submit an empty template name", async () => {
+    optimize.mockImplementation((_payload, options) => options.onSuccess({ job_id: "job-1" }))
+    getJob.mockReturnValue({ status: "completed", result: REPORT })
+    renderPage()
+    fireEvent.change(screen.getByLabelText("序列"), { target: { value: PROTEIN } })
+    fireEvent.click(screen.getByTestId("synthesis-run"))
+
+    await waitFor(() => expect(screen.getByTestId("synthesis-verdict")).toBeTruthy())
+    // The button stays disabled, so the request is never made — the server has
+    // a rule for this, but a round trip to learn it is the wrong interface.
+    expect(screen.getByTestId("synthesis-save-template").disabled).toBe(true)
+  })
+
+  it("offers no save action when the run did not finish", async () => {
+    optimize.mockImplementation((_payload, options) => options.onSuccess({ job_id: "job-1" }))
+    getJob.mockReturnValue({
+      status: "failed",
+      error_code: "synthesis_infeasible",
+      error: "No sequence satisfies avoid_patterns.",
+    })
+    renderPage()
+    fireEvent.change(screen.getByLabelText("序列"), { target: { value: PROTEIN } })
+    fireEvent.click(screen.getByTestId("synthesis-run"))
+
+    await waitFor(() => expect(screen.getByText("约束无法同时满足，没有序列能同时满足这些条件")).toBeTruthy())
+    // There is nothing to save, so the control is absent rather than disabled:
+    // a disabled button invites the question of what would enable it.
+    expect(screen.queryByTestId("synthesis-save-template")).toBeNull()
   })
 })

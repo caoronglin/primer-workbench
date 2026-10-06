@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { AlertTriangle, CheckCircle2, Dna, FlaskConical, Loader2, Play, XCircle } from "lucide-react"
+import { AlertTriangle, CheckCircle2, Dna, FlaskConical, Loader2, Play, Save, XCircle } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/select"
 import FormField from "@/shared/components/forms/FormField"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import { useT } from "@/shared/lib/i18n"
-import { useJob, useSynthesisOptimize } from "@/shared/api/hooks"
+import { useJob, useSaveSynthesisTemplate, useSynthesisOptimize } from "@/shared/api/hooks"
 import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
 
 const DRAFT_DEFAULTS = {
@@ -90,7 +90,55 @@ function ConstraintRow({ status, t }) {
   )
 }
 
-function Report({ report, t }) {
+function SaveTemplate({ jobId, t }) {
+  const save = useSaveSynthesisTemplate()
+  const [name, setName] = useState("")
+  const [saved, setSaved] = useState(null)
+
+  const submit = (event) => {
+    event.preventDefault()
+    const trimmed = name.trim()
+    if (!trimmed) return
+    save.mutate(
+      { jobId, name: trimmed },
+      { onSuccess: (payload) => setSaved(payload?.name || trimmed) },
+    )
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-2 border-t pt-4">
+      <FormField label={t("synthesis.templateName")} htmlFor="synthesis-template-name">
+        <Input
+          id="synthesis-template-name"
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value)
+            setSaved(null)
+          }}
+          className="w-56"
+        />
+      </FormField>
+      <Button type="submit" disabled={!name.trim() || save.isPending} data-testid="synthesis-save-template">
+        {save.isPending ? (
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+        ) : (
+          // Beside a text label, so the icon is decoration rather than the
+          // control's only content.
+          <Save className="size-4" aria-hidden="true" />
+        )}
+        {t("synthesis.saveTemplate")}
+      </Button>
+      {saved ? (
+        <span className="text-sm text-muted-foreground" data-testid="synthesis-template-saved">
+          {t("synthesis.templateSaved", { name: saved })}
+        </span>
+      ) : null}
+      {save.isError ? <StatusMessage variant="error">{save.error?.message}</StatusMessage> : null}
+    </form>
+  )
+}
+
+function Report({ report, jobId, t }) {
   if (!report) return null
   return (
     <Card>
@@ -181,6 +229,7 @@ function Report({ report, t }) {
             </div>
           </details>
         ) : null}
+        <SaveTemplate jobId={jobId} t={t} />
       </CardContent>
     </Card>
   )
@@ -301,7 +350,7 @@ export default function SynthesisPage() {
         </CardContent>
       </Card>
 
-      <Report report={report} t={t} />
+      <Report report={report} jobId={jobId} t={t} />
     </div>
   )
 }
