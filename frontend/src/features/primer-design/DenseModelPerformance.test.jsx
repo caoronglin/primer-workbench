@@ -1,14 +1,8 @@
 // @vitest-environment jsdom
-// P2's outstanding item: how the context panel behaves on a densely annotated
-// window. The plan asks for 10^5 gene models; the measurement below stops well
-// short of that on purpose, because the code under test does not scale to it —
-// and establishing that by measurement is the result, not a reason to skip it.
-//
-// `structureAnchors` matches each gene to its transcript with
-// `transcriptModels.find(...)`, which is a linear scan per gene. That is
-// quadratic in (genes x models). The first test measures the shape of that
-// curve; the rest measure what a user actually waits for at sizes the panel
-// does survive.
+// Dense panel integration smoke. The isolated lookup benchmark below retains
+// the old scanning algorithm as a baseline, not as the current implementation.
+// Production matching is covered by structureAnchors.test.js; timings do not
+// prove full-size DOM/rendering performance.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, cleanup, render, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -119,8 +113,8 @@ afterEach(() => {
 })
 
 describe("dense gene models", () => {
-  it("gene-to-model matching grows quadratically, not linearly", () => {
-    // The panel pairs each gene with its transcript through
+  it("the retained pre-index baseline grows quadratically, not linearly", () => {
+    // The old panel paired each gene with its transcript through
     // `transcriptModels.find(...)`. Timed in isolation because a full mount at
     // these sizes is dominated by jsdom DOM construction, which would hide the
     // shape of the lookup itself.
@@ -150,7 +144,7 @@ describe("dense gene models", () => {
     expect(exponent).toBeLessThan(2.5)
   })
 
-  it("extrapolates why 10^5 models were not attempted", () => {
+  it("extrapolates the retained pre-index baseline, not current production", () => {
     // 2,000 x 2,000 is the largest size whose quadratic cost this environment
     // completes in reasonable time. Scaling the measured curve to the plan's
     // 10^5 is the honest reason the full-size measurement is absent.

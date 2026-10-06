@@ -7,6 +7,7 @@ import { Select } from "@/components/ui/select"
 import { useT } from "@/shared/lib/i18n"
 import { buildPrimerViewModel } from "@/features/primer-design/primerViewModel"
 import { packRows, segmentExonContent } from "@/features/primer-design/geneStructure"
+import { buildStructureAnchors } from "./structureAnchors"
 
 function number(value, fallback = 0) {
   const parsed = Number(value)
@@ -689,31 +690,8 @@ export default memo(function GenomeContextPanel({
     // drawn from their own span, so a window annotated with mRNA/CDS records
     // alone never silently drops the structure (design: do not infer, but do
     // not hide what is present either).
-    const structureAnchors = []
-    const claimedModels = new Set()
-    geneFeatures.forEach((gene) => {
-      const geneId = String(transcriptId(gene))
-      const model = transcriptModels.find((candidate) => candidate.transcript
-        && String(transcriptGene(candidate.transcript)) === geneId)
-        || null
-      if (model) claimedModels.add(model.key)
-      const transcript = model?.transcript
-        || mrnaFeatures.find((tx) => String(transcriptGene(tx)) === geneId)
-        || null
-      structureAnchors.push({ key: "structure-gene-" + gene.key, gene, model, transcript, selectionId: gene.selection_id })
-    })
-    mrnaFeatures.forEach((transcript) => {
-      const geneId = String(transcriptGene(transcript))
-      if (geneFeatures.some((gene) => String(transcriptId(gene)) === geneId)) return
-      const model = transcriptModels.find((candidate) => candidate.transcript
-        && String(transcriptGene(candidate.transcript)) === geneId)
-        || null
-      if (model) claimedModels.add(model.key)
-      structureAnchors.push({ key: "structure-tx-" + transcript.key, gene: null, model, transcript, selectionId: transcript.selection_id })
-    })
-    transcriptModels.forEach((model) => {
-      if (claimedModels.has(model.key)) return
-      structureAnchors.push({ key: "structure-model-" + model.key, gene: null, model, transcript: null, selectionId: "" })
+    const structureAnchors = buildStructureAnchors(geneFeatures, mrnaFeatures, transcriptModels, {
+      transcriptId, transcriptGene,
     })
     const structureSpans = structureAnchors.map((entry) => {
       const partStarts = (entry.model?.parts || []).map((part) => part.start)

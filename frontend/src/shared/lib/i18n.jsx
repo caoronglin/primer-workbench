@@ -610,6 +610,9 @@ const STRINGS = {
   "synthesis.diffAminoAcid": { zh: "氨基酸", en: "Amino acid" },
   "synthesis.jobFailed": { zh: "优化任务失败", en: "The optimisation job failed" },
   "synthesis.jobCancelled": { zh: "优化任务已取消", en: "The optimisation job was cancelled" },
+  "synthesis.templateName": { zh: "模板名称", en: "Template name" },
+  "synthesis.saveTemplate": { zh: "保存为模板", en: "Save as template" },
+  "synthesis.templateSaved": { zh: "已保存为模板 {name}", en: "Saved as template {name}" },
   // "Unsatisfiable" and "timed out" are different answers: the first is a
   // request to revise, the second is a limit to raise. One generic "failed"
   // sentence for both sends the user to the wrong one.
