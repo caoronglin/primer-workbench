@@ -26,6 +26,34 @@ const DRAFT_DEFAULTS = {
 // blanking it — a user comparing two constraints needs both.
 const TERMINAL = new Set(["completed", "succeeded", "failed", "cancelled", "interrupted"])
 
+/**
+ * Renders a failed run with a cause the user can act on.
+ *
+ * `Job.error` is a plain string on the wire, so `error.message` is always
+ * undefined — reading it as an object silently produced a generic "job failed"
+ * for every failure. `error_code` is what separates "your constraints are
+ * impossible" from "the solver ran out of time": the first is a request the
+ * user can revise, the second is a limit they can raise. A run with no code is
+ * something unexpected, and it says so rather than borrowing either label.
+ */
+function JobFailure({ job, t }) {
+  const code = job.error_code
+  const heading =
+    code === "synthesis_infeasible"
+      ? t("synthesis.jobInfeasible")
+      : code === "synthesis_timeout"
+        ? t("synthesis.jobTimeout")
+        : t("synthesis.jobFailed")
+  return (
+    <StatusMessage variant="error">
+      <div className="space-y-1">
+        <p className="font-medium">{heading}</p>
+        {job.error ? <p className="text-sm text-muted-foreground break-words">{job.error}</p> : null}
+      </div>
+    </StatusMessage>
+  )
+}
+
 function enzymeList(raw) {
   return [...new Set(raw.split(/[\s,]+/).map((name) => name.trim()).filter(Boolean))]
 }
@@ -268,9 +296,7 @@ export default function SynthesisPage() {
           </div>
 
           {optimize.isError ? <StatusMessage variant="error">{optimize.error.message}</StatusMessage> : null}
-          {job.data?.status === "failed" ? (
-            <StatusMessage variant="error">{job.data.error?.message || t("synthesis.jobFailed")}</StatusMessage>
-          ) : null}
+          {job.data?.status === "failed" ? <JobFailure job={job.data} t={t} /> : null}
           {job.data?.status === "cancelled" ? <StatusMessage variant="warning">{t("synthesis.jobCancelled")}</StatusMessage> : null}
         </CardContent>
       </Card>

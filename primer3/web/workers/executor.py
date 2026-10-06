@@ -219,6 +219,11 @@ class Job:
         self.result_storage: dict[str, Any] | None = None
         self._result_loader: Callable[[], Any] | None = None
         self.error: str | None = None
+        # The machine-readable companion to `error`. A bare message is enough to
+        # read but not to act on: the client can show "infeasible" differently
+        # from "timed out" only if the code is on the payload, and `error` is a
+        # plain string that `error.message` can never read.
+        self.error_code: str | None = None
         self.metadata: dict = metadata or {}
         self.resource_class = resource_class
         self.priority = priority
@@ -327,6 +332,7 @@ class Job:
                 "started_at": self.started_at.isoformat() if self.started_at else None,
                 "completed_at": self.completed_at.isoformat() if self.completed_at else None,
                 "error": self.error,
+                "error_code": self.error_code,
                 "resource_class": self.resource_class,
                 "priority": self.priority,
                 "queue_position": self.queue_position,
@@ -377,6 +383,7 @@ class Job:
                 "result_summary": summary,
                 "result_storage": dict(self.result_storage) if self.result_storage else None,
                 "error": self.error,
+                "error_code": self.error_code,
                 "metadata": dict(self.metadata),
                 "resource_class": self.resource_class,
                 "priority": self.priority,
@@ -402,6 +409,7 @@ class Job:
                 "result_summary": summary,
                 "result_storage": dict(self.result_storage) if self.result_storage else None,
                 "error": self.error,
+                "error_code": self.error_code,
                 "metadata": dict(self.metadata),
                 "resource_class": self.resource_class,
                 "priority": self.priority,
@@ -725,6 +733,7 @@ class JobExecutor:
                         job.result_summary = dict(summary or _history_summary(job.result))
                         job.result_storage = dict(storage) if isinstance(storage, dict) else None
                     job.error = data.get("error")
+                    job.error_code = data.get("error_code")
                     try:
                         job.deduplicated_submissions = max(0, int(data.get("deduplicated_submissions") or 0))
                     except (TypeError, ValueError):
@@ -938,6 +947,10 @@ class JobExecutor:
             else:
                 job.status = "failed"
                 job.error = str(error)
+                # Only an AppError carries a code. An unexpected exception must
+                # not borrow one, or a crash would reach the client dressed as a
+                # tidy business outcome it can branch on.
+                job.error_code = error.error_code if isinstance(error, AppError) else None
                 cancelled = False
             job.completed_at = datetime.now(UTC)
             job.queue_position = None

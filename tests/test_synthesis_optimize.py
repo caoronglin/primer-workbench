@@ -583,3 +583,66 @@ def test_a_long_protein_is_accepted_instead_of_failing_with_a_500():
     assert response.status_code == 200, response.text
     assert response.json()["status"] in {"queued", "running", "completed"}
     assert response.json()["job_id"]
+
+
+# --- The UI can only distinguish these states if the code travels with them ----
+#
+# `Job.error` is a bare string, so `error.message` on the client is always
+# undefined and the user sees a generic "job failed". Distinguishing infeasible
+# from timeout from cancelled needs the error code on the payload, which is a
+# general job-contract change rather than a synthesis-specific one.
+
+def test_a_failed_job_carries_the_error_code_so_the_ui_can_branch():
+    from fastapi.testclient import TestClient
+
+    from primer3.web.app import create_app
+
+    with TestClient(create_app()) as client:
+        submitted = client.post(
+            "/api/v1/synthesis/optimize",
+            json={
+                "input_kind": "protein",
+                "sequence": PROTEIN_SHORT,
+                "seed": 7,
+                # Unavoidable: every product starts with ATG.
+                "constraints": {"avoid_patterns": ["ATG"]},
+            },
+        )
+        job_id = submitted.json()["job_id"]
+        import time
+
+        for _ in range(200):
+            payload = client.get(f"/api/v1/jobs/{job_id}").json()
+            if payload.get("status") in {"completed", "failed", "cancelled"}:
+                break
+            time.sleep(0.05)
+    assert payload["status"] == "failed", payload
+    assert payload["error_code"] == "synthesis_infeasible", payload.get("error")
+    # The message is still a plain string; only the code is added.
+    assert isinstance(payload["error"], str)
+    assert payload["error"]
+
+
+def test_a_cancelled_job_reports_cancelled_without_an_error_code():
+    from fastapi.testclient import TestClient
+
+    from primer3.web.app import create_app
+
+    with TestClient(create_app()) as client:
+        submitted = client.post(
+            "/api/v1/synthesis/optimize",
+            json={"input_kind": "protein", "sequence": PROTEIN_SHORT, "seed": 7},
+        )
+        job_id = submitted.json()["job_id"]
+        client.post(f"/api/v1/jobs/{job_id}/cancel")
+        import time
+
+        for _ in range(200):
+            payload = client.get(f"/api/v1/jobs/{job_id}").json()
+            if payload.get("status") in {"completed", "failed", "cancelled"}:
+                break
+            time.sleep(0.05)
+    # A cancellation is not a failure, so it must not carry a failure code.
+    assert payload["status"] in {"cancelled", "completed"}, payload
+    if payload["status"] == "cancelled":
+        assert not payload.get("error_code")

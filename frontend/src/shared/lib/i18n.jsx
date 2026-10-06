@@ -610,6 +610,17 @@ const STRINGS = {
   "synthesis.diffAminoAcid": { zh: "氨基酸", en: "Amino acid" },
   "synthesis.jobFailed": { zh: "优化任务失败", en: "The optimisation job failed" },
   "synthesis.jobCancelled": { zh: "优化任务已取消", en: "The optimisation job was cancelled" },
+  // "Unsatisfiable" and "timed out" are different answers: the first is a
+  // request to revise, the second is a limit to raise. One generic "failed"
+  // sentence for both sends the user to the wrong one.
+  "synthesis.jobInfeasible": {
+    zh: "约束无法同时满足，没有序列能同时满足这些条件",
+    en: "These constraints cannot all hold; no sequence satisfies them together",
+  },
+  "synthesis.jobTimeout": {
+    zh: "超过时限仍未完成，已停止；没有产生序列",
+    en: "Stopped after the deadline; no sequence was produced",
+  },
   "cloning.title": { zh: "克隆检查（虚拟酶切）", en: "Cloning Check (Virtual Digest)" },
   "cloning.intro": { zh: "按选定的酶集合在内存中模拟限制性酶切，报告识别位点、上下链切点与片段长度。不运行任何实验，也不预测甲基化、star 活性或缓冲液条件。", en: "Simulates restriction digestion in memory for the selected enzymes and reports recognition sites, both strand cuts and fragment lengths. Nothing is run in the lab, and methylation, star activity and buffer conditions are not predicted." },
   "cloning.coordinateNote": { zh: "坐标口径：所有区间为提交序列上的 0 基半开区间；下链切点 = 上链切点 + overhang。overhang 取自酶库的带符号值：5′ 突出为负、3′ 突出为正、平端为 0（例如 EcoRI −4、KpnI +4、SmaI 0），所以 5′ 突出的酶下链切点在 0 位的左侧，可能为负数。", en: "Coordinates: every interval is 0-based half-open on the submitted sequence; bottom_strand_cut = top_strand_cut + overhang. Overhang is the enzyme library's signed value: negative for a 5' overhang, positive for a 3' overhang, zero when blunt (EcoRI is -4, KpnI is +4, SmaI is 0), so a 5' overhang cut near the start of the sequence can report a negative bottom coordinate." },

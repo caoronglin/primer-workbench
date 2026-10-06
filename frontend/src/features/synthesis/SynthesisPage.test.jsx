@@ -94,6 +94,8 @@ vi.mock("@/shared/lib/i18n", () => ({
       "synthesis.diffAfter": "优化后",
       "synthesis.diffAminoAcid": "氨基酸",
       "synthesis.jobFailed": "优化任务失败",
+      "synthesis.jobInfeasible": "约束无法同时满足，没有序列可以满足这些条件",
+      "synthesis.jobTimeout": "超过时限仍未完成，已停止；没有产生序列",
       "synthesis.jobCancelled": "优化任务已取消",
     }
     const text = table[key] ?? key
@@ -210,12 +212,19 @@ describe("synthesis page", () => {
 
   it("reports a failed job instead of an empty result", async () => {
       optimize.mockImplementation((_payload, options) => options.onSuccess({ job_id: "job-1" }))
-    getJob.mockReturnValue({ status: "failed", error: { message: "no solution under these constraints" } })
+    getJob.mockReturnValue({
+      status: "failed",
+      error_code: "synthesis_infeasible",
+      error: "No sequence satisfies avoid_patterns together with the other constraints.",
+    })
     renderPage()
     fireEvent.change(screen.getByLabelText("序列"), { target: { value: PROTEIN } })
     fireEvent.click(screen.getByTestId("synthesis-run"))
 
-    await waitFor(() => expect(screen.getByText("no solution under these constraints")).toBeTruthy())
+    await waitFor(() =>
+      expect(screen.getByText("No sequence satisfies avoid_patterns together with the other constraints."))
+        .toBeTruthy(),
+    )
     expect(screen.queryByTestId("synthesis-verdict")).toBeNull()
   })
 
@@ -232,5 +241,48 @@ describe("synthesis page", () => {
     const [payload] = optimize.mock.calls[0]
     expect(payload.input_kind).toBe("cds")
     expect(payload.seed).toBeNull()
+  })
+  it("names an infeasible run instead of a bare failure", async () => {
+    optimize.mockImplementation((_payload, options) => options.onSuccess({ job_id: "job-1" }))
+    getJob.mockReturnValue({
+      status: "failed",
+      error_code: "synthesis_infeasible",
+      error: "No sequence satisfies avoid_patterns together with the other constraints.",
+    })
+    renderPage()
+    fireEvent.change(screen.getByLabelText("序列"), { target: { value: PROTEIN } })
+    fireEvent.click(screen.getByTestId("synthesis-run"))
+
+    // "These constraints cannot all hold" is an answer the user can act on;
+    // "the job failed" is not, and the two must not read the same.
+    await waitFor(() => expect(screen.getByText("约束无法同时满足，没有序列可以满足这些条件")).toBeTruthy())
+    expect(screen.queryByText("优化任务失败")).toBeNull()
+  })
+
+  it("says a timeout produced no sequence, rather than showing one", async () => {
+    optimize.mockImplementation((_payload, options) => options.onSuccess({ job_id: "job-1" }))
+    getJob.mockReturnValue({
+      status: "failed",
+      error_code: "synthesis_timeout",
+      error: "Optimisation exceeded its 300s deadline; no sequence was produced.",
+    })
+    renderPage()
+    fireEvent.change(screen.getByLabelText("序列"), { target: { value: PROTEIN } })
+    fireEvent.click(screen.getByTestId("synthesis-run"))
+
+    await waitFor(() => expect(screen.getByText("超过时限仍未完成，已停止；没有产生序列")).toBeTruthy())
+    expect(screen.queryByTestId("synthesis-verdict")).toBeNull()
+  })
+
+  it("an unexpected failure without a code still gets a usable message", async () => {
+    optimize.mockImplementation((_payload, options) => options.onSuccess({ job_id: "job-1" }))
+    getJob.mockReturnValue({ status: "failed", error: "Traceback (most recent call last)" })
+    renderPage()
+    fireEvent.change(screen.getByLabelText("序列"), { target: { value: PROTEIN } })
+    fireEvent.click(screen.getByTestId("synthesis-run"))
+
+    // `error` is a plain string on the wire, so `error.message` is always
+    // undefined here. The raw text still has to reach the user.
+    await waitFor(() => expect(screen.getByText("Traceback (most recent call last)")).toBeTruthy())
   })
 })
