@@ -16,7 +16,9 @@ Two limits are deliberate and reported rather than hidden:
 
 * The optimiser's score is `CodonOptimize`, whose raw value is published as
   `objective_score_raw` with a note saying what it is not. It is not a CAI and
-  not an expression probability, and it is not presented as either.
+  not an expression probability, and it is not presented as either. It also
+  counts non-optimality, so 0 is the best value rather than a zero score, and
+  the note says so; a bare 0 on a report reads as failure otherwise.
 * Only the standard genetic code is offered. Other tables ship with the
   library; being loadable is not the same as having been checked against a
   synthesis order.
@@ -46,7 +48,10 @@ CODON_TABLE_ID = f"dnachisel:{CODON_TABLE_SPECIES}"
 
 OBJECTIVE_SCORE_NOTE = (
     "DnaChisel CodonOptimize's raw score. It is not a CAI, not an expression probability, and not a "
-    "per-codon index; use it only to compare runs made with the same table and constraints."
+    "per-codon index; use it only to compare runs made with the same table and constraints. The value "
+    "counts non-optimality, so 0 is the best result: it means the optimised sequence contains no codon "
+    "that is non-optimal for its amino acid. A negative number is a penalty that grows with how far the "
+    "sequence sits from the table's preferred codons, so a larger magnitude is worse, not better."
 )
 
 PROTEIN_IDENTITY_NOTE = (

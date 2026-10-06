@@ -9,8 +9,10 @@ import pytest
 
 from primer3.web.schemas.synthesis import SynthesisConstraints, SynthesisRequest
 from primer3.web.services.synthesis_service import (
+    CODON_TABLE_SPECIES,
     SynthesisEngineUnavailableError,
     SynthesisService,
+    _import_engine,
     _longest_homopolymer,
     codon_table_snapshot,
     translate,
@@ -197,6 +199,40 @@ class TestHonestScoring:
         assert isinstance(report.objective_score_raw, float)
         assert "not a CAI" in report.objective_score_note
         assert "not an expression probability" in report.objective_score_note
+
+    def test_a_zero_score_is_explained_as_the_best_result_not_a_failure(self):
+        # A real run on a real service path reports exactly 0.0 for this protein,
+        # because MaximizeCAI scores the non-optimality of every codon and the
+        # optimiser leaves none. On a report, a bare 0 reads as a zero score and
+        # therefore as a failure. The note has to say which of the two it is.
+        report = SynthesisService().optimize(request_for(PROTEIN_SHORT))
+        assert report.objective_score_raw == 0.0
+        assert "0 is the best result" in report.objective_score_note
+        assert "no codon that is non-optimal" in report.objective_score_note
+        assert "larger magnitude is worse" in report.objective_score_note
+
+    def test_the_zero_score_claim_is_checked_against_the_codons_not_just_asserted(self):
+        # The explanation above is only worth publishing if the sequence really
+        # has no non-optimal codon. This recomputes that from the locked table
+        # instead of trusting the solver's number.
+        report = SynthesisService().optimize(request_for(PROTEIN_SHORT))
+        table = _import_engine()["CodonOptimize"](species=CODON_TABLE_SPECIES).codon_usage_table
+        current = table["log_codons_frequencies"]
+        best = table["log_best_frequencies"]
+        # The locked table keys `log_best_frequencies` by amino acid, so a codon
+        # has to be translated to look itself up. This uses the same standard
+        # table the product uses, not a second definition of it.
+        protein = translate(report.optimized_dna)
+        non_optimal = 0
+        for position, index in enumerate(range(0, len(report.optimized_dna), 3)):
+            codon = report.optimized_dna[index:index + 3]
+            if codon not in current:
+                continue  # single-codon amino acids have no choice to get wrong
+            amino_acid = protein[position]
+            if abs(current[codon] - best[amino_acid]) > 1e-9:
+                non_optimal += 1
+        assert non_optimal == 0
+        assert report.objective_score_raw == 0.0
 
     def test_the_usage_number_is_not_presented_as_a_cai(self):
         report = SynthesisService().optimize(request_for(PROTEIN_SHORT))

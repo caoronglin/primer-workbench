@@ -601,7 +601,7 @@ const STRINGS = {
   "synthesis.constraintBeforeAfter": { zh: "优化前 {before} 处 / 优化后 {after} 处", en: "{before} before / {after} after" },
   "synthesis.baselineDna": { zh: "基线 DNA（优化前）", en: "Baseline DNA" },
   "synthesis.optimizedDna": { zh: "优化后 DNA", en: "Optimised DNA" },
-  "synthesis.scoreRaw": { zh: "目标函数原始分：{value}", en: "Raw objective score: {value}" },
+  "synthesis.scoreRaw": { zh: "非最优惩罚（0 = 无非最优密码子）：{value}", en: "Non-optimality penalty (0 = no non-optimal codon): {value}" },
   "synthesis.usageFrequency": { zh: "密码子使用频率均值：{value}", en: "Mean codon usage frequency: {value}" },
   "synthesis.diffTitle": { zh: "改动位点（{n}）", en: "Changed sites ({n})" },
   "synthesis.diffCodonIndex": { zh: "密码子序号", en: "Codon" },

@@ -86,7 +86,7 @@ vi.mock("@/shared/lib/i18n", () => ({
       "synthesis.constraintBeforeAfter": "优化前 {before} 处 / 优化后 {after} 处",
       "synthesis.baselineDna": "基线 DNA（优化前）",
       "synthesis.optimizedDna": "优化后 DNA",
-      "synthesis.scoreRaw": "目标函数原始分：{value}",
+      "synthesis.scoreRaw": "非最优惩罚（0 = 无非最优密码子）：{value}",
       "synthesis.usageFrequency": "密码子使用频率均值：{value}",
       "synthesis.diffTitle": "改动位点（{n}）",
       "synthesis.diffCodonIndex": "密码子序号",

@@ -40,7 +40,7 @@
 
 ## 评分口径
 
-`objective_score_raw` 是 DnaChisel `CodonOptimize` 的原始值，报告里附 `objective_score_note` 写明它**不是 CAI、不是表达概率、不是逐密码子指数**，只用于同一张表、同一组约束下的横向比较。
+`objective_score_raw` 是 DnaChisel `CodonOptimize` 的原始值，报告里附 `objective_score_note` 写明它**不是 CAI、不是表达概率、不是逐密码子指数**，只用于同一张表、同一组约束下的横向比较。后续浏览器验收发现它计的是**非最优惩罚**：0 是最好结果（优化后无非最优密码子），不是零分；该说明与界面标签已据此改写，见 [浏览器验收](browser-acceptance-cloning-synthesis-2026-10-05.md)。
 
 `mean_codon_usage_frequency` 是锁定表里所用密码子的相对频率均值。命名和 `interpretation` 字段都点明它**不是 CAI**（CAI 要再除以该氨基酸组内最高频的那个），也不是表达概率。表按 SHA256 锁定进报告（`codon_table_id = dnachisel:e_coli`），换表会换 hash，diff 里看得见。
 

@@ -239,7 +239,7 @@ linearize 取 R=S[p:]+S[:p]、K=L。使用既有引擎的允许 F/R 位置约束
 
 执行顺序：输入校验 → 基线 DNA（反向翻译也要显式 seed/表版本）→ resolve_constraints → optimize → 独立翻译/限制性酶/同聚物复核 → 发布结果。取消、超时、无解返回原样可追踪状态，未完成的序列不覆盖原模板；保存为新派生模板，保留原始数据及父 hash。
 
-报告给 baseline/optimized DNA、蛋白比较、各约束前后状态、目标函数原始分数、改动位点、版本/seed 和求解耗时。CodonOptimize 分数不包装成表达概率或通用 CAI；若新增 CAI 指标需先核实定义和参考表。DnaChisel 不替换 Primer3 热力学，不在普通引物热路径导入。
+报告给 baseline/optimized DNA、蛋白比较、各约束前后状态、目标函数原始分数、改动位点、版本/seed 和求解耗时。CodonOptimize 分数不包装成表达概率或通用 CAI；若新增 CAI 指标需先核实定义和参考表。该分数计的是非最优惩罚：0 是最好结果（优化后无非最优密码子），绝对值越大越差——裸 0 会被读成零分，报告因此必须同时给出这句解释。DnaChisel 不替换 Primer3 热力学，不在普通引物热路径导入。
 
 包策略：若完成下面生产门禁，可添加独立可选 extra（具体依赖 pin 经 wheel/离线 gate 再定），在使用任务时惰性导入。未安装时入口解释 unavailable，而非扫描空结果。PyInstaller/Docker 是否提供 extra 作为明确分发变体，不自动运行 pip 或联网下载表/权重。
 
