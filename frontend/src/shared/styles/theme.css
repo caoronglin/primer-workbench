@@ -331,6 +331,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   padding: 0.5rem 0.75rem;
   text-align: left;
   vertical-align: middle;
+  /* Tabular figures: Tm 60.5 vs 61.25 and coordinates 823 vs 10412 must line up
+     on the digit, otherwise a column of numbers is unreadable at a glance. */
+  font-variant-numeric: tabular-nums;
 }
 .table-wrap thead th {
   background: var(--surface-2);

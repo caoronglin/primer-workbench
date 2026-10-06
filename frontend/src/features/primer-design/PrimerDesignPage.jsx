@@ -1548,7 +1548,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                 {referenceUploadProgress && (
                   <div className="mt-2 space-y-2 rounded-md border border-primary/20 bg-primary/5 p-3" role="status" aria-live="polite">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground"><Loader2 className="h-3 w-3 shrink-0 animate-spin" /><span className="truncate">{referenceUploadProgress.message || (referenceUploadProgress.phase === "indexing" ? t("genome.indexing") : t("genome.uploading"))}</span></span>
+                      <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground"><Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" /><span className="truncate">{referenceUploadProgress.message || (referenceUploadProgress.phase === "indexing" ? t("genome.indexing") : t("genome.uploading"))}</span></span>
                       <Button type="button" variant="ghost" size="sm" className="-mr-2 h-8 shrink-0 gap-1 px-2 text-xs text-destructive" onClick={cancelReferenceUpload} disabled={cancelJobMutation.isPending}><X className="h-3 w-3" />{t("upload.cancel")}</Button>
                     </div>
                     {referenceUploadProgress.fileName && <div className="truncate font-mono text-xs text-muted-foreground" title={referenceUploadProgress.fileName}>{referenceUploadProgress.fileName}</div>}

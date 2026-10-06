@@ -235,7 +235,7 @@ export default function SequencePrepPage({ initialSequence = "", onSequenceChang
             {uploadProgress && (
               <div className="space-y-2 rounded-md border border-primary/20 bg-primary/5 p-3" role="status" aria-live="polite">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="flex min-w-0 items-center gap-2 text-muted-foreground"><Loader2 className="h-3 w-3 shrink-0 animate-spin" /><span className="truncate">{t("upload.readingFile", { name: uploadProgress.fileName })}</span></span>
+                  <span className="flex min-w-0 items-center gap-2 text-muted-foreground"><Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" /><span className="truncate">{t("upload.readingFile", { name: uploadProgress.fileName })}</span></span>
                   <Button type="button" variant="ghost" size="sm" className="-mr-2 h-7 shrink-0 gap-1 px-2 text-[11px] text-destructive" onClick={cancelUpload}><X className="h-3 w-3" />{t("upload.cancel")}</Button>
                 </div>
                 <div className="flex items-center gap-2">

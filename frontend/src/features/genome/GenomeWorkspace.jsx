@@ -762,7 +762,7 @@ export default function GenomeWorkspace() {
                   </div>
                   {resourceJobId && (
                     <div className="mt-2 space-y-1 text-xs text-muted-foreground">
-                      <div className="flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />{t("genome.installingResource")}</div>
+                      <div className="flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />{t("genome.installingResource")}</div>
                       <ProgressBar value={resourceJob?.progress?.percent ?? null} />
                     </div>
                   )}
