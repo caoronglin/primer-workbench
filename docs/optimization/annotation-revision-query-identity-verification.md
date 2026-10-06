@@ -1,7 +1,7 @@
 # P2-j 注释修订号纳入查询身份
 
 > 日期：2026-10-05
-> 状态：**已实施**。`annotation_revision` 进入 feature 查询身份，重新发布注释时页面按新快照重取；完整门禁通过。密集模型冷/热性能**已测量**（见 [密集模型性能](genome-dense-model-performance-verification.md)）：基因×模型配对是二次的（拟合指数 1.80），10⁵ 规模外推约 61 秒故未实测。
+> 状态：**已实施**，浏览器侧部分验收（见 [删除与 P2-j 验收](browser-acceptance-delete-p2j-2026-10-05.md)）。`annotation_revision` 进入 feature 查询身份；实测外部重新发布后页面**不会自动更新**，刷新或切回标签页后按新快照取。本页面上传触发重取的那条路径**未验通**。密集模型冷/热性能**已测量**（见 [密集模型性能](genome-dense-model-performance-verification.md)）：基因×模型配对是二次的（拟合指数 1.80），10⁵ 规模外推约 61 秒故未实测。
 > 基线提交：`682e0c7`（P1 删除并发保护）
 > 父方案：[扩展设计 v2](genome-extension-ablation-2026-10-02.md) §P2 line 198
 

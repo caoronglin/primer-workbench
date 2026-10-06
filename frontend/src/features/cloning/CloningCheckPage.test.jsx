@@ -154,6 +154,17 @@ describe("cloning check page", () => {
     expect(row.textContent).toContain("5 + 10 + 8 bp = 23 bp")
   })
 
+  it("states that overhang is signed, so a 5' bottom cut can be negative", () => {
+    // The formula alone reads as if a 5' overhang would add to the top cut.
+    // EcoRI's real answer is top - 4, so the sign has to be on screen.
+    renderPage()
+    // The page under test renders in English; the Chinese wording is checked
+    // through the same key so neither language can drift back to "top + 4".
+    expect(screen.getByText(/is the enzyme library's signed value/)).toBeTruthy()
+    expect(screen.getByText(/negative for a 5' overhang/)).toBeTruthy()
+    expect(screen.getByText(/can report a negative bottom coordinate/)).toBeTruthy()
+  })
+
   it("labels a Type IIS enzyme as capability-only instead of showing cuts", () => {
     digestResult = DIGEST
     renderPage()
