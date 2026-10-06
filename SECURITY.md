@@ -2,7 +2,7 @@
 
 ## Supported deployment model
 
-D509 Primer Design Platform (D509引物设计平台) v3.8.5 is a **local-first, single-user application**. The
+D509 Primer Design Platform (D509引物设计平台) v3.9.0 is a **local-first, single-user application**. The
 supported default is a loopback-only listener (`127.0.0.1`) or the supplied
 Docker Compose mapping (`127.0.0.1:8000:8000`).
 

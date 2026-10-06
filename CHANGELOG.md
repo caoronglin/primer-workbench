@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.9.0] - 2026-10-05
+
+### Added
+
+- **Codon and synthesis optimisation** (`#/synthesis`, `POST /api/v1/synthesis/optimize`). Takes a protein (back-translated, requires a seed) or a CDS (codons rewritten), and applies a declarative constraint set: translation preservation, selected-enzyme avoidance, a homopolymer length limit, and caller-supplied patterns. Runs as a job with four reported stages, because a long CDS under a homopolymer limit takes tens of seconds and a synchronous request would hold a worker with no way to cancel.
+- **The synthesis result is re-checked by code that never ran the optimiser.** The product is re-translated with Biopython, its enzyme sites are found again with `Bio.Restriction`, its homopolymer runs are counted again, and protein identity is recomputed. A solver that reports its own constraints satisfied is not evidence, and the tests inject a solver that lies to prove the re-check catches it.
+- Objective scores are published with what they are not. `objective_score_raw` is DnaChisel's `CodonOptimize` value with a note that it is neither a CAI nor an expression probability; `mean_codon_usage_frequency` is the un-normalised table frequency, not the CAI. The codon table is pinned into every report by SHA256. `MaximizeCAI` is deliberately unused.
+- **Virtual digestion and a cloning check page** (`#/cloning`, `GET /api/v1/cloning/enzymes`, `POST /api/v1/cloning/digest`). Simulates restriction digestion in memory for a selected enzyme set and reports recognition sites, both strand cuts and fragment lengths. Every enzyme carries a capability verdict, so the UI cannot imply a confirmed digest for a library enzyme whose geometry was never verified. Optional `cloning` extra (Biopython); without it the endpoint reports `available: false` with the import error rather than an empty-but-successful result.
+- **Outward amplification geometry for circular templates** (`POST /api/v1/cloning/outward-design`). A deletion on a circle is turned into the retained backbone with an explicit rotation origin, and coordinates are mapped back through `map_to_original`, splitting into two segments when a feature wraps the origin. The left and right primer binding sites use different `COORDS` conventions (5' end vs 3' end), and both are converted through named boundary functions.
+  - **This endpoint is not production-ready and has no UI entry.** Primer3's position constraint is unusable in this build: the vendored bindings reject `SEQUENCE_PRIMER_PAIR_OK_REGION_LIST` with `Illegal ... value: 0,70 ; 470,70`, and the unprefixed `PRIMER_PAIR_OK_REGION_LIST` is accepted but silently inert — three different constraints and no constraint all return the same pair on a 540 bp backbone. Rather than reconstruct a constrained design by post-filtering candidates, the response carries `position_constraint_enforced: false` with the measurement. The geometry is unit-tested and ablation-verified; the design is not. See `docs/optimization/outward-amplification-p4-verification.md`.
+
+### Fixed
+
+- Deleting a genome that a background job still holds open is now rejected with `409 resource_busy` instead of pulling the file out from under the running job.
+- The genome feature window and the reference track are now bound to one annotation snapshot. A type filter no longer re-reads features on its own schedule, so a filter and the track it filters cannot disagree about which revision they are looking at.
+
 ## [3.8.5] - 2026-09-25
 
 ### Changed
