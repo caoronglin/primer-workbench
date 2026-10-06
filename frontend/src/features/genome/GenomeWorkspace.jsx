@@ -116,6 +116,11 @@ function CapabilityRow({ title, detail, status, available, error = false }) {
   )
 }
 
+// Keyed separately from the index-progress key: a reference install and an
+// index build are different jobs and a stale record from one must never be
+// read as the other.
+const RESOURCE_INSTALL_STORAGE_KEY = "primer3-genome-resource-install-v1"
+
 const INDEXER_NAMES = {
   samtools: "samtools",
   seqkit: "SeqKit",
@@ -323,7 +328,36 @@ export default function GenomeWorkspace() {
       return raw ? JSON.parse(raw)?.jobId || null : null
     } catch { return null }
   })
-  const [resourceJobId, setResourceJobId] = useState(null)
+  // A reference install runs on the server and can take minutes. Without a
+  // persisted id, a page refresh left the job running with nothing tracking
+  // it: no progress, no result, and an install button that looked free again.
+  // The `terminal` flag is what stops the opposite mistake — a job that already
+  // finished before the refresh would otherwise re-select its genome on the
+  // next load and take the selection back from whatever the user moved on to.
+  // Called once the job has delivered its outcome, so the next page load does
+  // not re-claim a finished install.
+  const markResourceInstallFinished = useCallback(() => {
+    try { window.localStorage.removeItem(RESOURCE_INSTALL_STORAGE_KEY) } catch {
+      // Local storage is optional; the install itself is server-authoritative.
+    }
+  }, [])
+
+  const [resourceJobId, setResourceJobId] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem(RESOURCE_INSTALL_STORAGE_KEY)
+      if (!raw) return null
+      const parsed = JSON.parse(raw)
+      if (typeof parsed?.jobId !== "string" || !parsed.jobId) return null
+      if (parsed.terminal === true) {
+        // The job was already finished when the page was last closed. Its
+        // result was delivered then; re-delivering it now would override a
+        // selection the user has since changed.
+        window.localStorage.removeItem(RESOURCE_INSTALL_STORAGE_KEY)
+        return null
+      }
+      return parsed.jobId
+    } catch { return null }
+  })
 
   const uploadMutation = useUploadGenome()
   const cancelJobMutation = useCancelJob()
@@ -444,14 +478,19 @@ export default function GenomeWorkspace() {
       setResourceJobId(null)
       setUploadProgress(null)
       setStatus(null)
+      markResourceInstallFinished()
       return
     }
     if (["failed", "cancelled", "interrupted"].includes(resourceJob.status)) {
-      setStatus({ type: "error", message: resourceJob.error || t("genome.resourceInstallFailed") })
+      // `job.error` is the API error object `{code, message, details, request_id}`;
+      // putting the object itself in `message` renders an object as a React
+      // child, which throws instead of showing the failure.
+      setStatus({ type: "error", message: resourceJob.error?.message || t("genome.resourceInstallFailed") })
       setResourceJobId(null)
       setUploadProgress(null)
+      markResourceInstallFinished()
     }
-  }, [resourceJobId, resourceJob, t])
+  }, [resourceJobId, resourceJob, t, markResourceInstallFinished])
 
   useEffect(() => () => {
     // Prevent an upload that resolves after unmount from mutating page state.
@@ -616,6 +655,7 @@ export default function GenomeWorkspace() {
     try {
       const result = await installResourceMutation.mutateAsync(resourceId)
       setResourceJobId(result.job_id)
+      try { window.localStorage.setItem(RESOURCE_INSTALL_STORAGE_KEY, JSON.stringify({ jobId: result.job_id })) } catch { /* optional storage */ }
       setUploadProgress({ percent: 0, phase: "resource", jobId: result.job_id })
     } catch (err) {
       setStatus({ type: "error", message: err.message || String(err) })
