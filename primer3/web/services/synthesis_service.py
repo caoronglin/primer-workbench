@@ -532,9 +532,9 @@ class SynthesisService:
     def _genomes(self):
         # Imported here so a test can drive the service without the genome
         # pipeline, and so an unavailable genome extra cannot break synthesis.
-        from .genome_service import GenomeService
+        from .genome_service import get_genome_service
 
-        return GenomeService()
+        return get_genome_service()
 
     def _report(
         self,

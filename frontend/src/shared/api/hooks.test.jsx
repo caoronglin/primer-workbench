@@ -11,6 +11,7 @@ import {
   useGenomeFeatures,
   useGenome,
   useGenomes,
+  useSaveSynthesisTemplate,
   useReferenceResources,
   useJob,
   usePresets,
@@ -36,6 +37,33 @@ function createWrapper(queryClient) {
 }
 
 describe("shared API hooks", () => {
+  it("invalidates a prewarmed library only after synthesis save succeeds", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
+    client.setQueryData(["genomes"], [{ genome_id: "old" }])
+    client.setQueryData(["presets"], [{ name: "unchanged" }])
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ genome_id: "new", name: "derived" })
+    const { result, unmount } = renderHook(() => useSaveSynthesisTemplate(), { wrapper: createWrapper(client) })
+    await act(async () => { await result.current.mutateAsync({ jobId: "job-1", name: "derived" }) })
+    expect(post).toHaveBeenCalledWith("/api/v1/synthesis/jobs/job-1/save-template", { name: "derived" })
+    expect(client.getQueryState(["genomes"]).isInvalidated).toBe(true)
+    expect(client.getQueryState(["presets"]).isInvalidated).toBe(false)
+    unmount()
+    client.clear()
+  })
+
+  it("preserves a prewarmed library when synthesis save fails", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
+    const old = [{ genome_id: "old" }]
+    client.setQueryData(["genomes"], old)
+    vi.spyOn(apiClient, "post").mockRejectedValue(new Error("save failed"))
+    const { result, unmount } = renderHook(() => useSaveSynthesisTemplate(), { wrapper: createWrapper(client) })
+    await act(async () => { await expect(result.current.mutateAsync({ jobId: "job-1", name: "derived" })).rejects.toThrow("save failed") })
+    expect(client.getQueryState(["genomes"]).isInvalidated).toBe(false)
+    expect(client.getQueryData(["genomes"])).toEqual(old)
+    unmount()
+    client.clear()
+  })
+
   afterEach(() => vi.restoreAllMocks())
 
   it("keeps staged genome chunks when a chunk fails without a user abort", async () => {

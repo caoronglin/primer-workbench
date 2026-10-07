@@ -167,6 +167,28 @@ describe("app shell navigation accessibility", () => {
     expect(container.querySelector('[data-sidebar="true"]')?.className).toContain("w-56")
   })
 
+  it("does not inherit an open mobile drawer when a desktop window becomes narrow", async () => {
+    window.innerWidth = 1280
+    setLocation("/#/thermo")
+    render(withLanguage("zh", <App />))
+    await screen.findByText("Thermo shell fixture")
+    window.innerWidth = 375
+    fireEvent(window, new Event("resize"))
+    expect(screen.queryByRole("button", { name: "关闭导航" })).toBeNull()
+  })
+
+  it("opens the narrow drawer only on demand and closes it after navigation", async () => {
+    window.innerWidth = 375
+    setLocation("/#/thermo")
+    render(withLanguage("zh", <App />))
+    await screen.findByText("Thermo shell fixture")
+    expect(screen.queryByRole("button", { name: "关闭导航" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "切换导航栏" }))
+    expect(screen.getByRole("button", { name: "关闭导航" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "热力学检查" }))
+    await waitFor(() => expect(screen.queryByRole("button", { name: "关闭导航" })).toBeNull())
+  })
+
   it("keeps the mobile close control reachable at 320px", async () => {
     window.innerWidth = 320
     setLocation("/#/thermo")

@@ -166,8 +166,10 @@ export function useSynthesisOptimize() {
  * not a hidden side effect.
  */
 export function useSaveSynthesisTemplate() {
+  const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ jobId, name }) => apiClient.post(`/api/v1/synthesis/jobs/${jobId}/save-template`, { name }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.genomes() }),
   })
 }
 

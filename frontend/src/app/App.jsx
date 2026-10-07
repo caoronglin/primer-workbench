@@ -57,7 +57,8 @@ export default function App() {
   const [storedState, , { persist: persistShellState }] = useDebouncedStorage("primer3-app-shell-v1", { activeView: DEFAULT_VIEW, sequence: "", sequenceName: "" })
   const [activeView, setActiveView] = useState(() => resolveInitialView(storedState.activeView))
   const [sequence, setSequence, sequenceCache] = usePersistentSequence(storedState.sequence || "", storedState.sequenceName || "")
-  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 768)
+  // Desktop visibility is controlled by md:block, not mobile drawer intent.
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   // Sidebar starts collapsed: the workbench is form-heavy and the nav is used
   // less often than the panels. The key is versioned so the new default applies
   // to browsers that stored the previous expanded state; an explicit toggle is

@@ -702,6 +702,29 @@ def test_a_finished_run_is_saved_as_a_template_that_keeps_both_sequences():
         assert entry["name"] == "short-opt"
 
 
+def test_synthesis_save_refreshes_a_nonempty_prewarmed_library(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from primer3.web.app import create_app
+    from primer3.web.services.genome_service import get_genome_service
+
+    monkeypatch.setenv("PRIMER_DATA_DIR", str(tmp_path))
+    with TestClient(create_app()) as client:
+        existing = get_genome_service().store_fasta("existing", ">existing\nACGT\n")
+        before = client.get("/api/v1/genomes").json()["genomes"]
+        assert [entry["genome_id"] for entry in before] == [existing["genome_id"]]
+        job_id = client.post(
+            "/api/v1/synthesis/optimize",
+            json={"input_kind": "protein", "sequence": PROTEIN_SHORT, "seed": 7},
+        ).json()["job_id"]
+        done = _wait_for(client, job_id)
+        assert done["status"] == "completed", done
+        saved = client.post(f"/api/v1/synthesis/jobs/{job_id}/save-template", json={"name": "new-derived"})
+        assert saved.status_code == 200, saved.text
+        after = client.get("/api/v1/genomes").json()["genomes"]
+        assert {entry["genome_id"] for entry in after} == {existing["genome_id"], saved.json()["genome_id"]}
+
+
 def test_saving_twice_reuses_one_entry_instead_of_forking_the_library():
     from fastapi.testclient import TestClient
 

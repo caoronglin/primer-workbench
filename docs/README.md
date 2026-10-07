@@ -1,5 +1,7 @@
 # 文档索引
 
+> 2026-10-07（轮次 28）：[窄屏遮罩与预热缓存](optimization/mobile-nav-and-library-cache-verification-2026-10-07.md)。三处先复现后修：抽屉初值按桌面宽度开启导致 375 被遮罩盖住；保存 hook 无缓存失效；派生模板保存新建 GenomeService，与库接口单例不共享缓存，非空预热时新条目不可见。真实浏览器验过 375 内容完整、按需抽屉、路由跳转自动关闭，以及任务历史页键盘 Tab+Enter 真实取消（cancelled、result 为空）。后端 1504 passed、前端 516 tests。真正 200% 缩放与全站键盘审计仍开放。
+
 > 2026-10-07（轮次 27）：[合成浏览器与警报修复](optimization/synthesis-browser-alert-verification-2026-10-07.md)。真实浏览器发现 StatusMessage 参数误用：无解/超时/保存错误与取消都变成 info；3 项失败先行，再修正 4 处 type 参数，69 文件 / 514 测试通过。隔离真实后端验过保存待处理、成功、错误重试、空名称与新报告重置，保存后首次进入模板库可见条目；三态与同 cookie 真实任务关联。375 截图有导航遮罩，真正 200% 缩放、预热库缓存刷新和全面键盘验收仍开放。仅一个浏览器会话，已关闭，隔离服务已停止。
 
 > 2026-10-07（轮次 26）：[表锁定与离线验收](optimization/synthesis-table-locks-verification-2026-10-07.md)。默认频率表原来只有摘要、没有锁定比较，先复现漂移仍可提交再加固定摘要阻断。酵母使用频率表与 NCBI 2 遗传表分开冻结；64 密码子映射、最佳同义密码子、错目标表消融及断网重复通过。不是扩大生产准入：仍只支持 standard / e_coli；两库遗传映射共享来源、起始/终止上下文及非默认 HTTP/UI 尚未验收。浏览器闭环与缩放等仍开放。
@@ -92,6 +94,7 @@
 | [浏览器验收（删除+P2-j）](optimization/browser-acceptance-delete-p2j-2026-10-05.md) | 部分完成 | 删除入口 UI 验到确认框（最终删除未完成）；P2-j 身份机制成立、页面上传路径未验通；overhang 符号文案已修；纠正「库为空」的错误；记录一次浏览器环境失效 |
 | [P5 取消/超时/无解](optimization/synthesis-cancel-timeout-infeasible-2026-10-05.md) | 已实施；端到端已实测 | 阶段边界检查取消与超时；引擎内部异常包装成 infeasible（原实现会把 `AttributeError: 'NoneType' object has no attribute 'evaluate'` 原样塞给用户）；**附带修掉长蛋白提交即 500**——dedupe_key 塞了整个请求体，超 4096 B 抛 ValueError，schema 允许 30k aa 而实际约 4k 即失败，改为序列 SHA-256 摘要 || [浏览器验收（克隆+合成）](optimization/browser-acceptance-cloning-synthesis-2026-10-05.md) | 两页通过；2 处缺陷已修 1 处待修 | 克隆页三类突出端逐个核对正确；修复「目标函数原始分 0」被读作失败（实际是最好结果）；overhang 符号文案未修；删除入口与 P2-j 因库为空未验 |
 | [错误码贯通到 UI](optimization/job-error-code-to-ui-2026-10-05.md) | 已实施 | `Job.error` 是字符串而前端按对象读 `error.message`，上一轮的 infeasible/timeout 文案一句都没到达界面；新增 `Job.error_code` 并按码分流「无解（改请求）」与「超时（调限值）」；修掉一个 mock `error` 为对象、因而对真实响应零保护力的既有测试 || [P2 密集模型性能](optimization/genome-dense-model-performance-verification.md) | 测量完成；未改生产代码 | 基因×模型配对拟合指数 1.80（二次）；10⁵ 外推约 61 秒故未实测；480 模型首屏 401 ms / 热 P50 249 ms；前端 66 files / 498 tests |
+| [窄屏遮罩与预热缓存](optimization/mobile-nav-and-library-cache-verification-2026-10-07.md) | 抽屉初值、保存失效、单例缓存复用 | 375 内容完整 + 真实取消闭环；200% 缩放仍开放 |
 | [合成浏览器与警报修复](optimization/synthesis-browser-alert-verification-2026-10-07.md) | 保存/三态真实浏览器与警报参数修复 | 514 前端测试；375 导航遮罩、预热缓存与真正缩放仍开放 |
 | [表锁定与离线验收](optimization/synthesis-table-locks-verification-2026-10-07.md) | 默认漂移阻断；候选离线验证 | 酵母使用频率与 NCBI 2 遗传表分开锁定；64 密码子/错表消融；不扩大生产白名单 |
 | [注册表独占与并发压力](optimization/genome-registry-pressure-verification-2026-10-07.md) | 已修复并压测 | 同 ID 删除窗口独占；嵌套/HTTP 竞争先失败；8 线程 50,000 次压力与异常清理；单进程范围 |
