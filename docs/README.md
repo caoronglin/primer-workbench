@@ -1,5 +1,7 @@
 # 文档索引
 
+> 2026-10-07（轮次 26）：[表锁定与离线验收](optimization/synthesis-table-locks-verification-2026-10-07.md)。默认频率表原来只有摘要、没有锁定比较，先复现漂移仍可提交再加固定摘要阻断。酵母使用频率表与 NCBI 2 遗传表分开冻结；64 密码子映射、最佳同义密码子、错目标表消融及断网重复通过。不是扩大生产准入：仍只支持 standard / e_coli；两库遗传映射共享来源、起始/终止上下文及非默认 HTTP/UI 尚未验收。浏览器闭环与缩放等仍开放。
+
 > 2026-10-07（轮次 25）：[注册表删除独占与压力验收](optimization/genome-registry-pressure-verification-2026-10-07.md)。先复现嵌套删除与竞争 HTTP 删除两项失败，再修复同 ID 删除窗口的原子准入检查。8 线程 / 25 批 / 50,000 次竞争及 2,739 次获准后异常注入通过；移除独占条件会使三个压力回归全部失败。收口 P2-d 进程内 reader-registry 压力，不代表多进程或未登记读者的同步路径已保护。总目标继续开放，最终后端门禁见验证记录。
 
 > 2026-10-06（轮次 24）：[合成身份与取消补验](optimization/synthesis-job-identity-cancellation-verification-2026-10-06.md)。接口先复现 4 类活跃任务去重碰撞，再改为完整校验后请求摘要；30,000 aa 入队仍可用。事件屏障驱动真实 uvicorn/httpx 回环 TCP HTTP，running → cancel → release → cancelled、无结果且保存返回 422；关闭服务阶段取消检查会使 ASGI/TCP 两项都失败，证明测试不只检查执行器丢弃结果。取消仍是协作式阶段检查，并非求解器硬中断。总目标继续开放，最终后端门禁见记录。
@@ -88,6 +90,7 @@
 | [浏览器验收（删除+P2-j）](optimization/browser-acceptance-delete-p2j-2026-10-05.md) | 部分完成 | 删除入口 UI 验到确认框（最终删除未完成）；P2-j 身份机制成立、页面上传路径未验通；overhang 符号文案已修；纠正「库为空」的错误；记录一次浏览器环境失效 |
 | [P5 取消/超时/无解](optimization/synthesis-cancel-timeout-infeasible-2026-10-05.md) | 已实施；端到端已实测 | 阶段边界检查取消与超时；引擎内部异常包装成 infeasible（原实现会把 `AttributeError: 'NoneType' object has no attribute 'evaluate'` 原样塞给用户）；**附带修掉长蛋白提交即 500**——dedupe_key 塞了整个请求体，超 4096 B 抛 ValueError，schema 允许 30k aa 而实际约 4k 即失败，改为序列 SHA-256 摘要 || [浏览器验收（克隆+合成）](optimization/browser-acceptance-cloning-synthesis-2026-10-05.md) | 两页通过；2 处缺陷已修 1 处待修 | 克隆页三类突出端逐个核对正确；修复「目标函数原始分 0」被读作失败（实际是最好结果）；overhang 符号文案未修；删除入口与 P2-j 因库为空未验 |
 | [错误码贯通到 UI](optimization/job-error-code-to-ui-2026-10-05.md) | 已实施 | `Job.error` 是字符串而前端按对象读 `error.message`，上一轮的 infeasible/timeout 文案一句都没到达界面；新增 `Job.error_code` 并按码分流「无解（改请求）」与「超时（调限值）」；修掉一个 mock `error` 为对象、因而对真实响应零保护力的既有测试 || [P2 密集模型性能](optimization/genome-dense-model-performance-verification.md) | 测量完成；未改生产代码 | 基因×模型配对拟合指数 1.80（二次）；10⁵ 外推约 61 秒故未实测；480 模型首屏 401 ms / 热 P50 249 ms；前端 66 files / 498 tests |
+| [表锁定与离线验收](optimization/synthesis-table-locks-verification-2026-10-07.md) | 默认漂移阻断；候选离线验证 | 酵母使用频率与 NCBI 2 遗传表分开锁定；64 密码子/错表消融；不扩大生产白名单 |
 | [注册表独占与并发压力](optimization/genome-registry-pressure-verification-2026-10-07.md) | 已修复并压测 | 同 ID 删除窗口独占；嵌套/HTTP 竞争先失败；8 线程 50,000 次压力与异常清理；单进程范围 |
 | [合成身份与取消 HTTP](optimization/synthesis-job-identity-cancellation-verification-2026-10-06.md) | 已实施与定向验证 | 完整请求摘要；4 类碰撞先失败；最大长度入队；真实 TCP running 取消；关闭阶段检查的消融会失败；仍是协作式取消 |
 | [基因模型索引与模板翻译](optimization/genome-model-index-verification-2026-10-06.md) | 已实施；局部浏览器验证 | Map/Set 线性匹配；25 次采样与旧结果深比较；10⁵ 仅匹配实测；真实中英文保存控件已验证，保存闭环仍开放 |

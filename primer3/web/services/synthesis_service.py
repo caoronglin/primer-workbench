@@ -53,6 +53,7 @@ ENGINE_NAME = "dnachisel"
 # a diff rather than silently moving a result.
 CODON_TABLE_SPECIES = "e_coli"
 CODON_TABLE_ID = f"dnachisel:{CODON_TABLE_SPECIES}"
+LOCKED_CODON_TABLE_SHA256 = "5086d4fdfd4ec441d9e0ce0cb08e313a8d0396b6c767c6af97ebd62a0f373e86"
 
 OBJECTIVE_SCORE_NOTE = (
     "DnaChisel CodonOptimize's raw score. It is not a CAI, not an expression probability, and not a "
@@ -150,6 +151,11 @@ def codon_table_snapshot() -> tuple[dict[str, dict[str, float]], str, str]:
         if len(aa) == 1
     }
     digest = hashlib.sha256(repr(plain).encode("utf-8")).hexdigest()
+    if digest != LOCKED_CODON_TABLE_SHA256:
+        raise SynthesisEngineUnavailableError(
+            f"Codon table {CODON_TABLE_SPECIES!r} digest differs from the locked snapshot; "
+            "review and repeat offline acceptance before changing the lock."
+        )
     return plain, CODON_TABLE_ID, digest
 
 
