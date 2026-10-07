@@ -91,10 +91,10 @@ class GenomeReferenceRegistry:
 
     @contextmanager
     def begin_delete(self, genome_id: str):
-        """Take the exclusive delete window, refusing while readers are active."""
+        """Take the exclusive window, refusing active readers or another delete."""
         with self._lock:
             readers = self._readers.get(genome_id) or {}
-            if readers:
+            if readers or genome_id in self._deleting:
                 raise ResourceBusyError(
                     genome_id,
                     job_ids=[entry["job_id"] for entry in readers.values() if entry.get("job_id")],

@@ -85,6 +85,31 @@ class TestRegistryPrimitives:
             thread.join()
         assert isinstance(failure.get("exc"), ResourceBusyError)
 
+    def test_a_second_delete_does_not_enter_or_release_the_first_window(self):
+        registry = GenomeReferenceRegistry()
+        with registry.begin_delete(GENOME_A):
+            with pytest.raises(ResourceBusyError) as excinfo:
+                with registry.begin_delete(GENOME_A):
+                    pytest.fail("overlapping delete entered the protected window")
+            assert excinfo.value.details["operation"] == "delete"
+            assert excinfo.value.details["job_ids"] == []
+            with pytest.raises(ResourceBusyError):
+                with registry.reference(GENOME_A, "late-reader"):
+                    pytest.fail("competing delete released the first window")
+            with registry.begin_delete(GENOME_B):
+                pass
+        with registry.reference(GENOME_A, "after-delete"):
+            pass
+
+    def test_a_failed_delete_releases_only_its_own_window(self):
+        registry = GenomeReferenceRegistry()
+        with pytest.raises(RuntimeError), registry.begin_delete(GENOME_A):
+            raise RuntimeError("delete body failed")
+        with registry.reference(GENOME_A, "after-failure"):
+            pass
+        with registry.begin_delete(GENOME_A):
+            pass
+
     def test_a_reader_never_leaks_its_slot_when_the_body_raises(self):
         registry = GenomeReferenceRegistry()
         with pytest.raises(RuntimeError), registry.reference(GENOME_A, "blast", job_id="job-7"):
@@ -132,6 +157,44 @@ def _register_genome(client, genome_id=CONTENT_ID):
 
 
 class TestDeleteEndpointContract:
+    def test_a_competing_delete_returns_409_until_the_first_delete_finishes(self, client_with_genome, monkeypatch):
+        from concurrent.futures import ThreadPoolExecutor
+
+        from primer3.web.services.genome_service import get_genome_service
+
+        genome_id = _register_genome(client_with_genome)
+        service = get_genome_service()
+        genome_dir = service._uploads.genome_dir(genome_id)
+        original_delete = service._uploads.delete_genome
+        entered = threading.Event()
+        release = threading.Event()
+
+        def paused_delete(identifier):
+            if not entered.is_set():
+                entered.set()
+                assert release.wait(10), "test never released the first deletion"
+            return original_delete(identifier)
+
+        monkeypatch.setattr(service._uploads, "delete_genome", paused_delete)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            first = pool.submit(client_with_genome.delete, f"/api/v1/genomes/{genome_id}")
+            try:
+                assert entered.wait(5), "first deletion never entered storage"
+                second = client_with_genome.delete(f"/api/v1/genomes/{genome_id}")
+                assert second.status_code == 409, second.text
+                assert second.json()["error"]["code"] == "resource_busy"
+                assert second.json()["error"]["details"]["job_ids"] == []
+                assert genome_dir.exists(), "competing delete removed the payload"
+                with pytest.raises(ResourceBusyError):
+                    with client_with_genome.app.state.genome_references.reference(genome_id, "probe"):
+                        pytest.fail("reader entered during storage deletion")
+            finally:
+                release.set()
+                completed = first.result(timeout=5)
+        assert completed.status_code == 200, completed.text
+        assert completed.json()["deleted"] is True
+        assert not genome_dir.exists()
+
     def test_deleting_an_unreferenced_genome_still_works(self, client_with_genome):
         genome_id = _register_genome(client_with_genome)
         registry = client_with_genome.app.state.genome_references

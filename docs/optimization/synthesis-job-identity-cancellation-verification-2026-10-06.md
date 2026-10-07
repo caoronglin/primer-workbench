@@ -58,4 +58,4 @@
 - 未改变任何 Tm、3′、评分、坐标转换或默认参数。
 - 回滚单元：本轮完整请求摘要 + 身份/取消测试 + 验证文档一个提交；执行器无需回滚。
 - 仍开放：非 standard 表独立锁定与离线验收、完整浏览器保存闭环、三态浏览器呈现、键盘/200% 缩放、reader-registry 压力。引擎异常泛化为 infeasible、硬截止与派生模板索引语义仍需单独处理。
-- 下一项并发检查已只读复现具体缺陷：`GenomeReferenceRegistry.begin_delete` 仅检查读者、不检查已有删除窗口。同 ID 连续进入两个删除上下文均被放行；第一个退出执行 discard 后，在第二个窗口仍打开时新 reference 也被放行。输出为 `overlapping_delete_windows_admitted=True` 和 `reader_admitted_while_second_delete_open=True`。该探针使用独立内存注册表，不触碰真实数据；本轮未修此问题，应在下一轮先写失败回归后修复并压测。
+- 下一项并发检查已只读复现具体缺陷：`GenomeReferenceRegistry.begin_delete` 仅检查读者、不检查已有删除窗口。同 ID 连续进入两个删除上下文均被放行；第一个退出执行 discard 后，在第二个窗口仍打开时新 reference 也被放行。输出为 `overlapping_delete_windows_admitted=True` 和 `reader_admitted_while_second_delete_open=True`。该探针使用独立内存注册表，不触碰真实数据；本记录轮次未修此问题；后续 2026-10-07 已按失败回归 → 最小修复 → 50,000 次压力完成，见 [删除独占与压力补验](genome-registry-pressure-verification-2026-10-07.md)。
