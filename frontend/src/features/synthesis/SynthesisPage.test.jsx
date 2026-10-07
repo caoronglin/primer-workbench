@@ -130,6 +130,27 @@ afterEach(() => {
 })
 
 describe("synthesis page", () => {
+  it.each(["synthesis_infeasible", "synthesis_timeout"])("announces %s as a real error alert", async (code) => {
+    optimize.mockImplementation((_payload, options) => options.onSuccess({ job_id: "job-1" }))
+    getJob.mockReturnValue({ status: "failed", error_code: code, error: "failure detail" })
+    renderPage()
+    fireEvent.change(screen.getByLabelText("序列"), { target: { value: PROTEIN } })
+    fireEvent.click(screen.getByTestId("synthesis-run"))
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("failure detail"))
+    expect(screen.getByRole("alert").className).toContain("bg-destructive/10")
+  })
+
+  it("announces cancellation as a warning rather than neutral information", async () => {
+    optimize.mockImplementation((_payload, options) => options.onSuccess({ job_id: "job-1" }))
+    getJob.mockReturnValue({ status: "cancelled" })
+    renderPage()
+    fireEvent.change(screen.getByLabelText("序列"), { target: { value: PROTEIN } })
+    fireEvent.click(screen.getByTestId("synthesis-run"))
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("优化任务已取消"))
+    expect(screen.getByRole("status").className).toContain("bg-warning/10")
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
   it("cannot run with an empty sequence", () => {
     renderPage()
     const run = screen.getByTestId("synthesis-run")

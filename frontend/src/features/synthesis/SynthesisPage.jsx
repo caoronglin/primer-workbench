@@ -45,7 +45,7 @@ function JobFailure({ job, t }) {
         ? t("synthesis.jobTimeout")
         : t("synthesis.jobFailed")
   return (
-    <StatusMessage variant="error">
+    <StatusMessage type="error">
       <div className="space-y-1">
         <p className="font-medium">{heading}</p>
         {job.error ? <p className="text-sm text-muted-foreground break-words">{job.error}</p> : null}
@@ -133,7 +133,7 @@ function SaveTemplate({ jobId, t }) {
           {t("synthesis.templateSaved", { name: saved })}
         </span>
       ) : null}
-      {save.isError ? <StatusMessage variant="error">{save.error?.message}</StatusMessage> : null}
+      {save.isError ? <StatusMessage type="error">{save.error?.message}</StatusMessage> : null}
     </form>
   )
 }
@@ -344,9 +344,9 @@ export default function SynthesisPage() {
             ) : null}
           </div>
 
-          {optimize.isError ? <StatusMessage variant="error">{optimize.error.message}</StatusMessage> : null}
+          {optimize.isError ? <StatusMessage type="error">{optimize.error.message}</StatusMessage> : null}
           {job.data?.status === "failed" ? <JobFailure job={job.data} t={t} /> : null}
-          {job.data?.status === "cancelled" ? <StatusMessage variant="warning">{t("synthesis.jobCancelled")}</StatusMessage> : null}
+          {job.data?.status === "cancelled" ? <StatusMessage type="warning">{t("synthesis.jobCancelled")}</StatusMessage> : null}
         </CardContent>
       </Card>
 
