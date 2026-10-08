@@ -253,6 +253,86 @@ def test_find_orf_candidates_reports_complete_cds_regions():
     assert orfs[0]['protein_sequence'] == 'MKPG*'
 
 
+def _reference_find_orf_candidates(sequence, min_orf_length=150):
+    """Pre-index behaviour, kept verbatim so the rewrite can be diffed against it."""
+    from primer3.analysis import clean_sequence, translate_cds
+
+    cleaned = clean_sequence(sequence)
+    candidates = []
+    for frame in range(3):
+        index = frame
+        while index <= len(cleaned) - 3:
+            codon = cleaned[index:index + 3]
+            if codon != 'ATG':
+                index += 3
+                continue
+            stop_index = None
+            for probe in range(index + 3, len(cleaned) - 2, 3):
+                if cleaned[probe:probe + 3] in {'TAA', 'TAG', 'TGA'}:
+                    stop_index = probe
+                    break
+            if stop_index is None:
+                index += 3
+                continue
+            end = stop_index + 3
+            length = end - index
+            if length >= min_orf_length:
+                candidates.append({
+                    'id': f'ORF{len(candidates) + 1}',
+                    'start': index,
+                    'end': end,
+                    'frame': frame,
+                    'length': length,
+                    'protein_length': length // 3,
+                    'start_codon': cleaned[index:index + 3],
+                    'stop_codon': cleaned[stop_index:end],
+                    'complete': True,
+                    'protein_sequence': translate_cds(cleaned[index:end]),
+                })
+            index = stop_index + 3
+    candidates.sort(key=lambda item: (-int(str(item['length'])), int(str(item['start']))))
+    for number, candidate in enumerate(candidates, start=1):
+        candidate['id'] = f'ORF{number}'
+    return candidates
+
+
+def test_find_orf_candidates_matches_the_preindex_implementation_exactly():
+    import random
+
+    rng = random.Random(97)
+    cases = [
+        'CCCATGAAACCCGGGTAAACCATGAAATGA',
+        'ATG' + 'GCC' * 120 + 'TGA' + 'N' * 30,
+        'ATG' + 'ACG' * 400,                       # no in-frame stop at all
+        ''.join(rng.choice('ACGT') for _ in range(1500)),
+        'ATGATGATGTAATAG',                          # overlapping starts, early stop
+        'ATG' + 'A' * 10 + 'TAG' + 'ATG' + 'C' * 20 + 'TGA',
+    ]
+    for sequence in cases:
+        for min_length in (9, 90, 150):
+            assert find_orf_candidates(sequence, min_orf_length=min_length) == _reference_find_orf_candidates(
+                sequence, min_orf_length=min_length
+            ), (len(sequence), min_length)
+
+
+def test_find_orf_candidates_stops_repeating_the_same_scan_per_start(monkeypatch):
+    """Count scans deterministically; leave wall-clock comparisons to ablations."""
+    from primer3 import analysis
+
+    original = analysis._find_stop_codon
+    calls = []
+
+    def counted(sequence, start):
+        calls.append(start)
+        return original(sequence, start)
+
+    monkeypatch.setattr(analysis, '_find_stop_codon', counted)
+    for repeats in (2000, 8000):
+        calls.clear()
+        assert find_orf_candidates('ATG' * repeats, min_orf_length=150) == []
+        assert len(calls) == 1  # Other frames have no ATG; this frame scans once.
+
+
 def test_design_cds_targets_builds_modes_from_selected_orf():
     sequence = 'N' * 20 + 'ATG' + 'GCC' * 120 + 'TGA' + 'N' * 20
     orf = find_orf_candidates(sequence, min_orf_length=90)[0]

@@ -265,6 +265,128 @@ def test_unscoped_repeat_query_streams_only_the_requested_page(monkeypatch, tmp_
     assert all(item["annotation_track"] == "repeat" for item in result["items"])
 
 
+def _page_service(tmp_path, features, name="repeat_features.json"):
+    genome_dir = tmp_path / "genome"
+    genome_dir.mkdir()
+    (genome_dir / name).write_text(json.dumps({"features": features}), encoding="utf-8")
+    return GenomeService(upload_repo=SimpleNamespace(
+        genome_dir=lambda _genome_id: genome_dir,
+        get_genome_dir=lambda _genome_id: genome_dir,
+    ))
+
+
+def test_paging_copies_only_the_records_on_the_requested_page(tmp_path):
+    """Enrichment must happen after slicing, not once per stored record.
+
+    A page of 200 out of 400k records used to copy all 400k before the page was
+    cut, so the copy count was independent of page size.
+    """
+    features = [
+        {"feature_id": f"f-{index}", "seqid": "chr1", "type": "repeat_region",
+         "start": index + 1, "end": index + 2, "strand": "+", "source": "test"}
+        for index in range(5000)
+    ]
+    service = _page_service(tmp_path, features)
+
+    original_count = [0]
+
+    real_enrich = service._enrich_feature
+
+    def counting_enrich(feature, provenance):
+        original_count[0] += 1
+        return real_enrich(feature, provenance)
+
+    service._enrich_feature = counting_enrich
+
+    small = service.get_features("genome-1", seqid="chr1", page=1, page_size=10)
+    small_copies = original_count[0]
+    original_count[0] = 0
+    large = service.get_features("genome-1", seqid="chr1", page=1, page_size=100)
+
+    assert small["total"] == 5000
+    assert len(small["items"]) == 10
+    assert len(large["items"]) == 100
+    # Ten times the page must not cost ten times the whole store, and neither
+    # may cost anything close to the full 5000 records.
+    assert small_copies == 10
+    assert original_count[0] == 100
+
+
+def test_page_items_keep_track_and_format_labels_after_lazy_enrichment(tmp_path):
+    features = [
+        {"feature_id": f"g-{index}", "seqid": "chr1", "type": "gene",
+         "start": index * 10 + 1, "end": index * 10 + 9, "strand": "+"}
+        for index in range(300)
+    ]
+    service = _page_service(tmp_path, features, name="gff_features.json")
+
+    page = service.get_features("genome-1", seqid="chr1", page=2, page_size=50)
+
+    assert page["total"] == 300
+    assert [item["feature_id"] for item in page["items"]] == [f"g-{index}" for index in range(50, 100)]
+    assert all(item["annotation_track"] == "reference" for item in page["items"])
+    assert all(item["annotation_format"] == "gff" for item in page["items"])
+
+
+def test_window_and_filter_paths_still_enrich_every_returned_record(tmp_path):
+    features = [
+        {"feature_id": f"g-{index}", "seqid": "chr1", "type": "gene",
+         "start": index * 10 + 1, "end": index * 10 + 9, "strand": "+"}
+        for index in range(300)
+    ]
+    service = _page_service(tmp_path, features, name="gff_features.json")
+
+    windowed = service.get_features(
+        "genome-1", seqid="chr1", region_start=100, region_end=160, page=1, page_size=500,
+    )
+    strand = service.get_features("genome-1", seqid="chr1", strand="+", page=1, page_size=5)
+    searched = service.get_features("genome-1", seqid="chr1", search="g-7", page=1, page_size=500)
+
+    assert [item["feature_id"] for item in windowed["items"]] == ["g-10", "g-11", "g-12", "g-13", "g-14", "g-15"]
+    assert all("annotation_track" in item for item in windowed["items"])
+    assert [item["feature_id"] for item in searched["items"]] == [
+        "g-7", *[f"g-{index}" for index in range(70, 80)]
+    ]
+    assert all("annotation_format" in item for item in strand["items"])
+
+
+def test_page_provenance_is_request_local_and_never_mutates_cached_records(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    service = GenomeService(upload_repo=SimpleNamespace())
+    stores = {
+        "gff": [{"feature_id": "g", "seqid": "chr1", "type": "gene", "start": 1, "end": 9}],
+        "repeat": [{"feature_id": "r", "seqid": "chr1", "type": "repeat_region", "start": 2, "end": 8}],
+    }
+    baseline = json.dumps(stores, sort_keys=True)
+    monkeypatch.setattr(service, "_load_feature_file", lambda _gid, kind, _seqid: stores.get(kind, []))
+
+    def query(track):
+        return service.get_features("g", seqid="chr1", annotation_track=track, page_size=1)["items"][0]
+
+    tracks = ["reference", "repeat"] * 100
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for track, item in zip(tracks, pool.map(query, tracks), strict=True):
+            assert item["annotation_track"] == track
+            assert item["feature_id"] == ("g" if track == "reference" else "r")
+            assert item.get("annotation_format") == ("gff" if track == "reference" else None)
+    assert json.dumps(stores, sort_keys=True) == baseline
+    assert not hasattr(service, "_last_annotation_provenance")
+
+
+def test_filtered_page_provenance_stays_with_its_source(monkeypatch):
+    service = GenomeService(upload_repo=SimpleNamespace())
+    stores = {
+        "gff": [{"feature_id": "skip", "type": "gene", "start": 1, "end": 9}],
+        "cds": [{"feature_id": "keep", "type": "CDS", "start": 11, "end": 19}],
+    }
+    monkeypatch.setattr(service, "_load_feature_file", lambda _gid, kind, _seqid: stores.get(kind, []))
+    item = service.get_features("g", feature_type="cds")["items"][0]
+    assert item["feature_id"] == "keep"
+    assert item["annotation_track"] == "derived"
+    assert "annotation_format" not in item
+
+
 def test_genome_service_canonicalizes_aliases_for_cache_mutations_and_deletion(tmp_path):
     genome_id = "a" * 64
     uploads_dir = tmp_path / "uploads"

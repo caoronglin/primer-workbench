@@ -1531,7 +1531,22 @@ class GenomeService:
         region_end: int | None = None,
         annotation_track: str | None = None,
     ) -> list[dict[str, Any]]:
-        """Load only requested annotation sources and the selected coordinate window."""
+        """Materialize labelled records for hierarchy and promoter callers."""
+        return [self._enrich_feature(feature, provenance)
+                for feature, provenance in self._iter_annotation_features(
+                    genome_id, feature_type, seqid, region_start, region_end, annotation_track,
+                )]
+
+    def _iter_annotation_features(
+        self,
+        genome_id: str,
+        feature_type: str | None = None,
+        seqid: str | None = None,
+        region_start: int | None = None,
+        region_end: int | None = None,
+        annotation_track: str | None = None,
+    ):
+        """Yield raw records with request-local provenance, without copying them."""
         genome_id = self._canonical_genome_id(genome_id)
         ft_lower = feature_type.lower() if feature_type else None
         track_lower = str(annotation_track or "").strip().lower() or None
@@ -1552,7 +1567,6 @@ class GenomeService:
         else:
             kinds = ("gff", "bed", "cds") if track_lower == "reference" else ("gff", "bed", "repeat", "cds")
 
-        features: list[dict[str, Any]] = []
         for kind in kinds:
             loaded = self._load_feature_file(genome_id, kind, seqid)
             if not loaded:
@@ -1569,34 +1583,27 @@ class GenomeService:
                     continue
                 if region_start is not None and region_end is not None and (f_end < region_start or f_start > region_end):
                     continue
-                enriched_feature = {**feature, "annotation_track": annotation_track_name}
-                if annotation_format:
-                    enriched_feature["annotation_format"] = annotation_format
-                features.append(enriched_feature)
+                if ft_lower == "orf" and feature.get("source") != "orf":
+                    continue
+                if ft_lower == "cds" and not (
+                    str(feature.get("type", "")).lower() == "cds" or feature.get("source") == "orf"
+                ):
+                    continue
+                # Preserve legacy format selectors and case-insensitive type matching.
+                if ft_lower and ft_lower not in LEGACY_TYPE_SELECTORS and (
+                    str(feature.get("type", "")).strip().lower() != ft_lower.strip()
+                ):
+                    continue
+                yield feature, (annotation_track_name, annotation_format)
 
-        if ft_lower == "orf":
-            return [f for f in features if f.get("source") == "orf"]
-        if ft_lower == "cds":
-            return [
-                f for f in features
-                if str(f.get("type", "")).lower() == "cds" or f.get("source") == "orf"
-            ]
-        if ft_lower and ft_lower not in LEGACY_TYPE_SELECTORS:
-            # P2-i: any other `type` value is a real annotation type (gene,
-            # mRNA, exon, UTR, a custom type). Matching case-insensitively keeps
-            # the GFF spelling in the response while letting the UI send the
-            # catalog's own string. Before this, every ordinary type silently
-            # returned the whole selection, so a UI labelled "showing gene
-            # only" would have been showing everything.
-            #
-            # `orf` / `bed` / `gff` / `cds` stay format selectors with their
-            # documented meaning; a GFF that declares a feature literally typed
-            # "gff" is still addressed by that selector, as before.
-            return [
-                f for f in features
-                if str(f.get("type", "")).strip().lower() == ft_lower.strip()
-            ]
-        return features
+    @staticmethod
+    def _enrich_feature(feature: dict[str, Any], provenance: tuple[str, str | None]) -> dict[str, Any]:
+        """Attach annotation provenance to one record that is about to be returned."""
+        track_name, annotation_format = provenance
+        enriched = {**feature, "annotation_track": track_name}
+        if annotation_format:
+            enriched["annotation_format"] = annotation_format
+        return enriched
 
     def _iter_unscoped_repeat_features(self, genome_id: str):
         """Yield repeat features without materializing a whole-genome JSON payload."""
@@ -1604,8 +1611,7 @@ class GenomeService:
         source_path = genome_dir / "repeat_features.json"
         if not source_path.exists():
             return
-        for feature in iter_feature_json(source_path):
-            yield {**feature, "annotation_track": "repeat"}
+        yield from iter_feature_json(source_path)
 
     # ------------------------------------------------------------------
     # Feature query (paginated)
@@ -1643,16 +1649,16 @@ class GenomeService:
 
         normalized_track = str(annotation_track or "").strip().lower()
         stream_repeat_page = seqid is None and feature_type is None and normalized_track in {"repeat", "te"} and not include_ancestors
-        features = self._iter_unscoped_repeat_features(genome_id) if stream_repeat_page else self._load_annotation_features(
+        features = ((feature, ("repeat", None)) for feature in self._iter_unscoped_repeat_features(genome_id)) if stream_repeat_page else self._iter_annotation_features(
             genome_id, feature_type, seqid, region_start, region_end, annotation_track,
         )
-
-        # Filter. Whole-genome repeat pages retain only the requested page while
-        # counting matches, so memory is O(page_size) rather than O(annotation size).
-        filtered = []
-        streamed_items: list[dict[str, Any]] = []
-        streamed_total = 0
-        for f in features:
+        # Scoped repeat tracks retain their historical coordinate sort. Other
+        # paths count every match but keep only the page, in source order.
+        sort_repeat_page = not stream_repeat_page and normalized_track in {"repeat", "te"}
+        selected = []
+        total = 0
+        search_lower = str(search).lower() if search else None
+        for f, provenance in features:
             if seqid and f.get("seqid") != seqid:
                 continue
             if strand and f.get("strand") != strand:
@@ -1667,8 +1673,7 @@ class GenomeService:
                 continue
             if max_length is not None and f_len > int(max_length):
                 continue
-            if search:
-                search_lower = str(search).lower()
+            if search_lower:
                 searchable = " ".join([
                     str(f.get("feature_id", "")),
                     str(f.get("seqid", "")),
@@ -1677,27 +1682,19 @@ class GenomeService:
                 ]).lower()
                 if search_lower not in searchable:
                     continue
-            if stream_repeat_page:
-                if offset <= streamed_total < offset + limit:
-                    streamed_items.append(f)
-                streamed_total += 1
-            else:
-                filtered.append(f)
+            if sort_repeat_page or offset <= total < offset + limit:
+                selected.append((f, provenance))
+            total += 1
 
-        if not stream_repeat_page and normalized_track in {"repeat", "te"}:
-            filtered.sort(key=lambda feature: (
-                str(feature.get("seqid", "")),
-                int(feature.get("start", 0)),
-                int(feature.get("end", 0)),
-                str(feature.get("feature_id", "")),
+        if sort_repeat_page:
+            selected.sort(key=lambda record: (
+                str(record[0].get("seqid", "")),
+                int(record[0].get("start", 0)),
+                int(record[0].get("end", 0)),
+                str(record[0].get("feature_id", "")),
             ))
-
-        if stream_repeat_page:
-            total = streamed_total
-            items = streamed_items
-        else:
-            total = len(filtered)
-            items = filtered[offset:offset + limit]
+            selected = selected[offset:offset + limit]
+        items = [self._enrich_feature(feature, provenance) for feature, provenance in selected]
         annotation_context: dict[str, Any] | None = None
         if include_ancestors and items and str(annotation_track or "").lower() not in {"repeat", "te"}:
             # Resolve parents from the complete overlap set rather than the page.
