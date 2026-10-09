@@ -334,7 +334,7 @@ describe("pending asynchronous BLAST evidence UX", () => {
     expect(screen.getByText("Candidates ready; genome-wide screening pending")).toBeTruthy()
     expect(screen.getByText("Pending specificity")).toBeTruthy()
     expect(container.querySelector('[data-screening-kind="not_screened"]')).not.toBeNull()
-    expect(screen.getByText("More details")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "More details" })).toBeTruthy()
     expect(screen.queryByText("No potential off-target amplicon within the screened scope.")).toBeNull()
   })
 })
