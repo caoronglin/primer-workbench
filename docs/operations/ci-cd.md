@@ -228,3 +228,12 @@ VERSION="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml","
 git tag -a "v${VERSION}" -m "Release v${VERSION}"
 git push origin "v${VERSION}"
 ```
+
+
+### 2026-10-09 后续门禁完善（Draft PR #1）
+
+- Node 22 LTS 取代已 EOL 的 Node 20；Docker 前端 builder 与原生便携包 CI 均使用受支持版本。
+- 所有第三方 GitHub Action 固定上游 API 已核实的 40 位提交 SHA，Release action 改用 v3.0.2。
+- 后端 PR、CNB 和 Release 打包均安装相同直接依赖 pin：`requirements.txt`，然后安装开发依赖并执行 `pip check`。Python transitive packages 仍需后续锁文件策略。
+- PR 汇总门禁现在依赖 `backend`、`frontend`、`wheel`、`docker` 四个 job；Docker job 真正启动镜像并进行设计接口冒烟。Tag verify 阶段同样执行该 Docker smoke（`scripts/ci-docker-smoke.sh`）。
+- 如 CI 失败，先查看具体 job 日志；不要基于先前成功 SHA 宣布最新 PR 通过。
