@@ -20,6 +20,8 @@ def test_w8_dockerfile_declares_build_assets_nonroot_runtime_and_api_healthcheck
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
 
     assert "FROM node:22-alpine AS node-builder" in dockerfile
+    for required in ("scripts/prepare_tools.py", "scripts/tool_archive.py", "scripts/tool_checksums.json"):
+        assert required in dockerfile, required
     assert "RUN npm run build" in dockerfile
     assert "COPY --from=node-builder /app/frontend/dist/ /app/primer3/web_assets/" in dockerfile
     assert "FROM python:3.14-slim AS runtime" in dockerfile
