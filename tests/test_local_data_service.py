@@ -9,8 +9,8 @@ from primer3.web.services import local_data_service as catalog
 def test_catalog_limit_only_marks_truncated_when_another_file_exists(tmp_path, monkeypatch):
     root = tmp_path / "references"
     root.mkdir()
-    (root / "a.fa").write_text(">a\\nACGT\\n", encoding="utf-8")
-    (root / "b.gff3").write_text("##gff-version 3\\n", encoding="utf-8")
+    (root / "a.fa").write_text(">a\nACGT\n", encoding="utf-8")
+    (root / "b.gff3").write_text("##gff-version 3\n", encoding="utf-8")
     monkeypatch.setattr(catalog, "_resolve_allowed", lambda _directory: (root, root))
     monkeypatch.setattr(catalog, "MAX_CATALOG_FILES", 2)
 
@@ -21,7 +21,7 @@ def test_catalog_limit_only_marks_truncated_when_another_file_exists(tmp_path, m
 
     nested = root / "nested"
     nested.mkdir()
-    (nested / "c.csv").write_text("x,y\\n1,2\\n", encoding="utf-8")
+    (nested / "c.csv").write_text("x,y\n1,2\n", encoding="utf-8")
     limited = catalog.catalog_local_data()
     assert [row["name"] for row in limited["files"]] == ["a.fa", "b.gff3"]
     assert limited["truncated"] is True
@@ -49,8 +49,8 @@ def test_catalog_does_not_follow_file_or_directory_symlinks(tmp_path, monkeypatc
     root.mkdir()
     outside = tmp_path / "outside"
     outside.mkdir()
-    (root / "visible.fa").write_text(">ok\\nACGT\\n", encoding="utf-8")
-    (outside / "secret.fa").write_text(">secret\\nACGT\\n", encoding="utf-8")
+    (root / "visible.fa").write_text(">ok\nACGT\n", encoding="utf-8")
+    (outside / "secret.fa").write_text(">secret\nACGT\n", encoding="utf-8")
     try:
         (root / "linked-file.fa").symlink_to(outside / "secret.fa")
         (root / "linked-folder").symlink_to(outside, target_is_directory=True)
