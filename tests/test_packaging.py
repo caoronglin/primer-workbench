@@ -35,7 +35,7 @@ def test_portable_workflow_has_candidate_and_tag_release_boundaries():
 
     assert 'branches: [main]' in workflow
     assert 'tags: ["v*.*.*"]' in workflow
-    assert "Verify release tag and reviewed commit" in workflow || "Validate release tag and reviewed commit" in workflow
+    assert "Validate release tag and reviewed commit" in workflow
     assert "scripts/verify-release-ref.py" in workflow
     assert "fetch-depth: 0" in workflow
     assert "workflow_dispatch:" in workflow
