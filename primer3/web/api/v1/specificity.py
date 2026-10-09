@@ -15,10 +15,10 @@ from ...repositories.upload_repository import get_upload_repository
 from ...schemas.common import MAX_REQUEST_SEQUENCE_LENGTH
 from ...schemas.specificity import (
     MAX_SPECIFICITY_PAIR_PAYLOAD_CHARS,
-    _validate_specificity_pairs,
     BlastSpecificityRequest,
     BowtieSpecificityRequest,
     LegacyGenomeSpecificityRequest,
+    _validate_specificity_pairs,
 )
 from ...services.blast_service import get_blast_service
 from ...services.bowtie_service import get_bowtie_service
