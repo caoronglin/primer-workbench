@@ -125,10 +125,18 @@ jobs:
       - run: python scripts/verify-wheel.py "$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
       - run: python scripts/verify-sdist.py "$(find dist -maxdepth 1 -name '*.tar.gz' -print -quit)"
 
+  docker:
+    name: docker
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build and smoke container
+        run: bash scripts/ci-docker-smoke.sh
+
   pr-gate:
     name: PR quality gate
     if: always()
-    needs: [backend, frontend, wheel]
+    needs: [backend, frontend, wheel, docker]
     runs-on: ubuntu-22.04
     steps:
       - name: Require all quality checks to pass
@@ -136,10 +144,12 @@ jobs:
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
           WHEEL: ${{ needs.wheel.result }}
+          DOCKER: ${{ needs.docker.result }}
         shell: bash
         run: |
           set -euo pipefail
-          printf 'backend=%s frontend=%s wheel=%s\n' "$BACKEND" "$FRONTEND" "$WHEEL"
+          printf 'backend=%s frontend=%s wheel=%s docker=%s\n' "$BACKEND" "$FRONTEND" "$WHEEL" "$DOCKER"
           test "$BACKEND" = success
           test "$FRONTEND" = success
           test "$WHEEL" = success
+          test "$DOCKER" = success
