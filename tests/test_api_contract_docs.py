@@ -1,7 +1,7 @@
 """Ensure the hand-maintained API contract names real v1 routes and defaults."""
 from pathlib import Path
 
-from primer3.web.api.v1.router import api_router
+from primer3.web.api.v1 import batch, design, genome, health, jobs, specificity
 from primer3.web.schemas.design import PrimerDesignRequest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -9,9 +9,12 @@ CONTRACT = ROOT / "docs" / "api" / "runtime-contract.md"
 
 
 def test_documented_v1_route_families_exist():
+    # Inspect each source router, not the mutable aggregate application router:
+    # some full-suite tests replace/clear the latter while testing app lifecycle.
     routes = {
-        (method, route.path)
-        for route in api_router.routes
+        (method, "/api/v1" + route.path)
+        for module in (batch, design, genome, health, jobs, specificity)
+        for route in module.router.routes
         for method in getattr(route, "methods", ())
     }
     for method, path in [
