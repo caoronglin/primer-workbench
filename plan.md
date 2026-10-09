@@ -514,3 +514,13 @@ Batch A/B 完成后各跑一次后端门禁；批次内新增测试必须先失�
 - 前端回归：独立摘要逻辑、展示投影、轮询以及实际结果面板 pending 状态。
 - 本次 CI 记录见 GitHub Actions 最新 SHA；完整跨浏览器、100+ 用户并发及多实例部署**仍未验证**，不可把当前单进程回归当作集群扩容证据。
 - 实施细节：[前端与并发证据记录](docs/optimization/2026-10-09-ui-concurrency-evidence.md)。
+
+
+## 14. 2026-10-09 使用帮助重写与可用性收口（PR #14）
+
+- 基线：`main@973858f9390a4e31778384da7bb1a9b60378eff3`；工作分支：`docs/interactive-user-guide-20261009`。
+- 范围：`#/usage` 改为中英文四步上手、带真实路由的任务卡片、功能/故障关键词搜索、三层科研证据、0-based/1-based/BED 转换示例、可展开常见问题；侧边栏加入可发现的“使用帮助”入口。
+- 准确性：经 `PrimerDesignPage`、`GenomeWorkspace`、`SpecificityPage`、`BatchPage`、`ResultsPanel`、`JobHistoryPage` 核对，纠正旧指南中“选择已索引参考即自动全基因组筛查”的错误描述；真实默认是 `screen_specificity=false`。BLAST 为全基因组特异性权威计算证据；Bowtie 和模板扫描仅辅助，未完成/截断不等于通过。
+- 回归：新增 `UsagePage.test.jsx`，覆盖中文/英文、实际导航、Unicode 搜索、故障详情及无障碍扫描；首轮前端 CI 226 passed，后续以本 PR 最新 HEAD 的完整质量门禁为准。
+- 构建资产：仓库内普通 PR 的静态资源在只读构建后由隔离 write-token job 自动同步；fork/Dependabot PR 不获得写权限；合并前要求源代码、资源和测试门禁一致。
+- 详见 `docs/optimization/2026-10-09-usage-help-refresh.md`；不在本阶段新增算法功能或修改科学阈值。
