@@ -36,12 +36,14 @@
 | [operations/capacity-and-runtime.md](operations/capacity-and-runtime.md) | 参考 | 单进程约束、并发上限、thermo 锁、磁盘/内存预算与资源经验值 |
 | [operations/release-readiness.md](operations/release-readiness.md) | 参考 | 发布门禁与清单 |
 | [user-guide/primer-design.md](user-guide/primer-design.md) | 参考 | 引物设计操作 |
+| [../frontend/src/features/results/UsagePage.jsx](../frontend/src/features/results/UsagePage.jsx) | 参考 | 内置中英文使用帮助：快速上手、功能检索、科学证据、坐标转换与问题排查（`#/usage`） |
 | [user-guide/genome-promoter.md](user-guide/genome-promoter.md) | 参考 | 基因组与启动子 |
 
 ## 优化文档（`docs/optimization/`）
 
 | 文档 | 状态 | 说明 |
 |---|---|---|
+| [2026-10-09-usage-help-refresh.md](optimization/2026-10-09-usage-help-refresh.md) | 已实施，CI 复验中 | 内置使用帮助重写：中英文、搜索/链接、科学证据与坐标、FAQ；源代码测试和资源同步边界 |
 | [2026-10-09-core-flow-audit.md](optimization/2026-10-09-core-flow-audit.md) | 待验证 | 默认 BLAST 预期目标坐标丢失、Bowtie 权威回退误报、目录扫描无界修复；新增坐标、特异性、CI/发布和容器回归，最新 CI/真实 BLAST 发布门禁待验收 |
 | [2026-09-17-batch-a-verification.md](optimization/2026-09-17-batch-a-verification.md) | 已实施 | 第二轮 CORS / 空目录配置修复：527 passed，3 skipped；真实浏览器未验证 |
 | [2026-09-17-batch-b-verification.md](optimization/2026-09-17-batch-b-verification.md) | 已实施 | 第二轮 413 CORS / 导出公式转义 / 请求长度上限：554 passed，3 skipped |
