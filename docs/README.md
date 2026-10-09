@@ -39,7 +39,11 @@
 | [../frontend/src/features/results/UsagePage.jsx](../frontend/src/features/results/UsagePage.jsx) | 参考 | 内置中英文使用帮助：快速上手、功能检索、科学证据、坐标转换与问题排查（`#/usage`） |
 | [user-guide/genome-promoter.md](user-guide/genome-promoter.md) | 参考 | 基因组与启动子 |
 
-## 优化文档（`docs/optimization/`）
+## 当前界面优化
+
+- [2026-10-09 自定义调色盘](optimization/2026-10-09-color-palette.md)：顶部栏主题色预设 / 自定义 HEX、明暗模式、对比度与本地保存；独立 PR 验收中。
+
+## 优化文档（`docs/optimization/`)
 
 | 文档 | 状态 | 说明 |
 |---|---|---|
