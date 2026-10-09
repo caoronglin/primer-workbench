@@ -33,7 +33,10 @@ def test_portable_workflow_has_candidate_and_tag_release_boundaries():
     workflow = Path(".github/workflows/build-desktop.yml").read_text(encoding="utf-8")
 
     assert 'branches: [main]' in workflow
-    assert 'tags: ["v*"]' in workflow
+    assert 'tags: ["v*.*.*"]' in workflow
+    assert "Verify release tag and reviewed commit" in workflow || "Validate release tag and reviewed commit" in workflow
+    assert "scripts/verify-release-ref.py" in workflow
+    assert "fetch-depth: 0" in workflow
     assert "workflow_dispatch:" in workflow
     assert "windows-2022" in workflow
     assert "macos-15-intel" in workflow
