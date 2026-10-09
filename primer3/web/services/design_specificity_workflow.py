@@ -203,10 +203,12 @@ def _expected_target_for_blast(pair: dict[str, Any]) -> dict[str, Any] | None:
     try:
         left_start = pair.get("left_genomic_start")
         right_end = pair.get("right_genomic_end")
-        if left_start is None or right_end is None:
+        seqid = pair.get("genome_seqid") or pair.get("expected_seqid")
+        # Coordinates without the chromosome do not identify a unique target.
+        if left_start is None or right_end is None or not seqid:
             return None
         expected = {
-            "seqid": pair.get("genome_seqid") or pair.get("expected_seqid"),
+            "seqid": seqid,
             "left_start": int(left_start),
             "right_end": int(right_end),
         }
