@@ -524,3 +524,11 @@ Batch A/B 完成后各跑一次后端门禁；批次内新增测试必须先失�
 - 回归：新增 `UsagePage.test.jsx`，覆盖中文/英文、实际导航、Unicode 搜索、故障详情及无障碍扫描；首轮前端 CI 226 passed，后续以本 PR 最新 HEAD 的完整质量门禁为准。
 - 构建资产：仓库内普通 PR 的静态资源在只读构建后由隔离 write-token job 自动同步；fork/Dependabot PR 不获得写权限；合并前要求源代码、资源和测试门禁一致。
 - 详见 `docs/optimization/2026-10-09-usage-help-refresh.md`；不在本阶段新增算法功能或修改科学阈值。
+
+
+## 15. v3.9.0 发行门禁（2026-10-09）
+
+- 明确发布请求：原 main 版本 3.8.5，公开 Release 最新 3.8.3；本轮功能级改进归为 `3.9.0`，仅通过新 PR 更新各版本源与受审查的 `.github/release-intent.json`。
+- 标签/构件：main 的 Portable workflow 在检查代码、前端资产、真实 Bowtie 基准、Docker 后才允许注释 tag；各平台原生包及校验和上传到 draft GitHub Release，全部成功才发布。
+- 失败/回滚：若 PR/主线门禁、标签保护、平台构建或资产校验失败，保持原已发布最新版；绝不假称发行成功。发布结果以 Release API 资产清单和 draft 标志为准。
+- 证据见 `docs/optimization/2026-10-09-release-v3.9.0.md`。

@@ -1,0 +1,1 @@
+import{r,j as t}from"./react-vendor-LAK30OXN.js";import{c as s}from"./index-BnOz_EeG.js";const m=r.forwardRef(({className:e,...a},o)=>t.jsx("label",{ref:o,className:s("text-[13px] font-medium leading-none text-foreground",e),...a}));m.displayName="Label";export{m as L};
