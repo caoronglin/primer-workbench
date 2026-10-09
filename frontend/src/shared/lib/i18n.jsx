@@ -182,6 +182,20 @@ const STRINGS = {
   // Theme
   "theme.light": { zh: "浅色模式", en: "Light mode" },
   "theme.dark": { zh: "深色模式", en: "Dark mode" },
+  "theme.palette": { zh: "调色盘", en: "Color palette" },
+  "theme.accentTitle": { zh: "主题颜色", en: "Accent color" },
+  "theme.presets": { zh: "预设颜色", en: "Preset colors" },
+  "theme.custom": { zh: "自定义 HEX 颜色", en: "Custom HEX color" },
+  "theme.pickColor": { zh: "选择主题颜色", en: "Pick accent color" },
+  "theme.invalidColor": { zh: "请输入有效的 HEX 颜色，例如 #0F766E", en: "Enter a valid HEX color such as #0F766E" },
+  "theme.contrastHint": { zh: "自动调整明暗以保持文字清晰；不会修改成功、警告或错误颜色。", en: "Brightness adjusts for legibility; status colors remain unchanged." },
+  "theme.reset": { zh: "恢复默认主题色", en: "Restore default accent" },
+  "theme.preset.teal": { zh: "青绿", en: "Teal" },
+  "theme.preset.blue": { zh: "蓝色", en: "Blue" },
+  "theme.preset.indigo": { zh: "靛蓝", en: "Indigo" },
+  "theme.preset.violet": { zh: "紫色", en: "Violet" },
+  "theme.preset.rose": { zh: "玫红", en: "Rose" },
+  "theme.preset.amber": { zh: "琥珀色", en: "Amber" },
   "language.switch": { zh: "Switch to English", en: "切换到中文" },
 
   // Common form
