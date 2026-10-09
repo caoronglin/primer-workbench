@@ -32,3 +32,11 @@
 - 结果面板集成测试的数据样本本身含 Bowtie 报告；BLAST 排队时正确状态为 `auxiliary_only`，不能错误期待没有辅助证据的 `not_screened`。
 - 16 线程队列回归导入顺序不符合 Ruff I001，已调整。
 - 前端构建后生成的 `web_assets` 与仓库旧哈希文件不同，故增加隔离的受限资产同步 job：只允许仓库内特定 PR 分支，测试/build 持只读权限，写权限仅在不运行仓库脚本的下载/提交 job，且 PR head 变动即拒绝写入。CI 验收仍以最新提交结果为准。
+
+## 运行证据（2026-10-09）
+
+- `quality-baseline.yml`：<https://github.com/caoronglin/primer-workbench/actions/runs/37910396513>，源代码提交 `7010b87b4b16c6eff7b79e7d76967006ebe1677a`，完整 PR quality gate **success**。
+- 后端 pytest `685 passed, 2 skipped, 1 warning`；真实 Bowtie 1.3.1 基准 `4 passed`，Ruff/版本/原生扩展通过。
+- 前端 lint + `220 passed` / 32 test files，Vite build、bundle budget 通过；wheel/sdist 及 Docker 构建、health/ready/engine/design smoke 通过。
+- 分离的 `Sync reviewed PR web assets` 成功，仅将 32 个资产中的变动提交到本 PR 分支：`bb4c4d1ab662d400f887e5a3cea6bdf128cb3a76`。该 GITHUB_TOKEN 自动提交本身不触发新 CI；需以后续人类文档提交触发的完整 run 证明包括静态资产的新 HEAD。
+- 此记录只证明单进程并发逻辑及 CI 运行时冒烟；多用户长期负载、真实浏览器和全基因组 BLAST 仍**未验证**。
