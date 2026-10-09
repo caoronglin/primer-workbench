@@ -45,6 +45,12 @@ import json
 from urllib.request import Request, urlopen
 
 base = "http://127.0.0.1:18082"
+# Smoke-test shipped web UI rather than only backend endpoints.
+with urlopen(base + "/", timeout=10) as response:
+    html = response.read(2_000_000).decode("utf-8")
+    assert response.status == 200
+    assert "<html" in html.lower(), "Frontend shell missing from Docker image"
+
 for route in ("/api/v1/health", "/api/v1/ready", "/api/v1/engine"):
     with urlopen(base + route, timeout=10) as response:
         assert response.status == 200, (route, response.status)
@@ -61,5 +67,5 @@ request = Request(
 with urlopen(request, timeout=30) as response:
     result = json.load(response)
 assert "pairs" in result and isinstance(result["pairs"], list), result
-print("Docker health, readiness, engine, and design smoke passed")
+print("Docker UI, health, readiness, engine, and design smoke passed")
 PY
