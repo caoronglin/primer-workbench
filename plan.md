@@ -504,3 +504,13 @@ Batch A/B 完成后各跑一次后端门禁；批次内新增测试必须先失�
 - 待验收：后端定向/全量 pytest、ruff、真实 BLAST 预期目标测试、仅 Bowtie 可用的 `not_screened` 证据链、大目录 RSS / P50 / P95。
 - 后续专题：`PRIMER_FIRST_BASE_INDEX` 对候选基因组坐标的影响及 `screen_specificity` 字段行为的明确化；不得在未验证的情况下修改坐标或特异性判定语义。
 - 详情：[2026-10-09 核心流程审计记录](docs/optimization/2026-10-09-core-flow-audit.md)。
+
+
+## 13. 2026-10-09 前端证据一致性及多并发优化（独立 PR）
+
+- 分支：`fix/core-specificity-integrity-20261009`，PR #1，**未合并/发布**。
+- 已提交：BLAST 权威证据摘要（Bowtie 辅助 / 仅本地 / 未完成 / 失败 / 截断单独描述）；筛查排队时继续展示候选，但只显示未经验证的推荐状态；稳定错峰轮询与有界退避、batch Query AbortSignal、取消任务刷新队列，以及页面内设计请求同步防重入。
+- 调度回归：16 个同时提交同 owner / 同去重键的任务，断言只有一条任务获准执行并占据队列槽位。
+- 前端回归：独立摘要逻辑、展示投影、轮询以及实际结果面板 pending 状态。
+- 本次 CI 记录见 GitHub Actions 最新 SHA；完整跨浏览器、100+ 用户并发及多实例部署**仍未验证**，不可把当前单进程回归当作集群扩容证据。
+- 实施细节：[前端与并发证据记录](docs/optimization/2026-10-09-ui-concurrency-evidence.md)。
