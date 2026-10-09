@@ -46,6 +46,8 @@ services:
         limits:
           cpus: "4"
           memory: 8g
+          # Match the service-level pids_limit for modern Compose validators.
+          pids: 512
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v1/ready"]
       interval: 30s

@@ -98,6 +98,7 @@ export function useCancelJob() {
         refetchType: "active",
       })
       await queryClient.invalidateQueries({ queryKey: ["jobs", jobId] })
+      await queryClient.invalidateQueries({ queryKey: JOB_QUEUE_QUERY_KEY })
     },
   })
 }

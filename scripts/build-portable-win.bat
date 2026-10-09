@@ -4,7 +4,7 @@ REM
 REM Prerequisites:
 REM   * Windows x64
 REM   * Python 3.14+ (from python.org, on PATH)
-REM   * Node.js 20+ and npm
+REM   * Node.js 22+ and npm
 REM   * Visual Studio Build Tools with the C++ workload
 REM   * GNU make from MSYS2 (CI supplies it with msys2/setup-msys2)
 REM

@@ -1,6 +1,7 @@
 """Safe discovery of local reference and template files."""
 from __future__ import annotations
 
+import os
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
@@ -48,28 +49,42 @@ def _resolve_allowed(directory: str | None) -> tuple[Path, Path]:
 def catalog_local_data(directory: str | None = None) -> dict:
     root, configured = _resolve_allowed(directory)
     entries: list[dict] = []
-    for path in sorted(root.rglob("*"), key=lambda item: str(item).lower()):
-        if len(entries) >= MAX_CATALOG_FILES:
-            break
-        if path.is_symlink() or not path.is_file():
-            continue
-        try:
+    truncated = False
+    # Sort one directory at a time rather than materializing and sorting the
+    # entire filesystem tree. Stop as soon as a (MAX + 1)th valid file exists.
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        dirnames[:] = sorted(
+            (name for name in dirnames if not (Path(dirpath) / name).is_symlink()),
+            key=str.lower,
+        )
+        for name in sorted(filenames, key=str.lower):
+            path = Path(dirpath) / name
+            if path.is_symlink():
+                continue
+            try:
+                if not path.is_file():
+                    continue
+                stat = path.stat()
+            except OSError:
+                continue
+            if len(entries) >= MAX_CATALOG_FILES:
+                truncated = True
+                break
             relative = path.relative_to(root)
-            stat = path.stat()
-        except OSError:
-            continue
-        entries.append({
-            "name": path.name,
-            "relative_path": relative.as_posix(),
-            "kind": _kind_for(path),
-            "size": stat.st_size,
-            "modified_at": datetime.fromtimestamp(stat.st_mtime, tz=UTC),
-        })
+            entries.append({
+                "name": path.name,
+                "relative_path": relative.as_posix(),
+                "kind": _kind_for(path),
+                "size": stat.st_size,
+                "modified_at": datetime.fromtimestamp(stat.st_mtime, tz=UTC),
+            })
+        if truncated:
+            break
     counts = dict(Counter(entry["kind"] for entry in entries))
     return {
         "root": str(root),
         "configured_root": str(configured),
         "files": entries,
         "counts": counts,
-        "truncated": len(entries) >= MAX_CATALOG_FILES,
+        "truncated": truncated,
     }

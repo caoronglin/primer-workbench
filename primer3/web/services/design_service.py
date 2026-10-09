@@ -1641,6 +1641,15 @@ class DesignService:
             except ValueError as exc:
                 raise ValidationError(str(exc)) from exc
             global_args.update(raw_global)
+        # The API and downstream _attach_reference_interval always interpret
+        # Primer3 locations as zero-based template coordinates. Custom presets
+        # bypass Pydantic's request validator, so enforce this after merging.
+        first_base = global_args.get("PRIMER_FIRST_BASE_INDEX", 0)
+        if str(first_base) not in {"0", "0.0"}:
+            raise ValidationError(
+                "PRIMER_FIRST_BASE_INDEX must be 0 in structured design; "
+                "use the low-level Primer3 interface for other indexing modes"
+            )
         # Keep the structured request count canonical even when raw arguments
         # contain a stale PRIMER_NUM_RETURN value.
         global_args["PRIMER_NUM_RETURN"] = candidate_count

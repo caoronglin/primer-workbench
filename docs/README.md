@@ -42,6 +42,7 @@
 
 | 文档 | 状态 | 说明 |
 |---|---|---|
+| [2026-10-09-core-flow-audit.md](optimization/2026-10-09-core-flow-audit.md) | 待验证 | 默认 BLAST 预期目标坐标丢失、Bowtie 权威回退误报、目录扫描无界修复；新增坐标、特异性、CI/发布和容器回归，最新 CI/真实 BLAST 发布门禁待验收 |
 | [2026-09-17-batch-a-verification.md](optimization/2026-09-17-batch-a-verification.md) | 已实施 | 第二轮 CORS / 空目录配置修复：527 passed，3 skipped；真实浏览器未验证 |
 | [2026-09-17-batch-b-verification.md](optimization/2026-09-17-batch-b-verification.md) | 已实施 | 第二轮 413 CORS / 导出公式转义 / 请求长度上限：554 passed，3 skipped |
 | [2026-09-17-batch-c-verification.md](optimization/2026-09-17-batch-c-verification.md) | 已实施 | 第二轮 保留策略 / 目录权限 / Cookie 与日志 / Compose 加固：576 passed，3 skipped；容器未验证 |
@@ -75,3 +76,5 @@
 1. 新增优化文档必须在文件头部写明 `日期 / 状态 / 基线提交`，并在此索引登记。
 2. 方案完成后先写验证文件，再回写方案状态；不要用"尚未实施"覆盖已完成的验证记录。
 3. 被取代的文档保留历史证据，标记 `已被取代` 并说明接替文档；不要直接删除。
+
+- [2026-10-09 前端证据与多并发改进](optimization/2026-10-09-ui-concurrency-evidence.md)：BLAST 权威性、未完成结果展示、错峰轮询、重复提交并发回归。

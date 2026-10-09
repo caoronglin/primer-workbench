@@ -154,6 +154,14 @@ class PrimerDesignRequest(BaseModel):
                 raise ValueError("context window exceeds bowtie_window_size")
         validate_raw_primer3_args(self.seq_args, context="seq_args")
         validate_raw_primer3_args(self.global_args, context="global_args")
+        # Structured locations in this API always use 0-based template indices.
+        # Primer3 also changes its input coordinate interpretation when this is 1.
+        first_base = self.global_args.get("PRIMER_FIRST_BASE_INDEX", 0)
+        if str(first_base) not in {"0", "0.0"}:
+            raise ValueError(
+                "PRIMER_FIRST_BASE_INDEX must be 0 in structured design; "
+                "use the low-level Primer3 interface for other indexing modes"
+            )
         if "SEQUENCE_TEMPLATE" in self.seq_args:
             raise ValueError("SEQUENCE_TEMPLATE must be supplied via sequence")
         return self

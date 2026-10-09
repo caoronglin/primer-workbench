@@ -72,14 +72,9 @@ def queue_automatic_blast(
         }
 
     index_state = _index_status(blast, genome_id)
-    normalized_pairs = [
-        {
-            "pair_id": pair.get("pair_id", index),
-            "left_sequence": pair.get("left_seq") or pair.get("left_sequence") or "",
-            "right_sequence": pair.get("right_seq") or pair.get("right_sequence") or "",
-        }
-        for index, pair in enumerate(pairs)
-    ]
+    # Reuse the combined workflow's normalization: the BLAST-only default
+    # must receive expected_target coordinates to identify the intended amplicon.
+    normalized_pairs = _normalise_combined_pairs(pairs)
     job = executor.submit(
         "specificity_check",
         _run_blast_specificity,
@@ -208,10 +203,12 @@ def _expected_target_for_blast(pair: dict[str, Any]) -> dict[str, Any] | None:
     try:
         left_start = pair.get("left_genomic_start")
         right_end = pair.get("right_genomic_end")
-        if left_start is None or right_end is None:
+        seqid = pair.get("genome_seqid") or pair.get("expected_seqid")
+        # Coordinates without the chromosome do not identify a unique target.
+        if left_start is None or right_end is None or not seqid:
             return None
         expected = {
-            "seqid": pair.get("genome_seqid") or pair.get("expected_seqid"),
+            "seqid": seqid,
             "left_start": int(left_start),
             "right_end": int(right_end),
         }
@@ -407,14 +404,20 @@ def queue_automatic_specificity(
         },
     )
     status = job.status or "queued"
+    if "blast" not in available_engines:
+        message = "Bowtie evidence queued; BLAST is unavailable, so no authoritative specificity verdict is possible."
+    elif "bowtie" not in available_engines:
+        message = "Whole-genome BLAST verification queued; optional Bowtie evidence is unavailable."
+    else:
+        message = "Whole-genome Bowtie and BLAST verification queued; reusable indexes will be checked before both scans."
     response = {
         "specificity_job_id": job.job_id,
         "specificity_job_ids": [{"job_id": job.job_id, "engine": label_text}],
         "specificity_status": status,
         "specificity_index_status": {key: state.get("status", "unknown") for key, state in index_states.items()},
         "specificity_engine": label_text,
-        "specificity_authoritative_engine": AUTHORITATIVE_ENGINE if "blast" in available_engines else label_text,
-        "specificity_message": "Whole-genome Bowtie and BLAST verification queued; reusable indexes will be checked before both scans.",
+        "specificity_authoritative_engine": AUTHORITATIVE_ENGINE,
+        "specificity_message": message,
         "bowtie_status": status if "bowtie" in available_engines else "unavailable",
         "bowtie_scope": "whole_genome" if "bowtie" in available_engines else None,
         "bowtie_message": "Whole-genome Bowtie verification queued for background ranking." if "bowtie" in available_engines else None,
