@@ -42,7 +42,7 @@
 
 | 文档 | 状态 | 说明 |
 |---|---|---|
-| [2026-10-09-core-flow-audit.md](optimization/2026-10-09-core-flow-audit.md) | 待验证 | 默认 BLAST 预期目标坐标丢失、Bowtie 权威回退误报、目录扫描无界修复；新增 7 项回归，CI/真实引擎门禁待跑 |
+| [2026-10-09-core-flow-audit.md](optimization/2026-10-09-core-flow-audit.md) | 待验证 | 默认 BLAST 预期目标坐标丢失、Bowtie 权威回退误报、目录扫描无界修复；新增坐标、特异性、CI/发布和容器回归，最新 CI/真实 BLAST 发布门禁待验收 |
 | [2026-09-17-batch-a-verification.md](optimization/2026-09-17-batch-a-verification.md) | 已实施 | 第二轮 CORS / 空目录配置修复：527 passed，3 skipped；真实浏览器未验证 |
 | [2026-09-17-batch-b-verification.md](optimization/2026-09-17-batch-b-verification.md) | 已实施 | 第二轮 413 CORS / 导出公式转义 / 请求长度上限：554 passed，3 skipped |
 | [2026-09-17-batch-c-verification.md](optimization/2026-09-17-batch-c-verification.md) | 已实施 | 第二轮 保留策略 / 目录权限 / Cookie 与日志 / Compose 加固：576 passed，3 skipped；容器未验证 |
