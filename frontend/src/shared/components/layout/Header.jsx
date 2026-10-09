@@ -3,6 +3,7 @@ import { BookOpen, CheckCircle2, Globe, Loader2, Menu, Moon, PanelLeftClose, Pan
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/shared/lib/i18n"
 import { useTheme } from "@/app/AppProviders"
+import ColorPalette from "@/shared/components/layout/ColorPalette"
 
 export const MAX_HEADER_SEQUENCE_FILE_BYTES = 8 * 1024 * 1024
 
@@ -111,6 +112,8 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
         >
           <BookOpen className="h-4 w-4" />
         </a>
+
+        <ColorPalette />
 
         <Button
           variant="ghost"

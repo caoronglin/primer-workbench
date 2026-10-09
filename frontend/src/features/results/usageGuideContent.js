@@ -231,6 +231,11 @@ export const GUIDE_COPY = {
         "question": "结果可以直接用于实验报告吗？",
         "answer": "可以将其作为软件预测和参考序列筛查的结果，但不要表述为实验已确认。记录 Primer3/BLAST 版本、参考 FASTA 与注释版本、运行参数、日期及实际候选序列。",
         "routeId": "primer-design"
+      },
+      {
+        "question": "怎么修改页面颜色？",
+        "answer": "点击顶部调色盘图标，选择预设或输入 HEX 颜色；深色与浅色模式会分别调整可读性，颜色只保存在此浏览器。需要还原时点击「恢复默认主题色」。成功、警告、失败的状态颜色不会被覆盖。",
+        "routeId": "usage"
       }
     ],
     "noteTitle": "科研使用提醒",
@@ -464,6 +469,11 @@ export const GUIDE_COPY = {
         "question": "Can I cite the results in my report?",
         "answer": "Describe software predictions and reference screening accurately, not as experimental confirmation. Record software and reference versions, run settings, date and actual sequences.",
         "routeId": "primer-design"
+      },
+      {
+        "question": "How can I change the interface color?",
+        "answer": "Open the color palette in the top bar. Choose a preset or enter a HEX color; light and dark modes adjust it for readability. Your choice stays in this browser; use Restore default accent to reset. Scientific status colors remain unchanged.",
+        "routeId": "usage"
       }
     ],
     "noteTitle": "Research-use boundary",

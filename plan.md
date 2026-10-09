@@ -532,3 +532,10 @@ Batch A/B 完成后各跑一次后端门禁；批次内新增测试必须先失�
 - 标签/构件：main 的 Portable workflow 在检查代码、前端资产、真实 Bowtie 基准、Docker 后才允许注释 tag；各平台原生包及校验和上传到 draft GitHub Release，全部成功才发布。
 - 失败/回滚：若 PR/主线门禁、标签保护、平台构建或资产校验失败，保持原已发布最新版；绝不假称发行成功。发布结果以 Release API 资产清单和 draft 标志为准。
 - 证据见 `docs/optimization/2026-10-09-release-v3.9.0.md`。
+
+
+## 17. 2026-10-09 可自定义主题色（独立 PR，待验收）
+
+- 保持简约：复用已有 ThemeProvider 与 CSS tokens，顶部栏只加一个调色盘弹层；无新依赖、无后端、无数据库。
+- 功能：6 个预设、自定义 HEX/原生颜色选择器、默认恢复、本地持久化；明暗模式自动调整对比度，不改科学状态色。
+- 验收：独立颜色计算测试、可访问性、主题切换/重载、前端 lint/Vitest/build、真实 Docker、CI 综合门禁；文档 [调色盘方案](docs/optimization/2026-10-09-color-palette.md)。
