@@ -55,7 +55,7 @@ export default function ColorPalette() {
         aria-label={t("theme.palette")}
         title={t("theme.palette")}
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((value) => !value)}
       >
         <Palette className="h-4 w-4" />
