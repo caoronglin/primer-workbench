@@ -47,8 +47,11 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Upgrade Python build tooling
         run: python -m pip install --upgrade pip "setuptools>=84.0.0" "wheel>=0.48.0"
-      - name: Install Python release tooling
-        run: python -m pip install -e ".[dev]"
+      - name: Install pinned runtime plus development dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install -e ".[dev]"
+          python -m pip check
       - name: Ruff and version sources
         run: |
           python -m ruff check primer3 tests
@@ -186,8 +189,11 @@ jobs:
             make
       - name: Upgrade Python build tooling
         run: python -m pip install --upgrade pip "setuptools>=84.0.0" "wheel>=0.48.0"
-      - name: Install Python build and runtime dependencies
-        run: python -m pip install -e ".[dev]"
+      - name: Install pinned runtime and build dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install -e ".[dev]"
+          python -m pip check
       - name: Build Windows Primer3 command binaries
         if: matrix.id == 'windows-x86_64'
         shell: msys2 {0}
