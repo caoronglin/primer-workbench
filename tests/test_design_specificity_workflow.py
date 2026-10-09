@@ -275,3 +275,116 @@ def test_automatic_specificity_runs_available_engines_and_keeps_partial_results(
     assert blast.prepare_calls == ["f" * 64]
     assert len(bowtie.calls) == 1
     assert len(blast.calls) == 1
+
+
+def test_blast_only_preserves_expected_target_and_genomic_context(monkeypatch):
+    """The default BLAST-only route must distinguish the intended amplicon."""
+    blast = FakeBlast()
+    executor = FakeExecutor()
+    monkeypatch.setattr(workflow, "get_blast_service", lambda: blast)
+
+    workflow.queue_automatic_blast(
+        executor=executor,
+        design_job_id="design-with-coordinates",
+        genome_id="a" * 64,
+        pairs=[{
+            "pair_id": 17,
+            "left_seq": "ACGTACGT",
+            "right_seq": "TGCATGCA",
+            "genome_seqid": "chr1",
+            "left_genomic_start": 101,
+            "right_genomic_end": 220,
+            "product_size": 120,
+        }],
+    )
+
+    pairs = executor.calls[0][2]["pairs"]
+    assert len(pairs) == 1
+    assert pairs[0]["pair_id"] == 17
+    assert pairs[0]["left_sequence"] == "ACGTACGT"
+    assert pairs[0]["right_sequence"] == "TGCATGCA"
+    assert pairs[0]["expected_target"] == {
+        "seqid": "chr1", "left_start": 101, "right_end": 220, "product_size": 120,
+    }
+    assert pairs[0]["left_genomic_start"] == 101
+
+
+def test_blast_only_keeps_explicit_target_without_synthesizing_unknown_target(monkeypatch):
+    blast = FakeBlast()
+    executor = FakeExecutor()
+    monkeypatch.setattr(workflow, "get_blast_service", lambda: blast)
+    explicit = {"seqid": "chr2", "left_start": 10, "right_end": 100, "size_tolerance": 2}
+
+    workflow.queue_automatic_blast(
+        executor=executor,
+        design_job_id="design-with-explicit-target",
+        genome_id="a" * 64,
+        pairs=[
+            {"pair_id": "explicit", "left_seq": "ACGTACGT", "right_seq": "TGCATGCA",
+             "expected_target": explicit},
+            {"pair_id": "unknown", "left_seq": "ACGTACGT", "right_seq": "TGCATGCA"},
+        ],
+    )
+
+    submitted = executor.calls[0][2]["pairs"]
+    assert submitted[0]["expected_target"] == explicit
+    assert "expected_target" not in submitted[1]
+
+
+def test_bowtie_only_availability_cannot_be_promoted_to_authoritative(monkeypatch):
+    bowtie = FakeBowtie()
+    blast = FakeBlast(available=False)
+    executor = FakeExecutor()
+    monkeypatch.setattr(workflow, "get_bowtie_service", lambda: bowtie)
+    monkeypatch.setattr(workflow, "get_blast_service", lambda: blast)
+
+    result = workflow.queue_automatic_specificity(
+        executor=executor,
+        design_job_id="design-without-blast",
+        genome_id="b" * 64,
+        pairs=[{"left_seq": "ACGTACGT", "right_seq": "TGCATGCA"}],
+    )
+
+    assert executor.calls[0][2]["engines"] == ["bowtie"]
+    assert result["specificity_authoritative_engine"] == workflow.AUTHORITATIVE_ENGINE
+    assert result["bowtie_status"] == "pending"
+    assert result["blast_status"] == "unavailable"
+    assert "no authoritative specificity verdict" in result["specificity_message"]
+
+
+def test_blast_only_availability_uses_accurate_queue_message(monkeypatch):
+    bowtie = FakeBowtie(available=False)
+    blast = FakeBlast()
+    executor = FakeExecutor()
+    monkeypatch.setattr(workflow, "get_bowtie_service", lambda: bowtie)
+    monkeypatch.setattr(workflow, "get_blast_service", lambda: blast)
+
+    result = workflow.queue_automatic_specificity(
+        executor=executor,
+        design_job_id="design-without-bowtie",
+        genome_id="c" * 64,
+        pairs=[{"left_seq": "ACGTACGT", "right_seq": "TGCATGCA"}],
+    )
+
+    assert executor.calls[0][2]["engines"] == ["blast"]
+    assert result["specificity_authoritative_engine"] == workflow.AUTHORITATIVE_ENGINE
+    assert result["blast_status"] == "pending"
+    assert result["bowtie_status"] == "unavailable"
+    assert "optional Bowtie evidence is unavailable" in result["specificity_message"]
+
+
+def test_automatic_blast_does_not_invent_target_without_chromosome(monkeypatch):
+    blast = FakeBlast()
+    executor = FakeExecutor()
+    monkeypatch.setattr(workflow, "get_blast_service", lambda: blast)
+    workflow.queue_automatic_blast(
+        executor=executor,
+        design_job_id="no-chromosome",
+        genome_id="a" * 64,
+        pairs=[{
+            "left_seq": "ACGTACGT", "right_seq": "TGCATGCA",
+            "left_genomic_start": 101, "right_genomic_end": 220,
+            "product_size": 120,
+        }],
+    )
+    assert "expected_target" not in executor.calls[0][2]["pairs"][0]

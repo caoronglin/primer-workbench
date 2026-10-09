@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { useI18n } from "@/shared/lib/i18n"
 import { useTheme } from "@/app/AppProviders"
 import { MAX_SEQUENCE_FILE_BYTES, readSequenceFileText } from "@/shared/lib/sequenceFile"
+import ColorPalette from "@/shared/components/layout/ColorPalette"
 
 // The compressed-reading implementation lives in the shared module so the plain
 // sequence pickers on Primer Design and Sequence Prep can use it too. These
@@ -118,6 +119,8 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, sequ
         >
           <BookOpen className="h-4 w-4" />
         </a>
+
+        <ColorPalette />
 
         <Button
           variant="ghost"

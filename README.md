@@ -255,7 +255,7 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 ### Prerequisites
 
 - Python 3.14+ (the release and Cython target)
-- Node.js 20+
+- Node.js 22+ (supported LTS)
 - C compiler (gcc/clang) if building Cython extensions from source
 - Bowtie 1 (`bowtie` and `bowtie-build`) for mismatch scoring; the UI continues without it and reports the unavailable status
 
@@ -534,7 +534,7 @@ match every historical Primer3Web v1 behavior.
 
 The `Dockerfile` uses a three-stage build:
 
-1. **node-builder** (`node:20-alpine`) — Installs npm dependencies and runs
+1. **node-builder** (`node:22-alpine`) — Installs npm dependencies and runs
    `npm run build` to produce static assets in `primer3/web_assets/`.
 2. **python-builder** (`python:3.14-slim`) — Installs build-essential, builds
    libprimer3 from source via `make`, compiles Cython C extensions from

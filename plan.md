@@ -494,3 +494,50 @@ Batch A/B 完成后各跑一次后端门禁；批次内新增测试必须先失�
 > 基线提交：`main` @ `c48cca0`
 
 上传分片默认 4 MiB，服务端持续记录已收字节，浏览器取消或传输失败时清理临时块；FASTA 索引后预备 BLAST 数据库，Bowtie 索引留给独立检查。设计页和 API 默认自动验证只请求 BLAST；正文与小字的字号及行高已提高。变更文件、定向测试、真实 BLAST 烟测、浏览器预览范围与尚未验证项目详见 [验证记录](docs/optimization/2026-09-25-upload-index-readability.md)。§10 的完整门禁已随 3.8.5 通过（exit 0）；端到端科学验证与 §7 的环境验收（Docker / 真实浏览器 / 并发压测 / 长驻进程）仍按开放项管理。
+
+
+---
+
+## 12. 2026-10-09 核心流程审计增量（独立分支，待验收）
+
+- 基线：`main@4d18630826d5bbb459fb9fd1399e879276e2caeb`。
+- 状态：**BLAST-only 预期目标坐标、Bowtie-only 权威引擎回退及本地目录扫描已提交修复；未完成运行时验证，未合并/发布。**
+- 修复范围：`primer3/web/services/design_specificity_workflow.py`、`primer3/web/services/local_data_service.py`，配套坐标、特异性与 CI/发布回归；不修改任何科学阈值。
+- 待验收：后端定向/全量 pytest、ruff、真实 BLAST 预期目标测试、仅 Bowtie 可用的 `not_screened` 证据链、大目录 RSS / P50 / P95。
+- 后续专题：`PRIMER_FIRST_BASE_INDEX` 对候选基因组坐标的影响及 `screen_specificity` 字段行为的明确化；不得在未验证的情况下修改坐标或特异性判定语义。
+- 详情：[2026-10-09 核心流程审计记录](docs/optimization/2026-10-09-core-flow-audit.md)。
+
+
+## 13. 2026-10-09 前端证据一致性及多并发优化（独立 PR）
+
+- 分支：`fix/core-specificity-integrity-20261009`，PR #1，**未合并/发布**。
+- 已提交：BLAST 权威证据摘要（Bowtie 辅助 / 仅本地 / 未完成 / 失败 / 截断单独描述）；筛查排队时继续展示候选，但只显示未经验证的推荐状态；稳定错峰轮询与有界退避、batch Query AbortSignal、取消任务刷新队列，以及页面内设计请求同步防重入。
+- 调度回归：16 个同时提交同 owner / 同去重键的任务，断言只有一条任务获准执行并占据队列槽位。
+- 前端回归：独立摘要逻辑、展示投影、轮询以及实际结果面板 pending 状态。
+- 本次 CI 记录见 GitHub Actions 最新 SHA；完整跨浏览器、100+ 用户并发及多实例部署**仍未验证**，不可把当前单进程回归当作集群扩容证据。
+- 实施细节：[前端与并发证据记录](docs/optimization/2026-10-09-ui-concurrency-evidence.md)。
+
+
+## 14. 2026-10-09 使用帮助重写与可用性收口（PR #14）
+
+- 基线：`main@973858f9390a4e31778384da7bb1a9b60378eff3`；工作分支：`docs/interactive-user-guide-20261009`。
+- 范围：`#/usage` 改为中英文四步上手、带真实路由的任务卡片、功能/故障关键词搜索、三层科研证据、0-based/1-based/BED 转换示例、可展开常见问题；侧边栏加入可发现的“使用帮助”入口。
+- 准确性：经 `PrimerDesignPage`、`GenomeWorkspace`、`SpecificityPage`、`BatchPage`、`ResultsPanel`、`JobHistoryPage` 核对，纠正旧指南中“选择已索引参考即自动全基因组筛查”的错误描述；真实默认是 `screen_specificity=false`。BLAST 为全基因组特异性权威计算证据；Bowtie 和模板扫描仅辅助，未完成/截断不等于通过。
+- 回归：新增 `UsagePage.test.jsx`，覆盖中文/英文、实际导航、Unicode 搜索、故障详情及无障碍扫描；首轮前端 CI 226 passed，后续以本 PR 最新 HEAD 的完整质量门禁为准。
+- 构建资产：仓库内普通 PR 的静态资源在只读构建后由隔离 write-token job 自动同步；fork/Dependabot PR 不获得写权限；合并前要求源代码、资源和测试门禁一致。
+- 详见 `docs/optimization/2026-10-09-usage-help-refresh.md`；不在本阶段新增算法功能或修改科学阈值。
+
+
+## 15. v3.9.0 发行门禁（2026-10-09）
+
+- 明确发布请求：原 main 版本 3.8.5，公开 Release 最新 3.8.3；本轮功能级改进归为 `3.9.0`，仅通过新 PR 更新各版本源与受审查的 `.github/release-intent.json`。
+- 标签/构件：main 的 Portable workflow 在检查代码、前端资产、真实 Bowtie 基准、Docker 后才允许注释 tag；各平台原生包及校验和上传到 draft GitHub Release，全部成功才发布。
+- 失败/回滚：若 PR/主线门禁、标签保护、平台构建或资产校验失败，保持原已发布最新版；绝不假称发行成功。发布结果以 Release API 资产清单和 draft 标志为准。
+- 证据见 `docs/optimization/2026-10-09-release-v3.9.0.md`。
+
+
+## 17. 2026-10-09 可自定义主题色（独立 PR，待验收）
+
+- 保持简约：复用已有 ThemeProvider 与 CSS tokens，顶部栏只加一个调色盘弹层；无新依赖、无后端、无数据库。
+- 功能：6 个预设、自定义 HEX/原生颜色选择器、默认恢复、本地持久化；明暗模式自动调整对比度，不改科学状态色。
+- 验收：独立颜色计算测试、可访问性、主题切换/重载、前端 lint/Vitest/build、真实 Docker、CI 综合门禁；文档 [调色盘方案](docs/optimization/2026-10-09-color-palette.md)。

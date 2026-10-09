@@ -57,7 +57,7 @@
 # 单行、不以管道结尾，可安全地被 !reference 与其它数组项用 ` && ` 拼接。
 # 本流水线的各 stage 在 Prepare 阶段共用同一个容器，因此装一次即可全局生效。
 .install-toolchain-script: &install-toolchain-script
-  - apt-get update -qq && apt-get install -y -qq --no-install-recommends build-essential curl ca-certificates unzip git nodejs npm && rm -rf /var/lib/apt/lists/* && python -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0" && python -m pip install --quiet -e ".[dev]"
+  - apt-get update -qq && apt-get install -y -qq --no-install-recommends build-essential curl ca-certificates unzip git nodejs npm && rm -rf /var/lib/apt/lists/* && python -m pip install --upgrade --quiet pip "setuptools>=84.0.0" "wheel>=0.48.0" && python -m pip install --quiet -r requirements.txt && python -m pip install --quiet -e ".[dev]" && python -m pip check
 
 # 后端门禁：固定 Bowtie 1.3.1（使基线的 required_ci_source=configured 成立），
 # 编译原生扩展，再跑 B1 真实引擎基准与全量测试。单元素块标量，内部逻辑完整。

@@ -1,5 +1,11 @@
 # Primer Design Guide
 
+## In-app help
+
+Open **Help & Guide** (使用帮助) from the sidebar or top-bar help icon (`#/usage`). The bilingual guide covers four-step onboarding, searchable workflows, computational versus experimental evidence, coordinate conversion, and troubleshooting.
+
+Genome-wide `screen_specificity` is **off by default**; choosing a genome alone does not prove specificity. Enable it deliberately and inspect complete BLAST evidence before drawing a reference-scoped conclusion.
+
 ## Quick Start
 
 1. Navigate to **Sequence Prep** (序列准备)
@@ -78,9 +84,9 @@ Primer design supports both ordinary coordinate-based design and region-based de
 
 ## Specificity scope
 
-Designing a primer pair automatically starts a persisted whole-genome specificity job when an indexed reference genome is selected. The design page polls and merges the result for ranking, while detailed mismatch and hit evidence stays in history/export data rather than the primary result cards.
+When **screen_specificity** is enabled and an indexed reference genome is selected, the design flow can start a persisted BLAST whole-genome specificity job. Preliminary candidates remain visible while the job is pending; evidence and rank update on completion. Missing, failed, unavailable, or truncated evidence never means a verified pass.
 
-- With an indexed reference genome selected, the backend queues a whole-genome BLAST background job for the screened candidate pairs. It records checked pairs, potential off-target pairs, binding sites, and unavailable or incomplete evidence. API clients can explicitly enable Bowtie as supplementary evidence.
+- When specificity screening is enabled with an indexed reference, the backend queues a whole-genome BLAST background job for the screened candidates. It records checked pairs, potential off-target pairs, binding sites, and unavailable or incomplete evidence. API clients can explicitly enable Bowtie as supplementary evidence.
 - The automatic specificity score and recommendation use BLAST evidence only. A missing or low Bowtie score cannot block or change the BLAST result. The BLAST ranking score is a heuristic, not an estimated PCR success probability.
 - With no reference genome selected, no genome-wide claim is made. If template screening is enabled, the application checks only the supplied template sequence.
 

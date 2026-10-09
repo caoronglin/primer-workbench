@@ -39,7 +39,7 @@ adopted.
 ## Windows portable build
 
 Build the Windows package **on Windows x64**, from an **x64 Native Tools Command
-Prompt for Visual Studio**. The build host needs Python 3.14+, Node.js 20+,
+Prompt for Visual Studio**. The build host needs Python 3.14+, Node.js 22+,
 the Visual Studio C++ workload, and GNU `make` on `PATH` (for example,
 `choco install make`).
 

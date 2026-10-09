@@ -1,5 +1,6 @@
 """Regression tests for portable carriers and CI/CD release boundaries."""
 
+import re
 from pathlib import Path
 
 
@@ -33,29 +34,51 @@ def test_portable_workflow_has_candidate_and_tag_release_boundaries():
     workflow = Path(".github/workflows/build-desktop.yml").read_text(encoding="utf-8")
 
     assert 'branches: [main]' in workflow
-    assert 'tags: ["v*"]' in workflow
+    assert 'tags: ["v*.*.*"]' in workflow
+    assert "Validate release tag and reviewed commit" in workflow
+    assert "scripts/verify-release-ref.py" in workflow
+    assert "fetch-depth: 0" in workflow
     assert "workflow_dispatch:" in workflow
     assert "windows-2022" in workflow
     assert "macos-15-intel" in workflow
     assert "ubuntu-22.04" in workflow
-    assert "msys2/setup-msys2@v2" in workflow
-    assert "ilammy/msvc-dev-cmd@v1" in workflow
+    assert "msys2/setup-msys2@" in workflow
+    assert "ilammy/msvc-dev-cmd@" in workflow
     assert "Build Windows Primer3 command binaries" in workflow
-    assert "actions/upload-artifact@v4" in workflow
+    assert "actions/upload-artifact@" in workflow
     assert "Upload candidate artifact" in workflow
     assert "prepare_release:" in workflow
     assert "gh release upload" in workflow
     assert "actions/download-artifact@v4" not in workflow
     assert "merge-multiple: true" not in workflow
-    assert "actions/cache@v4" in workflow
+    assert "actions/cache@" in workflow
     assert "blast_platform: linux-x86_64" in workflow
     assert "setuptools>=84.0.0" in workflow
     assert "Verify all release assets were uploaded" in workflow
     assert "primer-workbench-linux-x86_64.tar.gz.sha256" in workflow
     assert "primer-workbench-windows-x86_64.zip.sha256" in workflow
     assert "primer-workbench-macos-x86_64.tar.gz.sha256" in workflow
-    assert "softprops/action-gh-release@v2" in workflow
+    assert "softprops/action-gh-release@" in workflow
+    assert "# v3.0.2" in workflow
+    assert "scripts/release-intent.py" in workflow
+    assert "Evaluate explicit main release request" in workflow
+    assert "Create annotated tag from fully verified main HEAD" in workflow
+    assert "git ls-remote origin refs/heads/main" in workflow
+    assert "needs.verify.outputs.release_tag" in workflow
+    assert "Build and smoke Docker container" in workflow
     assert "github.event_name == 'push'" in workflow
+
+
+
+def test_all_critical_github_actions_are_pinned_to_exact_commits():
+    # Actions' floating version tags are mutable. Pin all external action steps.
+    for file in (".github/workflows/build-desktop.yml", ".github/workflows/quality-baseline.yml"):
+        content = Path(file).read_text(encoding="utf-8")
+        actions = re.findall(r"^\s+- uses:\s+(\S+)", content, flags=re.MULTILINE)
+        assert actions, file
+        for action in actions:
+            assert re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}", action), (file, action)
+
 
 
 def test_quality_workflow_is_a_pr_gate_and_builds_companion_binaries():
@@ -67,7 +90,14 @@ def test_quality_workflow_is_a_pr_gate_and_builds_companion_binaries():
     assert "make -C primer3/src/libprimer3 clean all" in workflow
     assert "python -m pytest tests/ -q" in workflow
     assert "PR quality gate" in workflow
-    assert "needs: [backend, frontend, wheel]" in workflow
+    assert "needs: [backend, frontend, wheel, docker, assets-sync]" in workflow
+    assert "assets-sync:" in workflow
+    assert "needs: frontend" in workflow
+    assert "Sync reviewed PR web assets" in workflow
+    assert "git ls-remote origin" in workflow
+    assert "test \"$ASSETS_SYNC\" = success || test \"$ASSETS_SYNC\" = skipped" in workflow
+    assert "bash scripts/ci-docker-smoke.sh" in workflow
+    assert "test \"$DOCKER\" = success" in workflow
 
 
 def test_platform_scripts_keep_platform_specific_native_boundaries():

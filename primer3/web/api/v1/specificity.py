@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from fastapi import APIRouter, Form
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from pydantic import ValidationError as PydanticValidationError
 
 from ...errors import ValidationError
@@ -18,6 +18,7 @@ from ...schemas.specificity import (
     BlastSpecificityRequest,
     BowtieSpecificityRequest,
     LegacyGenomeSpecificityRequest,
+    _validate_specificity_pairs,
 )
 from ...services.blast_service import get_blast_service
 from ...services.bowtie_service import get_bowtie_service
@@ -58,6 +59,12 @@ class LocalPairSpecificityRequest(BaseModel):
     sequence: str = Field(..., min_length=1, max_length=MAX_REQUEST_SEQUENCE_LENGTH)
     pairs: list[dict[str, Any]] = Field(..., min_length=1, max_length=200)
     max_mismatches: int = Field(default=0, ge=0, le=5)
+
+    @field_validator("pairs")
+    @classmethod
+    def validate_pair_payload(cls, pairs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        # Local scans must not bypass genome-scan total payload/primer bounds.
+        return _validate_specificity_pairs(pairs)
 
 
 

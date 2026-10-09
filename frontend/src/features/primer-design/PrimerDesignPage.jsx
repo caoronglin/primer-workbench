@@ -592,6 +592,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
   const { data: genomes = [] } = useGenomes()
   const designMutation = useDesignPrimers()
+  const designSubmissionInFlightRef = useRef(false)
   const saveTemplateMutation = useSaveTemplate()
   const specificityMutation = useLocalPairSpecificity()
   const [specificityJobId, setSpecificityJobId] = useState(() => persistedDesignState.specificityJobId)
@@ -1224,6 +1225,9 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
 
 
   async function onSubmit(data) {
+    if (designSubmissionInFlightRef.current) return
+    designSubmissionInFlightRef.current = true
+    try {
     const validation = validateSequenceText(data.sequence)
     if (!validation.ok) {
       const reason = validation.invalid.length > 0
@@ -1363,6 +1367,9 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
       }
     } catch (err) {
       setStatus({ type: "error", message: err.message || String(err) })
+    }
+    } finally {
+      designSubmissionInFlightRef.current = false
     }
   }
 

@@ -5,7 +5,7 @@
 | Event | Workflow | Required outcome | Published result |
 |---|---|---|---|
 | Pull request targeting `main` | `Quality baseline` | `backend`, `frontend`, `wheel`, and aggregate `PR quality gate` pass | None |
-| Push to `main` after merge | `Quality baseline` + `Portable packages` | Quality gate and three native portable builds pass | Build verification only; no long-lived candidate artifacts |
+| Push to `main` after merge | `Quality baseline` + `Portable packages` | Quality gate and three native portable builds pass | Normally build verification only; when an explicit version-matched `.github/release-intent.json` exists and its tag is absent, verify then create an annotated tag, upload all native assets and publish |
 | Push tag matching `v*` | `Portable packages` | Verification gate and all native BLAST-supported packages pass | One GitHub Release with all archives and `.sha256` files |
 | Manual dispatch | `Portable packages` | Verification gate and selected-ref packages pass | Downloadable Actions artifacts only; no Release mutation |
 
@@ -26,8 +26,10 @@ Actions-artifact upload path for candidate inspection.
 ## Maintainer controls
 
 - Keep **PR quality gate** as the stable branch-protection check for `main`.
-- Do not grant write permissions to PR workflows. The package release job alone
-  receives `contents: write`, and only for a `push` of a `v*` tag.
+- Pull-request build/test jobs have read-only access. The dedicated internal-PR
+  asset synchronization job writes only compiled web assets and excludes forks
+  and Dependabot. Release-writing jobs receive `contents: write` only after
+  the verify gate on a reviewed main commit or a stable annotated tag.
 - Use an annotated semantic-version tag only after candidate artifacts and PR
   checks have passed.
 - Treat generated workflow artifacts as candidates; distribute only artifacts
@@ -203,3 +205,37 @@ START_EXIT=1
   write-capable token.
 - Verify the `.cnb.yml` and `.cnb/web_trigger.yml` files with the platform
   validator before merging changes to them.
+
+
+## 2026-10-09 发布信任链加固（PR #1，待合并）
+
+工作流及代码遵循 GitHub 的权限和工作流语法：<https://docs.github.com/en/actions/reference/security/secure-use>、<https://github.com/softprops/action-gh-release>。
+
+1. PR / main 的 `Quality baseline` 负责后端、前端、wheel/sdist 和稳定的 `PR quality gate` 检查。
+2. Release 标签必须是从已审查的 `main` 提交创建的 **annotated `vX.Y.Z` tag**，且 X.Y.Z 与 `pyproject.toml` 完全一致；`scripts/verify-release-ref.py` 在构建前核实这些条件。标签分支全历史检出用于祖先关系检查。
+3. `Portable packages` 的 verify gate 包含 Ruff、版本同步、真实 Bowtie B1 门禁、完整 pytest、前端 lint/Vitest/build、bundle budget 和资源同步。只有 verify 通过才允许创建 draft Release。
+4. GitHub 按 Linux x86_64 / Windows x86_64 / macOS x86_64 各自原生构建，校验每个 SHA-256，所有六个文件上传完整后由末端 job 发布，防止把残缺 release 设为 latest。手动 dispatch 仅上传候选包，不公开发布。
+5. `.github/dependabot.yml` 为 npm/pip/Docker/GitHub Actions 提交定期更新 PR。重大版本升级独立审查，不能自动合并。
+6. 尚需 GitHub Rulesets 将 `PR quality gate` 设为必需检查，防止未审查提交直接到 `main`；可进一步保护 `v*` 标签、要求签名、限制发布人。仓库代码不能代替仓库设置。
+7. 真实 tag -> draft Release -> 三平台 artifact -> publish 端到端需独立验收；没有实测结果前不能称作发布成功。CNB 配置保持既有行为，配额和凭证可用性需另行检查。
+
+建议发布操作（当前项目版本仅作为例子，不要求立刻发布）：
+
+```bash
+git switch main
+git pull --ff-only
+python scripts/check-version-sync.py
+# 确认 main 质量门禁通过后，以当前项目版本创建注解标签：
+VERSION="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+git tag -a "v${VERSION}" -m "Release v${VERSION}"
+git push origin "v${VERSION}"
+```
+
+
+### 2026-10-09 后续门禁完善（Draft PR #1）
+
+- Node 22 LTS 取代已 EOL 的 Node 20；Docker 前端 builder 与原生便携包 CI 均使用受支持版本。
+- 所有第三方 GitHub Action 固定上游 API 已核实的 40 位提交 SHA，Release action 改用 v3.0.2。
+- 后端 PR、CNB 和 Release 打包均安装相同直接依赖 pin：`requirements.txt`，然后安装开发依赖并执行 `pip check`。Python transitive packages 仍需后续锁文件策略。
+- PR 汇总门禁现在依赖 `backend`、`frontend`、`wheel`、`docker` 四个 job；Docker job 真正启动镜像并进行设计接口冒烟。Tag verify 阶段同样执行该 Docker smoke（`scripts/ci-docker-smoke.sh`）。
+- 如 CI 失败，先查看具体 job 日志；不要基于先前成功 SHA 宣布最新 PR 通过。

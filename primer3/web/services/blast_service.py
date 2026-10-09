@@ -20,6 +20,7 @@ from ..errors import ValidationError
 from ..genome.bgzf import plain_fasta_for_tools
 from ..primer3_adapter import get_runner
 from ..repositories.upload_repository import UploadRepository, get_upload_repository
+from ..schemas.specificity import validate_blast_expected_target
 from ..settings import get_settings
 from ..thermo.hybridization import binding_risk, dg_criterion_enabled
 from .sequence_service import clean_sequence
@@ -92,6 +93,9 @@ def _amplicon_evidence(amplicon: dict[str, Any], expected: dict[str, Any] | None
     expected_seqid = expected.get("seqid") or expected.get("target_seqid")
     expected_left = expected.get("left_start")
     expected_right = expected.get("right_end")
+    # Partial targets cannot establish which amplification is intended.
+    if not expected_seqid or expected_left is None or expected_right is None:
+        return {"target_class": "unclassified", "on_target": None, "size_matches_expected": None}
     expected_size = expected.get("product_size") or expected.get("size")
     tolerance = expected.get("size_tolerance", expected.get("expected_size_tolerance", 0))
     try:
@@ -699,8 +703,11 @@ class BlastService:
             query_lengths[left_id], query_lengths[right_id] = len(left), len(right)
             query_lines.extend([f">{left_id}", left, f">{right_id}", right])
             expected = pair.get("expected_target")
-            if expected is not None and not isinstance(expected, dict):
-                raise ValidationError(f"Pair {index + 1} expected_target must be an object")
+            if expected is not None:
+                try:
+                    validate_blast_expected_target(expected, pair_index=index)
+                except ValueError as exc:
+                    raise ValidationError(str(exc)) from exc
             normalized_pairs.append({
                 "left": left_id,
                 "right": right_id,

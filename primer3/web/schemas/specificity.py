@@ -9,6 +9,28 @@ MAX_SPECIFICITY_PRIMER_LENGTH = 1000
 MAX_SPECIFICITY_PAIR_PAYLOAD_CHARS = 10_000_000
 
 
+def validate_blast_expected_target(value: Any, *, pair_index: int) -> None:
+    """Only a complete 1-based genomic interval can establish an on-target hit."""
+    if not isinstance(value, dict):
+        raise ValueError(f"pair {pair_index + 1} expected_target must be an object")
+    seqid = value.get("seqid") or value.get("target_seqid")
+    if not isinstance(seqid, str) or not seqid.strip() or len(seqid) > 255:
+        raise ValueError(f"pair {pair_index + 1} expected_target requires a chromosome seqid")
+    for key in ("left_start", "right_end"):
+        position = value.get(key)
+        if type(position) is not int or position < 1:
+            raise ValueError(f"pair {pair_index + 1} expected_target {key} must be a positive 1-based integer")
+    if value["right_end"] < value["left_start"]:
+        raise ValueError(f"pair {pair_index + 1} expected_target requires right_end >= left_start")
+    for key in ("product_size", "size", "size_tolerance", "expected_size_tolerance"):
+        if value.get(key) is None:
+            continue
+        number = value[key]
+        minimum = 0 if "tolerance" in key else 1
+        if type(number) is not int or number < minimum:
+            raise ValueError(f"pair {pair_index + 1} expected_target {key} must be an integer >= {minimum}")
+
+
 def _validate_specificity_pairs(pairs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Bound nested pair data without materializing another large JSON string."""
     total = 0
@@ -101,4 +123,7 @@ class BlastSpecificityRequest(_BoundedSpecificityPairsModel):
     def validate_amplicon_bounds(self):
         if self.min_amplicon_length > self.max_amplicon_length:
             raise ValueError("min_amplicon_length must not exceed max_amplicon_length")
+        for index, pair in enumerate(self.pairs):
+            if pair.get("expected_target") is not None:
+                validate_blast_expected_target(pair["expected_target"], pair_index=index)
         return self

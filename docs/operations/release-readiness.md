@@ -1,4 +1,4 @@
-# Release readiness — current main
+# Release readiness — current main (2026-10-09 audit)
 
 ## Scope
 
@@ -8,7 +8,7 @@ portable artifacts built by GitHub Actions for Linux x86_64, Windows x86_64,
 macOS x86_64. It does not claim support for public,
 multi-tenant, clinical, or diagnostic deployment.
 
-> `v3.7.2` uses the cross-platform matrix and publishes Linux, Windows, and
+> The currently configured portable workflow uses the cross-platform matrix and publishes Linux, Windows, and
 > macOS artifacts only after every native matrix job and checksum succeeds.
 
 ## Required release gate
@@ -60,7 +60,7 @@ See [CI/CD operations](ci-cd.md) for runner, artifact, and release details.
 
 1. Ensure `main` is clean and all release inputs are committed.
 2. Run the release gate above and retain its logs.
-3. Create an annotated `v3.7.2` tag (or the next semantic version).
+3. Create an annotated `vX.Y.Z` tag matching `pyproject.toml` from a reviewed main commit.
 4. Push `main` and the tag. The tag workflow builds, smoke-tests, checksums,
    and attaches Linux, Windows, and macOS portable artifacts to the GitHub
    Release.
@@ -71,7 +71,17 @@ See [CI/CD operations](ci-cd.md) for runner, artifact, and release details.
 - Compose defaults to a loopback-only host mapping. Keep it that way unless an
   authenticated TLS reverse proxy is in place.
 - Back up the Docker volume or `PRIMER_DATA_DIR` before upgrades. There is no
-  automatic migration/rollback facility in v3.7.2.
+  automatic migration/rollback facility in the current implementation.
 - `/api/v1/health` is liveness; `/api/v1/ready` is the container readiness
   probe. Monitor both plus process/container restart counts in the surrounding
   platform.
+
+
+> Version note (2026-10-09): this branch proposes `3.9.0`. The last verified public binaries before this request were `v3.8.3`; `v3.9.0` becomes published only if the annotated tag release pipeline finishes with all six assets and a non-draft GitHub Release.
+
+New tag safeguard: the release workflow refuses a tag that differs from `pyproject.toml`, is not annotated, points outside of `main`, or no longer matches the triggering commit. A complete tag release also requires the same Ruff/version/B1/pytest/frontend asset gates used by PRs. See [CI/CD operations](ci-cd.md).
+
+
+## One-time main-branch release intent
+
+When an explicit version upgrade is reviewed, commit `.github/release-intent.json` as `{"version": "3.9.0"}` along with all synchronized version sources. The portable workflow runs after merge to main and checks versions, science benchmarks, frontend, Docker and native package matrix before publishing. It rejects a stale main head; the release-write job creates an **annotated** tag only when the matching tag is absent, and the release remains draft until all Linux/Windows/macOS archives and SHA-256 files exist. The same intent cannot publish twice: future main builds skip tag creation when that tag already exists. Do not declare publication before verifying the GitHub Release page is public with all six assets.

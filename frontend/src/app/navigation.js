@@ -1,4 +1,17 @@
-import { Activity, BadgeCheck, Bookmark, Clock3, Database, FlaskConical, Map, Scissors, Search, SlidersHorizontal, Snowflake } from "lucide-react"
+import {
+  Activity,
+  BadgeCheck,
+  BookOpen,
+  Bookmark,
+  Clock3,
+  Database,
+  FlaskConical,
+  Map,
+  Scissors,
+  Search,
+  SlidersHorizontal,
+  Snowflake,
+} from "lucide-react"
 
 /**
  * Navigation items for the app shell.
@@ -79,6 +92,13 @@ export const NAV_ITEMS = [
     labelEn: "Job History",
     icon: Clock3,
     path: "#/jobs",
+  },
+  {
+    id: "usage",
+    labelZh: "使用帮助",
+    labelEn: "Help & Guide",
+    icon: BookOpen,
+    path: "#/usage",
   },
   {
     // Archived experimental feature. Not part of the primary workflow, so the
