@@ -39,3 +39,31 @@ python -m ruff check primer3 tests
 ```
 
 CI 结果、实际执行命令、退出码和数据集指纹应在合并前补充到本文件。回滚单元：本 PR 的两个服务文件、两份测试和审计文档；不得把尚未完成的验证标成已通过。
+
+
+## 2026-10-09 扩展审计：官方 API / 依赖版本 / CI/CD
+
+### 官方文档核对（明确作用域）
+
+- Primer3 2.6.1 手册：<https://primer3.org/manual.html> 的 `PRIMER_FIRST_BASE_INDEX` 明确控制 **输入和输出**坐标起始基准。默认 0，支持设为 1。因此 `design_service._attach_reference_interval` 假设输出一直 0-based 并不对所有 `global_args` 成立（**已确认坐标契约风险；尚未直接修改**）。`SEQUENCE_INCLUDED_REGION` / `SEQUENCE_TARGET` / `SEQUENCE_EXCLUDED_REGION` 与该参数的交互需要真实 Primer3 运行回归。
+- FastAPI 官方发布记录：<https://fastapi.tiangolo.com/release-notes/>；2026-10-08 最新记录是 0.143.0，启用了 OpenTelemetry exporter 自动配置的 opt-in。项目 Python requirements 锁定 0.141.1，升级前核实中间件/请求 ID/SSE 配置。
+- Pydantic v2 验证器 API：<https://docs.pydantic.dev/latest/concepts/validators/>；`model_validator(mode="after")` 与 `Field` 类型校验是设计请求的边界，避免移除这些约束。PyPI <https://pypi.org/project/pydantic/> 2026-10-08 发布 2.14.0，项目 requirements 锁定 2.13.4。
+- Vite 8 官方发布说明 <https://vite.dev/blog/announcing-vite8.html>：迁移到 Rolldown，Node >=20.19 / >=22.12；<https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/CHANGELOG.md>：`@vitejs/plugin-react` v6 不再支持 Vite 7 或更老版本。项目 `vite ^5.4.21` + `@vitejs/plugin-react ^4.7.0` + `vitest ^2.1.9` 是关联升级，应独立 PR 执行而不是仅升级单个依赖。
+- React 官方版本 <https://react.dev/versions>：React 19.3；项目 React 18 仍可运行，但 React 18 → 19 需单独测试表单与组件行为。
+- PyInstaller 官方变更日志 <https://pyinstaller.org/en/latest/CHANGES.html>：6.15 起支持 Python 3.14；项目固定 6.22.1，应由目标 OS 上的实际产物 smoke 验证更新版本。
+- GitHub 官方发布/安全文档：<https://docs.github.com/en/actions/reference/security/secure-use> 建议将第三方 Actions 固定完整 commit SHA；<https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configure-version-updates> 允许 npm/pip/Docker/github-actions 的 Dependabot 周期更新；<https://github.com/softprops/action-gh-release> 声明上传 Release 需要 `contents: write`。当前第三方 action 仍多处使用移动 tag：**待逐项核实 SHA 后加固，不能编造 SHA**。
+
+> 检查范围是与本仓库实际使用的 API / 版本行为有关的官方文档和发行说明，不是声称逐字读完各依赖的全部文档；代码未引用的 API 不作假设。
+
+### 发布流水线缺口与补救
+
+1. **P1 — tag 身份校验**：原 `.github/workflows/build-desktop.yml` 仅用 `v*` 匹配并运行测试，允许任意标签文字和未合并分支的版本标签触发 draft Release。新增 `scripts/verify-release-ref.py`：要求 `vX.Y.Z` == `pyproject.toml` version、**annotated tag**、workflow 触发 SHA 与 tag commit 相同，且 tag commit 是远端 `origin/main` 的祖先；verify job 在 write-capable release job 之前执行。通过 `fetch-depth: 0` 读取远端历史。
+2. **P1 — release gate drift**：原便携包 release verify 没有执行独立质量工作流的 Ruff、版本同步、明确强制的真实 Bowtie B1 基准、bundle budget 与静态资源一致性测试。现加入对应步骤，与 PR 质量门禁对齐。
+3. **P2 — 依赖更新治理**：新增 `.github/dependabot.yml`，分别对 npm/pip/github-actions/Docker 每周提出 PR；minor/patch 分组，major 单独处理；严禁未经测试自动合并。
+4. **仍开放**：Python `requirements.txt` 是精确版本而 `pyproject.toml` 仅有最低版本，editable CI 与 Docker 会解析不同依赖集合；应引入经过多平台验证的锁定/constraints 基线。第三方 Actions 的完整 SHA 与 Dependabot 更新需由实际上游 release/tag 校验后推进；Docker 发布/OCI 签名、macOS notarization 没有实现，不得写为已完成。
+5. **不改科学依赖**：vendored Primer3 2.6.1 / primer3-py 2.3.0 包含本仓库补丁，升级必须先做上游 diff + 科学基准与跨平台原生 ABI 验证。
+
+### CI 证据
+
+- 原 PR 提交 `82a25960b43c82d2441b4aa8c31670b06f2b9d3d` 的 GitHub Actions `37894311099`：后端全量 `654 passed, 2 skipped, 1 warning`；B1 真实引擎门禁 `4 passed`；前端/构建 jobs 通过。该结果 **不能**当作新增 release 脚本与 Dependabot 文件的验证。
+- 后续提交必须重新运行 `Quality baseline` 后才能宣布 CI 通过。跨平台 `Portable packages` 的真实 tag 工作流仍需有效签名 tag 或隔离测试仓库执行；**未验证/未发布**。
