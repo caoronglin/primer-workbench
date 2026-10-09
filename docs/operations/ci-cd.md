@@ -5,7 +5,7 @@
 | Event | Workflow | Required outcome | Published result |
 |---|---|---|---|
 | Pull request targeting `main` | `Quality baseline` | `backend`, `frontend`, `wheel`, and aggregate `PR quality gate` pass | None |
-| Push to `main` after merge | `Quality baseline` + `Portable packages` | Quality gate and three native portable builds pass | Build verification only; no long-lived candidate artifacts |
+| Push to `main` after merge | `Quality baseline` + `Portable packages` | Quality gate and three native portable builds pass | Normally build verification only; when an explicit version-matched `.github/release-intent.json` exists and its tag is absent, verify then create an annotated tag, upload all native assets and publish |
 | Push tag matching `v*` | `Portable packages` | Verification gate and all native BLAST-supported packages pass | One GitHub Release with all archives and `.sha256` files |
 | Manual dispatch | `Portable packages` | Verification gate and selected-ref packages pass | Downloadable Actions artifacts only; no Release mutation |
 
@@ -26,8 +26,10 @@ Actions-artifact upload path for candidate inspection.
 ## Maintainer controls
 
 - Keep **PR quality gate** as the stable branch-protection check for `main`.
-- Do not grant write permissions to PR workflows. The package release job alone
-  receives `contents: write`, and only for a `push` of a `v*` tag.
+- Pull-request build/test jobs have read-only access. The dedicated internal-PR
+  asset synchronization job writes only compiled web assets and excludes forks
+  and Dependabot. Release-writing jobs receive `contents: write` only after
+  the verify gate on a reviewed main commit or a stable annotated tag.
 - Use an annotated semantic-version tag only after candidate artifacts and PR
   checks have passed.
 - Treat generated workflow artifacts as candidates; distribute only artifacts

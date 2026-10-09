@@ -60,6 +60,11 @@ def test_portable_workflow_has_candidate_and_tag_release_boundaries():
     assert "primer-workbench-macos-x86_64.tar.gz.sha256" in workflow
     assert "softprops/action-gh-release@" in workflow
     assert "# v3.0.2" in workflow
+    assert "scripts/release-intent.py" in workflow
+    assert "Evaluate explicit main release request" in workflow
+    assert "Create annotated tag from fully verified main HEAD" in workflow
+    assert "git ls-remote origin refs/heads/main" in workflow
+    assert "needs.verify.outputs.release_tag" in workflow
     assert "Build and smoke Docker container" in workflow
     assert "github.event_name == 'push'" in workflow
 
