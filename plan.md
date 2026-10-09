@@ -492,3 +492,15 @@ Batch A/B 完成后各跑一次后端门禁；批次内新增测试必须先失�
 > 基线提交：`main` @ `c48cca0`
 
 上传分片默认 4 MiB，服务端持续记录已收字节，浏览器取消或传输失败时清理临时块；FASTA 索引后预备 BLAST 数据库，Bowtie 索引留给独立检查。设计页和 API 默认自动验证只请求 BLAST；正文与小字的字号及行高已提高。变更文件、定向测试、真实 BLAST 烟测、浏览器预览范围与尚未验证项目详见 [验证记录](docs/optimization/2026-09-25-upload-index-readability.md)。§10 的完整门禁已随 3.8.5 通过（exit 0）；端到端科学验证与 §7 的环境验收（Docker / 真实浏览器 / 并发压测 / 长驻进程）仍按开放项管理。
+
+
+---
+
+## 12. 2026-10-09 核心流程审计增量（独立分支，待验收）
+
+- 基线：`main@4d18630826d5bbb459fb9fd1399e879276e2caeb`。
+- 状态：**BLAST-only 预期目标坐标、Bowtie-only 权威引擎回退及本地目录扫描已提交修复；未完成运行时验证，未合并/发布。**
+- 修复范围：`primer3/web/services/design_specificity_workflow.py`、`primer3/web/services/local_data_service.py`，配套 7 项新增测试；不修改任何科学阈值。
+- 待验收：后端定向/全量 pytest、ruff、真实 BLAST 预期目标测试、仅 Bowtie 可用的 `not_screened` 证据链、大目录 RSS / P50 / P95。
+- 后续专题：`PRIMER_FIRST_BASE_INDEX` 对候选基因组坐标的影响及 `screen_specificity` 字段行为的明确化；不得在未验证的情况下修改坐标或特异性判定语义。
+- 详情：[2026-10-09 核心流程审计记录](docs/optimization/2026-10-09-core-flow-audit.md)。
