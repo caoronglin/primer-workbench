@@ -9,7 +9,7 @@
 | 文档 | 状态 | 说明 |
 |---|---|---|
 | [../README.md](../README.md) | 参考 | 安装、配置、API、开发与发布入口 |
-| [../plan.md](../plan.md) | 开放 | 第二轮 Batch A/B/C/D 已实施；§10 复核已执行（含区域序列化缺陷修复），§11 完整发布门禁已随 3.8.5 通过；开放项为 §7 环境验收（Docker/真实浏览器/压测/长驻）与 GitHub Actions 计费阻塞 |
+| [../plan.md](../plan.md) | 开放 | 第二轮 Batch A/B/C/D 已实施；§10 复核已执行（含区域序列化缺陷修复），§11 完整发布门禁已随 3.8.5 通过；开放项为 §7 真实浏览器/压测/长驻等尚未验证项；旧 CI 计费阻塞已随 v3.9.0 发布解除（历史记录保留） |
 | [../AGENTS.md](../AGENTS.md) | 参考 | Agent/贡献者协作约定与门禁命令 |
 
 ## 当前演进计划（简约优先）
@@ -20,6 +20,7 @@
 | [roadmap/2026-10-09-PLAN.md](roadmap/2026-10-09-PLAN.md) | **计划** | 硬性约束、分阶段验收、执行边界、回滚、CI/CD 门禁 |
 | [optimization/2026-10-09-code-audit-ci-gates.md](optimization/2026-10-09-code-audit-ci-gates.md) | **静态审查 + PR 实施中** | 现有代码问题、真正冒烟/消融定义与验收范围 |
 | [agents/primer-workbench-system-prompt.md](agents/primer-workbench-system-prompt.md) | **可用提示词** | PI / Claude Code / Codex 的简约执行规则 |
+| [agents/subagent-policy.md](agents/subagent-policy.md) | 约束 | 只读优先、最多两名并行、不可嵌套、写入路径独占与主 Agent 验收 |
 
 ## 架构与参考
 
@@ -29,7 +30,9 @@
 | [architecture/overview.md](architecture/overview.md) | 参考 | 总体架构 |
 | [architecture/backend.md](architecture/backend.md) | 参考 | 后端分层 |
 | [architecture/frontend.md](architecture/frontend.md) | 参考 | 前端结构 |
-| [api/openapi.md](api/openapi.md) | 参考 | REST API 摘要 |
+| [architecture/visual-guide.md](architecture/visual-guide.md) | 当前结构图 | 两份可编辑 Mermaid + SVG 的运行架构和质量门禁示意 |
+| [api/openapi.md](api/openapi.md) | 参考 | REST API 摘要；历史字段可能遗漏，以运行时 API 为准 |
+| [api/runtime-contract.md](api/runtime-contract.md) | 静态复核 | 基于当前路由和 Schema 的真实 API/前端边界、错误码与已知契约缺口 |
 | [api/backend-reference.md](api/backend-reference.md) | 参考 | 后端函数 / v1 端点 / Pydantic 模型 / Settings 参考（AST 生成，逐条 `file:line` 来源）；由 `scripts/docgen_backend_reference.py` 刷新 |
 | [bowtie-primer-specificity.md](bowtie-primer-specificity.md) | 参考 | Bowtie 打分规则的文献与案例依据 |
 | [repository-cleanup.md](repository-cleanup.md) | 历史 | 2026-09 仓库清理记录 |
@@ -48,7 +51,15 @@
 | [../frontend/src/features/results/UsagePage.jsx](../frontend/src/features/results/UsagePage.jsx) | 参考 | 内置中英文使用帮助：快速上手、功能检索、科学证据、坐标转换与问题排查（`#/usage`） |
 | [user-guide/genome-promoter.md](user-guide/genome-promoter.md) | 参考 | 基因组与启动子 |
 
-## 优化文档（`docs/optimization/`）
+## 图标与界面设计
+
+| 文档 | 状态 | 内容 |
+|---|---|---|
+| [optimization/2026-10-09-caoslab-icon-design.md](optimization/2026-10-09-caoslab-icon-design.md) | **设计/未上线** | 基于曹帅课题组作物驯化、遗传与表观遗传研究的 D509 ICON，含 SVG 概念稿和视觉消融方案 |
+| [optimization/2026-10-09-minimal-layout-review.md](optimization/2026-10-09-minimal-layout-review.md) | PR 待验收 | 既有单设计、批量、模板库的最小响应式布局；明确不改变风格 |
+| [optimization/2026-10-09-doc-audit.md](optimization/2026-10-09-doc-audit.md) | **已执行静态审查** | 查验架构、API、发布信息、图标应用位置、文档真值和待验证边界 |
+
+## 优化文档（`docs/optimization/`)
 
 | 文档 | 状态 | 说明 |
 |---|---|---|

@@ -60,6 +60,10 @@ flowchart TD
 
 [Mermaid 源文件](diagrams/d509-quality-release.mmd)
 
+> 补充：品牌 ICON 设计不是本图描绘的科研流程。参见
+> [曹帅课题组元素的 D509 ICON 设计方案](../optimization/2026-10-09-caoslab-icon-design.md)，
+> 其 SVG 目前只在 docs/ 供审阅，尚未接入正式网页或任何安装包。
+
 ## 读图约束
 
 - NCBI BLAST+ 全基因组筛查和 Bowtie 只出不同级别的**计算证据**，均非湿实验。
