@@ -19,6 +19,8 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { downloadExport } from "@/shared/api/hooks"
+import { describeCandidateScreening } from "@/features/primer-design/screeningSummary"
+import { previewUnverifiedPairs } from "./resultsEvidence"
 
 const PAGE_SIZE = 10
 
@@ -598,6 +600,15 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSe
   const qConfig = QUALITY_MAP[displayQuality] || QUALITY_MAP.poor
   const QualityIcon = qConfig.icon
 
+  const screening = describeCandidateScreening(pair)
+  const screeningText = screening.kind === "off_target_products"
+    ? t("design.screen.off_target_products", { count: screening.count })
+    : screening.kind === "single_side_hits"
+      ? t("design.screen.single_side_hits", { left: screening.left, right: screening.right })
+      : screening.kind === "failed"
+        ? t("design.screen.failed", { engines: screening.engines.join(", ") })
+        : t(`design.screen.${screening.kind}`)
+
   const left = pair.left_thermo
   const right = pair.right_thermo
   const pairT = pair.pair_thermo
@@ -684,6 +695,9 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSe
             </span>
           </div>
 
+          <p role="status" data-screening-kind={screening.kind} className="mt-2 rounded-md border border-border/70 bg-background/70 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
+            {screeningText}{screening.truncated && " " + t("design.screen.truncatedSuffix")}
+          </p>
           {/* Template-mismatch evidence and the key thermodynamics stay visible. */}
           <div className="mt-2">
             <MismatchEvidence pair={pair} t={t} />
@@ -795,7 +809,7 @@ export default memo(function ResultsPanel({ result, isLoading, isSpecificityPend
   const [page, setPage] = useState(0)
   const [sortBy, setSortBy] = useState("validation")
 
-  const pairs = useMemo(() => result?.pairs || [], [result?.pairs])
+  const pairs = useMemo(() => previewUnverifiedPairs(result?.pairs || [], isSpecificityPending), [result?.pairs, isSpecificityPending])
   const sortedPairs = useMemo(() => {
     const value = (pair) => sortBy === "penalty"
       ? Number(pair.pair_penalty ?? Infinity)
@@ -838,8 +852,6 @@ export default memo(function ResultsPanel({ result, isLoading, isSpecificityPend
       </Card>
     )
   }
-
-  if (isSpecificityPending) return null
 
   if (error) {
     return (
@@ -895,6 +907,12 @@ export default memo(function ResultsPanel({ result, isLoading, isSpecificityPend
         )}
       </CardHeader>
       <CardContent className="flex-1 space-y-2">
+        {isSpecificityPending && (
+          <div role="status" className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2.5 text-sm text-foreground">
+            <div className="flex items-center gap-2 font-medium"><AlertTriangle className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{t("design.resultsWhileScreening")}</div>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t("design.resultsWhileScreeningHint")}</p>
+          </div>
+        )}
         {result.specificity_report_warning && (
           <div role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-xs font-medium text-warning">
             {result.specificity_report_warning.message?.[language] || result.specificity_report_warning.message?.en || t("design.specificityReportWarning")}

@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query"
 import { apiClient } from "./client"
 import { MAX_GENOME_UPLOAD_SIZE } from "@/shared/lib/upload-utils"
+import { jobPollingInterval } from "./jobPolling"
 
 // All frontend hooks use canonical /api/v1 routes. Legacy /api aliases remain
 // backend compatibility endpoints and are intentionally not called here.
@@ -137,26 +138,12 @@ export function useThermoCheck() {
 }
 
 // ---------- Jobs ----------
-const TERMINAL_JOB_STATUSES = new Set([
-  "completed",
-  "succeeded",
-  "failed",
-  "cancelled",
-  "interrupted",
-])
-
 export function useJob(jobId) {
   return useQuery({
     queryKey: queryKeys.job(jobId),
     queryFn: ({ signal }) => apiClient.get(`/api/v1/jobs/${encodeURIComponent(jobId)}`, { signal }),
     enabled: Boolean(jobId),
-    refetchInterval: (query) => {
-      const status = query.state.data?.status
-      if (TERMINAL_JOB_STATUSES.has(status)) {
-        return false
-      }
-      return 1500
-    },
+    refetchInterval: (query) => jobPollingInterval(query, jobId),
   })
 }
 
@@ -526,15 +513,9 @@ export function useSubmitBatch() {
 export function useBatchJob(jobId) {
   return useQuery({
     queryKey: queryKeys.batchJob(jobId),
-    queryFn: () => apiClient.get(`/api/v1/batch/${jobId}`),
+    queryFn: ({ signal }) => apiClient.get(`/api/v1/batch/${encodeURIComponent(jobId)}`, { signal }),
     enabled: Boolean(jobId),
-    refetchInterval: (query) => {
-      const status = query.state.data?.status
-      if (status === "completed" || status === "failed" || status === "cancelled") {
-        return false
-      }
-      return 1500
-    },
+    refetchInterval: (query) => jobPollingInterval(query, jobId),
   })
 }
 

@@ -1,0 +1,23 @@
+# 前端证据与多并发改进 — 2026-10-09
+
+## 本次实查
+
+- `screeningSummary.js` 原本将 Bowtie-only 当作已完成检测且接受 `failed` 等 BLAST 状态，可能误导结果展示。
+- `ResultsPanel.jsx` 在 `isSpecificityPending` 时直接 `return null`，整个设计结果消失。
+- 单任务及 batch 固定每 1500ms 查询，batch 请求不传 Query 的 AbortSignal；用户高速双击设计可在 React 状态更新前重复提交。
+- 后端 `JobExecutor` 已有有界容量、资源类别、优先级、去重及取消，本轮保留已有调度方案，不擅自改变科学/资源参数。
+
+## 变更
+
+1. 全基因组“无脱靶”摘要仅在 BLAST+ 提供完整可评分证据时出现；Bowtie、仅本地模板、失败、队列、截断均有独立文案，截断但观测到脱靶时仅报告观测值。
+2. BLAST 异步期间仍显示已生成候选；仅在 UI 显示层清除未验证候选的验证分数与推荐资格，不污染持久化原始结果。
+3. job ID 稳定错峰；排队 4s、运行 2s，查询失败上限 20s 退避；batch fetch 支持 AbortSignal；取消后刷新队列状态。
+4. 前端同步 ref 阻止同页面极速重复设计请求，finally 释放；**不构成跨会话/跨实例服务端幂等**。
+5. 新增 Vitest 回归：BLAST 证据边界、候选预览与并发轮询。
+
+## 验收和限制
+
+- 提交后由 GitHub Actions 全量后端/前端/打包/Docker 质量门禁复核，CI 结果需另行记录。
+- 待真实浏览器 Playwright 操作链、多用户真实压力、慢消费者、参考基因组 BLAST 科学 E2E、跨进程任务恢复与 P50/P95 测量。
+- TanStack Query 文档：<https://tanstack.com/query/latest/docs/framework/react/guides/polling>；
+  <https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation>。
