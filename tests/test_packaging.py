@@ -60,6 +60,7 @@ def test_portable_workflow_has_candidate_and_tag_release_boundaries():
     assert "primer-workbench-macos-x86_64.tar.gz.sha256" in workflow
     assert "softprops/action-gh-release@" in workflow
     assert "# v3.0.2" in workflow
+    assert "Build and smoke Docker container" in workflow
     assert "github.event_name == 'push'" in workflow
 
 
@@ -84,7 +85,9 @@ def test_quality_workflow_is_a_pr_gate_and_builds_companion_binaries():
     assert "make -C primer3/src/libprimer3 clean all" in workflow
     assert "python -m pytest tests/ -q" in workflow
     assert "PR quality gate" in workflow
-    assert "needs: [backend, frontend, wheel]" in workflow
+    assert "needs: [backend, frontend, wheel, docker]" in workflow
+    assert "bash scripts/ci-docker-smoke.sh" in workflow
+    assert "test \"$DOCKER\" = success" in workflow
 
 
 def test_platform_scripts_keep_platform_specific_native_boundaries():
