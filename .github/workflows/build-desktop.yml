@@ -100,6 +100,8 @@ jobs:
           node scripts/check-frontend-budget.mjs
           node scripts/sync-web-assets.mjs
           git diff --exit-code -- primer3/web_assets
+      - name: Build and smoke Docker container
+        run: bash scripts/ci-docker-smoke.sh
 
   prepare_release:
     name: Prepare draft GitHub Release
