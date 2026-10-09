@@ -532,3 +532,12 @@ Batch A/B 完成后各跑一次后端门禁；批次内新增测试必须先失�
 - 标签/构件：main 的 Portable workflow 在检查代码、前端资产、真实 Bowtie 基准、Docker 后才允许注释 tag；各平台原生包及校验和上传到 draft GitHub Release，全部成功才发布。
 - 失败/回滚：若 PR/主线门禁、标签保护、平台构建或资产校验失败，保持原已发布最新版；绝不假称发行成功。发布结果以 Release API 资产清单和 draft 标志为准。
 - 证据见 `docs/optimization/2026-10-09-release-v3.9.0.md`。
+
+## 16. 2026-10-09 简约优先的功能路线图与 CI 证据增量
+
+- 日期：2026-10-09；基线 `main@d68bf24558dc74781a713f87217354d68ef6c331`；状态：**方案与 PR 施工中，尚未实施新增科研功能**。
+- 首要原则：**小而完整、少而正确**；不增加不必要框架、服务、数据库、页面、依赖和配置项。一个 Phase 一个受验收 PR，保持现有 FastAPI/React/Primer3/BLAST/Bowtie/JobExecutor 主体架构。
+- 代码审查确认：`screen_specificity=false` 当前未在后端设计端点约束自动排队；前端错配初始 0、API 默认 2；旧测试固化了自动排队行为，另有真实 BLAST 方向/截断基准、单进程并发与文档漂移缺口。**这里只记录，不偷改科研算法**。
+- 本 PR 仅增最小 API smoke / BLAST 与 Bowtie 消融测试、Docker 真正 SPA 首页探测及质量/Release 工作流接入，待最新 CI 通过后更新状态；消融 mock 不能代替真实引擎。
+- 后续按 S0 契约修复 → S1 BLAST 科学真值 → S2 报告/引导 → S3 RT-qPCR → S4 VCF/标记 → S5 原有引物复核 → S6–S8 按需求扩展，**不得一次实现所有功能**。
+- 执行详见 [精简设计](docs/roadmap/2026-10-09-platform-design.md)、[PLAN](docs/roadmap/2026-10-09-PLAN.md)、[审计/门禁](docs/optimization/2026-10-09-code-audit-ci-gates.md)、[Agent 系统提示词](docs/agents/primer-workbench-system-prompt.md)。

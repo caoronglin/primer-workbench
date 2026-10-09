@@ -1,6 +1,6 @@
 # 文档索引
 
-> 本次更新：2026-09-26，按复核结果回写 plan §7/§11、BLAST-only 记录与 remaining-gaps 状态；确认 GitHub Actions 自 2026-09-25T16:20Z 起因账户计费拦截，v3.8.4/v3.8.5 便携包与 GitHub Release 未产出（最新 release 为 v3.8.3）；3.8.5 发布记录已登记（全站下拉统一、下拉键盘导航修复、侧边栏默认折叠）。既有批次的历史验证结果未重新全量核验。
+> 当前状态：2026-10-09 主线已发布 **v3.9.0**（Linux/Windows/macOS x86_64 三平台、6 个文件且 CI 全绿）；早期文档保留其历史日期，不代表当前状态。本轮新建的简约平台路线图与代码审计处于 **计划/PR 验收中**，不能当作新增功能已完成。
 > 状态口径：`参考` 当前有效；`已实施` 已落地并有验证记录；`历史` 保留为证据，不指导施工；
 > `已被取代` 由其它文档接替；`开放` 仍有未完成事项。
 
@@ -11,6 +11,15 @@
 | [../README.md](../README.md) | 参考 | 安装、配置、API、开发与发布入口 |
 | [../plan.md](../plan.md) | 开放 | 第二轮 Batch A/B/C/D 已实施；§10 复核已执行（含区域序列化缺陷修复），§11 完整发布门禁已随 3.8.5 通过；开放项为 §7 环境验收（Docker/真实浏览器/压测/长驻）与 GitHub Actions 计费阻塞 |
 | [../AGENTS.md](../AGENTS.md) | 参考 | Agent/贡献者协作约定与门禁命令 |
+
+## 当前演进计划（简约优先）
+
+| 文档 | 状态 | 内容 |
+|---|---|---|
+| [roadmap/2026-10-09-platform-design.md](roadmap/2026-10-09-platform-design.md) | **设计** | 现有功能复用、科研新功能备选与最小 MVP |
+| [roadmap/2026-10-09-PLAN.md](roadmap/2026-10-09-PLAN.md) | **计划** | 硬性约束、分阶段验收、执行边界、回滚、CI/CD 门禁 |
+| [optimization/2026-10-09-code-audit-ci-gates.md](optimization/2026-10-09-code-audit-ci-gates.md) | **静态审查 + PR 实施中** | 现有代码问题、真正冒烟/消融定义与验收范围 |
+| [agents/primer-workbench-system-prompt.md](agents/primer-workbench-system-prompt.md) | **可用提示词** | PI / Claude Code / Codex 的简约执行规则 |
 
 ## 架构与参考
 
