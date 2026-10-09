@@ -500,7 +500,7 @@ Batch A/B 完成后各跑一次后端门禁；批次内新增测试必须先失�
 
 - 基线：`main@4d18630826d5bbb459fb9fd1399e879276e2caeb`。
 - 状态：**BLAST-only 预期目标坐标、Bowtie-only 权威引擎回退及本地目录扫描已提交修复；未完成运行时验证，未合并/发布。**
-- 修复范围：`primer3/web/services/design_specificity_workflow.py`、`primer3/web/services/local_data_service.py`，配套 7 项新增测试；不修改任何科学阈值。
+- 修复范围：`primer3/web/services/design_specificity_workflow.py`、`primer3/web/services/local_data_service.py`，配套坐标、特异性与 CI/发布回归；不修改任何科学阈值。
 - 待验收：后端定向/全量 pytest、ruff、真实 BLAST 预期目标测试、仅 Bowtie 可用的 `not_screened` 证据链、大目录 RSS / P50 / P95。
 - 后续专题：`PRIMER_FIRST_BASE_INDEX` 对候选基因组坐标的影响及 `screen_specificity` 字段行为的明确化；不得在未验证的情况下修改坐标或特异性判定语义。
 - 详情：[2026-10-09 核心流程审计记录](docs/optimization/2026-10-09-core-flow-audit.md)。
