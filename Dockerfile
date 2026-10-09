@@ -39,7 +39,9 @@ WORKDIR /build
 # local build context, so a fresh Git checkout is sufficient.
 ARG TARGETARCH=amd64
 COPY bin/ /build/bin/
-COPY scripts/prepare_tools.py /build/scripts/prepare_tools.py
+# The downloader imports tool_archive and reads its pinned checksum manifest.
+# Copy the complete minimal helper set so clean CI checkouts build reproducibly.
+COPY scripts/prepare_tools.py scripts/tool_archive.py scripts/tool_checksums.json /build/scripts/
 RUN if [ "$TARGETARCH" = "amd64" ]; then \
         python /build/scripts/prepare_tools.py --platform linux-x86_64 --dest /build/bin; \
     else \
