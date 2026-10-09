@@ -85,7 +85,12 @@ def test_quality_workflow_is_a_pr_gate_and_builds_companion_binaries():
     assert "make -C primer3/src/libprimer3 clean all" in workflow
     assert "python -m pytest tests/ -q" in workflow
     assert "PR quality gate" in workflow
-    assert "needs: [backend, frontend, wheel, docker]" in workflow
+    assert "needs: [backend, frontend, wheel, docker, assets-sync]" in workflow
+    assert "assets-sync:" in workflow
+    assert "needs: frontend" in workflow
+    assert "Sync reviewed PR web assets" in workflow
+    assert "git ls-remote origin" in workflow
+    assert "test \"$ASSETS_SYNC\" = success || test \"$ASSETS_SYNC\" = skipped" in workflow
     assert "bash scripts/ci-docker-smoke.sh" in workflow
     assert "test \"$DOCKER\" = success" in workflow
 
