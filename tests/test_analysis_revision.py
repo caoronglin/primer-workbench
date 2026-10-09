@@ -314,3 +314,15 @@ def test_quality_missing_assay_evidence_is_not_provided_not_failure():
     assert result["assay_validation"]["status"] == "not_provided"
     assert result["assay_validation"]["score"] is None
     assert result["score_scope"] == "primer_computational_only"
+
+
+def test_blast_partial_expected_targets_are_unclassified_not_confirmed():
+    """A chromosome name or size without both endpoints is not an intended target."""
+    from primer3.web.services.blast_service import BlastService
+
+    amplicon = {"seqid": "chr1", "left_start": 101, "end": 220, "length": 120}
+    for expected in ({"seqid": "chr1"}, {"seqid": "chr1", "product_size": 120},
+                     {"left_start": 101, "right_end": 220}):
+        result = BlastService._amplicon_evidence(amplicon, expected)
+        assert result["target_class"] == "unclassified"
+        assert result["on_target"] is None
