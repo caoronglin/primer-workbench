@@ -695,7 +695,7 @@ const PrimerPairCard = memo(function PrimerPairCard({ pair, index, cardRef, isSe
             </span>
           </div>
 
-          <p role="status" data-screening-kind={screening.kind} className="mt-2 rounded-md border border-border/70 bg-background/70 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
+          <p data-screening-kind={screening.kind} className="mt-2 rounded-md border border-border/70 bg-background/70 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
             {screeningText}{screening.truncated && " " + t("design.screen.truncatedSuffix")}
           </p>
           {/* Template-mismatch evidence and the key thermodynamics stay visible. */}

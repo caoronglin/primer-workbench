@@ -21,3 +21,7 @@
 - 待真实浏览器 Playwright 操作链、多用户真实压力、慢消费者、参考基因组 BLAST 科学 E2E、跨进程任务恢复与 P50/P95 测量。
 - TanStack Query 文档：<https://tanstack.com/query/latest/docs/framework/react/guides/polling>；
   <https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation>。
+
+## 并发重复提交回归
+
+`test_concurrent_duplicate_submissions_share_one_slot` 使用 16 个同时进入的客户端线程对同 owner、同 dedupe key 进行请求；单 worker、零排队槽条件下期望只接受一个执行，其余共用任务。此测试验证单进程并发准入，不等于分布式压测。

@@ -441,7 +441,7 @@ const STRINGS = {
   "design.resultsWhileScreening": { zh: "候选已生成，全基因组特异性筛查尚未完成", en: "Candidates ready; genome-wide screening pending" },
   "design.resultsWhileScreeningHint": { zh: "当前仅为设计候选，尚非验证通过的引物。可以查看序列和计算指标；BLAST 完成后更新排名。", en: "These are design candidates, not verified primers. Sequence and computed metrics remain visible; ranking updates after BLAST." },
   "design.screen.running": { zh: "特异性检查中。", en: "Specificity screening in progress." },
-  "design.screen.failed": { zh: "筛查工具不可用：{engines}。", en: "Screening engine unavailable: {engines}." },
+  "design.screen.failed": { zh: "特异性筛查失败或工具不可用：{engines}。", en: "Specificity screening failed or engine unavailable: {engines}." },
   "design.screen.truncatedSuffix": { zh: "（结果被截断，可能不完整）", en: " (results truncated; may be incomplete)" },
   "design.nearbyGenes": { zh: "邻近基因与其他转录本", en: "Nearby genes & transcripts" },
   "design.transcriptListCounts": { zh: "已载入转录本 {shown}/{total}", en: "Loaded transcripts {shown}/{total}" },

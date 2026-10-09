@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 import json
 import threading
 
@@ -429,3 +430,46 @@ def test_status_projection_never_loads_result_or_exposes_metadata():
     assert "result" not in status
     assert "metadata" not in status
     assert "sequence" not in json.dumps(status)
+
+
+
+def test_concurrent_duplicate_submissions_share_one_slot(tmp_path, monkeypatch):
+    """A burst of requests for one owner's same task is admitted only once."""
+    monkeypatch.setenv("PRIMER_DATA_DIR", str(tmp_path))
+    executor = JobExecutor(max_workers=1, queue_size=0)
+    participants = 16
+    barrier = threading.Barrier(participants)
+    release = threading.Event()
+    executions = 0
+    started = threading.Event()
+
+    def work(job):
+        nonlocal executions
+        executions += 1
+        started.set()
+        assert release.wait(10)
+        return "ok"
+
+    def submit():
+        barrier.wait(timeout=10)
+        return executor.submit(
+            "specificity_check", work,
+            metadata={"owner_id": "same-owner"},
+            dedupe_key="same-genome-same-input",
+        )
+
+    try:
+        with ThreadPoolExecutor(max_workers=participants) as callers:
+            jobs = list(callers.map(lambda _: submit(), range(participants)))
+        assert len({job.job_id for job in jobs}) == 1
+        assert started.wait(5)
+        stats = executor.queue_stats()
+        assert stats["submissions"] == {
+            "accepted": 1, "rejected": 0, "deduplicated": participants - 1,
+        }
+        assert stats["in_flight"] == 1
+        assert jobs[0].deduplicated_submissions == participants - 1
+    finally:
+        release.set()
+        executor.shutdown()
+    assert executions == 1

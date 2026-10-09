@@ -34,7 +34,7 @@ export function describeCandidateScreening(pair) {
   if (!isBlast) return { kind: bowtie ? "auxiliary_only" : "not_screened" }
   const score = blastSpecificityScore(report)
   if (score == null || INCOMPLETE.has(status)) {
-    return { kind: wasTruncated ? "incomplete" : "not_screened", truncated: wasTruncated }
+    return { kind: wasTruncated || (report.specific === false && !INCOMPLETE.has(status)) ? "incomplete" : "not_screened", truncated: wasTruncated }
   }
   const products = count(report.off_target_amplicon_count)
   if (products > 0) return { kind: "off_target_products", count: products, truncated: wasTruncated }
