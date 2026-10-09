@@ -39,3 +39,23 @@ def test_specificity_schema_rejects_oversized_nested_pair_payload():
 def test_blast_schema_rejects_gap_budget_above_supported_limit():
     with pytest.raises(ValidationError):
         BlastSpecificityRequest(genome_id=GENOME_ID, pairs=PAIRS, max_gaps=2)
+
+
+@pytest.mark.parametrize("target", [
+    {"seqid": "chr1"},
+    {"seqid": "chr1", "left_start": 101},
+    {"left_start": 101, "right_end": 220},
+    {"seqid": "chr1", "left_start": 0, "right_end": 220},
+    {"seqid": "chr1", "left_start": 300, "right_end": 220},
+    {"seqid": "chr1", "left_start": True, "right_end": 220},
+])
+def test_blast_rejects_partial_or_invalid_expected_target(target):
+    pairs = [{**PAIRS[0], "expected_target": target}]
+    with pytest.raises(ValidationError, match="expected_target"):
+        BlastSpecificityRequest(genome_id=GENOME_ID, pairs=pairs)
+
+
+def test_blast_accepts_complete_expected_target():
+    target = {"seqid": "chr1", "left_start": 101, "right_end": 220, "product_size": 120}
+    request = BlastSpecificityRequest(genome_id=GENOME_ID, pairs=[{**PAIRS[0], "expected_target": target}])
+    assert request.pairs[0]["expected_target"] == target
