@@ -335,10 +335,10 @@ export default function BatchPage() {
   }
 
   return (
-    <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,420px)_1fr]">
+    <div className="mx-auto grid w-full max-w-[1680px] min-w-0 gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)] xl:gap-5 xl:p-6">
       <AlertDialog open={Boolean(submitError)} title={t("status.error")} description={submitError || ""} onClose={() => setSubmitError(null)} />
       {/* Left: Input panel */}
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">

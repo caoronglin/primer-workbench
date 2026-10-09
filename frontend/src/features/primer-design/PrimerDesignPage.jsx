@@ -1276,11 +1276,11 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   }
 
   return (
-    <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,480px)_1fr]">
-      {/* Left: form */}
-      <div className="space-y-4">
+    <div className="mx-auto grid w-full max-w-[1680px] min-w-0 gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:gap-5 xl:p-6">
+      {/* Left: form. Keep a full-width form on tablet to avoid a cramped result panel. */}
+      <div className="min-w-0 space-y-4">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
+          <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-3">
             <CardTitle className="text-lg">{t("design.title")}</CardTitle>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>

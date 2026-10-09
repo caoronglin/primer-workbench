@@ -101,8 +101,11 @@ export default function App() {
 
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">
+      <a href="#workbench-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:border focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-foreground focus:shadow-md">
+        {t("nav.skipToContent")}
+      </a>
       <div className="brand-strip" />
-      <div className="relative flex flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div className={`${sidebarOpen ? "block" : "hidden"} absolute inset-y-0 left-0 z-30 h-full md:relative md:inset-auto md:z-auto md:block`}>
           <Sidebar activeView={activeView} onNavigate={handleNavigate} collapsed={sidebarCollapsed} />
         </div>
@@ -125,7 +128,7 @@ export default function App() {
             sequenceName={sequenceCache.name}
             onSequenceUpload={(value, name) => setSequence(value, { name })}
           />
-          <main className="flex-1 overflow-y-auto">
+          <main id="workbench-main" className="min-h-0 min-w-0 flex-1 overflow-y-auto">
             <Suspense fallback={<LoadingShell />}>
               <PageComponent
                 initialSequence={sequence}

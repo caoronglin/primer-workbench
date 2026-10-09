@@ -523,24 +523,24 @@ export default function GenomeWorkspace() {
 
 
   return (
-    <div className="p-6">
-      <div className="mb-4 flex items-center justify-between">
+    <div className="mx-auto w-full max-w-[1680px] min-w-0 p-3 sm:p-5 xl:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="flex items-center gap-2 text-xl font-semibold">
           <Dna className="h-5 w-5 text-primary" />
           {t("genome.title")}
         </h1>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,440px)_1fr]">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)] xl:gap-5">
         {/* Left column */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card className="border-primary/20 bg-primary/5">
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-sm"><FolderSearch className="h-4 w-4" />{t("localData.title")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               <p className="text-xs leading-relaxed text-muted-foreground">{t("localData.hint")}</p>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <Input value={localDataDirectory} onChange={(event) => setLocalDataDirectory(event.target.value)} placeholder={t("localData.directoryPlaceholder")} aria-label={t("localData.directory")} />
                 <Button type="button" variant="outline" className="shrink-0 gap-1.5 bg-background" onClick={scanLocalData} disabled={localDataMutation.isPending}><FolderSearch className="h-3.5 w-3.5" />{localDataMutation.isPending ? t("localData.scanning") : t("localData.scan")}</Button>
               </div>

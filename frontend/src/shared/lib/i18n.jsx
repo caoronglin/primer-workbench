@@ -70,6 +70,7 @@ const STRINGS = {
   "header.collapseSidebar": { zh: "收起导航栏", en: "Collapse sidebar" },
   "header.toggleTheme": { zh: "切换主题", en: "Toggle theme" },
   "nav.close": { zh: "关闭导航", en: "Close navigation" },
+  "nav.skipToContent": { zh: "跳转到主要内容", en: "Skip to main content" },
   "software.statusRail": { zh: "软件组件状态", en: "Software component status" },
 
   // Statuses
