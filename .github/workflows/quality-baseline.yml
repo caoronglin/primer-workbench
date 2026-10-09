@@ -96,17 +96,18 @@ jobs:
       - name: Generate canonical assets
         run: node scripts/sync-web-assets.mjs
       # Same-repository PRs sync compiled assets through an isolated job.
-      # Build/test code only receives read-only credentials; forks cannot write.
+      # Build/test code only receives read-only credentials; forks and
+      # Dependabot PRs cannot write. Bot dependency updates require review.
       - name: Upload compiled assets for safe branch-only sync
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: compiled-web-assets
           path: primer3/web_assets/
           if-no-files-found: error
           retention-days: 1
-      - name: Verify tracked assets outside dedicated sync branch
-        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
+      - name: Verify tracked assets when automatic sync is unavailable
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login == 'dependabot[bot]' }}
         run: git diff --exit-code -- primer3/web_assets
 
   wheel:
@@ -147,7 +148,7 @@ jobs:
   assets-sync:
     name: Sync reviewed PR web assets
     needs: frontend
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
     runs-on: ubuntu-22.04
     # The write-capable job never runs npm, Python, or repository scripts.
     # Fork PRs are excluded and the original PR head SHA is checked before push.
