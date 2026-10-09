@@ -1,6 +1,6 @@
-from concurrent.futures import ThreadPoolExecutor
 import json
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 

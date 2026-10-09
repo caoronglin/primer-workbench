@@ -25,3 +25,10 @@
 ## 并发重复提交回归
 
 `test_concurrent_duplicate_submissions_share_one_slot` 使用 16 个同时进入的客户端线程对同 owner、同 dedupe key 进行请求；单 worker、零排队槽条件下期望只接受一个执行，其余共用任务。此测试验证单进程并发准入，不等于分布式压测。
+
+## CI 纠错记录
+
+- 首轮前端测试误将 `specific: false` 但计数不足的 BLAST 报告期望为 `incomplete`；已细分证据不足与纯未检测。
+- 结果面板集成测试的数据样本本身含 Bowtie 报告；BLAST 排队时正确状态为 `auxiliary_only`，不能错误期待没有辅助证据的 `not_screened`。
+- 16 线程队列回归导入顺序不符合 Ruff I001，已调整。
+- 前端构建后生成的 `web_assets` 与仓库旧哈希文件不同，故增加隔离的受限资产同步 job：只允许仓库内特定 PR 分支，测试/build 持只读权限，写权限仅在不运行仓库脚本的下载/提交 job，且 PR head 变动即拒绝写入。CI 验收仍以最新提交结果为准。
