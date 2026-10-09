@@ -59,3 +59,25 @@ def test_blast_accepts_complete_expected_target():
     target = {"seqid": "chr1", "left_start": 101, "right_end": 220, "product_size": 120}
     request = BlastSpecificityRequest(genome_id=GENOME_ID, pairs=[{**PAIRS[0], "expected_target": target}])
     assert request.pairs[0]["expected_target"] == target
+
+
+def test_local_pair_specificity_rejects_unbounded_nested_payload(client):
+    response = client.post("/api/v1/specificity/local", json={
+        "sequence": "ACGT" * 20,
+        "pairs": [{
+            "left_seq": "ACGTACGT",
+            "right_seq": "TGCATGCA",
+            "metadata": "x" * 1_000_001,
+        }],
+    })
+    assert response.status_code == 422
+    assert "pair payload must not exceed" in response.text
+
+
+def test_local_pair_specificity_rejects_oversized_primer(client):
+    response = client.post("/api/v1/specificity/local", json={
+        "sequence": "ACGT" * 20,
+        "pairs": [{"left_seq": "A" * 1001, "right_seq": "ACGTACGT"}],
+    })
+    assert response.status_code == 422
+    assert "must not exceed 1000 bases" in response.text
