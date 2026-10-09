@@ -14,15 +14,15 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 
-def make_repo(tmp_path: Path, request: str | None, version: str = "3.9.0") -> Path:
+def make_repo(tmp_path: Path, raw_intent: str | None, version: str = "3.9.0") -> Path:
     (tmp_path / "pyproject.toml").write_text(
-        f'[project]\nname = "example"\nversion = "{version}"\n'.replace("\n", "\n"),
+        f'[project]\nname = "example"\nversion = "{version}"\n',
         encoding="utf-8",
     )
-    if request is not None:
+    if raw_intent is not None:
         directory = tmp_path / ".github"
         directory.mkdir()
-        (directory / "release-intent.json").write_text(request, encoding="utf-8")
+        (directory / "release-intent.json").write_text(raw_intent, encoding="utf-8")
     return tmp_path
 
 
@@ -34,7 +34,7 @@ def test_release_intent_is_missing_for_normal_repositories(tmp_path):
     assert MODULE.release_tag(make_repo(tmp_path, None)) is None
 
 
-@pytest.mark.parametrize("request", [
+@pytest.mark.parametrize("raw_intent", [
     '{"version":"3.9.0-rc.1"}',
     '{"version":"3.9.0","force":true}',
     '{"version":"3.9.1"}',
@@ -42,9 +42,9 @@ def test_release_intent_is_missing_for_normal_repositories(tmp_path):
     '{"version":3.9}',
     '[3,9,0]',
 ])
-def test_reject_unsafe_release_intent(tmp_path, request):
+def test_reject_unsafe_release_intent(tmp_path, raw_intent):
     with pytest.raises(ValueError):
-        MODULE.release_tag(make_repo(tmp_path, request))
+        MODULE.release_tag(make_repo(tmp_path, raw_intent))
 
 
 def test_valid_semver_requires_exact_version(tmp_path):
