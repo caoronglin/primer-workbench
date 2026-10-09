@@ -1,7 +1,7 @@
 # ==============================================================================
 # Stage 1: Build frontend assets
 # ==============================================================================
-FROM node:22-alpine AS node-builder
+FROM node:25-alpine AS node-builder
 
 WORKDIR /app/frontend
 
