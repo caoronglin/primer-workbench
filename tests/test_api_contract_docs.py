@@ -42,4 +42,4 @@ def test_api_contract_preserves_known_gap_as_open():
     text = CONTRACT.read_text(encoding="utf-8")
     assert "S0/P0" in text
     assert "未用该字段控制任务排队" in text
-    assert "不等于完整 BLAST 成功" in text
+    assert "≠ 完整 BLAST 成功" in text
