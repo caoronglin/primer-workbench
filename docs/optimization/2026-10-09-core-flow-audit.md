@@ -98,3 +98,10 @@ bash scripts/ci-docker-smoke.sh
 ```
 
 证据要求：附 GitHub Actions 最新 SHA、job 结论与 Pytest 数字；Docker 演练若失败以日志为准，不推断通过。
+
+
+## 第三轮接口安全审计：本地特异性请求
+
+- **P1 输入上限不一致，已修复：** `POST /api/v1/specificity/local` 的 pair 模式原本仅对最多 200 条 pair 的每个字符串执行 `enforce_text_length(1,000,000)`，没有整体 pair 负载约束；基因组 BLAST/Bowtie schema 已使用 `_validate_specificity_pairs` 总 1,000,000 字符与单引物 1000 碱基上限。现在本地 pair 的 Pydantic `LocalPairSpecificityRequest` 复用同一校验器，防止多个较大 nested pairs 绕过资源预算，保留模板长度单独上限；`tests/test_specificity_schemas.py` 增加总量及单引物边界 2 个 API 回归。
+- 原 `LocalSpecificityRequest` 单引物模板模式保持原有语义；只收紧 pair 模式，不修改 mismatch/Tm/3′ 扩增判据。
+- 下一步仍需对巨大请求、实际并发与多用户资源预算测量，不能以单元测试代替 DoS 压测。
