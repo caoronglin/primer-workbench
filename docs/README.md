@@ -36,6 +36,7 @@
 | [operations/capacity-and-runtime.md](operations/capacity-and-runtime.md) | 参考 | 单进程约束、并发上限、thermo 锁、磁盘/内存预算与资源经验值 |
 | [operations/release-readiness.md](operations/release-readiness.md) | 参考 | 发布门禁与清单 |
 | [user-guide/primer-design.md](user-guide/primer-design.md) | 参考 | 引物设计操作 |
+| [../frontend/src/features/results/UsagePage.jsx](../frontend/src/features/results/UsagePage.jsx) | 参考 | 内置中英文使用帮助：快速上手、功能检索、科学证据、坐标转换与问题排查（`#/usage`） |
 | [user-guide/genome-promoter.md](user-guide/genome-promoter.md) | 参考 | 基因组与启动子 |
 
 ## 优化文档（`docs/optimization/`）
