@@ -67,3 +67,34 @@ CI 结果、实际执行命令、退出码和数据集指纹应在合并前补�
 
 - 原 PR 提交 `82a25960b43c82d2441b4aa8c31670b06f2b9d3d` 的 GitHub Actions `37894311099`：后端全量 `654 passed, 2 skipped, 1 warning`；B1 真实引擎门禁 `4 passed`；前端/构建 jobs 通过。该结果 **不能**当作新增 release 脚本与 Dependabot 文件的验证。
 - 后续提交必须重新运行 `Quality baseline` 后才能宣布 CI 通过。跨平台 `Portable packages` 的真实 tag 工作流仍需有效签名 tag 或隔离测试仓库执行；**未验证/未发布**。
+
+
+## 第二轮源码深入复核与已实施修复
+
+### 科学正确性和坐标契约
+
+- **P1：BLAST 不完整 `expected_target` 被误判为 on-target。** 原 `blast_service.py:_amplicon_evidence` 对 `seqid`、`left_start`、`right_end` 使用 `None` 即跳过匹配的规则，传入仅 `{"seqid":"chr1"}` 可将该染色体所有扩增子标成 `on_target`。已让不完整目标在分类层变为 `unclassified`，显式 BLAST 请求和工作线程均对三者执行严格校验，目标坐标正整数且左端不大于右端；未知染色体的自动候选不构造 `expected_target`。测试文件：`tests/test_specificity_schemas.py`、`tests/test_analysis_revision.py`、`tests/test_design_specificity_workflow.py`。
+- **P1：Primer3 `PRIMER_FIRST_BASE_INDEX` 的输入/输出模式错位。** 官方 2.6.1 文档说明参数设置为 1 时输入和输出索引均 1-based，结构化设计却始终将结果按 0-based 转成染色体 1-based。为避免改动科学计算算法，高层 `PrimerDesignRequest` 和 `DesignService`（覆盖预设绕过）现明确拒绝非 0 取值，返回输入校验错误；低层原生 Primer3 API 不受此约束。测试：`tests/test_first_base_index_contract.py`。这属于 fail-fast/坐标语义硬化，并非新增科学优化算法。
+- **仍需真实实验与参考基因组验证**：BLAST `blastn-short` 在重复区域的 `max_target_seqs`/site-limit 截断边界、on/off-target 回归和 Bowtie 与 BLAST 裁决差异，不得将任何未筛查引物称为实验验证通过。
+
+### CI/CD、发布可重现性及上游维护状态
+
+- **Node 20 已结束维护**（<https://nodejs.org/en/about/previous-releases>，2026-04-30 EOL）；迁移到 Node 22 LTS（到 2027-04-30），统一 GitHub Actions `node-version`、Docker 前端阶段、测试与面向开发者的环境文档；没有升级 Vite5/React18 的大版本。
+- **第三方 GitHub Actions 固定完整 SHA**，提交 SHA 通过上游 `git/ref/tags/vN` API 查询取得；`softprops/action-gh-release` 升级为 v3.0.2，对应 commit `3d0d9888cb7fd7b750713d6e236d1fcb99157228`。相关固定引用由 `tests/test_packaging.py` 守护。Node20 时代运行时 deprecation 警告不再是保留旧运行时的理由；新版实际 CI 需要实测。
+- **生产 Python requirements 强制基线**：GitHub PR 后端、Release verify 和跨平台打包及 CNB 先安装 `requirements.txt`，再安装 `.[dev]` 并 `pip check`；这使三处使用已锁定的直接运行时版本而非被 `>=` 默默提升到不同 API 版本。未来若升级 pandas 3、FastAPI、Pydantic，请单独提交兼容性 PR，更新 requirements/pyproject 的一致性及产物烟测；传递依赖仍未完全锁定。
+- **Docker 真机门禁**：`scripts/ci-docker-smoke.sh` 构建 Dockerfile、`docker compose config --quiet`，以 loopback 和只读根文件系统运行容器，探测 `/api/v1/health`、`/api/v1/ready`、`/api/v1/engine` 和 `POST /api/v1/design`。PR `docker` job 被纳入 `PR quality gate`，tag `verify` 也须通过镜像构建与冒烟，才允许 draft Release。
+- **依赖版本列表（本次审计基线）**：前端 React 18.3.1、Vite 5.4.21、Vitest 2.1.9、Tailwind 4.3.2，后端 Python 3.14、FastAPI 0.141.1、Pydantic 2.13.4、pandas 2.3.3、vendored Primer3 2.6.1 / primer3-py 2.3.0；`pyproject.toml` 仍为最低版本声明（包装版元数据的最低兼容范围，非全平台锁文件）。
+- **CI 失败和修正必须保留**：先前工作流 `37895966493` 失败于本 PR 测试文件错误使用 Python `||`，已在 `5240cbd` 改为合法 Python 断言；`37896412142` 的 1 failed / 674 passed 是新增测试将模块级 `_amplicon_evidence` 错误调用为 `BlastService` 方法，已在 `73e14ba` 修正。上述失败来自测试新增错误，不是可以忽略的 CI 信号，合并前仍须对最新提交完成整套门禁。
+- **未完成**：真实 Windows/macOS/Linus 便携包跨平台 release tag 演练、签名/公证、实际 Docker 性能指标、运行时最大并发/长驻压力、CNB 额度及平台端发布验证。GitHub main branch protection API 因连接器权限不足返回 403，不能证明所需 PR/Ruleset 已启用；必须由维护者在仓库设置执行。无新正式版本标签被创建，`main` 未合并。
+
+### 本轮验收命令
+
+```bash
+python -m pytest tests/ -q
+python -m ruff check primer3 tests
+python scripts/check-version-sync.py
+(cd frontend && npm ci && npm run lint && npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true && npm run build)
+bash scripts/ci-docker-smoke.sh
+```
+
+证据要求：附 GitHub Actions 最新 SHA、job 结论与 Pytest 数字；Docker 演练若失败以日志为准，不推断通过。
