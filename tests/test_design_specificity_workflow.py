@@ -313,7 +313,7 @@ def test_blast_only_keeps_explicit_target_without_synthesizing_unknown_target(mo
     blast = FakeBlast()
     executor = FakeExecutor()
     monkeypatch.setattr(workflow, "get_blast_service", lambda: blast)
-    explicit = {"seqid": "chr2", "left_start": 10, "right_end": 100, "tolerance": 2}
+    explicit = {"seqid": "chr2", "left_start": 10, "right_end": 100, "size_tolerance": 2}
 
     workflow.queue_automatic_blast(
         executor=executor,
@@ -371,3 +371,20 @@ def test_blast_only_availability_uses_accurate_queue_message(monkeypatch):
     assert result["blast_status"] == "pending"
     assert result["bowtie_status"] == "unavailable"
     assert "optional Bowtie evidence is unavailable" in result["specificity_message"]
+
+
+def test_automatic_blast_does_not_invent_target_without_chromosome(monkeypatch):
+    blast = FakeBlast()
+    executor = FakeExecutor()
+    monkeypatch.setattr(workflow, "get_blast_service", lambda: blast)
+    workflow.queue_automatic_blast(
+        executor=executor,
+        design_job_id="no-chromosome",
+        genome_id="a" * 64,
+        pairs=[{
+            "left_seq": "ACGTACGT", "right_seq": "TGCATGCA",
+            "left_genomic_start": 101, "right_genomic_end": 220,
+            "product_size": 120,
+        }],
+    )
+    assert "expected_target" not in executor.calls[0][2]["pairs"][0]
