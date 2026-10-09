@@ -6,7 +6,7 @@ on:
   # GitHub Release so final assets do not depend on Actions artifact storage.
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["v*.*.*"]
   # Maintainers can package any selected ref from the Actions tab.
   workflow_dispatch:
 
@@ -24,6 +24,15 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Required to confirm version tags are annotated and already on main.
+          fetch-depth: 0
+      - name: Validate release tag and reviewed commit
+        if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          TRIGGER_SHA: ${{ github.sha }}
+        run: python scripts/verify-release-ref.py --tag "$RELEASE_TAG" --expected-sha "$TRIGGER_SHA"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
