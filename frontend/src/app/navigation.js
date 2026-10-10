@@ -78,6 +78,7 @@ export const NAV_ITEMS = [
     labelEn: "Cloning Check",
     icon: Scissors,
     path: "#/cloning",
+    group: "other",
   },
   {
     id: "synthesis",
@@ -85,6 +86,7 @@ export const NAV_ITEMS = [
     labelEn: "Synthesis",
     icon: FlaskConical,
     path: "#/synthesis",
+    group: "other",
   },
   {
     id: "jobs",
@@ -94,11 +96,14 @@ export const NAV_ITEMS = [
     path: "#/jobs",
   },
   {
+    // Reachable at #/usage and from the header, but not a sidebar row: it is a
+    // document, not a workspace, and it cost a full row on every screen.
     id: "usage",
     labelZh: "使用帮助",
     labelEn: "Help & Guide",
     icon: BookOpen,
     path: "#/usage",
+    hidden: true,
   },
   {
     // Archived experimental feature. Not part of the primary workflow, so the

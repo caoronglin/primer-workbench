@@ -1,0 +1,84 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { NAV_ITEMS } from "@/app/navigation"
+import Sidebar from "@/shared/components/layout/Sidebar"
+
+function renderSidebar(props = {}) {
+  return render(<Sidebar activeView="primer-design" onNavigate={() => {}} {...props} />)
+}
+
+describe("Sidebar information hierarchy", () => {
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  it("keeps the help guide out of the sidebar entirely", () => {
+    renderSidebar()
+    // The route stays reachable; what goes away is a nav slot for a document
+    // that costs a full row on every screen to say something the app already
+    // shows inline.
+    expect(screen.queryByText("使用帮助")).toBeNull()
+    expect(screen.queryByText("Help & Guide")).toBeNull()
+    // Removing the entry must not remove the route.
+    expect(NAV_ITEMS.some((item) => item.id === "usage")).toBe(true)
+  })
+
+  it("folds the three specialist features into one other-functions group", () => {
+    renderSidebar()
+
+    const group = screen.getByTestId("nav-other")
+    expect(group).toBeTruthy()
+    // Collapsed by default: they are reachable, not advertised.
+    expect(group.querySelector("details")?.open ?? false).toBe(false)
+    for (const label of ["克隆检查", "合成优化", "甲基化引物（实验）"]) {
+      expect(group.textContent).toContain(label)
+    }
+    // The primary workflow stays where it is.
+    expect(screen.getByText("引物设计（单）")).toBeTruthy()
+    expect(screen.getByText("特异性检查")).toBeTruthy()
+  })
+
+  it("names the feature on hover once the sidebar is collapsed", () => {
+    renderSidebar({ collapsed: true })
+
+    const entry = screen.getByRole("button", { name: "特异性检查" })
+    // A collapsed rail shows only an icon, so the label has to arrive on
+    // hover. `title` alone answers this after a beat with no visual styling;
+    // the project already has a hover tooltip, and it must be the one used.
+    expect(entry.getAttribute("data-tooltip")).toBe("特异性检查")
+  })
+
+  it("shows that name while the pointer is on the entry", () => {
+    renderSidebar({ collapsed: true })
+    const entry = screen.getByRole("button", { name: "特异性检查" })
+
+    expect(screen.queryByRole("tooltip")).toBeNull()
+
+    fireEvent.mouseEnter(entry)
+    // Tailwind compiles `group-hover:` inside `@media (hover:hover)`, which a
+    // touch-primary or headless client reports as not matching — a CSS-only
+    // tooltip would simply never appear there. React state has no such gate.
+    expect(screen.getByRole("tooltip").textContent).toBe("特异性检查")
+
+    fireEvent.mouseLeave(entry)
+    expect(screen.queryByRole("tooltip")).toBeNull()
+  })
+
+  it("shows the name on keyboard focus too", () => {
+    renderSidebar({ collapsed: true })
+    fireEvent.focus(screen.getByRole("button", { name: "特异性检查" }))
+    expect(screen.getByRole("tooltip").textContent).toBe("特异性检查")
+  })
+
+  it("marks the active feature strongly enough to find at a glance", () => {
+    renderSidebar({ activeView: "cloning" })
+
+    const active = screen.getByRole("button", { name: "克隆检查" })
+    expect(active.getAttribute("aria-current")).toBe("page")
+    // A 2px left border is the current emphasis; the request is for the
+    // active entry to actually stand out, so it must also be filled.
+    expect(String(active.className)).toMatch(/bg-\[var\(--sidebar-active\)\]/)
+  })
+})

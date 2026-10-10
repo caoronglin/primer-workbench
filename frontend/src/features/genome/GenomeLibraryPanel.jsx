@@ -86,13 +86,36 @@ export default function GenomeLibraryPanel({ genomes = [], selectedGenomeId, onS
             <p role="status" className="text-xs text-muted-foreground">{t("genome.libraryCount", { shown: items.length, matched: filtered.length, total: genomes.length })}</p>
             {!filtered.length && !error && <p className="text-sm text-muted-foreground">{t(genomes.length ? "genome.libraryNoMatches" : "genome.libraryEmpty")}</p>}
             <div className="max-h-80 space-y-1 overflow-y-auto">
-              {items.map((genome) => <div key={genome.genome_id} className="flex items-stretch gap-1">
+              {items.map((genome) => {
+                // Two entries may share a display name — dedup is by content,
+                // so one entry per optimisation run under one family name is
+                // ordinary. Nothing is lost by that, but two rows that read
+                // alike, each with its own delete button, are a coin flip. The
+                // content hash is the fact that tells them apart, and it is
+                // short enough to always fit.
+                const conflicted = genome.name_conflict === true
+                const entryId = String(genome.genome_id || "").slice(0, 8)
+                const displayName = genome.name || genome.genome_id
+                const disambiguator = conflicted
+                  ? ` · ${t("genome.libraryEntryId", { id: entryId })}`
+                  : ""
+                return (
+                <div key={genome.genome_id} className="flex items-stretch gap-1">
                 <button type="button" aria-pressed={selectedGenomeId === genome.genome_id}
+                  aria-label={conflicted ? displayName + disambiguator : undefined}
                   disabled={busy} onClick={() => onSelect(genome.genome_id)}
                   className={cn("flex min-w-0 flex-1 items-center justify-between gap-3 rounded-md border px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
                     selectedGenomeId === genome.genome_id ? "border-primary bg-primary/5" : "hover:bg-muted/50")}>
                   <span className="min-w-0">
-                    <span className="block truncate font-medium" title={genome.name}>{genome.name || genome.genome_id}</span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="truncate font-medium" title={genome.name}>{displayName}</span>
+                      {conflicted && (
+                        <Badge variant="outline" className="shrink-0 text-[10px] text-warning">
+                          {t("genome.libraryNameConflict", { count: genome.name_conflict_count })}
+                        </Badge>
+                      )}
+                      {conflicted && <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{entryId}</span>}
+                    </span>
                     <span className="text-xs text-muted-foreground">{t(isReference(genome) ? "genome.sourceBundled" : "genome.sourceUpload")}
                       {genome.sequence_count != null && <> · {t("genome.librarySequences", { count: new Intl.NumberFormat(language).format(genome.sequence_count) })}</>}
                     </span>
@@ -104,14 +127,14 @@ export default function GenomeLibraryPanel({ genomes = [], selectedGenomeId, onS
                     user cannot act on would be the worse experience. */}
                 {selectedGenomeId !== genome.genome_id && (
                   <Button type="button" variant="ghost" size="icon" disabled={busy || !onDeleteGenome}
-                    aria-label={t("genome.libraryDelete", { name: genome.name || genome.genome_id })}
-                    title={t("genome.libraryDelete", { name: genome.name || genome.genome_id })}
+                    aria-label={t("genome.libraryDelete", { name: displayName }) + disambiguator}
+                    title={t("genome.libraryDelete", { name: displayName }) + disambiguator}
                     onClick={() => { setDeleteError(null); setPendingDelete(genome) }}
                     className="shrink-0 text-muted-foreground hover:text-destructive">
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 )}
-              </div>)}
+              </div>)})}
             </div>
             {deleteError && <div role="alert" className="text-sm text-destructive">{deleteError}</div>}
             {pages > 1 && <div className="flex items-center justify-between gap-2">

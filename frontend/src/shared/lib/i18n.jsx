@@ -904,6 +904,9 @@ const STRINGS = {
   "genome.libraryAllSources": { zh: "全部来源", en: "All sources" },
   "genome.librarySelected": { zh: "当前模板", en: "Selected" },
   "genome.libraryDelete": { zh: "删除模板 {name}", en: "Delete template {name}" },
+  // Shown only when the library holds more than one entry under this name.
+  "genome.libraryNameConflict": { zh: "同名 ×{count}", en: "Same name ×{count}" },
+  "genome.libraryEntryId": { zh: "条目 {id}", en: "entry {id}" },
   "genome.libraryDeleteTitle": { zh: "删除模板", en: "Delete template" },
   "genome.libraryDeleteConfirm": { zh: "将删除「{name}」及其索引与注释，此操作不可撤销。", en: "This deletes \"{name}\" together with its indexes and annotations. It cannot be undone." },
   "genome.libraryDeleteBusy": { zh: "模板正在被任务使用（{jobs}），请等任务结束后再删除。", en: "A job is still reading this template ({jobs}). Delete it once the job finishes." },

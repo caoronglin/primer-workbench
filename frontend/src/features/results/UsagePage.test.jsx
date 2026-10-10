@@ -30,7 +30,10 @@ describe("in-app user guide", () => {
       }
     }
     expect(NAV_BY_ID.usage.path).toBe("#/usage")
-    expect(NAV_ITEMS.find((item) => item.id === "usage")?.hidden).not.toBe(true)
+    // The guide is no longer a sidebar row: it is a document, not a workspace,
+    // and it cost a full row on every screen. The route and every link into it
+    // still resolve — only the nav slot is gone.
+    expect(NAV_ITEMS.find((item) => item.id === "usage")?.hidden).toBe(true)
   })
 
   it("renders the quick-start and navigates to real feature routes", () => {

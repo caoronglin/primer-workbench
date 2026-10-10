@@ -106,30 +106,34 @@ describe("app shell navigation accessibility", () => {
     expect(await findA11yViolations(container)).toEqual([])
   })
 
-  it("moves the archived methylation entry into the collapsed history section", async () => {
+  it("keeps the specialist tools in a collapsed other-functions section", async () => {
     const { container } = render(withLanguage("zh", <Sidebar activeView="primer-design" />))
 
-    // The primary list must not contain the archived entry...
+    // The primary list must not contain any of them...
     const primaryList = container.querySelector("nav > ul")
-    expect(primaryList?.textContent).not.toContain("甲基化引物（实验）")
-    // ...but the history section exposes it behind a collapsed <details>.
-    const archive = container.querySelector('[data-testid="nav-archive"]')
-    expect(archive).toBeTruthy()
-    expect(archive?.hasAttribute("open")).toBe(false)
-    expect(archive?.textContent).toContain("历史记录")
-    expect(archive?.textContent).toContain("甲基化引物（实验）")
+    for (const label of ["克隆检查", "合成优化", "甲基化引物（实验）"]) {
+      expect(primaryList?.textContent).not.toContain(label)
+    }
+    // ...but the section exposes them behind a collapsed <details>.
+    const other = container.querySelector('[data-testid="nav-other"]')
+    expect(other).toBeTruthy()
+    expect(other?.querySelector("details")?.hasAttribute("open")).toBe(false)
+    expect(other?.textContent).toContain("其他功能")
+    for (const label of ["克隆检查", "合成优化", "甲基化引物（实验）"]) {
+      expect(other?.textContent).toContain(label)
+    }
 
-    fireEvent.click(screen.getByText("历史记录"))
-    expect(container.querySelector('[data-testid="nav-archive"]')?.hasAttribute("open")).toBe(true)
+    fireEvent.click(screen.getByText("其他功能"))
+    expect(container.querySelector('[data-testid="nav-other-group"]')?.hasAttribute("open")).toBe(true)
     expect(screen.getByRole("button", { name: "甲基化引物（实验）" })).toBeTruthy()
     expect(await findA11yViolations(container)).toEqual([])
   })
 
-  it("auto-opens the history section when the archived view is active", async () => {
+  it("auto-opens the other section when one of its views is active", async () => {
     const { container } = render(withLanguage("zh", <Sidebar activeView="methylation" />))
 
-    const archive = container.querySelector('[data-testid="nav-archive"]')
-    expect(archive?.hasAttribute("open")).toBe(true)
+    const other = container.querySelector('[data-testid="nav-other-group"]')
+    expect(other?.hasAttribute("open")).toBe(true)
     expect(screen.getByRole("button", { name: "甲基化引物（实验）" }).getAttribute("aria-current")).toBe("page")
     expect(await findA11yViolations(container)).toEqual([])
   })
@@ -156,10 +160,13 @@ describe("app shell navigation accessibility", () => {
     setLocation("/#/primer-design")
     const { container } = render(withLanguage("zh", <App />))
 
-    // Collapsed default: icon-only rail (labels are not rendered, the buttons
-    // keep their accessible names) and the header offers "展开导航栏".
+    // Collapsed default: icon-only rail. The label is not set as visible text,
+    // it rides along on the tooltip that appears on hover — jsdom applies no
+    // CSS, so the tooltip's own visibility cannot be asserted here, which is
+    // why the contract under test is the rail width plus the tooltip name.
     expect(container.querySelector('[data-sidebar="true"]')?.className).toContain("w-14")
-    expect(screen.queryByText("特异性检查")).toBeNull()
+    expect(container.querySelector('nav a, nav button')?.className).toBeTruthy()
+    expect(screen.getByRole("button", { name: "特异性检查" }).getAttribute("data-tooltip")).toBe("特异性检查")
     expect(screen.getByRole("button", { name: "展开导航栏" })).toBeTruthy()
 
     fireEvent.click(screen.getByRole("button", { name: "展开导航栏" }))
