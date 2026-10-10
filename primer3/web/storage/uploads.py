@@ -1484,6 +1484,12 @@ class UploadStorage:
                 file_hash = _sha256_file(payload)
             bgzf_payload = compressed and _is_bgzf_path(payload_path)
             store_dir = self.uploads_dir / file_hash[:2] / file_hash
+            # Content addressing means an identical re-save resolves to a
+            # directory that already exists and holds someone else's data.
+            # Callers that may have to roll back need to know which case this
+            # was, so record it here where the truth is known rather than
+            # letting them re-derive a hash and hope it matches.
+            created_directory = not store_dir.exists()
             store_dir.mkdir(parents=True, exist_ok=True)
             stored_path = store_dir / stored_filename
             if stored_path.exists():
@@ -1493,6 +1499,7 @@ class UploadStorage:
                 "file_hash": file_hash, "stored_path": str(stored_path),
                 "file_size": payload_size, "filename": stored_filename,
                 "content_type": content_type, "detected_format": validation.get("format"),
+                "created_directory": created_directory,
             }
             if compressed:
                 result.update({

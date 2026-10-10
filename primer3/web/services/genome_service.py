@@ -618,7 +618,27 @@ class GenomeService:
                 raise ValidationError("Every FASTA record needs a header line")
         result = self._uploads.save_file(f"{safe_name}.fa", body.encode() + b"\n", "text/x-fasta")
         genome_id = result["file_hash"]
-        self._publish_genome_metadata(genome_id, {"genome_id": genome_id, "name": safe_name})
+        # The bytes and the metadata have to appear together. `list_genomes`
+        # only reports directories carrying `genome_meta.json`, so a directory
+        # left behind by a failed publish is invisible in the library while
+        # still occupying disk, and every retry after a transient error adds
+        # another one. Content addressing means an identical re-save resolves to
+        # a directory that already holds an entry, so only a directory this call
+        # actually created is rolled back — deleting a pre-existing one would
+        # destroy data another genome still points at.
+        if result.get("created_directory"):
+            try:
+                self._publish_genome_metadata(genome_id, {"genome_id": genome_id, "name": safe_name})
+            except Exception:
+                try:
+                    self._uploads.storage.delete_genome(genome_id)
+                except OSError:
+                    logger.exception("Could not roll back the unpublished genome directory %s", genome_id)
+                raise
+        else:
+            # The payload was already stored; re-publishing only refreshes the
+            # name on an existing entry.
+            self._publish_genome_metadata(genome_id, {"genome_id": genome_id, "name": safe_name})
         return {"genome_id": genome_id, "name": safe_name, "record_count": len(records)}
 
     def write_upload_chunk(self, upload_id: str, chunk_index: int, data: bytes, expected_sha256: str | None = None) -> dict[str, Any]:
