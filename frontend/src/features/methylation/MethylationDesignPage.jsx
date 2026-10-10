@@ -221,7 +221,7 @@ export default function MethylationDesignPage({ initialSequence = "", onSequence
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,460px)_1fr]">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader><CardTitle className="text-base">{t("methylation.inputTitle")}</CardTitle></CardHeader>
             <CardContent>

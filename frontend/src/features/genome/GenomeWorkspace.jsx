@@ -674,7 +674,7 @@ export default function GenomeWorkspace() {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,440px)_1fr]">
         {/* Left column */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <GenomeLibraryPanel genomes={genomesList} selectedGenomeId={genomeId}
             isPending={libraryPending} error={libraryError} onRetry={refetchLibrary}
             busy={Boolean(uploadMutation.isPending || supportingFilesMutation.isPending || indexJobId || resourceJobId)}
@@ -916,7 +916,7 @@ export default function GenomeWorkspace() {
         </div>
 
         {/* Right column */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {genomeInfo?.indexed ? (
             <GenomeOverviewCard genomeInfo={genomeInfo} t={t} />
           ) : genomeId ? (
