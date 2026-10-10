@@ -43,11 +43,12 @@ LOG_FILE="${PRIMER_SERVE_LOG:-$ROOT/logs/serve.log}"
 PID_FILE="${PRIMER_SERVE_PID:-$ROOT/.primer-web-nohup.pid}"
 PRIMER_BIN="${PRIMER_BIN:-$ROOT/.venv/bin/primer}"
 WAIT_SECONDS="${PRIMER_SERVE_WAIT:-60}"
-HEALTH_URL="http://127.0.0.1:${EFFECTIVE_PORT}/api/v1/health"
-READY_URL="http://127.0.0.1:${EFFECTIVE_PORT}/api/v1/ready"
 LOG_DIR="$(dirname "$LOG_FILE")"
 # 端口在 shell 侧（占用检查、健康检查）需要具体数字：PORT 留空时用 Settings 的默认。
 EFFECTIVE_PORT="${PORT:-8000}"
+# 必须在 EFFECTIVE_PORT 赋值之后拼 URL：set -u 下先用会报未绑定变量。
+HEALTH_URL="http://127.0.0.1:${EFFECTIVE_PORT}/api/v1/health"
+READY_URL="http://127.0.0.1:${EFFECTIVE_PORT}/api/v1/ready"
 DISPLAY_HOST="${HOST:-127.0.0.1（Settings 默认）}"
 PID_DIR="$(dirname "$PID_FILE")"
 

@@ -1,0 +1,27 @@
+{
+  "backdropPresent": false,
+  "documentClientWidth": 375,
+  "documentScrollWidth": 375,
+  "dpr": 1,
+  "focusableCount": 36,
+  "hash": "#/genome",
+  "innerHeight": 900,
+  "innerWidth": 375,
+  "mainClientWidth": 367,
+  "mainInternalHorizontalScroll": false,
+  "mainRightEdge": 375,
+  "mainScrollWidth": 367,
+  "overflowingElementCount": 0,
+  "overflowingSamples": [],
+  "pageHorizontalScroll": false,
+  "rightSpacePx": 0,
+  "sidebarVisible": false,
+  "sidebarWidth": 0,
+  "visibleHeadings": [
+    "模板库",
+    "已安装模板",
+    "删除模板",
+    "本地数据目录",
+    "上传参考基因组与模板"
+  ]
+}
