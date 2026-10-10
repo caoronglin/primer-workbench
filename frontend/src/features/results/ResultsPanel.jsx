@@ -1068,8 +1068,11 @@ export default memo(function ResultsPanel({ result, isLoading, isSpecificityPend
           <CardTitle>{t("design.resultsTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <HelpCircle className="mb-2 h-10 w-10 text-muted-foreground/40" />
+          {/* Before a run exists this card is a placeholder, not a result. At
+              py-12 with a 40px icon it reserved more vertical space than the
+              context map above it, pushing the page's real content down. */}
+          <div className="flex flex-col items-center justify-center gap-1.5 py-6 text-center">
+            <HelpCircle className="h-5 w-5 text-muted-foreground/40" />
             {t("design.enterSequence")}
           </div>
         </CardContent>

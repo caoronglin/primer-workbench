@@ -128,8 +128,11 @@ it("offers the catalog types with their whole-selection counts", async () => {
   await waitFor(() => expect(screen.getByTestId("feature-page-summary")).toBeTruthy())
   await act(async () => { fireEvent.click(screen.getByRole("combobox", { name: "注释类型" })) })
   const options = screen.getAllByRole("option").map((node) => node.textContent)
-  // "全部" first, then the real types with the catalog's counts.
-  expect(options[0]).toContain("全部类型")
+  // "全部" first, then the real types with the catalog's counts. The count is
+  // deliberately not repeated here — the page summary beside this control
+  // already states the window total, and the two together overflowed the
+  // trigger and rendered "全部类型…".
+  expect(options[0]).toBe("全部")
   expect(options).toContain("gene (120)")
   expect(options).toContain("CDS (340)")
   expect(options).toContain("custom_wobble (7)")
@@ -156,7 +159,7 @@ it("re-requests with the existing type parameter and returns to page 1", async (
   // asserts the rendered outcome rather than that a request happened; the
   // transition above is the one that proves the `type` parameter reaches the
   // service.
-  await chooseType(/全部类型/)
+  await chooseType(/^全部$/)
   await waitFor(() => expect(screen.getByTestId("feature-page-summary").textContent).toContain("第 1 / 3 页"))
   expect(screen.getByTestId("feature-page-summary").textContent).toContain("窗口共 1,200 条")
   expect(screen.queryByTestId("feature-type-filter-chip")).toBeNull()
@@ -195,11 +198,42 @@ it("never invents a type list when the catalog is not available", async () => {
   mount()
   await waitFor(() => expect(screen.getByTestId("feature-page-summary")).toBeTruthy())
   const notice = screen.getByTestId("feature-type-unavailable")
-  expect(notice.textContent).toContain("类型目录不可用")
+  // The chip says the fact; the sentence stays reachable on hover, on keyboard
+  // focus and to a screen reader. A bare `title` on a non-focusable span would
+  // have made the reason unreachable to exactly the people who must act on it.
+  expect(notice.getAttribute("aria-label")).toContain("类型目录不可用")
   // The service's own reason is passed through, not replaced by a guess.
-  expect(notice.textContent).toContain("store predates the catalog")
-  await act(async () => { fireEvent.click(screen.getByRole("combobox", { name: "注释类型" })) })
-  const options = screen.getAllByRole("option").map((node) => node.textContent)
-  expect(options).toHaveLength(1)
-  expect(options[0]).toContain("全部类型")
+  expect(notice.getAttribute("aria-label")).toContain("store predates the catalog")
+  // Keyboard and touch need a real control, not a hover title on a span.
+  expect(notice.tagName).toBe("BUTTON")
+  expect(notice.getAttribute("aria-expanded")).toBe("false")
+})
+
+it("reveals the service's reason on demand for anyone who cannot hover", async () => {
+  serve({
+    catalog: { ...CATALOG, types: [], total: 0, available: false, rebuild_required: true, note: "store predates the catalog" },
+    totalByType: { "": 1200 },
+  })
+  mount()
+  await waitFor(() => expect(screen.getByTestId("feature-page-summary")).toBeTruthy())
+  const notice = screen.getByTestId("feature-type-unavailable")
+
+  await act(async () => { fireEvent.click(notice) })
+
+  expect(notice.getAttribute("aria-expanded")).toBe("true")
+  expect(notice.parentElement.textContent).toContain("store predates the catalog")
+})
+
+it("offers no type control at all when the catalog is not available", async () => {
+  serve({
+    catalog: { ...CATALOG, types: [], total: 0, available: false, rebuild_required: true, note: "store predates the catalog" },
+    totalByType: { "": 1200 },
+  })
+  mount()
+  await waitFor(() => expect(screen.getByTestId("feature-page-summary")).toBeTruthy())
+
+  // A dropdown holding one immutable "全部" option is a control that cannot do
+  // anything, and it reads as a working filter.
+  expect(screen.queryByRole("combobox", { name: "注释类型" })).toBeNull()
+  expect(screen.getByTestId("feature-type-unavailable")).toBeTruthy()
 })

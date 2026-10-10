@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react"
-import { Dna, Download, MapPin, X, ZoomIn, ZoomOut } from "lucide-react"
+import { Dna, Download, Info, MapPin, X, ZoomIn, ZoomOut } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -600,6 +600,9 @@ export default memo(function GenomeContextPanel({
   // 2026-09-24 design: the TE / repeat track is visible by default; annotation
   // categories are drawn on the shared map axis instead of in card columns.
   const [showRepeatTrack, setShowRepeatTrack] = useState(true)
+  // Collapsed by default: the sentence behind it is for whoever has to rebuild
+  // the annotation store, and it is 136 characters in another language.
+  const [catalogNoteOpen, setCatalogNoteOpen] = useState(false)
   // P2-f: the paging controls must stay reachable while a page request is in
   // flight. A page response replaces `features`/`repeatFeatures` wholesale, so
   // mounting the controls off the live `total_pages` makes them disappear on
@@ -853,7 +856,7 @@ export default memo(function GenomeContextPanel({
     return (      <label className={marginClass + " inline-flex items-center gap-1 text-[10px] text-muted-foreground"}>
         <span className="whitespace-nowrap">{t("design.contextFeaturePageSize")}</span>
         <Select
-          className="h-7 w-[4.5rem] text-[10px]"
+          className="h-7 w-[6.5rem] text-[10px]"
           value={String(featuresPageSize)}
           data-testid="feature-page-size"
           aria-label={t("design.contextFeaturePageSize")}
@@ -929,7 +932,12 @@ export default memo(function GenomeContextPanel({
   const primerTop = nextTrackY + (hasMappedCandidates ? 34 : 16)
   const rowHeight = 38
   const primerRows = mappedCandidates.length
-  const height = Math.max(184, primerTop + Math.max(primerRows, 1) * rowHeight + 42)
+  // A run with no mapped pair still needs the heading slot, but reserving a
+  // full row plus a 42px tail for it left the bottom third of the map empty
+  // before the first design — measured 269px of map for 4 drawn rows.
+  const height = hasMappedCandidates
+    ? Math.max(184, primerTop + primerRows * rowHeight + 42)
+    : primerTop + 20
   const zoomedWidth = width * zoom
   const zoomedHeight = height * zoom
 
@@ -1150,15 +1158,25 @@ export default memo(function GenomeContextPanel({
             <CardTitle className="flex items-center gap-2 text-base">
               <Dna className="h-4 w-4 shrink-0 text-primary" />
               <span>{t("design.contextTitle")}</span>
+              {/* The rule for reading this map is two sentences long and was
+                  set as a paragraph under the title, where it pushed the map
+                  itself below the fold on a short window. Hover carries it. */}
+              <span
+                data-testid="context-hint"
+                className="inline-flex cursor-help items-center rounded-full p-0.5 text-muted-foreground/70 hover:bg-muted hover:text-muted-foreground"
+                title={t("design.contextHint", { size: formatNumber(length) })}
+              >
+                <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="sr-only">{t("design.contextHint", { size: formatNumber(length) })}</span>
+              </span>
             </CardTitle>
-            <p className="mt-1 max-w-3xl text-[11px] leading-relaxed text-muted-foreground">{t("design.contextHint", { size: formatNumber(length) })}</p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
             {typeof onContextWindowSizeChange === "function" && (
               <label className="flex items-center gap-1 rounded-md border bg-background/70 px-1.5 py-1 text-[10px] text-muted-foreground">
                 <span className="whitespace-nowrap">{t("design.contextWindowSelect")}</span>
                 <Select
-                  className="w-[5.5rem]"
+                  className="w-[6.5rem]"
                   value={String(contextWindowSize)}
                   onChange={(event) => {
                     const nextSize = Number(event.target.value)
@@ -1246,7 +1264,7 @@ export default memo(function GenomeContextPanel({
               {repeatDataArrived ? t("design.noRepeatLoaded") : t("design.contextRepeatNotLoaded")}
             </span>
           )}
-          <span className="ml-auto inline-flex basis-full items-center rounded-md bg-primary/5 px-2 py-1 text-muted-foreground lg:basis-auto">{t("design.contextHoverHint")}</span>
+          <span className="ml-auto inline-flex basis-full cursor-help items-center justify-end text-muted-foreground/70 hover:text-muted-foreground lg:basis-auto" title={t("design.contextHoverHint")}><Info className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only">{t("design.contextHoverHint")}</span></span>
         </div>
         {/* P2-d: page identity comes from the server response (total/total_pages/
             ancestors_included), never from items.length, because the ancestor
@@ -1305,11 +1323,11 @@ export default memo(function GenomeContextPanel({
             {/* P2-i: type filter. `repeat` stays a track and is never listed as
                 a type; the counts come from the catalog, which reports the whole
                 selection rather than the current window. */}
-            {typeof onSelectFeatureType === "function" && (
+            {typeof onSelectFeatureType === "function" && catalogAvailable && (
               <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
                 <span className="whitespace-nowrap">{t("design.contextFeatureType")}</span>
                 <Select
-                  className="h-7 w-[8rem] text-[10px]"
+                  className="h-7 w-[9.5rem] text-[10px]"
                   value={activeFeatureType}
                   aria-label={t("design.contextFeatureType")}
                   disabled={featureTypesLoading && !featureTypes}
@@ -1318,17 +1336,42 @@ export default memo(function GenomeContextPanel({
                     onSelectFeatureType(nextType || null)
                   }}
                 >
-                  <option value="">{t("design.contextFeatureTypeAll", { total: formatNumber(featuresTotal) })}</option>
+                  <option value="">{t("design.contextFeatureTypeAll")}</option>
                   {catalogTypeRows.map((row) => (
                     <option key={row.type} value={row.type}>{String(row.type) + " (" + formatNumber(row.count) + ")"}</option>
                   ))}
                 </Select>
               </label>
             )}
+            {/* An unavailable catalog gets a chip, not a paragraph. The note is
+                an operator-facing sentence, often in another language; set
+                inline it took 711px of a bar whose working controls need the
+                room, and the filter it describes is not offered at all.
+
+                A `title` alone is not enough: it is invisible to touch and
+                unreachable by keyboard, and the note is the one thing whoever
+                has to rebuild the annotation store actually needs. So the chip
+                is a real button that expands the sentence on demand. */}
             {!catalogAvailable && (
-              <span role="status" className="text-warning" data-testid="feature-type-unavailable">
-                {t("design.contextFeatureTypeUnavailable", { note: String(featureTypes?.note || "").trim() })}
-              </span>
+              <>
+                <button
+                  type="button"
+                  aria-expanded={catalogNoteOpen}
+                  aria-label={t("design.contextFeatureTypeUnavailable", { note: String(featureTypes?.note || "").trim() })}
+                  className="inline-flex items-center gap-1 rounded-md bg-warning/10 px-1.5 py-0.5 text-[10px] text-warning hover:bg-warning/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-testid="feature-type-unavailable"
+                  title={t("design.contextFeatureTypeUnavailable", { note: String(featureTypes?.note || "").trim() })}
+                  onClick={() => setCatalogNoteOpen((open) => !open)}
+                >
+                  <Info className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  {t("design.contextFeatureTypeUnavailableShort")}
+                </button>
+                {catalogNoteOpen && (
+                  <span role="status" className="basis-full text-[10px] text-warning">
+                    {t("design.contextFeatureTypeUnavailable", { note: String(featureTypes?.note || "").trim() })}
+                  </span>
+                )}
+              </>
             )}
             {activeFeatureType && (
               <span className="inline-flex items-center gap-1 text-[10px] text-primary" data-testid="feature-type-filter-chip">
