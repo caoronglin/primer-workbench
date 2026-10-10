@@ -974,9 +974,34 @@ class GenomeService:
             except (OSError, ValueError, NotFoundError):
                 logger.warning("Skipping unreadable genome metadata for %s", genome_id)
         genomes.sort(key=lambda genome: str(genome.get("name") or ""))
+        self._mark_name_conflicts(genomes)
         with self._meta_lock:
             self._list_cache = deepcopy(genomes)
         return deepcopy(genomes)
+
+    @staticmethod
+    def _mark_name_conflicts(genomes: list[dict[str, Any]]) -> None:
+        """Annotate each entry with how many entries share its display name.
+
+        Entries are content-addressed, so two of them carrying the same name
+        cost nothing on disk and nothing in a design that referenced a
+        genome_id. What they cost is legibility: the library would show two
+        rows that read identically, each with its own delete button, and the
+        wrong click destroys a run's output irrecoverably.
+
+        Nothing is rejected and nothing is renamed here. A duplicate name is
+        often what the user meant — one entry per optimisation run under one
+        family name — so the service reports the collision and leaves the
+        naming decision where it belongs.
+        """
+        counts: dict[str, int] = {}
+        for genome in genomes:
+            name = str(genome.get("name") or "")
+            counts[name] = counts.get(name, 0) + 1
+        for genome in genomes:
+            total = counts.get(str(genome.get("name") or ""), 1)
+            genome["name_conflict_count"] = total
+            genome["name_conflict"] = total > 1
 
     def _load_index(self, genome_id: str) -> tuple[FastaIndex, Path]:
         """Load FASTA index for a genome, raising if not indexed."""

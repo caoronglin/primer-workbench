@@ -77,8 +77,12 @@ describe("Sidebar information hierarchy", () => {
 
     const active = screen.getByRole("button", { name: "克隆检查" })
     expect(active.getAttribute("aria-current")).toBe("page")
-    // A 2px left border is the current emphasis; the request is for the
-    // active entry to actually stand out, so it must also be filled.
     expect(String(active.className)).toMatch(/bg-\[var\(--sidebar-active\)\]/)
+    // `text-primary` resolved to nothing — `--primary` is not defined in this
+    // theme — and the button variant's colour won the cascade anyway, so the
+    // active row rendered body text dark beside a teal bar. The colour has to
+    // come from the token that does exist, inline.
+    expect(active.style.color).toBe("var(--sidebar-active-fg)")
+    expect(String(active.className)).toMatch(/border-l-2/)
   })
 })

@@ -17,12 +17,18 @@ function NavButton({ item, label, active, collapsed, onNavigate, onHover, onLeav
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? label : undefined}
       data-tooltip={collapsed ? label : undefined}
+      // Set inline because the button variant's own colour wins the cascade
+      // against a text utility: `--primary` is not defined in this theme, so
+      // `text-primary` resolved to nothing and the active row rendered body
+      // text dark beside a teal bar — half-emphasised. The token that does
+      // exist for this is `--sidebar-active-fg`.
+      style={active ? { color: "var(--sidebar-active-fg)" } : undefined}
       className={cn(
         "w-full justify-start gap-3 px-3 font-normal",
         collapsed && "justify-center px-0 w-10 mx-auto",
         item.priority && !active && "bg-primary/5 font-medium text-primary",
         active &&
-          "bg-[var(--sidebar-active)] text-primary font-semibold hover:bg-[var(--sidebar-active)] border-l-2 border-primary pl-[10px] shadow-[inset_0_0_0_1px_var(--sidebar-active-border)]",
+          "bg-[var(--sidebar-active)] font-semibold hover:bg-[var(--sidebar-active)] border-l-2 border-primary pl-[10px]",
         !active && "hover:bg-[var(--sidebar-hover)]",
       )}
     >
