@@ -1,0 +1,13 @@
+{
+  "featurePageSummary": "第 1 / 1 页 · 本页 34 条注释（另含 0 条祖先记录）· 窗口共 34 条",
+  "featuresNow": 49,
+  "nativeSelectPresent": false,
+  "ok": true,
+  "repeatSummary": "TE / 重复序列：第 1 / 1 页 · 本页 4 条 · 窗口共 4 条",
+  "seqLen": 1001,
+  "typeComboboxPresent": true,
+  "typeComboboxText": "全部",
+  "typeComboboxValue": "",
+  "waitedMs": 0,
+  "windowStat": "上方 10,000 bp 基因组窗口仅用于定位示意；每个基因显示一条优先转录本，完整长度与窗口截断状态会标注在图中。下方引物详情可单独放大。"
+}

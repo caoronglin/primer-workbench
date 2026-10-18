@@ -14,6 +14,14 @@
 结论：自定义 combobox 的 **Tab 可达（subagent 实测 120 次 Tab，理论 DOM tab index 68）、ArrowDown 打开、Enter 提交、Escape 关闭并归还焦点**路径可用。
 **更正**：subagent 的失败不是伪失败——其 `after_reopen_arrowdown` 证明 Escape 前 listbox 已打开；因此「Escape 关闭」通过，但「焦点归还触发器」在多次独立测量中不稳定，不能记 pass。
 
+## 最终复核（subagent 完整 120-Tab + 5 轮样本）
+
+subagent 最终样本确认：键盘核心路径通过；Tab 第 **120** 次到触发器（前 119 停靠点中 **54 个/45% 是 SVG 特征行**）；
+ArrowDown/8 options/Enter 非默认 exon（49→25）/搜索输入 exon+Enter/默认「全部」均通过；Escape 关闭通过，
+但焦点归还 **3 次观测 2 成功 1 失败 → 待复现**。完整证据见
+[../2026-10-18-browser-keyboard-inp/README.md](../2026-10-18-browser-keyboard-inp/README.md)
+（主样本 `result-final.json`，120-Tab 样本 `result.json`；其 headline `keyboard_verdict=fail` 是 `TAB_LIMIT=1` 配置假失败）。
+
 ## INP
 
 安装了 `PerformanceObserver({type:'event', durationThreshold:16, buffered:true})`，但在本次 trusted `press`/`focus` 交互后

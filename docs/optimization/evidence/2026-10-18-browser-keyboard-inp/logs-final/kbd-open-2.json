@@ -1,0 +1,11 @@
+{
+  "activeOption": {
+    "id": ":r1p:-option-0",
+    "selected": "true",
+    "text": "全部"
+  },
+  "ariaExpanded": "true",
+  "focusIsSearchInput": true,
+  "optionCount": 8,
+  "searchAriaActiveDescendant": ":r1p:-option-0"
+}

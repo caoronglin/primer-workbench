@@ -1,0 +1,11 @@
+{
+  "chip": null,
+  "eventsAfter": 61,
+  "features": 49,
+  "focusIsTrigger": true,
+  "key": "all",
+  "listboxOpen": false,
+  "repeatFeatureNodes": 4,
+  "triggerText": "全部",
+  "value": ""
+}

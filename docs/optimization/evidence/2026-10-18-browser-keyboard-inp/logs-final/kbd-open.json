@@ -1,0 +1,18 @@
+{
+  "activeElement": {
+    "ariaLabel": "参考序列",
+    "id": null,
+    "inListbox": false,
+    "isTrigger": false,
+    "placeholder": null,
+    "role": "button",
+    "tag": "g"
+  },
+  "activeOption": null,
+  "ariaExpanded": "false",
+  "listboxId": null,
+  "listboxPresent": false,
+  "optionCount": 0,
+  "options": [],
+  "triggerAriaActiveDescendant": null
+}

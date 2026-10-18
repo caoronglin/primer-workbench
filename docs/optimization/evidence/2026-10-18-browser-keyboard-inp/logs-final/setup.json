@@ -1,0 +1,20 @@
+{
+  "appMounted": true,
+  "chr1Selected": "chr1",
+  "coordinateControls": {
+    "posTag": "INPUT",
+    "seqidTag": "BUTTON"
+  },
+  "extractDisabled": false,
+  "extractFound": true,
+  "position": "1000000",
+  "seqidOptionCount": 685,
+  "switchFound": true,
+  "templateMatched": "mazie_b73_v5_gnome",
+  "templateOptionCount": 3,
+  "templateOptions": [
+    "Gmax_880_v6.0.fa",
+    "Ntabacumvar_NtaSR1v1.0.fa",
+    "mazie_b73_v5_gnome"
+  ]
+}

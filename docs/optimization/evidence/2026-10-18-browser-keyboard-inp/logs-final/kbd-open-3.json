@@ -1,0 +1,16 @@
+{
+  "activeElement": {
+    "ariaLabel": null,
+    "isSearchInput": true,
+    "role": null,
+    "tag": "INPUT"
+  },
+  "activeOption": {
+    "id": ":r1p:-option-1",
+    "selected": "false",
+    "text": "exon (68,813)"
+  },
+  "listboxOpen": true,
+  "optionCount": 8,
+  "searchAriaActiveDescendant": ":r1p:-option-1"
+}

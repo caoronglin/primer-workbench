@@ -12,9 +12,13 @@ set -uo pipefail
 
 WS=/mnt/data02/T25ronglin/code/primer
 EV="$WS/docs/optimization/evidence/2026-10-18-browser-keyboard-inp"
-# LOGSUBDIR lets a re-run write somewhere else: a sibling agent cleaned up
-# logs/ mid-run once, which silently voided a whole evidence pass.
-J="$EV/${LOGSUBDIR:-logs}"
+# LOGSUBDIR lets a re-run write somewhere else: a sibling agent rewrote this
+# evidence directory twice mid-run, which silently voided a whole evidence pass.
+# An absolute path keeps the raw logs out of the contested tree entirely.
+case "${LOGSUBDIR:-logs}" in
+  /*) J="${LOGSUBDIR}" ;;
+  *)  J="$EV/${LOGSUBDIR}" ;;
+esac
 mkdir -p "$J" "$EV/shots"
 LOG="$J/flow.log"; : > "$LOG"; : > "$J/wall.jsonl"
 cd "$WS" || exit 1

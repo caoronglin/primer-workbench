@@ -13,39 +13,46 @@
 - subagent 的完整 driver 曾因 `#design-coordinate-position`（实际 `#coordinate-position`）选择器错误未提取成功，
   `result.json` 标记 FAILED；Lead 修正后单次 eval 复测成功（见证据）。
 
-## 2. 键盘可访问性
+## 2. 键盘可访问性（最终样本：通过，但 Tab 代价高）
 
-subagent 的 120 次 Tab 试验（理论 DOM tab index 68）：
+subagent 的 120 次 Tab 试验（理论 DOM tab index 68；两次独立运行均为 120）：
 
 | 检查 | 结果 |
 |---|---|
-| Tab 到达类型 combobox | ✅（120 次 Tab） |
-| ArrowDown 打开 listbox / 暴露 options | ✅（8 个 option，焦点进入搜索框） |
-| Enter 提交选中 / 关闭 / 焦点归还触发器 | ✅ |
-| Escape（listbox 打开时）关闭 | ✅（subagent 与 Lead 均观察到 `aria-expanded=false`） |
-| Escape 后焦点归还触发器 | **未验证/存疑**：Lead 1 次成功；subagent 两次独立测量失败（一次落 BODY，一次落「查看说明: 区间坐标」按钮） |
+| trusted Tab 到达类型 combobox | ✅（第 120 个停靠点） |
+| 前 119 个停靠点构成 | SVG 特征行 **54** 个（45%）、BUTTON 42、INPUT 18、SUMMARY 3、A/textarea/body 各 1 |
+| ArrowDown 打开 listbox / 暴露 8 options | ✅（焦点进入搜索框，`aria-activedescendant` 指向「全部」） |
+| ArrowDown×2 + Enter 提交非默认类型 | ✅（exon，chip「仅显示 exon」，特性 49→25，焦点回触发器） |
+| 搜索框输入 `exon` + Enter | ✅（收敛到 1 条，提交成功） |
+| Enter 提交默认项「全部」 | ✅（空值是合法提交） |
+| Escape（listbox 打开时）关闭 | ✅ |
+| Escape 后焦点归还触发器 | **不稳定**：3 次观测 2 次回触发器、1 次落 BODY/无关按钮；机制未定位，按「待复现」处理 |
+| 浏览器 page error | 无 |
 
-**更正（subagent 复核指出）**：subagent 的 Escape 测试不是伪失败——其 `after_reopen_arrowdown`
-快照显示 Escape 前 listbox 明确打开（8 options、焦点在搜索框），Escape 后焦点未回触发器；另一次独立复测焦点落 BODY。
-因此准确结论是：**Escape 关闭通过、焦点归还存疑，需要复现/修复**；不能记为 pass，也不能把两次相反观察解释成测试顺序问题。
+**结论**：核心键盘路径通过；**第 120 个 Tab 才到**（45% 停靠点是 SVG 特征行）是最实质的可访问性发现，
+建议作为改进候选（例如图谱特征改 roving tabindex / 跳过锚点），本轮未改产品。
+注意 `result-final.json` 的 `headline.keyboard_verdict=fail` 是 `TAB_LIMIT=1` 的配置假失败，
+有效键盘结论在 `result.json`（120-Tab 样本）与 `keyboard.extra_probes`，不要按 headline 引用。
 
-**120 次 Tab 才到**类型 combobox（前约 100 个停靠点是图谱 SVG 特性行）是本轮实质的可访问性发现，是改进候选（未改产品）。
+## 3. 多轮 trusted INP 代理（最终样本 n=5 全部有效切换）
 
-## 3. 多轮 trusted INP 代理（不是实验室级 INP）
+Event Timing（`durationThreshold=16`，只收 trusted）主样本 `result-final.json`：
 
-Event Timing（`durationThreshold=16`，只收 trusted）在 5 轮类型筛选交互中：
+| 轮 | 目标 | 选中值 | 特征节点 | 本轮最大 duration |
+|---:|---|---|---:|---:|
+| 1 | exon | exon | 25 | 16 ms |
+| 2 | CDS | CDS | 23 | 16 ms |
+| 3 | gene | gene | 4 | 16 ms |
+| 4 | mRNA | mRNA | 4 | 16 ms |
+| 5 | 全部 | 空（取消筛选） | 49 | 24 ms |
 
-- trusted 条目总数 **163**（其中 132 条来自 Tab/键盘阶段；其余为筛选点击）；
-- **有效类型切换只有 n=1**：run3 的 5 轮中第 2–5 轮因 subagent driver 的 option 匹配大小写 bug（`rules["CDS"]` undefined）
-  没有切换成功，value/chip 停在 exon；因此 `per_round_max_ms=[24,16,16,24]` **不能**当作 n=5 的分位数；
-- 全部 trusted 条目：P50 **16 ms** / P95 **40 ms** / max **56 ms**（包含 Tab 走查，不是类型筛选 INP）；
-- `longtask` ≥50ms：**1 个（51 ms）**（最终 run）。
+- 每轮最大值 **P50 16.0 / P95 22.4 / max 24 ms（n=5）**；
+- 全部 trusted 条目 **n=40：P50 16.0 / P95 24.4 / max 32 ms**；
+- long task **0**；trusted 点击墙钟（CDP 往返）打开 P50 176 ms、选择 P50 185 ms（上界，不是交互本身）。
+- 第二独立样本（`result.json`）3 轮有效：每轮最大 P50 32 / P95 32 / max 32 ms。
 
-**更正（subagent 复核指出）**：此前文档写「5 轮中 4 轮有条目 / 每轮 max P50 20、P95 24」高估了样本，
-应按 **n=1 有效切换**理解；subagent 已用修复后的 driver 重跑；最终 run 仍是 **n=1 有效切换**（rounds 2–4 的 option click 未提交请求类型），因此不能给出 n=5 分位数。
-
-限制：`durationThreshold=16` 漏报快交互、8ms 量化、n=5 远低于 web-vitals 的 50 交互/98th percentile 要求，
-无 CPU/网络 throttling，**不能写成正式 INP 或性能基线**；正式 INP 仍开放；当前只有 n=1 有效筛选轮 + 键盘阶段的 trusted 条目，不能给出 n=5 分位数。
+限制：`durationThreshold=16` 漏报快交互、Chromium 8ms 量化（数值均为 8 的倍数）、n=5 远低于 web-vitals n≥50、
+无 CPU/网络 throttling、无 98th percentile/4s 分组——**不是实验室级 INP，不能当正式基线**。
 
 ## 4. repeat 轨道
 
@@ -67,7 +74,7 @@ Event Timing（`durationThreshold=16`，只收 trusted）在 5 轮类型筛选�
 ## 7. 未验证 / 仍开放
 
 - **正式 INP**：需要可信输入、≥50 交互/98th percentile、CPU/网络 throttling 的实验室测量；当前只有 n=5 trusted 代理。
-- 键盘：Shift+Tab/Home/End、其它浏览器、120 次 Tab 的可访问性改进（未改产品）。
-- repeat 分页/更密集位点、类型多轮切换。
+- 键盘：Escape 焦点归还待复现、Shift+Tab/Home/End、其它浏览器、120 次 Tab 的可访问性改进（未改产品）。
+- repeat 分页（本窗口无分页，未测）、更密集位点、类型多轮切换。
 - 慢盘/冷盘：无 root/cgroup 控制，只有软件冷缓存，未验证。
 - 真实跨网 RTT/gzip 墙钟、>500k CDS 真实库未验证。

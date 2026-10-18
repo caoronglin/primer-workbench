@@ -243,8 +243,12 @@ def main() -> None:
             "repeat_nodes_after": end.get("repeatFeatureNodes"),
             "listbox_closed_after_select": end.get("listboxOpen") is False,
             "focus_is_trigger_after_select": end.get("focusIsTrigger"),
-            "committed": bool(tag.get("found")) and tag.get("label") is not None
-            and (end.get("value") == (key.lower() if key != "all" else "")),
+            # Case-insensitive: the option VALUES are "CDS"/"mRNA" while the
+            # round keys were written lower-case, and "全部" is the empty value.
+            "committed": bool(tag.get("found")) and (
+                str(end.get("value") or "").lower() == str(key).lower()
+                if key != "all" else (end.get("value") in ("", None))
+            ),
             "trusted_click_open_wall_ms": (wall.get(f"round{i}-click-open") or {}).get("wall_ms"),
             "trusted_click_select_wall_ms": (wall.get(f"round{i}-click-select") or {}).get("wall_ms"),
             "trusted_event_entries": mine,
@@ -267,13 +271,13 @@ def main() -> None:
         "longtask_observer_supported": final.get("longtaskSupported"),
         "trusted_interaction_entries_total": len(trusted),
         "rounds_requested": len(round_starts),
-        "rounds_with_at_least_one_entry": len(per_round_max),
-        "per_round_max_ms": per_round_max,
+        "rounds_with_at_least_one_entry": len(per_round_max),        "per_round_max_ms": per_round_max,
         "per_round_max_summary": summarize(per_round_max),
         "all_trusted_entry_durations_summary": summarize(all_durations),
         "keyboard_phase_trusted_durations_summary": summarize(kbd_durations),
         "trusted_click_wall_clock_open_ms": summarize(wall_open),
         "trusted_click_wall_clock_select_ms": summarize(wall_select),
+        "rounds_committed": sum(1 for r in rounds if r["committed"]),
         "longtask_summary": summarize([t["duration"] for t in final.get("longtasks") or []]),
         "longtask_count": len(final.get("longtasks") or []),
         "caveats": [

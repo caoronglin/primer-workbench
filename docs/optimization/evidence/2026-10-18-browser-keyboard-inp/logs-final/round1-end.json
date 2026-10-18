@@ -1,0 +1,11 @@
+{
+  "chip": "仅显示 exon",
+  "eventsAfter": 18,
+  "features": 25,
+  "focusIsTrigger": true,
+  "key": "exon",
+  "listboxOpen": false,
+  "repeatFeatureNodes": 4,
+  "triggerText": "exon (68,813)",
+  "value": "exon"
+}

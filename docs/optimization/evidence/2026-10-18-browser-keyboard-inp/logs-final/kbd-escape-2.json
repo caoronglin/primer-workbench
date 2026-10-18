@@ -1,0 +1,12 @@
+{
+  "activeElement": {
+    "ariaLabel": "注释类型",
+    "isTrigger": true,
+    "role": "combobox",
+    "tag": "BUTTON"
+  },
+  "ariaExpanded": "false",
+  "focusReturnedToTrigger": true,
+  "listboxOpen": false,
+  "openDialogsAfter": []
+}

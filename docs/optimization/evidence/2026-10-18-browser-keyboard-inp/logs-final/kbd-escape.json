@@ -1,0 +1,13 @@
+{
+  "activeElement": {
+    "ariaLabel": "参考序列",
+    "isTrigger": false,
+    "role": "button",
+    "tag": "g"
+  },
+  "ariaExpanded": "false",
+  "featuresNow": 49,
+  "focusReturnedToTrigger": false,
+  "listboxOpen": false,
+  "selectedValueKept": ""
+}

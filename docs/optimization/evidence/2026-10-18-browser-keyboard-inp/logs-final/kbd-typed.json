@@ -1,0 +1,18 @@
+{
+  "activeElement": {
+    "isSearchInput": true,
+    "tag": "INPUT",
+    "value": "exon"
+  },
+  "activeOption": {
+    "id": ":r1p:-option-0",
+    "text": "exon (68,813)"
+  },
+  "optionCount": 1,
+  "options": [
+    {
+      "i": 0,
+      "text": "exon (68,813)"
+    }
+  ]
+}
