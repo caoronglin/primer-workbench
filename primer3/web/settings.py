@@ -290,6 +290,15 @@ class Settings(BaseSettings):
     # 512 keeps the common reference track, 1024 also keeps the repeat track.
     # 0 disables residency.
     feature_cache_max_mb: int = 512
+    # Gene CDS extraction budget. One streaming pass keeps a compact CDS column
+    # for every CDS record of the genome, so its peak memory scales with the
+    # annotation, not with the requested gene. When the store's published type
+    # counts put the CDS row count above this budget, extraction re-scans
+    # instead: pass one keeps only the gene/transcript rows, pass two collects
+    # just the CDS rows that belong to this gene, and the assembly below is the
+    # same code either way. 0 always takes the two-pass (minimum-memory) path;
+    # a store without published counts stays on the single pass.
+    gene_cds_max_in_memory_cds_rows: int = 500000
 
     @model_validator(mode="after")
     def validate_upload_limits(self):
@@ -313,6 +322,10 @@ class Settings(BaseSettings):
             raise ValueError("index_cache_ttl_seconds must not be negative (0 disables the index cache)")
         if self.feature_cache_max_mb < 0:
             raise ValueError("feature_cache_max_mb must not be negative (0 disables resident feature partitions)")
+        if self.gene_cds_max_in_memory_cds_rows < 0:
+            raise ValueError(
+                "gene_cds_max_in_memory_cds_rows must not be negative (0 always uses the two-pass path)"
+            )
         if self.job_ttl_hours < 0:
             raise ValueError("job_ttl_hours must not be negative")
         if self.job_history_max_records < 0:

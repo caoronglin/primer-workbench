@@ -1,0 +1,233 @@
+{
+  "date": "2026-10-18",
+  "baseline_commit": "573ed9c",
+  "machine": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+  "python": "3.14.8",
+  "measurement": {
+    "clock": "time.perf_counter around GenomeService.extract_gene_cds",
+    "peak_rss": "resource.getrusage(RUSAGE_SELF).ru_maxrss / 1024 (MiB), one extraction per process",
+    "samples_per_mode": 3,
+    "percentile_method": "nearest rank on 3 samples (P95 == slowest sample)"
+  },
+  "dataset": {
+    "genome_upload_id": "52",
+    "genome_dir": "52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+    "annotation": "Zm-B73-REFERENCE-NAM-5.0_Zm00001eb.1.gff3",
+    "feature_count": 1143803,
+    "partition_files": 190,
+    "partition_bytes": 333714555,
+    "manifest_sha256": "6319a2e56ef5b49fba15ab82ff3444310f8d2b65848ad6446e4d67a2133ea4fd",
+    "manifest_has_type_counts": false,
+    "estimate_source": "gff_features_by_seqid/type_histogram.json (complete)",
+    "estimate_source_complete": true,
+    "cds_rows": 403367,
+    "feature_types": {
+      "chromosome": 10,
+      "gene": 39756,
+      "mRNA": 72539,
+      "five_prime_UTR": 93789,
+      "exon": 452083,
+      "CDS": 403367,
+      "three_prime_UTR": 82079,
+      "scaffold": 180
+    }
+  },
+  "setting": {
+    "name": "gene_cds_max_in_memory_cds_rows",
+    "env": "PRIMER_GENE_CDS_MAX_IN_MEMORY_CDS_ROWS",
+    "default": 500000,
+    "modes": {
+      "default": "unset -> 500000; B73 publishes 403367 CDS rows, so the single pass is kept",
+      "single-pass": "100000000 (budget above the estimate)",
+      "two-pass": "0 (always the bounded-memory path)"
+    }
+  },
+  "results": [
+    {
+      "gene": "Zm00001eb000010",
+      "memory_path": "single_pass",
+      "annotation_scans": 1,
+      "samples": 4,
+      "elapsed_s_p50": 5.095,
+      "elapsed_s_min": 5.02,
+      "elapsed_s_max": 5.305,
+      "elapsed_s_p95": 5.305,
+      "peak_rss_mb_p50": 302.9,
+      "peak_rss_mb_min": 302.4,
+      "peak_rss_mb_max": 312.6,
+      "rss_before_mb_p50": 110.9,
+      "transcript_id": "Zm00001eb000010_T001",
+      "length": 1842,
+      "transcript_count": 1,
+      "segments": 7,
+      "fasta_sha256": [
+        "e4ece894cc0f9ff8bee6b3d923ddc65d43edf1a9678a7d0020b2cfd9dded3c4c"
+      ],
+      "sequence_sha256": [
+        "9d39a0711cac268314ede1534362aa1bb55f3740791d732e928929c79a014fde"
+      ]
+    },
+    {
+      "gene": "Zm00001eb000010",
+      "memory_path": "two_pass",
+      "annotation_scans": 2,
+      "samples": 3,
+      "elapsed_s_p50": 8.809,
+      "elapsed_s_min": 8.795,
+      "elapsed_s_max": 8.943,
+      "elapsed_s_p95": 8.943,
+      "peak_rss_mb_p50": 227.3,
+      "peak_rss_mb_min": 226.6,
+      "peak_rss_mb_max": 231.2,
+      "rss_before_mb_p50": 109.2,
+      "transcript_id": "Zm00001eb000010_T001",
+      "length": 1842,
+      "transcript_count": 1,
+      "segments": 7,
+      "fasta_sha256": [
+        "e4ece894cc0f9ff8bee6b3d923ddc65d43edf1a9678a7d0020b2cfd9dded3c4c"
+      ],
+      "sequence_sha256": [
+        "9d39a0711cac268314ede1534362aa1bb55f3740791d732e928929c79a014fde"
+      ]
+    },
+    {
+      "gene": "Zm00001eb100000",
+      "memory_path": "single_pass",
+      "annotation_scans": 1,
+      "samples": 3,
+      "elapsed_s_p50": 5.111,
+      "elapsed_s_min": 5.099,
+      "elapsed_s_max": 5.121,
+      "elapsed_s_p95": 5.121,
+      "peak_rss_mb_p50": 300.3,
+      "peak_rss_mb_min": 291.9,
+      "peak_rss_mb_max": 304.3,
+      "rss_before_mb_p50": 109.1,
+      "transcript_id": "Zm00001eb100000_T001",
+      "length": 471,
+      "transcript_count": 1,
+      "segments": 1,
+      "fasta_sha256": [
+        "14619291c3259089ca40d34539ca1d881ac7c2723f83443bdbf4f5bfcca2e65a"
+      ],
+      "sequence_sha256": [
+        "d4d7847d979dcb9dfae0f2ecb182bf12339d87fb930a5949c5f481075e93beeb"
+      ]
+    },
+    {
+      "gene": "Zm00001eb100000",
+      "memory_path": "two_pass",
+      "annotation_scans": 2,
+      "samples": 3,
+      "elapsed_s_p50": 8.779,
+      "elapsed_s_min": 8.776,
+      "elapsed_s_max": 8.832,
+      "elapsed_s_p95": 8.832,
+      "peak_rss_mb_p50": 226.6,
+      "peak_rss_mb_min": 224.7,
+      "peak_rss_mb_max": 230.3,
+      "rss_before_mb_p50": 108.3,
+      "transcript_id": "Zm00001eb100000_T001",
+      "length": 471,
+      "transcript_count": 1,
+      "segments": 1,
+      "fasta_sha256": [
+        "14619291c3259089ca40d34539ca1d881ac7c2723f83443bdbf4f5bfcca2e65a"
+      ],
+      "sequence_sha256": [
+        "d4d7847d979dcb9dfae0f2ecb182bf12339d87fb930a5949c5f481075e93beeb"
+      ]
+    },
+    {
+      "gene": "Zm00001eb300000",
+      "memory_path": "single_pass",
+      "annotation_scans": 1,
+      "samples": 3,
+      "elapsed_s_p50": 5.06,
+      "elapsed_s_min": 4.989,
+      "elapsed_s_max": 5.374,
+      "elapsed_s_p95": 5.374,
+      "peak_rss_mb_p50": 304.7,
+      "peak_rss_mb_min": 302.3,
+      "peak_rss_mb_max": 306.9,
+      "rss_before_mb_p50": 107.2,
+      "transcript_id": "Zm00001eb300000_T001",
+      "length": 2826,
+      "transcript_count": 1,
+      "segments": 7,
+      "fasta_sha256": [
+        "9858e32e47a3cee77d428f9cd4824dfec0d642ea4888cec72cb31a117a524b76"
+      ],
+      "sequence_sha256": [
+        "0437e0eac7500834e5088664c2e68b1cd3f51228f9f9037db247dd3712f79373"
+      ]
+    },
+    {
+      "gene": "Zm00001eb300000",
+      "memory_path": "two_pass",
+      "annotation_scans": 2,
+      "samples": 3,
+      "elapsed_s_p50": 8.833,
+      "elapsed_s_min": 8.759,
+      "elapsed_s_max": 8.876,
+      "elapsed_s_p95": 8.876,
+      "peak_rss_mb_p50": 226.8,
+      "peak_rss_mb_min": 226.8,
+      "peak_rss_mb_max": 231.3,
+      "rss_before_mb_p50": 110.8,
+      "transcript_id": "Zm00001eb300000_T001",
+      "length": 2826,
+      "transcript_count": 1,
+      "segments": 7,
+      "fasta_sha256": [
+        "9858e32e47a3cee77d428f9cd4824dfec0d642ea4888cec72cb31a117a524b76"
+      ],
+      "sequence_sha256": [
+        "0437e0eac7500834e5088664c2e68b1cd3f51228f9f9037db247dd3712f79373"
+      ]
+    }
+  ],
+  "fasta_equivalence": {
+    "Zm00001eb000010": {
+      "single_pass_fasta_sha256": [
+        "e4ece894cc0f9ff8bee6b3d923ddc65d43edf1a9678a7d0020b2cfd9dded3c4c"
+      ],
+      "two_pass_fasta_sha256": [
+        "e4ece894cc0f9ff8bee6b3d923ddc65d43edf1a9678a7d0020b2cfd9dded3c4c"
+      ],
+      "identical": true
+    },
+    "Zm00001eb100000": {
+      "single_pass_fasta_sha256": [
+        "14619291c3259089ca40d34539ca1d881ac7c2723f83443bdbf4f5bfcca2e65a"
+      ],
+      "two_pass_fasta_sha256": [
+        "14619291c3259089ca40d34539ca1d881ac7c2723f83443bdbf4f5bfcca2e65a"
+      ],
+      "identical": true
+    },
+    "Zm00001eb300000": {
+      "single_pass_fasta_sha256": [
+        "9858e32e47a3cee77d428f9cd4824dfec0d642ea4888cec72cb31a117a524b76"
+      ],
+      "two_pass_fasta_sha256": [
+        "9858e32e47a3cee77d428f9cd4824dfec0d642ea4888cec72cb31a117a524b76"
+      ],
+      "identical": true
+    }
+  },
+  "default_mode_samples": [
+    {
+      "gene": "Zm00001eb000010",
+      "memory_path": "single_pass",
+      "annotation_scans": 1,
+      "elapsed_s": 5.096,
+      "peak_rss_mb": 302.7,
+      "transcript_id": "Zm00001eb000010_T001",
+      "length": 1842,
+      "fasta_sha256": "e4ece894cc0f9ff8bee6b3d923ddc65d43edf1a9678a7d0020b2cfd9dded3c4c"
+    }
+  ],
+  "raw_samples": "raw_samples.jsonl"
+}

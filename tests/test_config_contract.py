@@ -205,6 +205,29 @@ class TestUploadLimitEnvironment:
         assert settings.max_compression_ratio == 200
 
 
+class TestGeneCdsMemoryBudget:
+    """``gene_cds_max_in_memory_cds_rows`` gates the two-pass CDS extraction."""
+
+    def test_default_is_the_documented_row_budget(self):
+        assert Settings(_env_file=None).gene_cds_max_in_memory_cds_rows == 500000
+
+    def test_resolves_from_environment(self, monkeypatch):
+        settings = build_settings(monkeypatch, PRIMER_GENE_CDS_MAX_IN_MEMORY_CDS_ROWS="0")
+        assert settings.gene_cds_max_in_memory_cds_rows == 0
+
+    def test_field_name_kwarg_still_works(self):
+        assert Settings(_env_file=None, gene_cds_max_in_memory_cds_rows=0).gene_cds_max_in_memory_cds_rows == 0
+
+    def test_zero_is_allowed_and_means_always_two_pass(self, monkeypatch):
+        assert build_settings(monkeypatch, PRIMER_GENE_CDS_MAX_IN_MEMORY_CDS_ROWS="0") \
+            .gene_cds_max_in_memory_cds_rows == 0
+
+    @pytest.mark.parametrize("value", ["-1", "-500000"])
+    def test_negative_budget_is_rejected(self, monkeypatch, value):
+        with pytest.raises(ValidationError, match="gene_cds_max_in_memory_cds_rows must not be negative"):
+            build_settings(monkeypatch, PRIMER_GENE_CDS_MAX_IN_MEMORY_CDS_ROWS=value)
+
+
 class TestFieldNameConstruction:
     """By-field-name kwargs must work for fields that declare aliases.
 

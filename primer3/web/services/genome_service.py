@@ -2648,8 +2648,32 @@ class GenomeService:
         }
 
     def extract_gene_cds(self, genome_id: str, gene_id: str, transcript_id: str | None = None, job=None) -> dict[str, Any]:
-        """流式提取目标基因 CDS；读锁保证三遍扫描属于同一注释快照。"""
+        """流式提取目标基因 CDS；读锁保证扫描属于同一注释快照。
+
+        单遍或两遍由 ``PRIMER_GENE_CDS_MAX_IN_MEMORY_CDS_ROWS`` 与注释库已发布
+        的 CDS 行数估计决定；两遍模式只让第二遍持有 CDS 列，输出与单遍完全一致。
+        """
         from ..genome.gene_cds import extract_gene_cds
+
+        def cds_row_estimate(counts: object) -> int:
+            """CDS rows from published type counts only — never an annotation scan.
+
+            Accepts both shapes the store publishes: the partition manifest's
+            ``type_counts`` (``{seqid: {type: count}}``) and the complete type
+            histogram's flat ``types`` (``{type: count}``) sidecar for a legacy
+            store whose manifest predates type counts.
+            """
+            total = 0
+            if isinstance(counts, dict):
+                for feature_type, value in counts.items():
+                    if isinstance(value, dict):
+                        total += cds_row_estimate(value)
+                    elif str(feature_type).lower() == "cds":
+                        try:
+                            total += int(value)
+                        except (TypeError, ValueError):
+                            continue
+            return total
 
         genome_id = self._canonical_genome_id(genome_id)
         with get_genome_reference_registry().reference(genome_id, "gene_cds", job_id=getattr(job, "job_id", None)):
@@ -2659,7 +2683,15 @@ class GenomeService:
                 source = genome_dir / "gff_features.json"
                 if not source.exists():
                     raise ValidationError("请先上传包含 CDS 的 GFF3/GTF 注释。BED 或 ORF 扫描不能替代基因 CDS 注释。")
-                revision = partition_store_generation(self._feature_partition_dir(genome_id, "gff"))
+                partition_dir = self._feature_partition_dir(genome_id, "gff")
+                revision = partition_store_generation(partition_dir)
+                type_counts = load_partition_manifest(partition_dir).get("type_counts")
+                if not isinstance(type_counts, dict) or not type_counts:
+                    # Legacy store without manifest counts: fall back to the
+                    # complete histogram sidecar if one was published. A missing
+                    # count means no estimate, which keeps the single pass.
+                    type_counts = (load_type_histogram(partition_dir) or {}).get("types")
+                estimated_cds_rows = cds_row_estimate(type_counts) or None
                 _progress(job, percent=5, message="正在查找基因与转录本", stage="annotation")
 
                 def read_region(seqid, start, end):
@@ -2670,10 +2702,11 @@ class GenomeService:
                         job.cancellation_token.check()
 
                 result = extract_gene_cds(
-                    lambda: iter_feature_store(self._feature_partition_dir(genome_id, "gff"), source),
+                    lambda: iter_feature_store(partition_dir, source),
                     read_region,
                     {entry.seqid: entry.length for entry in index.entries.values()},
                     gene_id, transcript_id, checkpoint,
+                    estimated_cds_rows=estimated_cds_rows,
                 )
                 header, sequence_lines = result["fasta"].split("\n", 1)
                 result["fasta"] = f"{header} genome_id={genome_id} annotation_revision={revision or 'legacy'}\n{sequence_lines}"

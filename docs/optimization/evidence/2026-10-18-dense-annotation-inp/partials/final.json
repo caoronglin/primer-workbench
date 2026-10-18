@@ -1,0 +1,1462 @@
+{
+  "kind": "final",
+  "atMs": 342307,
+  "at": "2026-10-18T10:28:16.709Z",
+  "url": "http://127.0.0.1:8824/#/primer-design",
+  "phase": "performance.summary",
+  "startedAt": "2026-10-18T10:22:35.768Z",
+  "title": "D509引物设计平台",
+  "phases": {
+    "template": {
+      "triggerTextBefore": "选择已索引的参考模板",
+      "options": [
+        {
+          "index": 0,
+          "text": "Gmax_880_v6.0.fa",
+          "selected": "false"
+        },
+        {
+          "index": 1,
+          "text": "Ntabacumvar_NtaSR1v1.0.fa",
+          "selected": "false"
+        },
+        {
+          "index": 2,
+          "text": "mazie_b73_v5_gnome",
+          "selected": "false"
+        }
+      ],
+      "hasSearchField": false,
+      "selectedText": "mazie_b73_v5_gnome",
+      "triggerTextAfter": "mazie_b73_v5_gnome",
+      "expandedAfter": "false"
+    },
+    "coordinateSwitch": {
+      "before": {
+        "aria": "按染色体坐标设计",
+        "checked": "false"
+      },
+      "checkedAfter": "true",
+      "state": null
+    },
+    "coordinateInputs": {
+      "error": "timeout(90000ms) waiting for seqid listbox last=false"
+    },
+    "extract": {
+      "error": "timeout(60000ms) waiting for 提取区域 button last=null",
+      "trusted": false,
+      "excludedFromInp": true
+    },
+    "denseBaseline": {
+      "tag": "dense-baseline-10kb",
+      "atMs": 155895,
+      "designSequenceLength": 0,
+      "dataFeatureIdTotal": 0,
+      "dataFeatureIdRepeatTrack": 0,
+      "dataFeatureIdReferenceTrack": 0,
+      "featurePageSummary": null,
+      "repeatPageSummary": null,
+      "repeatPagePrev": 0,
+      "repeatPageNext": 0,
+      "featurePagePrev": 0,
+      "featurePageNext": 0,
+      "filterChip": null,
+      "typeTriggerText": null,
+      "typeTriggerExpanded": null,
+      "pageSizeValue": null,
+      "windowSelectText": null,
+      "activeElement": {
+        "tag": "body",
+        "text": null
+      }
+    },
+    "filterRounds": [
+      {
+        "round": 1,
+        "target": "exon",
+        "error": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null",
+        "countedInInp": false,
+        "after": {
+          "tag": "after-failed-exon",
+          "atMs": 188440,
+          "designSequenceLength": 0,
+          "dataFeatureIdTotal": 0,
+          "dataFeatureIdRepeatTrack": 0,
+          "dataFeatureIdReferenceTrack": 0,
+          "featurePageSummary": null,
+          "repeatPageSummary": null,
+          "repeatPagePrev": 0,
+          "repeatPageNext": 0,
+          "featurePagePrev": 0,
+          "featurePageNext": 0,
+          "filterChip": null,
+          "typeTriggerText": null,
+          "typeTriggerExpanded": null,
+          "pageSizeValue": null,
+          "windowSelectText": null,
+          "activeElement": {
+            "tag": "body",
+            "text": null
+          }
+        }
+      },
+      {
+        "round": 2,
+        "target": "CDS",
+        "error": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null",
+        "countedInInp": false,
+        "after": {
+          "tag": "after-failed-CDS",
+          "atMs": 221582,
+          "designSequenceLength": 0,
+          "dataFeatureIdTotal": 0,
+          "dataFeatureIdRepeatTrack": 0,
+          "dataFeatureIdReferenceTrack": 0,
+          "featurePageSummary": null,
+          "repeatPageSummary": null,
+          "repeatPagePrev": 0,
+          "repeatPageNext": 0,
+          "featurePagePrev": 0,
+          "featurePageNext": 0,
+          "filterChip": null,
+          "typeTriggerText": null,
+          "typeTriggerExpanded": null,
+          "pageSizeValue": null,
+          "windowSelectText": null,
+          "activeElement": {
+            "tag": "body",
+            "text": null
+          }
+        }
+      },
+      {
+        "round": 3,
+        "target": "全部",
+        "error": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null",
+        "countedInInp": false,
+        "after": {
+          "tag": "after-failed-全部",
+          "atMs": 252225,
+          "designSequenceLength": 0,
+          "dataFeatureIdTotal": 0,
+          "dataFeatureIdRepeatTrack": 0,
+          "dataFeatureIdReferenceTrack": 0,
+          "featurePageSummary": null,
+          "repeatPageSummary": null,
+          "repeatPagePrev": 0,
+          "repeatPageNext": 0,
+          "featurePagePrev": 0,
+          "featurePageNext": 0,
+          "filterChip": null,
+          "typeTriggerText": null,
+          "typeTriggerExpanded": null,
+          "pageSizeValue": null,
+          "windowSelectText": null,
+          "activeElement": {
+            "tag": "body",
+            "text": null
+          }
+        }
+      }
+    ],
+    "repeat": {
+      "repeatPageSummary": null,
+      "repeatNodesInSvg": 0,
+      "referenceNodesInSvg": 0,
+      "totalNodesInSvg": 0,
+      "repeatPagePrevButtons": 0,
+      "repeatPageNextButtons": 0,
+      "perRoundRepeatSummary": [
+        {
+          "round": 1,
+          "target": "exon",
+          "repeatPageSummary": null,
+          "repeatNodesInSvg": 0,
+          "referenceNodesInSvg": 0
+        },
+        {
+          "round": 2,
+          "target": "CDS",
+          "repeatPageSummary": null,
+          "repeatNodesInSvg": 0,
+          "referenceNodesInSvg": 0
+        },
+        {
+          "round": 3,
+          "target": "全部",
+          "repeatPageSummary": null,
+          "repeatNodesInSvg": 0,
+          "referenceNodesInSvg": 0
+        }
+      ],
+      "note": "repeat/TE is a separate track, never an entry of the 注释类型 filter (GenomeContextPanel.jsx:1342-1344)"
+    },
+    "windowSizes": [
+      {
+        "size": "20000",
+        "error": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+      },
+      {
+        "size": "50000",
+        "error": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+      },
+      {
+        "size": "10000",
+        "error": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+      }
+    ],
+    "keyboard": {
+      "typeCombobox": {
+        "error": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+      },
+      "templateCombobox": {
+        "domIndexInTabbables": 20,
+        "tabReached": true,
+        "focusAfterTab": {
+          "tag": "BUTTON",
+          "id": "reference-genome",
+          "role": "combobox",
+          "ariaLabel": "参考模板",
+          "ariaExpanded": "false",
+          "ariaChecked": null,
+          "ariaSelected": null,
+          "ariaActivedescendant": null,
+          "testid": null,
+          "text": "mazie_b73_v5_gnome"
+        },
+        "focusPathSince": [
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "引物设计（单）",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "引物设计（多）",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "环状扩增",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "模板库",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "参数模板",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "特异性检查",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "质量复核",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "热力学检查",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "任务历史",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "SUMMARY",
+            "id": null,
+            "role": null,
+            "ariaLabel": "其他功能",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": "⋯"
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "展开导航栏",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": null,
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": "载入序列"
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "Switch to English",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "A",
+            "id": null,
+            "role": null,
+            "ariaLabel": "使用说明",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "调色盘",
+            "ariaExpanded": "false",
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "切换主题",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": null,
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": "上传"
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": null,
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": "重置"
+          },
+          {
+            "tag": "BUTTON",
+            "id": "reference-genome",
+            "role": "combobox",
+            "ariaLabel": "参考模板",
+            "ariaExpanded": "false",
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": "mazie_b73_v5_gnome"
+          }
+        ],
+        "afterArrowDown": {
+          "expanded": "false",
+          "listboxOpen": false,
+          "optionCount": 0,
+          "activeElement": {
+            "tag": "INPUT",
+            "id": "coordinate-position",
+            "role": null,
+            "ariaLabel": null,
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          "activedescendant": null
+        },
+        "afterEscape": {
+          "expanded": "false",
+          "listboxOpen": false,
+          "activeElement": {
+            "tag": "INPUT",
+            "id": "coordinate-position",
+            "role": null,
+            "ariaLabel": null,
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          "focusReturnedToTrigger": false,
+          "triggerText": "mazie_b73_v5_gnome"
+        }
+      }
+    },
+    "performance": {
+      "installedAtIso": "2026-10-18T10:22:34.402Z",
+      "observers": {
+        "event": true,
+        "longtask": true
+      },
+      "eventTimingTotal": 29,
+      "eventTimingTrusted": 0,
+      "eventTimingUntrusted": 29,
+      "trustedEventNames": {},
+      "untrustedEventNames": {
+        "pointerdown": 2,
+        "mousedown": 2,
+        "pointerup": 2,
+        "mouseup": 2,
+        "click": 2,
+        "pointerover": 1,
+        "pointerenter": 2,
+        "mouseover": 1,
+        "keyup": 7,
+        "keydown": 7,
+        "beforeinput": 1
+      },
+      "interactions": [
+        {
+          "interactionId": 4202,
+          "events": [
+            {
+              "name": "pointerdown",
+              "duration": 16,
+              "isTrusted": false
+            },
+            {
+              "name": "pointerup",
+              "duration": 16,
+              "isTrusted": false
+            },
+            {
+              "name": "click",
+              "duration": 16,
+              "isTrusted": false
+            }
+          ],
+          "latencyMs": 16,
+          "allTrusted": false
+        },
+        {
+          "interactionId": 4251,
+          "events": [
+            {
+              "name": "keyup",
+              "duration": 16,
+              "isTrusted": false
+            }
+          ],
+          "latencyMs": 16,
+          "allTrusted": false
+        },
+        {
+          "interactionId": 4258,
+          "events": [
+            {
+              "name": "keyup",
+              "duration": 16,
+              "isTrusted": false
+            }
+          ],
+          "latencyMs": 16,
+          "allTrusted": false
+        },
+        {
+          "interactionId": 4265,
+          "events": [
+            {
+              "name": "keyup",
+              "duration": 16,
+              "isTrusted": false
+            }
+          ],
+          "latencyMs": 16,
+          "allTrusted": false
+        },
+        {
+          "interactionId": 4279,
+          "events": [
+            {
+              "name": "keydown",
+              "duration": 16,
+              "isTrusted": false
+            },
+            {
+              "name": "keyup",
+              "duration": 16,
+              "isTrusted": false
+            }
+          ],
+          "latencyMs": 16,
+          "allTrusted": false
+        },
+        {
+          "interactionId": 4286,
+          "events": [
+            {
+              "name": "keydown",
+              "duration": 16,
+              "isTrusted": false
+            }
+          ],
+          "latencyMs": 16,
+          "allTrusted": false
+        },
+        {
+          "interactionId": 4293,
+          "events": [
+            {
+              "name": "keydown",
+              "duration": 16,
+              "isTrusted": false
+            }
+          ],
+          "latencyMs": 16,
+          "allTrusted": false
+        },
+        {
+          "interactionId": 4321,
+          "events": [
+            {
+              "name": "keyup",
+              "duration": 16,
+              "isTrusted": false
+            }
+          ],
+          "latencyMs": 16,
+          "allTrusted": false
+        },
+        {
+          "interactionId": 4300,
+          "events": [
+            {
+              "name": "keydown",
+              "duration": 24,
+              "isTrusted": false
+            }
+          ],
+          "latencyMs": 24,
+          "allTrusted": false
+        },
+        {
+          "interactionId": 4314,
+          "events": [
+            {
+              "name": "keydown",
+              "duration": 16,
+              "isTrusted": false
+            },
+            {
+              "name": "keyup",
+              "duration": 24,
+              "isTrusted": false
+            }
+          ],
+          "latencyMs": 24,
+          "allTrusted": false
+        },
+        {
+          "interactionId": 4377,
+          "events": [
+            {
+              "name": "keydown",
+              "duration": 24,
+              "isTrusted": false
+            }
+          ],
+          "latencyMs": 24,
+          "allTrusted": false
+        },
+        {
+          "interactionId": 4307,
+          "events": [
+            {
+              "name": "keydown",
+              "duration": 16,
+              "isTrusted": false
+            },
+            {
+              "name": "keyup",
+              "duration": 32,
+              "isTrusted": false
+            }
+          ],
+          "latencyMs": 32,
+          "allTrusted": false
+        },
+        {
+          "interactionId": 4195,
+          "events": [
+            {
+              "name": "pointerdown",
+              "duration": 40,
+              "isTrusted": false
+            },
+            {
+              "name": "pointerup",
+              "duration": 64,
+              "isTrusted": false
+            },
+            {
+              "name": "click",
+              "duration": 64,
+              "isTrusted": false
+            }
+          ],
+          "latencyMs": 64,
+          "allTrusted": false
+        }
+      ],
+      "interactionCount": 13,
+      "inpN": 13,
+      "inpP50Ms": 16,
+      "inpP75Ms": 24,
+      "inpMaxMs": 64,
+      "inpAllTrusted": false,
+      "syntheticDispatched": [],
+      "longTaskCount": 0,
+      "longTaskOver50ms": 0,
+      "longTaskMaxMs": 0,
+      "longTasksTop": [],
+      "keyEventsSeen": 52,
+      "keyEventsTrusted": 52,
+      "note": "durationThreshold=16ms means interactions faster than 16 ms are not reported and durations are quantised to 8 ms; n<50 is NOT a formal INP baseline."
+    }
+  },
+  "steps": [
+    {
+      "atMs": 1,
+      "step": "bootstrap",
+      "detail": {
+        "perfOk": {
+          "event": true,
+          "longtask": true
+        },
+        "url": "http://127.0.0.1:8824/#/primer-design",
+        "title": "D509引物设计平台"
+      }
+    },
+    {
+      "atMs": 4173,
+      "step": "template.selected",
+      "detail": {
+        "triggerTextBefore": "选择已索引的参考模板",
+        "options": [
+          {
+            "index": 0,
+            "text": "Gmax_880_v6.0.fa",
+            "selected": "false"
+          },
+          {
+            "index": 1,
+            "text": "Ntabacumvar_NtaSR1v1.0.fa",
+            "selected": "false"
+          },
+          {
+            "index": 2,
+            "text": "mazie_b73_v5_gnome",
+            "selected": "false"
+          }
+        ],
+        "hasSearchField": false,
+        "selectedText": "mazie_b73_v5_gnome",
+        "triggerTextAfter": "mazie_b73_v5_gnome",
+        "expandedAfter": "false"
+      }
+    },
+    {
+      "atMs": 5675,
+      "step": "coordinateSwitch",
+      "detail": {
+        "before": {
+          "aria": "按染色体坐标设计",
+          "checked": "false"
+        },
+        "checkedAfter": "true",
+        "state": null
+      }
+    },
+    {
+      "atMs": 95790,
+      "step": "coordinateInputs:FAILED",
+      "detail": "timeout(90000ms) waiting for seqid listbox last=false"
+    },
+    {
+      "atMs": 155894,
+      "step": "extractRegion:FAILED",
+      "detail": "timeout(60000ms) waiting for 提取区域 button last=null"
+    },
+    {
+      "atMs": 155895,
+      "step": "dense.baseline",
+      "detail": {
+        "tag": "dense-baseline-10kb",
+        "atMs": 155895,
+        "designSequenceLength": 0,
+        "dataFeatureIdTotal": 0,
+        "dataFeatureIdRepeatTrack": 0,
+        "dataFeatureIdReferenceTrack": 0,
+        "featurePageSummary": null,
+        "repeatPageSummary": null,
+        "repeatPagePrev": 0,
+        "repeatPageNext": 0,
+        "featurePagePrev": 0,
+        "featurePageNext": 0,
+        "filterChip": null,
+        "typeTriggerText": null,
+        "typeTriggerExpanded": null,
+        "pageSizeValue": null,
+        "windowSelectText": null,
+        "activeElement": {
+          "tag": "body",
+          "text": null
+        }
+      }
+    },
+    {
+      "atMs": 188439,
+      "step": "filterRound:exon:FAILED",
+      "detail": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+    },
+    {
+      "atMs": 188440,
+      "step": "filter.round",
+      "detail": {
+        "round": 1,
+        "target": "exon",
+        "error": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null",
+        "countedInInp": false,
+        "after": {
+          "tag": "after-failed-exon",
+          "atMs": 188440,
+          "designSequenceLength": 0,
+          "dataFeatureIdTotal": 0,
+          "dataFeatureIdRepeatTrack": 0,
+          "dataFeatureIdReferenceTrack": 0,
+          "featurePageSummary": null,
+          "repeatPageSummary": null,
+          "repeatPagePrev": 0,
+          "repeatPageNext": 0,
+          "featurePagePrev": 0,
+          "featurePageNext": 0,
+          "filterChip": null,
+          "typeTriggerText": null,
+          "typeTriggerExpanded": null,
+          "pageSizeValue": null,
+          "windowSelectText": null,
+          "activeElement": {
+            "tag": "body",
+            "text": null
+          }
+        }
+      }
+    },
+    {
+      "atMs": 221581,
+      "step": "filterRound:CDS:FAILED",
+      "detail": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+    },
+    {
+      "atMs": 221583,
+      "step": "filter.round",
+      "detail": {
+        "round": 2,
+        "target": "CDS",
+        "error": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null",
+        "countedInInp": false,
+        "after": {
+          "tag": "after-failed-CDS",
+          "atMs": 221582,
+          "designSequenceLength": 0,
+          "dataFeatureIdTotal": 0,
+          "dataFeatureIdRepeatTrack": 0,
+          "dataFeatureIdReferenceTrack": 0,
+          "featurePageSummary": null,
+          "repeatPageSummary": null,
+          "repeatPagePrev": 0,
+          "repeatPageNext": 0,
+          "featurePagePrev": 0,
+          "featurePageNext": 0,
+          "filterChip": null,
+          "typeTriggerText": null,
+          "typeTriggerExpanded": null,
+          "pageSizeValue": null,
+          "windowSelectText": null,
+          "activeElement": {
+            "tag": "body",
+            "text": null
+          }
+        }
+      }
+    },
+    {
+      "atMs": 252225,
+      "step": "filterRound:全部:FAILED",
+      "detail": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+    },
+    {
+      "atMs": 252226,
+      "step": "filter.round",
+      "detail": {
+        "round": 3,
+        "target": "全部",
+        "error": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null",
+        "countedInInp": false,
+        "after": {
+          "tag": "after-failed-全部",
+          "atMs": 252225,
+          "designSequenceLength": 0,
+          "dataFeatureIdTotal": 0,
+          "dataFeatureIdRepeatTrack": 0,
+          "dataFeatureIdReferenceTrack": 0,
+          "featurePageSummary": null,
+          "repeatPageSummary": null,
+          "repeatPagePrev": 0,
+          "repeatPageNext": 0,
+          "featurePagePrev": 0,
+          "featurePageNext": 0,
+          "filterChip": null,
+          "typeTriggerText": null,
+          "typeTriggerExpanded": null,
+          "pageSizeValue": null,
+          "windowSelectText": null,
+          "activeElement": {
+            "tag": "body",
+            "text": null
+          }
+        }
+      }
+    },
+    {
+      "atMs": 252826,
+      "step": "repeat.track",
+      "detail": {
+        "repeatPageSummary": null,
+        "repeatNodesInSvg": 0,
+        "referenceNodesInSvg": 0,
+        "totalNodesInSvg": 0,
+        "repeatPagePrevButtons": 0,
+        "repeatPageNextButtons": 0,
+        "perRoundRepeatSummary": [
+          {
+            "round": 1,
+            "target": "exon",
+            "repeatPageSummary": null,
+            "repeatNodesInSvg": 0,
+            "referenceNodesInSvg": 0
+          },
+          {
+            "round": 2,
+            "target": "CDS",
+            "repeatPageSummary": null,
+            "repeatNodesInSvg": 0,
+            "referenceNodesInSvg": 0
+          },
+          {
+            "round": 3,
+            "target": "全部",
+            "repeatPageSummary": null,
+            "repeatNodesInSvg": 0,
+            "referenceNodesInSvg": 0
+          }
+        ],
+        "note": "repeat/TE is a separate track, never an entry of the 注释类型 filter (GenomeContextPanel.jsx:1342-1344)"
+      }
+    },
+    {
+      "atMs": 272951,
+      "step": "windowSize:20000:FAILED",
+      "detail": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+    },
+    {
+      "atMs": 293081,
+      "step": "windowSize:50000:FAILED",
+      "detail": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+    },
+    {
+      "atMs": 313213,
+      "step": "windowSize:10000:FAILED",
+      "detail": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+    },
+    {
+      "atMs": 333342,
+      "step": "a11y.type:FAILED",
+      "detail": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+    },
+    {
+      "atMs": 337400,
+      "step": "a11y.template.tab",
+      "detail": {
+        "domIndexInTabbables": 20,
+        "tabReached": true,
+        "focusAfterTab": {
+          "tag": "BUTTON",
+          "id": "reference-genome",
+          "role": "combobox",
+          "ariaLabel": "参考模板",
+          "ariaExpanded": "false",
+          "ariaChecked": null,
+          "ariaSelected": null,
+          "ariaActivedescendant": null,
+          "testid": null,
+          "text": "mazie_b73_v5_gnome"
+        },
+        "focusPathSince": [
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "引物设计（单）",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "引物设计（多）",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "环状扩增",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "模板库",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "参数模板",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "特异性检查",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "质量复核",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "热力学检查",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "任务历史",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "SUMMARY",
+            "id": null,
+            "role": null,
+            "ariaLabel": "其他功能",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": "⋯"
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "展开导航栏",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": null,
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": "载入序列"
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "Switch to English",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "A",
+            "id": null,
+            "role": null,
+            "ariaLabel": "使用说明",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "调色盘",
+            "ariaExpanded": "false",
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": "切换主题",
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": null,
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": "上传"
+          },
+          {
+            "tag": "BUTTON",
+            "id": null,
+            "role": null,
+            "ariaLabel": null,
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": "重置"
+          },
+          {
+            "tag": "BUTTON",
+            "id": "reference-genome",
+            "role": "combobox",
+            "ariaLabel": "参考模板",
+            "ariaExpanded": "false",
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": "mazie_b73_v5_gnome"
+          }
+        ],
+        "afterArrowDown": {
+          "expanded": "false",
+          "listboxOpen": false,
+          "optionCount": 0,
+          "activeElement": {
+            "tag": "INPUT",
+            "id": "coordinate-position",
+            "role": null,
+            "ariaLabel": null,
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          "activedescendant": null
+        },
+        "afterEscape": {
+          "expanded": "false",
+          "listboxOpen": false,
+          "activeElement": {
+            "tag": "INPUT",
+            "id": "coordinate-position",
+            "role": null,
+            "ariaLabel": null,
+            "ariaExpanded": null,
+            "ariaChecked": null,
+            "ariaSelected": null,
+            "ariaActivedescendant": null,
+            "testid": null,
+            "text": ""
+          },
+          "focusReturnedToTrigger": false,
+          "triggerText": "mazie_b73_v5_gnome"
+        }
+      }
+    },
+    {
+      "atMs": 341402,
+      "step": "a11y.template.arrow",
+      "detail": {
+        "expanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "activeElement": {
+          "tag": "INPUT",
+          "id": "coordinate-position",
+          "role": null,
+          "ariaLabel": null,
+          "ariaExpanded": null,
+          "ariaChecked": null,
+          "ariaSelected": null,
+          "ariaActivedescendant": null,
+          "testid": null,
+          "text": ""
+        },
+        "activedescendant": null
+      }
+    },
+    {
+      "atMs": 342304,
+      "step": "a11y.template.escape",
+      "detail": {
+        "expanded": "false",
+        "listboxOpen": false,
+        "activeElement": {
+          "tag": "INPUT",
+          "id": "coordinate-position",
+          "role": null,
+          "ariaLabel": null,
+          "ariaExpanded": null,
+          "ariaChecked": null,
+          "ariaSelected": null,
+          "ariaActivedescendant": null,
+          "testid": null,
+          "text": ""
+        },
+        "focusReturnedToTrigger": false,
+        "triggerText": "mazie_b73_v5_gnome"
+      }
+    },
+    {
+      "atMs": 342306,
+      "step": "performance.summary",
+      "detail": {
+        "interactions": 13,
+        "p50": 16,
+        "max": 64,
+        "trusted": 0,
+        "untrusted": 29,
+        "longTasks": 0
+      }
+    }
+  ],
+  "api": [
+    {
+      "name": "/api/v1/genomes?view=summary",
+      "durationMs": 16,
+      "startMs": 224,
+      "transferSize": 78729,
+      "responseStatus": 200
+    },
+    {
+      "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+      "durationMs": 12.3,
+      "startMs": 2372,
+      "transferSize": 8698,
+      "responseStatus": 200
+    },
+    {
+      "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?page=1&page_size=100&type=cds&seqid=chr1&start=1&end=501",
+      "durationMs": 416.2,
+      "startMs": 339605,
+      "transferSize": 403,
+      "responseStatus": 200
+    },
+    {
+      "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=1&upstream=4999&downstream=5000",
+      "durationMs": 31.7,
+      "startMs": 339605,
+      "transferSize": 5554,
+      "responseStatus": 200
+    },
+    {
+      "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/feature-types?seqid=chr1&track=reference",
+      "durationMs": 35.3,
+      "startMs": 339606,
+      "transferSize": 785,
+      "responseStatus": 200
+    },
+    {
+      "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?page=1&page_size=500&seqid=chr1&start=1&end=5001&track=reference&include_ancestors=true",
+      "durationMs": 425.8,
+      "startMs": 339606,
+      "transferSize": 772,
+      "responseStatus": 200
+    },
+    {
+      "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?page=1&page_size=500&seqid=chr1&start=1&end=5001&track=repeat",
+      "durationMs": 297.2,
+      "startMs": 339723,
+      "transferSize": 10352,
+      "responseStatus": 200
+    }
+  ],
+  "finalSnapshot": {
+    "tag": "final",
+    "atMs": 342307,
+    "designSequenceLength": 0,
+    "dataFeatureIdTotal": 29,
+    "dataFeatureIdRepeatTrack": 28,
+    "dataFeatureIdReferenceTrack": 1,
+    "featurePageSummary": "第 1 / 1 页 · 本页 1 条注释（另含 0 条祖先记录）· 窗口共 1 条",
+    "repeatPageSummary": "TE / 重复序列：第 1 / 1 页 · 本页 28 条 · 窗口共 28 条",
+    "repeatPagePrev": 0,
+    "repeatPageNext": 0,
+    "featurePagePrev": 0,
+    "featurePageNext": 0,
+    "filterChip": null,
+    "typeTriggerText": "全部",
+    "typeTriggerExpanded": "false",
+    "pageSizeValue": "500 条",
+    "windowSelectText": "10 kb",
+    "activeElement": {
+      "tag": "INPUT",
+      "id": "coordinate-position",
+      "role": null,
+      "ariaLabel": null,
+      "ariaExpanded": null,
+      "ariaChecked": null,
+      "ariaSelected": null,
+      "ariaActivedescendant": null,
+      "testid": null,
+      "text": ""
+    }
+  },
+  "errors": [
+    {
+      "atMs": 95790,
+      "where": "coordinateInputs",
+      "message": "timeout(90000ms) waiting for seqid listbox last=false"
+    },
+    {
+      "atMs": 155894,
+      "where": "extractRegion",
+      "message": "timeout(60000ms) waiting for 提取区域 button last=null"
+    },
+    {
+      "atMs": 188439,
+      "where": "filterRound:exon",
+      "message": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+    },
+    {
+      "atMs": 221581,
+      "where": "filterRound:CDS",
+      "message": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+    },
+    {
+      "atMs": 252225,
+      "where": "filterRound:全部",
+      "message": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+    },
+    {
+      "atMs": 272951,
+      "where": "windowSize:20000",
+      "message": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+    },
+    {
+      "atMs": 293081,
+      "where": "windowSize:50000",
+      "message": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+    },
+    {
+      "atMs": 313213,
+      "where": "windowSize:10000",
+      "message": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+    },
+    {
+      "atMs": 333342,
+      "where": "a11y.type",
+      "message": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+    }
+  ],
+  "finishedAt": "2026-10-18T10:28:16.709Z",
+  "totalMs": 342307,
+  "_collectorSeq": 58
+}

@@ -1,0 +1,1410 @@
+{
+  "schema": "primer3-remote-gzip-bench/1",
+  "date": "2026-10-18",
+  "baseline_commit": "573ed9c",
+  "environment": {
+    "data_dir": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/b73-data",
+    "python": "3.14.8",
+    "fastapi": "0.141.1",
+    "starlette": "1.7.0",
+    "httpx": "0.28.1",
+    "transport": "httpx.ASGITransport(app=create_app(), client=(host, port)) in-process",
+    "remote_client": "10.0.0.5:12345",
+    "loopback_client": "127.0.0.1:54321"
+  },
+  "method": {
+    "wire_bytes": "sum(len(chunk) for chunk in response.aiter_raw()) -- undecoded transfer bytes",
+    "client_wall_s": "perf_counter around the full ASGI request including body read",
+    "decompress_s": "gzip.decompress() of the wire bytes, measured in-process",
+    "json_parse_s": "json.loads() of the decoded body, measured in-process",
+    "compression_cost": "zlib.compress(plain, level=9) on the same payload; Starlette GZipMiddleware uses compresslevel=9",
+    "repeat_order": "per repeat: remote identity, remote gzip, loopback gzip, loopback identity",
+    "cache_note": "no sleep between repeats; the genomes list page cache TTL is index_cache_ttl_seconds=30s by default, so identity/gzip repeats of the same endpoint share a warm in-process page cache",
+    "caveats": "ASGITransport is not a network: no RTT, no bandwidth, no TLS; the gzip compression cost is inside the measured response time and cannot be subtracted out exactly (see compression_cost for the isolated estimate)"
+  },
+  "repeats": 5,
+  "endpoints": [
+    "/api/v1/genomes",
+    "/api/v1/genomes?view=summary",
+    "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?limit=500",
+    "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=1000000&upstream=1000000&downstream=1000000"
+  ],
+  "measurements": [
+    {
+      "endpoint": "/api/v1/genomes",
+      "client": "10.0.0.5:12345",
+      "accept_encoding": "identity",
+      "status": true,
+      "content_encoding": null,
+      "vary": "Accept-Encoding, Origin",
+      "wire_bytes": [
+        80465
+      ],
+      "decoded_bytes": [
+        80465
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 80465,
+        "decoded_bytes": 80465,
+        "content_encoding": null,
+        "client_wall_s": 3.3729
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          0.0057,
+          0.0057,
+          0.0057,
+          0.0058,
+          0.0057
+        ],
+        "p50": 0.0057,
+        "p95": 0.0058,
+        "min": 0.0057,
+        "max": 0.0058,
+        "mean": 0.0057
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p50": 0,
+        "p95": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00027,
+          0.00027,
+          0.00027,
+          0.00027,
+          0.00027
+        ],
+        "p50": 0.00027,
+        "p95": 0.00027,
+        "min": 0.00027,
+        "max": 0.00027,
+        "mean": 0.00027
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 80465,
+        "bytes_out": 15261,
+        "timing": {
+          "n": 5,
+          "values": [
+            0.0015,
+            0.0016,
+            0.00149,
+            0.00149,
+            0.00148
+          ],
+          "p50": 0.00149,
+          "p95": 0.00158,
+          "min": 0.00148,
+          "max": 0.0016,
+          "mean": 0.00151
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes",
+      "client": "10.0.0.5:12345",
+      "accept_encoding": "gzip",
+      "status": true,
+      "content_encoding": "gzip",
+      "vary": "Accept-Encoding, Origin",
+      "wire_bytes": [
+        15280
+      ],
+      "decoded_bytes": [
+        80465
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 15280,
+        "decoded_bytes": 80465,
+        "content_encoding": "gzip",
+        "client_wall_s": 0.0106
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          0.0073,
+          0.0073,
+          0.0074,
+          0.0075,
+          0.0073
+        ],
+        "p50": 0.0073,
+        "p95": 0.0075,
+        "min": 0.0073,
+        "max": 0.0075,
+        "mean": 0.0074
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.00014,
+          0.00014,
+          0.00013,
+          0.00014,
+          0.00013
+        ],
+        "p50": 0.00014,
+        "p95": 0.00014,
+        "min": 0.00013,
+        "max": 0.00014,
+        "mean": 0.00014
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00027,
+          0.0003,
+          0.00027,
+          0.00027,
+          0.00027
+        ],
+        "p50": 0.00027,
+        "p95": 0.00029,
+        "min": 0.00027,
+        "max": 0.0003,
+        "mean": 0.00028
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 80465,
+        "bytes_out": 15261,
+        "timing": {
+          "n": 5,
+          "values": [
+            0.00152,
+            0.00151,
+            0.0015,
+            0.00148,
+            0.00148
+          ],
+          "p50": 0.0015,
+          "p95": 0.00152,
+          "min": 0.00148,
+          "max": 0.00152,
+          "mean": 0.0015
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes",
+      "client": "127.0.0.1:54321",
+      "accept_encoding": "gzip",
+      "status": true,
+      "content_encoding": null,
+      "vary": "Origin",
+      "wire_bytes": [
+        80465
+      ],
+      "decoded_bytes": [
+        80465
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 80465,
+        "decoded_bytes": 80465,
+        "content_encoding": null,
+        "client_wall_s": 0.0058
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          0.0057,
+          0.0057,
+          0.0058,
+          0.0057,
+          0.0057
+        ],
+        "p50": 0.0057,
+        "p95": 0.0058,
+        "min": 0.0057,
+        "max": 0.0058,
+        "mean": 0.0057
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p50": 0,
+        "p95": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00027,
+          0.00027,
+          0.00027,
+          0.00027,
+          0.00027
+        ],
+        "p50": 0.00027,
+        "p95": 0.00027,
+        "min": 0.00027,
+        "max": 0.00027,
+        "mean": 0.00027
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 80465,
+        "bytes_out": 15261,
+        "timing": {
+          "n": 5,
+          "values": [
+            0.0015,
+            0.00151,
+            0.00149,
+            0.00149,
+            0.00148
+          ],
+          "p50": 0.00149,
+          "p95": 0.00151,
+          "min": 0.00148,
+          "max": 0.00151,
+          "mean": 0.00149
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes",
+      "client": "127.0.0.1:54321",
+      "accept_encoding": "identity",
+      "status": true,
+      "content_encoding": null,
+      "vary": "Origin",
+      "wire_bytes": [
+        80465
+      ],
+      "decoded_bytes": [
+        80465
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 80465,
+        "decoded_bytes": 80465,
+        "content_encoding": null,
+        "client_wall_s": 0.0057
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          0.0057,
+          0.0057,
+          0.0057,
+          0.0058,
+          0.0057
+        ],
+        "p50": 0.0057,
+        "p95": 0.0058,
+        "min": 0.0057,
+        "max": 0.0058,
+        "mean": 0.0057
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p50": 0,
+        "p95": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00028,
+          0.00027,
+          0.00027,
+          0.00027,
+          0.00027
+        ],
+        "p50": 0.00027,
+        "p95": 0.00028,
+        "min": 0.00027,
+        "max": 0.00028,
+        "mean": 0.00027
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 80465,
+        "bytes_out": 15261,
+        "timing": {
+          "n": 5,
+          "values": [
+            0.00151,
+            0.0015,
+            0.0015,
+            0.00149,
+            0.00148
+          ],
+          "p50": 0.0015,
+          "p95": 0.00151,
+          "min": 0.00148,
+          "max": 0.00151,
+          "mean": 0.0015
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes?view=summary",
+      "client": "10.0.0.5:12345",
+      "accept_encoding": "identity",
+      "status": true,
+      "content_encoding": null,
+      "vary": "Accept-Encoding, Origin",
+      "wire_bytes": [
+        78429
+      ],
+      "decoded_bytes": [
+        78429
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 78429,
+        "decoded_bytes": 78429,
+        "content_encoding": null,
+        "client_wall_s": 0.0058
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          0.0056,
+          0.0059,
+          0.0059,
+          0.0056,
+          0.0058
+        ],
+        "p50": 0.0058,
+        "p95": 0.0059,
+        "min": 0.0056,
+        "max": 0.0059,
+        "mean": 0.0058
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p50": 0,
+        "p95": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00025,
+          0.00024,
+          0.00025,
+          0.00025,
+          0.00025
+        ],
+        "p50": 0.00025,
+        "p95": 0.00025,
+        "min": 0.00024,
+        "max": 0.00025,
+        "mean": 0.00025
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 78429,
+        "bytes_out": 14320,
+        "timing": {
+          "n": 5,
+          "values": [
+            0.00152,
+            0.00153,
+            0.00139,
+            0.00146,
+            0.00148
+          ],
+          "p50": 0.00148,
+          "p95": 0.00153,
+          "min": 0.00139,
+          "max": 0.00153,
+          "mean": 0.00148
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes?view=summary",
+      "client": "10.0.0.5:12345",
+      "accept_encoding": "gzip",
+      "status": true,
+      "content_encoding": "gzip",
+      "vary": "Accept-Encoding, Origin",
+      "wire_bytes": [
+        14338
+      ],
+      "decoded_bytes": [
+        78429
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 14338,
+        "decoded_bytes": 78429,
+        "content_encoding": "gzip",
+        "client_wall_s": 0.0071
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          0.0072,
+          0.0073,
+          0.0074,
+          0.007,
+          0.0075
+        ],
+        "p50": 0.0073,
+        "p95": 0.0075,
+        "min": 0.007,
+        "max": 0.0075,
+        "mean": 0.0073
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.00013,
+          0.00013,
+          0.00013,
+          0.00013,
+          0.00014
+        ],
+        "p50": 0.00013,
+        "p95": 0.00014,
+        "min": 0.00013,
+        "max": 0.00014,
+        "mean": 0.00013
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00024,
+          0.00024,
+          0.00027,
+          0.00025,
+          0.00027
+        ],
+        "p50": 0.00025,
+        "p95": 0.00027,
+        "min": 0.00024,
+        "max": 0.00027,
+        "mean": 0.00025
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 78429,
+        "bytes_out": 14320,
+        "timing": {
+          "n": 5,
+          "values": [
+            0.00143,
+            0.00146,
+            0.0015,
+            0.00138,
+            0.00138
+          ],
+          "p50": 0.00143,
+          "p95": 0.00149,
+          "min": 0.00138,
+          "max": 0.0015,
+          "mean": 0.00143
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes?view=summary",
+      "client": "127.0.0.1:54321",
+      "accept_encoding": "gzip",
+      "status": true,
+      "content_encoding": null,
+      "vary": "Origin",
+      "wire_bytes": [
+        78429
+      ],
+      "decoded_bytes": [
+        78429
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 78429,
+        "decoded_bytes": 78429,
+        "content_encoding": null,
+        "client_wall_s": 0.0055
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          0.0055,
+          0.0056,
+          0.0059,
+          0.0058,
+          0.006
+        ],
+        "p50": 0.0058,
+        "p95": 0.006,
+        "min": 0.0055,
+        "max": 0.006,
+        "mean": 0.0058
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p50": 0,
+        "p95": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00026,
+          0.00024,
+          0.00028,
+          0.00025,
+          0.00027
+        ],
+        "p50": 0.00026,
+        "p95": 0.00028,
+        "min": 0.00024,
+        "max": 0.00028,
+        "mean": 0.00026
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 78429,
+        "bytes_out": 14320,
+        "timing": {
+          "n": 5,
+          "values": [
+            0.00141,
+            0.0014,
+            0.00137,
+            0.00146,
+            0.00146
+          ],
+          "p50": 0.00141,
+          "p95": 0.00146,
+          "min": 0.00137,
+          "max": 0.00146,
+          "mean": 0.00142
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes?view=summary",
+      "client": "127.0.0.1:54321",
+      "accept_encoding": "identity",
+      "status": true,
+      "content_encoding": null,
+      "vary": "Origin",
+      "wire_bytes": [
+        78429
+      ],
+      "decoded_bytes": [
+        78429
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 78429,
+        "decoded_bytes": 78429,
+        "content_encoding": null,
+        "client_wall_s": 0.0056
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          0.0055,
+          0.0056,
+          0.0059,
+          0.0057,
+          0.0061
+        ],
+        "p50": 0.0057,
+        "p95": 0.0061,
+        "min": 0.0055,
+        "max": 0.0061,
+        "mean": 0.0058
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p50": 0,
+        "p95": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00025,
+          0.00024,
+          0.00025,
+          0.00025,
+          0.00027
+        ],
+        "p50": 0.00025,
+        "p95": 0.00027,
+        "min": 0.00024,
+        "max": 0.00027,
+        "mean": 0.00025
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 78429,
+        "bytes_out": 14320,
+        "timing": {
+          "n": 5,
+          "values": [
+            0.00143,
+            0.00147,
+            0.00139,
+            0.00138,
+            0.00146
+          ],
+          "p50": 0.00143,
+          "p95": 0.00147,
+          "min": 0.00138,
+          "max": 0.00147,
+          "mean": 0.00142
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?limit=500",
+      "client": "10.0.0.5:12345",
+      "accept_encoding": "identity",
+      "status": true,
+      "content_encoding": null,
+      "vary": "Accept-Encoding, Origin",
+      "wire_bytes": [
+        172175
+      ],
+      "decoded_bytes": [
+        172175
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 172175,
+        "decoded_bytes": 172175,
+        "content_encoding": null,
+        "client_wall_s": 13.9216
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          14.3125,
+          14.1754,
+          13.9241,
+          14.1931,
+          14.2195
+        ],
+        "p50": 14.1931,
+        "p95": 14.2939,
+        "min": 13.9241,
+        "max": 14.3125,
+        "mean": 14.1649
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p50": 0,
+        "p95": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00123,
+          0.00111,
+          0.00112,
+          0.00124,
+          0.00105
+        ],
+        "p50": 0.00112,
+        "p95": 0.00124,
+        "min": 0.00105,
+        "max": 0.00124,
+        "mean": 0.00115
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 172175,
+        "bytes_out": 7548,
+        "timing": {
+          "n": 5,
+          "values": [
+            0.00405,
+            0.004,
+            0.00399,
+            0.00399,
+            0.00399
+          ],
+          "p50": 0.00399,
+          "p95": 0.00404,
+          "min": 0.00399,
+          "max": 0.00405,
+          "mean": 0.004
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?limit=500",
+      "client": "10.0.0.5:12345",
+      "accept_encoding": "gzip",
+      "status": true,
+      "content_encoding": "gzip",
+      "vary": "Accept-Encoding, Origin",
+      "wire_bytes": [
+        7566
+      ],
+      "decoded_bytes": [
+        172175
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 7566,
+        "decoded_bytes": 172175,
+        "content_encoding": "gzip",
+        "client_wall_s": 13.9861
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          13.9022,
+          14.3637,
+          14.0154,
+          13.9778,
+          14.0681
+        ],
+        "p50": 14.0154,
+        "p95": 14.3046,
+        "min": 13.9022,
+        "max": 14.3637,
+        "mean": 14.0654
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.00026,
+          0.00023,
+          0.0003,
+          0.00025,
+          0.00023
+        ],
+        "p50": 0.00025,
+        "p95": 0.00029,
+        "min": 0.00023,
+        "max": 0.0003,
+        "mean": 0.00025
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00112,
+          0.00122,
+          0.00112,
+          0.00105,
+          0.00107
+        ],
+        "p50": 0.00112,
+        "p95": 0.0012,
+        "min": 0.00105,
+        "max": 0.00122,
+        "mean": 0.00112
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 172175,
+        "bytes_out": 7548,
+        "timing": {
+          "n": 5,
+          "values": [
+            0.00403,
+            0.004,
+            0.00399,
+            0.00398,
+            0.00398
+          ],
+          "p50": 0.00399,
+          "p95": 0.00402,
+          "min": 0.00398,
+          "max": 0.00403,
+          "mean": 0.004
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?limit=500",
+      "client": "127.0.0.1:54321",
+      "accept_encoding": "gzip",
+      "status": true,
+      "content_encoding": null,
+      "vary": "Origin",
+      "wire_bytes": [
+        172175
+      ],
+      "decoded_bytes": [
+        172175
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 172175,
+        "decoded_bytes": 172175,
+        "content_encoding": null,
+        "client_wall_s": 13.9322
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          13.9199,
+          14.4846,
+          14.7651,
+          13.9654,
+          14.3962
+        ],
+        "p50": 14.3962,
+        "p95": 14.709,
+        "min": 13.9199,
+        "max": 14.7651,
+        "mean": 14.3062
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p50": 0,
+        "p95": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00104,
+          0.00106,
+          0.00123,
+          0.00127,
+          0.00114
+        ],
+        "p50": 0.00114,
+        "p95": 0.00126,
+        "min": 0.00104,
+        "max": 0.00127,
+        "mean": 0.00115
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 172175,
+        "bytes_out": 7548,
+        "timing": {
+          "n": 5,
+          "values": [
+            0.00404,
+            0.00401,
+            0.00399,
+            0.00399,
+            0.00399
+          ],
+          "p50": 0.00399,
+          "p95": 0.00403,
+          "min": 0.00399,
+          "max": 0.00404,
+          "mean": 0.004
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?limit=500",
+      "client": "127.0.0.1:54321",
+      "accept_encoding": "identity",
+      "status": true,
+      "content_encoding": null,
+      "vary": "Origin",
+      "wire_bytes": [
+        172175
+      ],
+      "decoded_bytes": [
+        172175
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 172175,
+        "decoded_bytes": 172175,
+        "content_encoding": null,
+        "client_wall_s": 13.8893
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          14.0345,
+          14.2941,
+          14.287,
+          14.3058,
+          14.2526
+        ],
+        "p50": 14.287,
+        "p95": 14.3035,
+        "min": 14.0345,
+        "max": 14.3058,
+        "mean": 14.2348
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p50": 0,
+        "p95": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00112,
+          0.00123,
+          0.00118,
+          0.00106,
+          0.00133
+        ],
+        "p50": 0.00118,
+        "p95": 0.00131,
+        "min": 0.00106,
+        "max": 0.00133,
+        "mean": 0.00118
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 172175,
+        "bytes_out": 7548,
+        "timing": {
+          "n": 5,
+          "values": [
+            0.00403,
+            0.004,
+            0.00401,
+            0.00399,
+            0.00399
+          ],
+          "p50": 0.004,
+          "p95": 0.00402,
+          "min": 0.00399,
+          "max": 0.00403,
+          "mean": 0.004
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=1000000&upstream=1000000&downstream=1000000",
+      "client": "10.0.0.5:12345",
+      "accept_encoding": "identity",
+      "status": true,
+      "content_encoding": null,
+      "vary": "Accept-Encoding, Origin",
+      "wire_bytes": [
+        2000278
+      ],
+      "decoded_bytes": [
+        2000278
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 2000278,
+        "decoded_bytes": 2000278,
+        "content_encoding": null,
+        "client_wall_s": 0.0264
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          0.0242,
+          0.0237,
+          0.023,
+          0.0218,
+          0.0214
+        ],
+        "p50": 0.023,
+        "p95": 0.0241,
+        "min": 0.0214,
+        "max": 0.0242,
+        "mean": 0.0228
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p50": 0,
+        "p95": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00274,
+          0.00274,
+          0.00272,
+          0.00252,
+          0.00252
+        ],
+        "p50": 0.00272,
+        "p95": 0.00274,
+        "min": 0.00252,
+        "max": 0.00274,
+        "mean": 0.00265
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 2000278,
+        "bytes_out": 512864,
+        "timing": {
+          "n": 5,
+          "values": [
+            1.37632,
+            1.36298,
+            1.36642,
+            1.39534,
+            1.36005
+          ],
+          "p50": 1.36642,
+          "p95": 1.39154,
+          "min": 1.36005,
+          "max": 1.39534,
+          "mean": 1.37222
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=1000000&upstream=1000000&downstream=1000000",
+      "client": "10.0.0.5:12345",
+      "accept_encoding": "gzip",
+      "status": true,
+      "content_encoding": "gzip",
+      "vary": "Accept-Encoding, Origin",
+      "wire_bytes": [
+        512882
+      ],
+      "decoded_bytes": [
+        2000278
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 512882,
+        "decoded_bytes": 2000278,
+        "content_encoding": "gzip",
+        "client_wall_s": 1.4242
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          1.4569,
+          1.508,
+          1.4485,
+          1.4158,
+          1.4151
+        ],
+        "p50": 1.4485,
+        "p95": 1.4978,
+        "min": 1.4151,
+        "max": 1.508,
+        "mean": 1.4489
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.00551,
+          0.00612,
+          0.00484,
+          0.00469,
+          0.00483
+        ],
+        "p50": 0.00484,
+        "p95": 0.006,
+        "min": 0.00469,
+        "max": 0.00612,
+        "mean": 0.0052
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00271,
+          0.00275,
+          0.00252,
+          0.00253,
+          0.00255
+        ],
+        "p50": 0.00255,
+        "p95": 0.00274,
+        "min": 0.00252,
+        "max": 0.00275,
+        "mean": 0.00261
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 2000278,
+        "bytes_out": 512864,
+        "timing": {
+          "n": 5,
+          "values": [
+            1.45436,
+            1.38199,
+            1.38686,
+            1.42577,
+            1.47149
+          ],
+          "p50": 1.42577,
+          "p95": 1.46807,
+          "min": 1.38199,
+          "max": 1.47149,
+          "mean": 1.4241
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=1000000&upstream=1000000&downstream=1000000",
+      "client": "127.0.0.1:54321",
+      "accept_encoding": "gzip",
+      "status": true,
+      "content_encoding": null,
+      "vary": "Origin",
+      "wire_bytes": [
+        2000278
+      ],
+      "decoded_bytes": [
+        2000278
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 2000278,
+        "decoded_bytes": 2000278,
+        "content_encoding": null,
+        "client_wall_s": 0.0232
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          0.0232,
+          0.0243,
+          0.0216,
+          0.0215,
+          0.0216
+        ],
+        "p50": 0.0216,
+        "p95": 0.0241,
+        "min": 0.0215,
+        "max": 0.0243,
+        "mean": 0.0224
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p50": 0,
+        "p95": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00275,
+          0.00274,
+          0.00252,
+          0.00254,
+          0.00253
+        ],
+        "p50": 0.00254,
+        "p95": 0.00275,
+        "min": 0.00252,
+        "max": 0.00275,
+        "mean": 0.00262
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 2000278,
+        "bytes_out": 512864,
+        "timing": {
+          "n": 5,
+          "values": [
+            1.46237,
+            1.4546,
+            1.4029,
+            1.42163,
+            1.39661
+          ],
+          "p50": 1.42163,
+          "p95": 1.46081,
+          "min": 1.39661,
+          "max": 1.46237,
+          "mean": 1.42762
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=1000000&upstream=1000000&downstream=1000000",
+      "client": "127.0.0.1:54321",
+      "accept_encoding": "identity",
+      "status": true,
+      "content_encoding": null,
+      "vary": "Origin",
+      "wire_bytes": [
+        2000278
+      ],
+      "decoded_bytes": [
+        2000278
+      ],
+      "cold_sample": {
+        "status": 200,
+        "wire_bytes": 2000278,
+        "decoded_bytes": 2000278,
+        "content_encoding": null,
+        "client_wall_s": 0.0228
+      },
+      "client_wall_s": {
+        "n": 5,
+        "values": [
+          0.0231,
+          0.0238,
+          0.0213,
+          0.0215,
+          0.0214
+        ],
+        "p50": 0.0215,
+        "p95": 0.0237,
+        "min": 0.0213,
+        "max": 0.0238,
+        "mean": 0.0222
+      },
+      "decompress_s": {
+        "n": 5,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p50": 0,
+        "p95": 0,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0
+      },
+      "json_parse_s": {
+        "n": 5,
+        "values": [
+          0.00275,
+          0.00274,
+          0.00251,
+          0.00254,
+          0.00268
+        ],
+        "p50": 0.00268,
+        "p95": 0.00275,
+        "min": 0.00251,
+        "max": 0.00275,
+        "mean": 0.00264
+      },
+      "compression_cost": {
+        "level": 9,
+        "bytes_in": 2000278,
+        "bytes_out": 512864,
+        "timing": {
+          "n": 5,
+          "values": [
+            1.39998,
+            1.40987,
+            1.41541,
+            1.41109,
+            1.41
+          ],
+          "p50": 1.41,
+          "p95": 1.41454,
+          "min": 1.39998,
+          "max": 1.41541,
+          "mean": 1.40927
+        }
+      }
+    }
+  ]
+}

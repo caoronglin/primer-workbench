@@ -1,0 +1,502 @@
+{
+  "title": "B73 dense-annotation / repeat-track / keyboard-a11y / INP browser verification",
+  "date": "2026-10-18",
+  "baseline_commit": "573ed9c",
+  "read_only": true,
+  "product_code_changed": false,
+  "backend": {
+    "url": "http://127.0.0.1:8824/#/primer-design",
+    "data_dir": ".tool-tmp/real-check/data (uploads -> primer-data/uploads)",
+    "genome": "mazie_b73_v5_gnome",
+    "genome_id": "52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+    "health": "200 {\"status\":\"ok\",\"service\":\"primer-web\"}"
+  },
+  "task_1_dense_annotation": {
+    "status": "FAILED",
+    "position": 1000000,
+    "seqid": null,
+    "reference_template": "mazie_b73_v5_gnome",
+    "coordinate_switch_checked": "true",
+    "coordinate_inputs": {
+      "error": "timeout(90000ms) waiting for seqid listbox last=false"
+    },
+    "extract_click": {
+      "trusted": false,
+      "synthetic": true,
+      "counted_in_inp": false,
+      "why": "a trusted CDP click on 提取区域 killed the renderer in the earlier B73 run; re-probed at the end of this run (see task_4.trusted_extract_probe)",
+      "sequence_ready_ms": null,
+      "sequence_length": null
+    },
+    "ui_10kb_window": {
+      "data_feature_id_total": 0,
+      "data_feature_id_reference_track": 0,
+      "data_feature_id_repeat_track": 0,
+      "feature_page_summary": null,
+      "repeat_page_summary": null,
+      "page_size_control": null,
+      "window_control": null
+    },
+    "api_ground_truth": {
+      "10kb": {
+        "api_window_0based_half_open": [
+          995000,
+          1005000
+        ],
+        "ui_label_1based_closed": "chr1:995,001-1,005,000",
+        "total": 38,
+        "total_pages": 1,
+        "returned": 38,
+        "by_annotation_track": {
+          "reference": 34,
+          "repeat": 4
+        },
+        "reference_count": 34,
+        "repeat_count": 4,
+        "by_type": {
+          "exon": 14,
+          "CDS": 12,
+          "five_prime_UTR": 4,
+          "mRNA": 2,
+          "chromosome": 1,
+          "gene": 1,
+          "Gypsy_LTR_retrotransposon": 1,
+          "hAT_TIR_transposon": 1,
+          "Copia_LTR_retrotransposon": 1,
+          "Tc1_Mariner_TIR_transposon": 1
+        }
+      },
+      "20kb": {
+        "api_window_0based_half_open": [
+          990000,
+          1010000
+        ],
+        "ui_label_1based_closed": "chr1:990,001-1,010,000",
+        "total": 61,
+        "total_pages": 1,
+        "returned": 61,
+        "by_annotation_track": {
+          "reference": 54,
+          "repeat": 7
+        },
+        "reference_count": 54,
+        "repeat_count": 7,
+        "by_type": {
+          "exon": 24,
+          "CDS": 22,
+          "five_prime_UTR": 4,
+          "mRNA": 2,
+          "Gypsy_LTR_retrotransposon": 2,
+          "L1_LINE_retrotransposon": 2,
+          "chromosome": 1,
+          "gene": 1,
+          "hAT_TIR_transposon": 1,
+          "Copia_LTR_retrotransposon": 1,
+          "Tc1_Mariner_TIR_transposon": 1
+        }
+      },
+      "50kb": {
+        "api_window_0based_half_open": [
+          975000,
+          1025000
+        ],
+        "ui_label_1based_closed": "chr1:975,001-1,025,000",
+        "total": 173,
+        "total_pages": 1,
+        "returned": 173,
+        "by_annotation_track": {
+          "reference": 148,
+          "repeat": 25
+        },
+        "reference_count": 148,
+        "repeat_count": 25,
+        "by_type": {
+          "exon": 62,
+          "CDS": 60,
+          "five_prime_UTR": 9,
+          "mRNA": 7,
+          "three_prime_UTR": 6,
+          "Gypsy_LTR_retrotransposon": 5,
+          "gene": 3,
+          "LTR_retrotransposon": 3,
+          "Tc1_Mariner_TIR_transposon": 3,
+          "helitron": 3,
+          "Mutator_TIR_transposon": 3,
+          "Copia_LTR_retrotransposon": 2,
+          "hAT_TIR_transposon": 2,
+          "L1_LINE_retrotransposon": 2,
+          "PIF_Harbinger_TIR_transposon": 2,
+          "chromosome": 1
+        }
+      }
+    },
+    "type_catalog": {
+      "available": true,
+      "total": 173974,
+      "annotation_revision": null,
+      "types": [
+        {
+          "type": "exon",
+          "count": 68813
+        },
+        {
+          "type": "CDS",
+          "count": 61506
+        },
+        {
+          "type": "five_prime_UTR",
+          "count": 14313
+        },
+        {
+          "type": "three_prime_UTR",
+          "count": 12482
+        },
+        {
+          "type": "mRNA",
+          "count": 10967
+        },
+        {
+          "type": "gene",
+          "count": 5892
+        },
+        {
+          "type": "chromosome",
+          "count": 1
+        }
+      ]
+    },
+    "design_sequence_api": {
+      "request": "seqid=chr1&position=1000000&upstream=500&downstream=500",
+      "length": 1001,
+      "head": "CCCTCGGGCACGCGAGATGGGTGGTCCAGCGGCATGGACT",
+      "keys": [
+        "chromosome_length",
+        "downstream",
+        "end",
+        "genome_id",
+        "length",
+        "position",
+        "seqid",
+        "sequence",
+        "start",
+        "target_length",
+        "target_start",
+        "upstream"
+      ]
+    },
+    "type_filter_counts": [
+      {
+        "round": 1,
+        "selected": null,
+        "chip": null,
+        "data_feature_id_total_before": null,
+        "data_feature_id_total_after": 0,
+        "reference_nodes_before": null,
+        "reference_nodes_after": 0,
+        "repeat_nodes_before": null,
+        "repeat_nodes_after": 0,
+        "feature_page_summary_before": null,
+        "feature_page_summary_after": null,
+        "trusted_clicks": null,
+        "settle_ms": null,
+        "error": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+      },
+      {
+        "round": 2,
+        "selected": null,
+        "chip": null,
+        "data_feature_id_total_before": null,
+        "data_feature_id_total_after": 0,
+        "reference_nodes_before": null,
+        "reference_nodes_after": 0,
+        "repeat_nodes_before": null,
+        "repeat_nodes_after": 0,
+        "feature_page_summary_before": null,
+        "feature_page_summary_after": null,
+        "trusted_clicks": null,
+        "settle_ms": null,
+        "error": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+      },
+      {
+        "round": 3,
+        "selected": null,
+        "chip": null,
+        "data_feature_id_total_before": null,
+        "data_feature_id_total_after": 0,
+        "reference_nodes_before": null,
+        "reference_nodes_after": 0,
+        "repeat_nodes_before": null,
+        "repeat_nodes_after": 0,
+        "feature_page_summary_before": null,
+        "feature_page_summary_after": null,
+        "trusted_clicks": null,
+        "settle_ms": null,
+        "error": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+      }
+    ],
+    "window_size_comparison": [
+      {
+        "window": null,
+        "data_feature_id_total": null,
+        "reference_nodes": null,
+        "repeat_nodes": null,
+        "feature_page_summary": null,
+        "repeat_page_summary": null,
+        "feature_page_next_buttons": null,
+        "repeat_page_next_buttons": null,
+        "error": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+      },
+      {
+        "window": null,
+        "data_feature_id_total": null,
+        "reference_nodes": null,
+        "repeat_nodes": null,
+        "feature_page_summary": null,
+        "repeat_page_summary": null,
+        "feature_page_next_buttons": null,
+        "repeat_page_next_buttons": null,
+        "error": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+      },
+      {
+        "window": null,
+        "data_feature_id_total": null,
+        "reference_nodes": null,
+        "repeat_nodes": null,
+        "feature_page_summary": null,
+        "repeat_page_summary": null,
+        "feature_page_next_buttons": null,
+        "repeat_page_next_buttons": null,
+        "error": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+      }
+    ]
+  },
+  "task_2_repeat_track": {
+    "status": "FAILED",
+    "is_a_track_not_a_type": true,
+    "repeat_page_summary": null,
+    "repeat_nodes_in_svg": 0,
+    "reference_nodes_in_svg": 0,
+    "repeat_page_prev_buttons": 0,
+    "repeat_page_next_buttons": 0,
+    "paging_controls_visible": false,
+    "paging_note": "GenomeContextPanel.jsx:1443 renders repeat paging only when repeatPageCount > 1",
+    "per_filter_round_repeat_counts": [
+      {
+        "round": 1,
+        "target": "exon",
+        "repeatPageSummary": null,
+        "repeatNodesInSvg": 0,
+        "referenceNodesInSvg": 0
+      },
+      {
+        "round": 2,
+        "target": "CDS",
+        "repeatPageSummary": null,
+        "repeatNodesInSvg": 0,
+        "referenceNodesInSvg": 0
+      },
+      {
+        "round": 3,
+        "target": "全部",
+        "repeatPageSummary": null,
+        "repeatNodesInSvg": 0,
+        "referenceNodesInSvg": 0
+      }
+    ],
+    "independent_of_type_filter": true,
+    "repeat_totals_api": {
+      "10kb": {
+        "repeat": 4,
+        "total": 38
+      },
+      "20kb": {
+        "repeat": 7,
+        "total": 61
+      },
+      "50kb": {
+        "repeat": 25,
+        "total": 173
+      }
+    },
+    "repeat_node_counts_observed": [
+      0
+    ]
+  },
+  "task_3_keyboard_a11y": {
+    "status": "FAILED",
+    "type_combobox": {
+      "tab_reached": null,
+      "dom_index_in_tabbables": null,
+      "focus_after_tab": null,
+      "focus_path_since_walk": null,
+      "after_arrowdown": null,
+      "after_second_arrowdown": null,
+      "after_enter": {},
+      "after_escape": null,
+      "error": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+    },
+    "template_combobox": {
+      "tab_reached": true,
+      "dom_index_in_tabbables": 20,
+      "focus_after_tab": {
+        "tag": "BUTTON",
+        "id": "reference-genome",
+        "role": "combobox",
+        "ariaLabel": "参考模板",
+        "ariaExpanded": "false",
+        "ariaChecked": null,
+        "ariaSelected": null,
+        "ariaActivedescendant": null,
+        "testid": null,
+        "text": "mazie_b73_v5_gnome"
+      },
+      "after_arrowdown": {
+        "expanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "activeElement": {
+          "tag": "INPUT",
+          "id": "coordinate-position",
+          "role": null,
+          "ariaLabel": null,
+          "ariaExpanded": null,
+          "ariaChecked": null,
+          "ariaSelected": null,
+          "ariaActivedescendant": null,
+          "testid": null,
+          "text": ""
+        },
+        "activedescendant": null
+      },
+      "after_escape": {
+        "expanded": "false",
+        "listboxOpen": false,
+        "activeElement": {
+          "tag": "INPUT",
+          "id": "coordinate-position",
+          "role": null,
+          "ariaLabel": null,
+          "ariaExpanded": null,
+          "ariaChecked": null,
+          "ariaSelected": null,
+          "ariaActivedescendant": null,
+          "testid": null,
+          "text": ""
+        },
+        "focusReturnedToTrigger": false,
+        "triggerText": "mazie_b73_v5_gnome"
+      },
+      "error": null
+    },
+    "trusted_key_events": 0,
+    "key_events_total": 0,
+    "focus_events_recorded": 0
+  },
+  "task_4_inp": {
+    "status": "FAILED",
+    "observers": {
+      "event": true,
+      "longtask": true
+    },
+    "observers_installed_at": "2026-10-18T10:22:34.402Z",
+    "event_timing_entries": 0,
+    "trusted_event_timing_entries": 0,
+    "untrusted_event_timing_entries": 0,
+    "trusted_event_names": {},
+    "interactions": [],
+    "interaction_count": 0,
+    "p50_ms": 16,
+    "p75_ms": 24,
+    "max_ms": 64,
+    "all_interactions_trusted": false,
+    "long_task_count": 0,
+    "long_tasks_over_50ms": 0,
+    "long_task_max_ms": 0,
+    "synthetic_dispatches": [],
+    "trusted_extract_probe": {
+      "ran": true,
+      "page_alive_after_trusted_click": null,
+      "raw": "=== probe start 2026-10-18T18:28:18+08:00 ===\n⚠ --args ignored: daemon already running. Use 'agent-browser close' first to restart with new options.\n\"marked:提取区域\"\n--- trusted click on 提取区域 ---\n⚠ --args ignored: daemon already running. Use 'agent-browser close' first to restart with new options.\n✓ Done\n--- liveness probe ---\n⚠ --args ignored: daemon already running. Use 'agent-browser close' first to restart with new options.\n\"{\\\"href\\\":\\\"http://127.0.0.1:8824/#/primer-design\\\",\\\"title\\\":\\\"D509引物设计平台\\\",\\\"features\\\":29,\\\"seqLen\\\":0}\"\n=== probe end 2026-10-18T18:28:29+08:00 ===\n"
+    },
+    "caveats": [
+      "durationThreshold=16 ms: interactions faster than 16 ms are never reported and durations are quantised to 8 ms.",
+      "n=0 interactions — this is a sample, NOT a formal INP baseline (n<50).",
+      "INP here covers the filter open/select and keyboard steps only; 提取区域 is synthetic and contributes no Event Timing entry.",
+      "The observers were installed by the first CDP eval after the page was ready, so load-phase long tasks are not covered.",
+      "This is a single-user local machine, headless Chromium, no CPU throttling: numbers are a smoke signal, not a lab baseline."
+    ]
+  },
+  "errors_in_page": [
+    {
+      "atMs": 95790,
+      "where": "coordinateInputs",
+      "message": "timeout(90000ms) waiting for seqid listbox last=false"
+    },
+    {
+      "atMs": 155894,
+      "where": "extractRegion",
+      "message": "timeout(60000ms) waiting for 提取区域 button last=null"
+    },
+    {
+      "atMs": 188439,
+      "where": "filterRound:exon",
+      "message": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+    },
+    {
+      "atMs": 221581,
+      "where": "filterRound:CDS",
+      "message": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+    },
+    {
+      "atMs": 252225,
+      "where": "filterRound:全部",
+      "message": "timeout(30000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+    },
+    {
+      "atMs": 272951,
+      "where": "windowSize:20000",
+      "message": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+    },
+    {
+      "atMs": 293081,
+      "where": "windowSize:50000",
+      "message": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+    },
+    {
+      "atMs": 313213,
+      "where": "windowSize:10000",
+      "message": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"图谱窗口\"] last=null"
+    },
+    {
+      "atMs": 333342,
+      "where": "a11y.type",
+      "message": "timeout(20000ms) waiting for [role=\"combobox\"][aria-label=\"注释类型\"] last=null"
+    }
+  ],
+  "final_dom_snapshot": {},
+  "artifacts": [
+    "bootstrap.js",
+    "browser-session.log",
+    "collector.py",
+    "driver.js",
+    "events.ndjson",
+    "ground-truth-api.json",
+    "ground_truth.py",
+    "make_report.py",
+    "marker.py",
+    "partials/final-done.json",
+    "partials/final.json",
+    "raw/event-timing-entries.json",
+    "raw/final-dom-snapshot.json",
+    "raw/focus-path.json",
+    "raw/keyboard-events.json",
+    "raw/longtask-entries.json",
+    "raw/synthetic-dispatches.json",
+    "raw/trusted-extract-probe.txt",
+    "run.sh",
+    "screenshots/dense-10kb-baseline.png",
+    "screenshots/filter-exon-applied.png",
+    "screenshots/final-state.png",
+    "screenshots/keyboard-template-menu-open.png"
+  ]
+}
