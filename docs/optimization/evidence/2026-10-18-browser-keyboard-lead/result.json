@@ -22,13 +22,14 @@
       "aria_expanded": "false",
       "active_element": "\u6ce8\u91ca\u7c7b\u578b (trigger)"
     },
-    "verdict": "Tab-reachable (subagent run: 120 presses, theoretical DOM tab index 68); ArrowDown opens listbox; Enter commits and returns focus; Escape while open closes listbox and returns focus to trigger. Escape-after-Enter (listbox already closed) is not an accessibility test.",
+    "verdict": "Tab-reachable (subagent 120 presses); ArrowDown/Enter confirmed; Escape closes but focus-return is unverified (Lead one pass, subagent two failures).",
     "not_verified": "Tab-walk reachability to the trigger was not measured in this corrected run.",
     "escape_while_open": {
       "aria_expanded": "false",
       "active_element": "\u6ce8\u91ca\u7c7b\u578b (trigger)",
-      "focus_returned_to_trigger": true
-    }
+      "focus_returned_to_trigger": "conflicting_measurements"
+    },
+    "escape_focus_conflict": "Lead observed focus return once; subagent observed BODY and unrelated button in two independent runs; verdict: unverified/needs reproduction, not pass"
   },
   "trusted_event_timing": {
     "observer": "PerformanceObserver({type:event,durationThreshold:16,buffered:true})",

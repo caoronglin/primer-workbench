@@ -22,23 +22,30 @@ subagent 的 120 次 Tab 试验（理论 DOM tab index 68）：
 | Tab 到达类型 combobox | ✅（120 次 Tab） |
 | ArrowDown 打开 listbox / 暴露 options | ✅（8 个 option，焦点进入搜索框） |
 | Enter 提交选中 / 关闭 / 焦点归还触发器 | ✅ |
-| Escape（listbox 打开时）关闭并焦点归还 | ✅（Lead 复测） |
-| subagent 的 `escape_returns_focus=false` | 伪失败：其 Enter 已先关闭 listbox，再按 Escape 不是有效测试 |
+| Escape（listbox 打开时）关闭 | ✅（subagent 与 Lead 均观察到 `aria-expanded=false`） |
+| Escape 后焦点归还触发器 | **未验证/存疑**：Lead 1 次成功；subagent 两次独立测量失败（一次落 BODY，一次落「查看说明: 区间坐标」按钮） |
 
-结论：自定义 combobox 的核心键盘路径可用；**120 次 Tab 才到**说明大量 SVG 特性节点占据 tab 顺序，
-是可访问性改进候选（未改产品）。
+**更正（subagent 复核指出）**：subagent 的 Escape 测试不是伪失败——其 `after_reopen_arrowdown`
+快照显示 Escape 前 listbox 明确打开（8 options、焦点在搜索框），Escape 后焦点未回触发器；另一次独立复测焦点落 BODY。
+因此准确结论是：**Escape 关闭通过、焦点归还存疑，需要复现/修复**；不能记为 pass，也不能把两次相反观察解释成测试顺序问题。
+
+**120 次 Tab 才到**类型 combobox（前约 100 个停靠点是图谱 SVG 特性行）是本轮实质的可访问性发现，是改进候选（未改产品）。
 
 ## 3. 多轮 trusted INP 代理（不是实验室级 INP）
 
 Event Timing（`durationThreshold=16`，只收 trusted）在 5 轮类型筛选交互中：
 
-- trusted 条目总数 **160**；5 轮中 4 轮有上报（1 轮交互 <16ms 未上报）；
-- 每轮最大值：**P50 20 ms / P95 24 ms / max 24 ms**；
-- 全部条目：**P50 24 ms / P95 48 ms / max 72 ms**；
-- `longtask` ≥50ms：0 个（本次测量内）。
+- trusted 条目总数 **163**（其中 132 条来自 Tab/键盘阶段；其余为筛选点击）；
+- **有效类型切换只有 n=1**：run3 的 5 轮中第 2–5 轮因 subagent driver 的 option 匹配大小写 bug（`rules["CDS"]` undefined）
+  没有切换成功，value/chip 停在 exon；因此 `per_round_max_ms=[24,16,16,24]` **不能**当作 n=5 的分位数；
+- 全部 trusted 条目：P50 **16 ms** / P95 **40 ms** / max **56 ms**（包含 Tab 走查，不是类型筛选 INP）；
+- `longtask` ≥50ms：**1 个（51 ms）**（最终 run）。
+
+**更正（subagent 复核指出）**：此前文档写「5 轮中 4 轮有条目 / 每轮 max P50 20、P95 24」高估了样本，
+应按 **n=1 有效切换**理解；subagent 已用修复后的 driver 重跑；最终 run 仍是 **n=1 有效切换**（rounds 2–4 的 option click 未提交请求类型），因此不能给出 n=5 分位数。
 
 限制：`durationThreshold=16` 漏报快交互、8ms 量化、n=5 远低于 web-vitals 的 50 交互/98th percentile 要求，
-无 CPU/网络 throttling，**不能写成正式 INP 或性能基线**；正式 INP 仍开放。
+无 CPU/网络 throttling，**不能写成正式 INP 或性能基线**；正式 INP 仍开放；当前只有 n=1 有效筛选轮 + 键盘阶段的 trusted 条目，不能给出 n=5 分位数。
 
 ## 4. repeat 轨道
 

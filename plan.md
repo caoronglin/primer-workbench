@@ -1117,7 +1117,7 @@ BUG/性能加固轮；Docker/跨平台项继续关闭。工作树仍未提交、
 
 - **密集注释**：chr1:1,000,000 → 1,001 bp、49 个特性；reference 34 / repeat(TE) 4；类型 combobox 8 项，选 `gene (5,892)` 后 **49→4**。subagent driver 选择器错误导致原结果 FAILED，Lead 修正后复测成功。
 - **键盘**：120 次 Tab 可达类型 combobox（DOM tab index 68）；ArrowDown 打开/暴露 8 options；Enter 提交并归还焦点；Escape（打开时）关闭并归还焦点（subagent 的 escape 伪失败是 Enter 已先关闭 listbox）；120 次 Tab 显示 SVG 特性节点占据 tab 顺序（改进候选，未改产品）。
-- **多轮 trusted INP 代理**：160 个 trusted Event Timing 条目，n=5 轮中 4 轮；每轮 max P50 20 / P95 24 / max 24 ms；全部条目 P50 24 / P95 48 / max 72 ms；longtask ≥50ms 0。**不是实验室级 INP**（durationThreshold=16、8ms 量化、n=5、无 throttling），正式 INP 仍开放。
+- **trusted INP 代理**：163 个 trusted Event Timing 条目（132 条键盘/Tab 阶段）；有效类型切换 **n=1**（subagent driver 大小写 bug 导致 5 轮中仅 1 轮真正切换），此前「n=5/4 轮」的判断已更正；全部条目 P50 16 / P95 40 / max 56 ms，**不能给 n=5 分位数**；longtask ≥50ms 1 个（51 ms）。不是实验室级 INP，正式 INP 仍开放。
 - **repeat**：不是类型 option；50kb 窗口 25 条、无分页可测；更密集位点未测。
 - **门禁**：无产品/测试变更，沿用第 49 轮后端 **1950 passed / exit 0** 与第 45 轮前端 **627 tests / 87 files**；Ruff/版本同步/文档链接复核通过。
 - **仍开放**：正式 INP（≥50 交互/98th percentile/throttling）、键盘 Shift+Tab/Home/End、120 Tab 改进、repeat 分页、慢盘/冷盘、真实跨网 RTT/gzip、>500k CDS 真实库。

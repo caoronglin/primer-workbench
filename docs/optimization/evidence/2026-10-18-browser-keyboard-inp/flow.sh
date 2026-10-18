@@ -12,7 +12,9 @@ set -uo pipefail
 
 WS=/mnt/data02/T25ronglin/code/primer
 EV="$WS/docs/optimization/evidence/2026-10-18-browser-keyboard-inp"
-J="$EV/logs"
+# LOGSUBDIR lets a re-run write somewhere else: a sibling agent cleaned up
+# logs/ mid-run once, which silently voided a whole evidence pass.
+J="$EV/${LOGSUBDIR:-logs}"
 mkdir -p "$J" "$EV/shots"
 LOG="$J/flow.log"; : > "$LOG"; : > "$J/wall.jsonl"
 cd "$WS" || exit 1
@@ -108,9 +110,21 @@ window.__tagOpt = (key) => {
   if (!hit && key === 'all' && opts.length) hit = opts[0];
   opts.forEach((o) => o.removeAttribute('data-ab-opt'));
   if (hit) hit.setAttribute('data-ab-opt', String(key));
+  // Geometry proof: options below the listbox's scroll clip are NOT hit-testable
+  // at their layout position, so a trusted click there lands on whatever is
+  // painted underneath and silently only closes the menu.
+  const lb = document.querySelector('[role="listbox"]');
+  const lbR = lb ? lb.getBoundingClientRect() : null;
+  const hitR = hit ? hit.getBoundingClientRect() : null;
+  const fullyInsideListboxClip = !!(lbR && hitR)
+    && hitR.top >= lbR.top - 1 && hitR.bottom <= lbR.bottom + 1
+    && hitR.height > 0;
   return {
     key: key, ruleFound: !!re, found: !!hit, optionCount: opts.length,
     label: hit ? txt(hit).slice(0, 60) : null,
+    fully_inside_listbox_clip: fullyInsideListboxClip,
+    listbox_rect: lbR ? { top: +lbR.top.toFixed(1), bottom: +lbR.bottom.toFixed(1), height: +lbR.height.toFixed(1) } : null,
+    target_rect: hitR ? { top: +hitR.top.toFixed(1), bottom: +hitR.bottom.toFixed(1), height: +hitR.height.toFixed(1) } : null,
     options: opts.map((o, i) => ({ i: i, text: txt(o).slice(0, 44), selected: o.getAttribute('aria-selected') }))
   };
 };
@@ -660,6 +674,11 @@ JSEOF
   optionCount: document.querySelectorAll('[role="option"]').length
 } }))()
 JSEOF
+  # Options past the listbox's scroll clip must be scrolled into view before a
+  # trusted click, otherwise the click lands outside the clip and only closes
+  # the menu (measured: gene/mRNA never committed without this).
+  T "round$i-scroll-opt" $AB scrollintoview "[role=\"option\"][data-ab-opt=\"$key\"]"
+  T "round$i-settle" $AB wait 400
   T "round$i-click-select" $AB click "[role=\"option\"][data-ab-opt=\"$key\"]"
   EV "round$i-end" <<JSEOF
 (async () => {

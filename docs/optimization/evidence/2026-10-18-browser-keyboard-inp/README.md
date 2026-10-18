@@ -6,12 +6,13 @@
 
 - 页面：chr1:1,000,000 提取成功，序列 1,001 bp、**49** 个特性节点；类型 combobox 存在（不是原生 select）。
 - 键盘：**120 次 Tab 可达**类型触发器（理论 DOM tab index 68）；`ArrowDown` 打开 listbox 并暴露 8 个 option；
-  `Enter` 提交选中并归还焦点；`Escape` 关闭。
-  subagent 的 `escape_returns_focus_to_trigger=false` 出现在 `Enter` 已关闭 listbox 之后，**不是有效的 Escape-while-open 测试**；
-  Lead 复测打开状态 Escape：`aria-expanded=false`、焦点正确回到触发器。
-- 多轮 trusted INP 代理（Event Timing）：**160** 个 trusted 条目，n=5 轮中 4 轮有条目；
-  每轮最大值 P50 **20 ms** / P95 **24 ms** / max **24 ms**；全部条目 P50 24 / P95 48 / max 72 ms。
-  限制：`durationThreshold=16` 漏报 <16ms、Chromium 8ms 量化、n=5 远低于 web-vitals n>=50 要求，**不是实验室级 INP**。
+  `Enter` 提交选中并归还焦点；`Escape` 关闭 listbox。
+  **焦点归还存疑**：subagent 两次独立测量 Escape 后焦点分别落 BODY 与「查看说明」按钮，Lead 一次成功；
+  没有定位到机制，不能记 pass，需要复现/修复。
+- trusted INP 代理（Event Timing）：**163** 个 trusted 条目（132 条键盘/Tab 阶段）；
+  **有效类型切换仍是 n=1**（修复后的 run 中 rounds 2–4 的 option click 仍未提交请求类型；failed_steps 明确记录）（driver 大小写 bug 使 5 轮中仅 1 轮真正切换，此前 n=5/4 轮说法已更正）；
+  全部 trusted 条目 P50 **16** / P95 **40** / max **56 ms**（含键盘 Tab 走查，不是筛选 INP），**不能给 n=5 分位数**。
+  限制：`durationThreshold=16` 漏报 <16ms、Chromium 8ms 量化、n=1 有效切换，**不是实验室级 INP**；本次另观测到 **1 个 51 ms longtask**。
 - repeat：类型 options **不含 repeat**；50 kb 窗口 repeat「本页 25 条 · 窗口共 25 条」，无分页（页大小内）；
   repeat 是独立轨道，不是「注释类型」。
 

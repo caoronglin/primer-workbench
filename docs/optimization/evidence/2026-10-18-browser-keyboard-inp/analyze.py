@@ -15,7 +15,8 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LOGS = HERE / "logs"
+LOGS = HERE / os.environ.get("ANALYZE_LOGS", "logs")
+OUT = HERE / os.environ.get("ANALYZE_OUT", "result.json")
 TZ = timezone(timedelta(hours=8))
 
 
@@ -232,6 +233,9 @@ def main() -> None:
             "option_found": tag.get("found"),
             "option_label": tag.get("label"),
             "option_count_when_open": tag.get("optionCount"),
+            "option_fully_inside_listbox_clip": tag.get("fully_inside_listbox_clip"),
+            "listbox_rect": tag.get("listbox_rect"),
+            "target_rect": tag.get("target_rect"),
             "menu_closed_before_open": (load(f"round{i}-closed-probe.json", {}) or {}).get("ariaExpanded") == "false",
             "selected_value": end.get("value"),
             "filter_chip": end.get("chip"),
@@ -375,11 +379,11 @@ def main() -> None:
         "repeat_is_a_type_option": rc.get("repeatListedAsType"),
         "repeat_pagination": repeat.get("pagination"),
     }
-    (HERE / "result.json").write_text(
+    (OUT).write_text(
         json.dumps(result, ensure_ascii=False, indent=2, sort_keys=False) + "\n", encoding="utf-8"
     )
     print(json.dumps(result["headline"], ensure_ascii=False, indent=2))
-    print("wrote", HERE / "result.json")
+    print("wrote", OUT)
 
 
 if __name__ == "__main__":
