@@ -1,0 +1,8 @@
+{
+  "compared_files": 44,
+  "byte_identical_in_both_archives": true,
+  "artifacts_sha256": {
+    "primer_web-3.9.0-cp314-cp314-linux_x86_64.whl": "60ae7d9df7b74f1ad34008165cf8356b839ea96feae2501507dc4cfd5314c0e7",
+    "primer_web-3.9.0.tar.gz": "23014dfd38107ed6ae7fd31805da3d9059c948ec61893d4430403d1797ae2d2e"
+  }
+}

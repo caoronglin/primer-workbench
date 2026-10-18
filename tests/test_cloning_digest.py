@@ -380,3 +380,44 @@ def test_enzyme_catalog_lists_sites_and_flags_type_ijs():
     assert by_name["EcoRI"]["overhang"] == -4
     assert by_name["BsaI"]["capability"] == "unverified_type_ijs"
     assert by_name["EcoRI"]["capability"] == "supported"
+
+
+@pytest.mark.parametrize("selected", ["first", "second"])
+@requires_biopython
+def test_saved_multirecord_template_digest_matches_pasted(tmp_path, monkeypatch, selected):
+    """保存模板必须消费被跳过的序列，且结果与同一条粘贴序列一致。"""
+    from types import SimpleNamespace
+
+    from primer3.web.repositories import upload_repository
+    from primer3.web.services import genome_service
+
+    path = tmp_path / "templates.fa"
+    sequences = {"first": "AAAAACCCCC", "second": ECORI_TEMPLATE}
+    path.write_text("".join(f">{name}\n{sequence}\n" for name, sequence in sequences.items()))
+    monkeypatch.setattr(upload_repository, "get_upload_repository", lambda: SimpleNamespace(get_path=lambda _: path))
+    monkeypatch.setattr(genome_service, "get_genome_service", lambda: SimpleNamespace(
+        get_genome_info=lambda _: {"genome_id": "reference", "seqids": list(sequences)}))
+    service = CloningService()
+    actual = service.digest({"template_id": "reference", "seqid": selected, "enzymes": ["EcoRI"]})
+    expected = service.digest({"sequence": sequences[selected], "enzymes": ["EcoRI"]})
+    assert actual["enzymes"] == expected["enzymes"]
+    assert actual["sequence_length"] == len(sequences[selected])
+    assert actual["source"]["seqid"] == selected
+
+
+def test_saved_digest_template_enforces_same_size_limit_as_pasted(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from primer3.web.repositories import upload_repository
+    from primer3.web.schemas.cloning import MAX_DIGEST_SEQUENCE_LENGTH
+    from primer3.web.services import genome_service
+
+    path = tmp_path / "oversize.fa"
+    with path.open("wb") as handle:
+        handle.write(b">large\n")
+        handle.write(b"A" * (MAX_DIGEST_SEQUENCE_LENGTH + 1))
+    monkeypatch.setattr(upload_repository, "get_upload_repository", lambda: SimpleNamespace(get_path=lambda _: path))
+    monkeypatch.setattr(genome_service, "get_genome_service", lambda: SimpleNamespace(
+        get_genome_info=lambda _: {"seqids": ["large"]}))
+    with pytest.raises(ValueError, match="2000000"):
+        CloningService()._resolve_template(DigestRequest(template_id="reference", enzymes=["EcoRI"]))

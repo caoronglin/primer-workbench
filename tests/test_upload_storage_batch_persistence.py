@@ -223,6 +223,49 @@ def test_chunked_gzip_fasta_is_decompressed_before_index_storage(tmp_path, monke
     assert Path(result["stored_path"]).read_bytes() == plain
 
 
+@pytest.mark.parametrize("via", ["save_stream", "chunked"])
+def test_reidentical_upload_replaces_payload_without_unlinking_it(
+    tmp_path, monkeypatch, via,
+):
+    """Re-publishing identical content must not delete the live payload first.
+
+    Both write paths used to ``unlink()`` the existing content-addressed payload
+    before moving the new copy over it, so a concurrent reader that opened that
+    path in the gap got ``FileNotFoundError``. Instrument ``Path.unlink`` for the
+    second save: the destination payload may be replaced atomically, but it must
+    never be removed. It must also stay readable and keep its content hash.
+    """
+    storage = _storage(tmp_path, monkeypatch)
+    payload = b">chr1\nACGTACGT\n"
+
+    def publish():
+        if via == "save_stream":
+            return storage.save_stream("reference.fa", BytesIO(payload), "text/plain", "fasta")
+        upload = storage.init_upload("reference.fa", len(payload), "text/plain", "fasta")
+        storage.write_chunk(upload["upload_id"], 0, payload)
+        return storage.complete_upload(upload["upload_id"])
+
+    first = publish()
+    stored = Path(first["stored_path"])
+    assert stored.read_bytes() == payload
+
+    unlinked: list[Path] = []
+    original_unlink = Path.unlink
+
+    def recording_unlink(self, *args, **kwargs):
+        unlinked.append(self)
+        return original_unlink(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", recording_unlink)
+    second = publish()
+
+    assert second["file_hash"] == first["file_hash"]
+    assert Path(second["stored_path"]) == stored
+    assert stored not in unlinked, "the live payload was deleted before its atomic replacement"
+    assert stored.read_bytes() == payload
+    assert storage.get_path(second["file_hash"]) == stored
+
+
 @pytest.mark.parametrize(
     ("filename", "payload", "expected_format"),
     [
@@ -379,7 +422,7 @@ def test_batch_result_and_export_survive_executor_restart(tmp_path, monkeypatch)
     )
     monkeypatch.setattr(
         "primer3.web.services.batch_service._primer_results_to_pairs",
-        lambda runner, result: [pair.copy()],
+        lambda runner, result, **kwargs: [pair.copy()],
     )
 
     first_executor = JobExecutor(max_workers=1)
@@ -425,3 +468,57 @@ def test_batch_result_and_export_survive_executor_restart(tmp_path, monkeypatch)
         assert b"ACGTACGT" in content
     finally:
         restarted_executor.shutdown()
+
+
+@pytest.mark.parametrize("compressed", [False, True])
+def test_completion_preserves_raw_and_canonical_digests(tmp_path, monkeypatch, compressed):
+    """Compressed transport and canonical storage must retain distinct identities."""
+    import hashlib
+
+    storage = _storage(tmp_path, monkeypatch)
+    payload = b">chr1\n" + b"ACGT" * 100 + b"\n"
+    raw = gzip.compress(payload) if compressed else payload
+    upload = storage.init_upload("reference.fa.gz" if compressed else "reference.fa", len(raw))
+    upload_id = upload["upload_id"]
+    storage.write_chunk(upload_id, 0, raw[:10])
+    storage.write_chunk(upload_id, 1, raw[10:])
+    result = storage.complete_upload(upload_id, hashlib.sha256(raw).hexdigest().upper())
+    assert result["file_hash"] == hashlib.sha256(payload).hexdigest()
+    assert Path(result["stored_path"]).read_bytes() == payload
+    assert not (storage.tmp_dir / upload_id).exists()
+
+
+def test_concurrent_chunked_uploads_complete_without_cross_talk(tmp_path, monkeypatch):
+    """Eight simultaneous chunked uploads keep their own staging/locks/result."""
+    import gzip
+    from concurrent.futures import ThreadPoolExecutor
+
+    from primer3.web.storage.uploads import UploadStorage
+
+    monkeypatch.setenv("PRIMER_DATA_DIR", str(tmp_path / "data"))
+    storage = UploadStorage()
+
+    payloads = []
+    for index in range(8):
+        plain = (b">chr%d concurrent\n" % index) + (b"ACGT" * (2000 + index * 137)) + b"\n"
+        payloads.append(gzip.compress(plain, compresslevel=1))
+
+    def upload_one(packed: bytes, filename: str):
+        upload = storage.init_upload(filename, len(packed), "application/gzip", "fasta")
+        boundary = len(packed) // 3
+        storage.write_chunk(upload["upload_id"], 0, packed[:boundary])
+        storage.write_chunk(upload["upload_id"], 1, packed[boundary:2 * boundary])
+        storage.write_chunk(upload["upload_id"], 2, packed[2 * boundary:])
+        return storage.complete_upload(upload["upload_id"])
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(upload_one, payloads, [f"concurrent-{i}.fasta.gz" for i in range(8)]))
+
+    assert len({result["file_hash"] for result in results}) == 8
+    assert len({result["stored_path"] for result in results}) == 8
+    for index, result in enumerate(results):
+        stored = Path(result["stored_path"]).read_bytes()
+        assert stored.startswith(b">chr%d concurrent" % index)
+        assert result["compressed"] is True
+    assert list(storage.tmp_dir.rglob("*")) == []
+    assert len(list(storage.uploads_dir.rglob("genome_meta.json"))) == 0  # chunked finalize never writes here

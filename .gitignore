@@ -12,6 +12,7 @@ dist/
 .coverage
 htmlcov/
 .venv/
+.venv315/
 venv/
 env/
 # 云原生开发在 .venv 内落下的解释器记录 / 备份（运行时产物）

@@ -1,0 +1,15 @@
+{
+  "files_per_package": 45,
+  "web_assets": 41,
+  "source_files": [
+    "primer3/web/services/outward_design_service.py",
+    "primer3/web/schemas/cloning.py",
+    "primer3/web/api/v1/cloning.py",
+    "primer3/web/genome/gene_cds.py"
+  ],
+  "byte_identical": true,
+  "artifacts": {
+    "primer_web-3.9.0-cp314-cp314-linux_x86_64.whl": "77a43bd6738a41b533a25e90c6173c6c5c18959de76d53c5bc645fa2120139db",
+    "primer_web-3.9.0.tar.gz": "fa9c893f4c4c15eeceff849facf1dbcd192f47d752d891915fb3e2e58f673c66"
+  }
+}

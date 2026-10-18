@@ -52,6 +52,7 @@ def test_bounded_fifo_admission_and_queue_metrics(tmp_path, monkeypatch):
             executor.submit("rejected", lambda job: "third")
         assert error.value.status_code == 429
         assert error.value.error_code == "job_queue_full"
+        assert error.value.headers == {"Retry-After": "1"}
         assert error.value.details["queued"] == 1
     finally:
         release.set()
@@ -473,3 +474,42 @@ def test_concurrent_duplicate_submissions_share_one_slot(tmp_path, monkeypatch):
         release.set()
         executor.shutdown()
     assert executions == 1
+
+
+def test_reuse_active_requires_matching_owner_and_active_dedupe_key(tmp_path, monkeypatch):
+    from primer3.web.job_owner import reset_job_owner, set_job_owner
+
+    monkeypatch.setenv("PRIMER_DATA_DIR", str(tmp_path))
+    executor = JobExecutor(max_workers=1, queue_size=1)
+    release = threading.Event()
+
+    def blocking(job):
+        assert release.wait(10)
+        return True
+
+    job = None
+    try:
+        token = set_job_owner("owner-a")
+        try:
+            job = executor.submit("genome_upload", blocking, dedupe_key="upload-finalize:example")
+            assert executor.reuse_active("genome_upload", "upload-finalize:example") is job
+            assert job.deduplicated_submissions == 1
+            assert executor.reuse_active("other_type", "upload-finalize:example") is None
+        finally:
+            reset_job_owner(token)
+        for owner in ("owner-b", None):
+            token = set_job_owner(owner)
+            try:
+                assert executor.reuse_active("genome_upload", "upload-finalize:example") is None
+            finally:
+                reset_job_owner(token)
+        release.set()
+        job._future.result(timeout=5)
+        token = set_job_owner("owner-a")
+        try:
+            assert executor.reuse_active("genome_upload", "upload-finalize:example") is None
+        finally:
+            reset_job_owner(token)
+    finally:
+        release.set()
+        executor.shutdown()

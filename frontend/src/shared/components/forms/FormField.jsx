@@ -1,3 +1,5 @@
+import { useId } from "react"
+import ContextHelp from "@/shared/components/feedback/ContextHelp"
 import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
 
@@ -13,15 +15,18 @@ export default function FormField({
   htmlFor,
   labelId,
   hint,
+  hintPopover = false,
   error,
   required,
   children,
   className,
 }) {
+  const helpId = useId()
+  const longHint = hintPopover && Boolean(hint)
   return (
     <div className={cn("grid gap-1.5", className)}>
       {label && (
-        <Label
+        <div className="flex items-center gap-1"><Label
           id={labelId}
           htmlFor={htmlFor}
           className={cn(
@@ -31,9 +36,11 @@ export default function FormField({
         >
           {label}
         </Label>
+        {longHint && !error && <ContextHelp helpId={htmlFor || helpId} title={label} firstVisit={false}>{hint}</ContextHelp>}
+        </div>
       )}
       {children}
-      {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && !longHint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   )

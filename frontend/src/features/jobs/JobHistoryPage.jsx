@@ -11,8 +11,8 @@ import { useT, useI18n } from "@/shared/lib/i18n"
 import { isActiveJobStatus, normalizeJobStatus, useCancelJob, useJobDetails, useJobHistory, useJobQueueStatus } from "./useJobHistory"
 
 const STATUS_OPTIONS = ["pending", "queued", "running", "completed", "failed", "cancelled", "interrupted"]
-const JOB_TYPE_OPTIONS = ["primer_design", "genome_upload", "genome_resource_install", "genome_scan_cds", "annotation_upload", "specificity_check", "batch_design", "promoter_design", "export"]
-const JOB_TYPE_KEYS = { primer_design: "jobs.type.primerDesign", design: "jobs.type.primerDesign", genome_upload: "jobs.type.genomeUpload", genome_resource_install: "jobs.type.genomeResourceInstall", genome_scan_cds: "jobs.type.genomeScanCds", annotation_upload: "jobs.type.annotationUpload", specificity_check: "jobs.type.specificityCheck", batch_design: "jobs.type.batchDesign", promoter_design: "jobs.type.promoterDesign", export: "jobs.type.export" }
+const JOB_TYPE_OPTIONS = ["outward_design", "primer_design", "genome_upload", "genome_resource_install", "genome_scan_cds", "gene_cds_extract", "annotation_upload", "specificity_check", "batch_design", "promoter_design", "export"]
+const JOB_TYPE_KEYS = { outward_design: "outward.title", primer_design: "jobs.type.primerDesign", design: "jobs.type.primerDesign", genome_upload: "jobs.type.genomeUpload", genome_resource_install: "jobs.type.genomeResourceInstall", genome_scan_cds: "jobs.type.genomeScanCds", gene_cds_extract: "jobs.type.geneCdsExtract", annotation_upload: "jobs.type.annotationUpload", specificity_check: "jobs.type.specificityCheck", batch_design: "jobs.type.batchDesign", promoter_design: "jobs.type.promoterDesign", export: "jobs.type.export" }
 const RAW_VALUE_LIMIT = 12_000
 
 export function formatJobType(jobType, t) {

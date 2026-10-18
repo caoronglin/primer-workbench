@@ -1,0 +1,50 @@
+{
+  "fingerprint": {
+    "python": "3.14.8",
+    "python_build": "main",
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+    "kernel": "7.0.0-38-generic",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "cpu_count_logical": 256,
+    "mem_total": "1051887600 kB",
+    "scratch_fs_type": "ext2/ext3",
+    "measured_at": "2026-10-18T00:53:47+0800",
+    "git_head": "0d7c117"
+  },
+  "target": "7b_xlsx_banded_fill_cost",
+  "synthetic": true,
+  "rows": 1000,
+  "columns": 60,
+  "hypothesis": "openpyxl Worksheet.__getitem__ resolves min_col/max_col by scanning every cell (worksheet.py:358-374), so `for cell in sheet[row_index]` over N/2 rows is O(N^2)",
+  "replica_product_row_slice_ms": {
+    "n": 3,
+    "unit": "ms",
+    "p50": 2649.0083,
+    "p95": 2773.4059,
+    "min": 2577.3151,
+    "max": 2773.4059,
+    "mean": 2666.5765
+  },
+  "replica_direct_cell_fill_ms": {
+    "n": 3,
+    "unit": "ms",
+    "p50": 1001.921,
+    "p95": 1089.5317,
+    "min": 1000.4811,
+    "max": 1089.5317,
+    "mean": 1030.6446
+  },
+  "product_service_to_xlsx_ms": {
+    "n": 3,
+    "unit": "ms",
+    "p50": 2603.2083,
+    "p95": 2672.9635,
+    "min": 2592.2566,
+    "max": 2672.9635,
+    "mean": 2622.8095
+  },
+  "product_bytes": 509410,
+  "direct_bytes": 509408,
+  "identical_size": false,
+  "speedup_x": 2.6
+}

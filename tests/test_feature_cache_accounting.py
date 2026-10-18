@@ -175,5 +175,7 @@ class TestBudgetSemantics:
     def test_budget_is_accounting_not_process_rss(self, service, tmp_path):
         """Documented semantics: the budget bounds estimated resident cache
         bytes, not the process RSS or a tracemalloc peak."""
-        assert service._feature_cache_max_bytes == 200 * 1024 * 1024
+        # Default comes from Settings.feature_cache_max_mb (512); the setting is
+        # what bounds estimated resident cache bytes, not process RSS.
+        assert service._feature_cache_max_bytes == 512 * 1024 * 1024
         assert isinstance(service._feature_cache_max_bytes, int)

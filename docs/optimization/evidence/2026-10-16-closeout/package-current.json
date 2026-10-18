@@ -1,0 +1,14 @@
+{
+  "artifacts": {
+    "primer_web-3.9.0-cp314-cp314-linux_x86_64.whl": {
+      "sha256": "633b9fd8563037db024cbdc2dc4a227ae87f0f136265b234c1ed5abed4dc6091",
+      "bytes": 14581102
+    },
+    "primer_web-3.9.0.tar.gz": {
+      "sha256": "a688b2a05c480371d742343c75cca511c402acd81d4889ebb82877f89212be60",
+      "bytes": 14137263
+    }
+  },
+  "gene_cds_and_all_embedded_assets_match": true,
+  "scope": "local wheel/sdist; not portable releases"
+}

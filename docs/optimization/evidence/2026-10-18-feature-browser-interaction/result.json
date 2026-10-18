@@ -1,0 +1,21 @@
+{
+  "browser": {
+    "page": "primer-design, B73, coordinate mode chr1:100000, extract region",
+    "sequence_length": 1001,
+    "extract_elapsed_ms": 707,
+    "features_rendered": 5,
+    "wait_for_features_ms": 3154,
+    "api": [
+      {"url": "/genomes/<b73>/features?page=1&page_size=100&type=cds&seqid=chr1&start=99500&end=100500", "duration_ms": 3927, "bytes": 403},
+      {"url": "/genomes/<b73>/region?seqid=chr1&position=100000&upstream=4999&downstream=5000", "duration_ms": 19, "bytes": 10571},
+      {"url": "/genomes/<b73>/feature-types?seqid=chr1&track=reference", "duration_ms": 17, "bytes": 670},
+      {"url": "/genomes/<b73>/region?seqid=chr1&position=100000&upstream=500&downstream=500", "duration_ms": 691, "bytes": 1568},
+      {"url": "/genomes/<b73>/features?page=1&page_size=500&seqid=chr1&start=95001&end=105000&track=repeat", "duration_ms": 3831, "bytes": 2371}
+    ],
+    "clicked_feature_dialog": "TE / 重复序列 Zm02117_AC177838_1 · chr1:86,444–98,123 · Mutator_TIR_transposon · 链 - · GFF/GTF 属性可见"
+  },
+  "repeat_track_cache_tuning": {
+    "cap_512": {"query_ms": [2418.2, 2302.5], "cache_entries": 0, "rss_mb": 116.3},
+    "cap_1024": {"query_ms": [2141.9, 53.9], "cache_entries": 1, "cache_bytes_mb": 518.1, "rss_mb": 457.3}
+  }
+}

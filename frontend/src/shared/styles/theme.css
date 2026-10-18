@@ -199,10 +199,13 @@ main {
   scrollbar-gutter: stable;
 }
 
-button, input, select, textarea {
-  font-family: inherit;
-  font-size: inherit;
-  color: inherit;
+/* 基础继承留在 base 层，让组件字号与主题前景色工具类正常生效。 */
+@layer base {
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
 }
 
 code, pre, kbd, samp, .mono, .dna-sequence, textarea.mono {

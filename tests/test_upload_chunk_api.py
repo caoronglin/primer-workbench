@@ -74,6 +74,9 @@ def test_chunk_completion_returns_202_and_queues_one_finalize_job(client, tmp_pa
     queued = {}
 
     class Executor:
+        def reuse_active(self, kind, dedupe_key):
+            return None
+
         def submit(self, kind, worker, **kwargs):
             queued.update({"kind": kind, "worker": worker, **kwargs})
             return SimpleNamespace(job_id="finalize-job", status="queued")
@@ -119,3 +122,22 @@ def test_chunk_completion_returns_202_and_queues_one_finalize_job(client, tmp_pa
     assert second.json()["job_id"] == "finalize-job"
     assert queued["dedupe_key"] == f"upload-finalize:{upload_id}"
 
+
+
+def test_direct_gzip_upload_with_mid_stream_corruption_is_a_422(client):
+    """A corrupt deflate body used to escape as ``zlib.error`` -> HTTP 500."""
+    import gzip
+
+    plain = b">chr1\n" + b"ACGT" * 1024 + b"\n"
+    packed = bytearray(gzip.compress(plain, compresslevel=1))
+    for offset in (20, 40, 60):
+        if offset < len(packed):
+            packed[offset] ^= 0xFF
+
+    response = client.post(
+        "/api/v1/uploads",
+        files={"file": ("corrupt-body.fasta.gz", bytes(packed), "application/gzip")},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "validation_error"

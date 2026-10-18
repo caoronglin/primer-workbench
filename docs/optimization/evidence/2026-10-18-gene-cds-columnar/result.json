@@ -1,0 +1,44 @@
+{
+  "dataset": "primer-data B73 v5 (real)",
+  "machine": "AMD EPYC 7763 / Linux 7.0.0-38 / Python 3.14.8",
+  "rows": [
+    {
+      "gene": "Zm00001eb000010",
+      "same_result": true,
+      "tuple_ms": 5877.3,
+      "columnar_ms": 5011.3,
+      "speedup": 1.17
+    },
+    {
+      "gene": "Zm00001eb100000",
+      "same_result": true,
+      "tuple_ms": 5718.9,
+      "columnar_ms": 4968.1,
+      "speedup": 1.15
+    },
+    {
+      "gene": "Zm00001eb300000",
+      "same_result": true,
+      "tuple_ms": 5810.4,
+      "columnar_ms": 4995.6,
+      "speedup": 1.16
+    },
+    {
+      "gene": "Zm00001eb500000",
+      "same_result": true,
+      "tuple_ms": 5661.9,
+      "columnar_ms": 4831.3,
+      "speedup": 1.17
+    },
+    {
+      "gene": "Zm00001eb700000",
+      "same_result": true,
+      "tuple_ms": 5582.3,
+      "columnar_ms": 4897.1,
+      "speedup": 1.14
+    }
+  ],
+  "rss_tuple_mb": 441.7,
+  "rss_columnar_mb": 318.2,
+  "note": "columnar CDS arrays + interned seqid/strand instead of one tuple+frozenset per row"
+}

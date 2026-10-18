@@ -60,6 +60,8 @@ _RESOURCE_BY_JOB_TYPE = {
     "specificity_check": "external",
     "genome_upload": "io",
     "genome_resource_install": "io",
+    "gene_cds_extract": "io",
+    "outward_design": "cpu",
     "annotation_upload": "io",
 }
 
@@ -1148,6 +1150,22 @@ class JobExecutor:
             self._jobs[job.job_id] = job
         self._persist(job)
         return job
+
+    def reuse_active(self, job_type: str, dedupe_key: str) -> Job | None:
+        """复用当前所有者的活动任务，供请求在检查易变文件前调用。"""
+        owner_id = current_job_owner()
+        if not owner_id:
+            return None
+        key = (owner_id, job_type, hashlib.sha256(dedupe_key.strip().encode("utf-8")).hexdigest())
+        with self._condition:
+            job_id = self._active_dedupe.get(key)
+            job = self._jobs.get(job_id) if job_id else None
+            if not self._accepting or job is None or job.status in _TERMINAL_STATUSES:
+                return None
+            job.deduplicated_submissions += 1
+            self._deduplicated_submissions += 1
+            self._persist(job)
+            return job
 
     def get(self, job_id: str, owner_id: str | None = None) -> Job | None:
         with self._lock:

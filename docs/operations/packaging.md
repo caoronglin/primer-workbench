@@ -31,7 +31,7 @@ primer --host 127.0.0.1 --port 8000 --no-browser
 ```bash
 # Prepare the Python build backend and pinned release tool
 pip install --upgrade "setuptools>=84.0.0" "wheel>=0.48.0"
-pip install "pyinstaller==6.22.1"
+pip install "pyinstaller==6.22.3"
 python scripts/prepare_tools.py
 
 # Build Primer3 command-line binaries and native extensions from source

@@ -119,6 +119,30 @@ class TestRegistryPrimitives:
             pass
 
 
+class TestGenomeIdFromMetadata:
+    """Content-addressed uploads name their genome by file hash.
+
+    Uploads are stored under ``uploads/<hash[:2]>/<hash>`` and the API returns
+    that digest as ``genome_id``, so an index job carrying only ``file_hash``
+    is reading exactly the genome a DELETE targets.
+    """
+
+    def test_file_hash_names_the_genome(self):
+        assert GenomeReferenceRegistry.genome_id_from_metadata({"file_hash": GENOME_A}) == GENOME_A
+
+    def test_an_explicit_genome_id_wins_over_file_hash(self):
+        metadata = {"genome_id": GENOME_A, "file_hash": GENOME_B}
+        assert GenomeReferenceRegistry.genome_id_from_metadata(metadata) == GENOME_A
+        # Order in the dict must not change the documented precedence.
+        metadata = {"file_hash": GENOME_B, "genome_id": GENOME_A}
+        assert GenomeReferenceRegistry.genome_id_from_metadata(metadata) == GENOME_A
+
+    def test_unrelated_metadata_does_not_name_a_genome(self):
+        assert GenomeReferenceRegistry.genome_id_from_metadata({"resource_id": GENOME_A}) is None
+        assert GenomeReferenceRegistry.genome_id_from_metadata({"filename": "genome.fa"}) is None
+        assert GenomeReferenceRegistry.genome_id_from_metadata(None) is None
+
+
 @pytest.fixture
 def client_with_genome(tmp_path, monkeypatch):
     monkeypatch.setenv("PRIMER_DATA_DIR", str(tmp_path / "data"))
@@ -236,4 +260,36 @@ class TestDeleteEndpointContract:
             executor.wait_for_idle(timeout=10) if hasattr(executor, "wait_for_idle") else None
         # Once the job is gone the same delete must succeed.
         assert _wait_until(lambda: client_with_genome.request("DELETE", f"/api/v1/genomes/{genome_id}").status_code != 409)
+        assert genome_id not in {item["genome_id"] for item in client_with_genome.get("/api/v1/genomes").json()["genomes"]}
+
+    def test_a_file_hash_job_holds_the_reference_while_it_runs(self, client_with_genome):
+        # Upload indexing jobs carry only ``metadata={"file_hash": ...}`` but the
+        # API exposes that same hash as ``genome_id``; the delete guard must
+        # resolve it, or a DELETE deletes the payload under the running job.
+        genome_id = _register_genome(client_with_genome)
+        registry = client_with_genome.app.state.genome_references
+        executor = client_with_genome.app.state.executor
+        started = threading.Event()
+        release = threading.Event()
+
+        def blocked_index_job(job=None, **kwargs):
+            started.set()
+            assert release.wait(10), "test never released the index job"
+            return {"indexed": True}
+
+        executor.submit("index", blocked_index_job, metadata={"file_hash": genome_id}, priority="background")
+        assert started.wait(5), "job never started"
+        try:
+            assert registry.readers(genome_id), "file_hash job did not hold the genome reference"
+            response = client_with_genome.request("DELETE", f"/api/v1/genomes/{genome_id}")
+            assert response.status_code == 409, response.text
+            assert response.json()["error"]["details"]["job_ids"], "409 did not name the blocking job"
+        finally:
+            release.set()
+        # The reference is released when the job exits, so the same delete that
+        # was refused above now succeeds.
+        assert _wait_until(lambda: not registry.readers(genome_id), timeout=10), "job leaked its reference"
+        response = client_with_genome.request("DELETE", f"/api/v1/genomes/{genome_id}")
+        assert response.status_code == 200, response.text
+        assert response.json()["deleted"] is True
         assert genome_id not in {item["genome_id"] for item in client_with_genome.get("/api/v1/genomes").json()["genomes"]}

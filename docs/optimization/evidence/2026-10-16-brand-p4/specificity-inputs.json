@@ -1,0 +1,182 @@
+{
+  "machine": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+  "python": "3.14.6",
+  "engine": {
+    "available": true,
+    "source": "system",
+    "version": "2.17.0+"
+  },
+  "fixture_sha256": "211aed1e9482ed391d18140b15add849c52d9ecf8c7692b926cb01c7e88e97b0",
+  "cases_sha256": "53cd8ff22e0f70862bdd06ca90963f1fa0231c1e5dcdf93b3e157d2480d1a3c5",
+  "input_pairs": 22,
+  "input_oligos": 44,
+  "params": {
+    "max_mismatches": 3,
+    "max_gaps": 1,
+    "site_limit": 100,
+    "threads": 1,
+    "max_amplicon_length": 2000
+  },
+  "prepare_and_first_run_ms": 16242.621035999036,
+  "n": 5,
+  "search_p50_ms": 15677.166566005326,
+  "search_p95_ms": 21158.355827996274,
+  "counts": [
+    {
+      "pair_id": "exact_on_target",
+      "left_hits": 1,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "five_prime_mismatch_1_1",
+      "left_hits": 0,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "five_prime_mismatch_1_2",
+      "left_hits": 0,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "five_prime_mismatch_2_1",
+      "left_hits": 0,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "five_prime_mismatch_2_2",
+      "left_hits": 0,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "five_prime_mismatch_3_1",
+      "left_hits": 0,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "five_prime_mismatch_3_2",
+      "left_hits": 0,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "three_prime_seed_mismatch_1_1",
+      "left_hits": 1,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "three_prime_seed_mismatch_1_2",
+      "left_hits": 1,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "three_prime_seed_mismatch_2_1",
+      "left_hits": 1,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "three_prime_seed_mismatch_2_2",
+      "left_hits": 1,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "terminal_mismatch_1",
+      "left_hits": 1,
+      "right_hits": 0,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "terminal_mismatch_2",
+      "left_hits": 1,
+      "right_hits": 0,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "indel_paralog_1bp",
+      "left_hits": 1,
+      "right_hits": 1,
+      "gapped_hits": 1,
+      "truncated": false
+    },
+    {
+      "pair_id": "indel_paralog_2bp",
+      "left_hits": 1,
+      "right_hits": 1,
+      "gapped_hits": 1,
+      "truncated": false
+    },
+    {
+      "pair_id": "indel_paralog_3bp",
+      "left_hits": 1,
+      "right_hits": 1,
+      "gapped_hits": 1,
+      "truncated": false
+    },
+    {
+      "pair_id": "tandem_repeat_1",
+      "left_hits": 2,
+      "right_hits": 2,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "tandem_repeat_2",
+      "left_hits": 2,
+      "right_hits": 2,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "cross_chromosome_one_sided_1",
+      "left_hits": 1,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "cross_chromosome_one_sided_2",
+      "left_hits": 1,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "distance_over_2000_1",
+      "left_hits": 1,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    },
+    {
+      "pair_id": "distance_over_2000_2",
+      "left_hits": 1,
+      "right_hits": 1,
+      "gapped_hits": 0,
+      "truncated": false
+    }
+  ],
+  "production_filter_enabled": false,
+  "limitation": "B1 synthetic fixture only. No k-mer recall or whole-genome speed claim."
+}

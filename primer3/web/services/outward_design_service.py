@@ -33,6 +33,7 @@ from ..genome.circular import (
     right_binding_to_half_open,
 )
 from ..schemas.cloning import (
+    MAX_OUTWARD_SEQUENCE_LENGTH,
     OriginalSegment,
     OutwardDesignRequest,
     OutwardDesignResponse,
@@ -47,35 +48,9 @@ _COORDINATE_CONTRACT = (
     "canonical 0..L-1, and a wrapped amplicon is returned as two segments"
 )
 
-# Measured on the vendored primer3-py 2.3.0 over libprimer3 2.6.1, on a fixed
-# 540 bp random backbone (seed 7):
-#
-#   SEQUENCE_PRIMER_PAIR_OK_REGION_LIST  rejected outright — the bindings write
-#                                          the dict as a global tag, and the
-#                                          engine's boulder parser answers
-#                                          "Illegal SEQUENCE_PRIMER_PAIR_OK_
-#                                          REGION_LIST value: 0,70 ; 470,70"
-#   PRIMER_PAIR_OK_REGION_LIST           accepted and silently inert — three
-#                                          different constraints (0-70/470-540,
-#                                          300-370/400-470, none) all return the
-#                                          identical pair LEFT [275, 20] RIGHT
-#                                          [390, 20]
-#
-# libprimer3 does parse the first spelling (read_boulder.c:329,
-# `COMPARE_2_INTERVAL_LIST("SEQUENCE_PRIMER_PAIR_OK_REGION_LIST", &sa->ok_regions)`)
-# and does enforce it (libprimer3.c:3561-3578), so the capability exists in the
-# engine and is lost in the binding's argument marshalling.
-#
-# The design document's stop condition applies: a constraint the engine does not
-# enforce must not be reconstructed by filtering its output and reporting the
-# survivors as a constrained design. So the windows are applied here, every
-# candidate they reject is reported, and the payload says plainly that the
-# engine did not enforce them.
-POSITION_CONSTRAINT_UNAVAILABLE = (
-    "Primer3 did not enforce the declared binding windows: the vendored bindings reject "
-    "SEQUENCE_PRIMER_PAIR_OK_REGION_LIST and ignore PRIMER_PAIR_OK_REGION_LIST. Candidates "
-    "outside your windows are listed as rejected, not counted as a constrained design."
-)
+# The binding requires a list of four-value regions: left start/length,
+# right start/length. Two separate two-value regions are not equivalent.
+POSITION_CONSTRAINT_NOTE = "SEQUENCE_PRIMER_PAIR_OK_REGION_LIST (four-value windows); coordinates independently verified."
 
 
 # The smallest product worth asking for. Below this the two windows cannot both
@@ -130,7 +105,7 @@ class OutwardDesignService:
         from ..primer3_adapter import get_runner
 
         return get_runner()
-    def _resolve_sequence(self, request: OutwardDesignRequest) -> tuple[str, dict[str, Any]]:
+    def _resolve_sequence(self, request: OutwardDesignRequest, job=None) -> tuple[str, dict[str, Any]]:
         if request.sequence:
             return _clean_sequence(request.sequence), {"source": "pasted", "template_id": None, "seqid": None}
 
@@ -156,20 +131,58 @@ class OutwardDesignService:
                 f"Template {genome_id} holds {len(seqids)} sequences ({', '.join(seqids[:5])}"
                 f"{'...' if len(seqids) > 5 else ''}); pass seqid to choose one."
             )
-        for seqid, _description, chunks in stream_sequences(path):
-            if wanted and seqid != wanted:
-                continue
-            return _clean_sequence("".join(chunks)), {
-                "source": "template",
-                "template_id": genome_id,
-                "seqid": seqid,
-            }
-        from ..errors import NotFoundError
+        records = stream_sequences(path)
+        try:
+            for seqid, _description, chunks in records:
+                if wanted and seqid != wanted:
+                    # All records share the parser's file handle; drain skipped
+                    # records before advancing, without retaining their sequence.
+                    for _chunk in chunks:
+                        if job:
+                            job.cancellation_token.check()
+                    continue
+                parts = []
+                length = 0
+                for chunk in chunks:
+                    if job:
+                        job.cancellation_token.check()
+                    length += len(chunk)
+                    if length > MAX_OUTWARD_SEQUENCE_LENGTH:
+                        raise ValidationError(f"Circular template exceeds {MAX_OUTWARD_SEQUENCE_LENGTH} bases.")
+                    parts.append(chunk)
+                if not wanted and not seqids:
+                    # Metadata without `seqids` cannot prove the file holds one
+                    # record. Peek at the next one: a second record means the
+                    # caller must choose rather than silently get record #1.
+                    second = next(records, None)
+                    if second is not None:
+                        second_seqid, _second_description, second_chunks = second
+                        # Shared file handle: drain before raising so the record
+                        # is consumed and the iterator is left consistent.
+                        for _chunk in second_chunks:
+                            if job:
+                                job.cancellation_token.check()
+                        raise ValidationError(
+                            f"Template {genome_id} holds more than one sequence ({seqid}, {second_seqid}); "
+                            "pass seqid to choose one."
+                        )
+                return _clean_sequence(b"".join(parts).decode("ascii", errors="replace")), {
+                    "source": "template",
+                    "template_id": genome_id,
+                    "seqid": seqid,
+                }
+            from ..errors import NotFoundError
 
-        raise NotFoundError("Sequence", wanted or genome_id)
+            raise NotFoundError("Sequence", wanted or genome_id)
+        finally:
+            # The record iterator owns the FASTA handle; close it on every path,
+            # including the validation error raised while peeking.
+            records.close()
 
-    def design(self, request: OutwardDesignRequest) -> OutwardDesignResponse:
-        sequence, source = self._resolve_sequence(request)
+    def design(self, request: OutwardDesignRequest, job=None) -> OutwardDesignResponse:
+        if job:
+            job.cancellation_token.check()
+        sequence, source = self._resolve_sequence(request, job)
         try:
             plan = plan_backbone(
                 sequence,
@@ -191,13 +204,12 @@ class OutwardDesignService:
                 "Template contains non-ACGT bases; binding sites that overlap them are not guaranteed."
             )
 
+        if job:
+            job.cancellation_token.check()
         pairs, rejected, product_range = self._design_pairs(request, plan, forward_window, reverse_window)
+        if job:
+            job.cancellation_token.check()
         covers = bool(pairs) and all(pair.amplicon_length == retained for pair in pairs)
-        if rejected:
-            warnings.append(
-                f"{len(rejected)} candidate pair(s) fell outside the declared binding windows and "
-                "were not offered; the engine did not constrain the search to them."
-            )
         if not pairs:
             warnings.append(
                 "No candidate pair fell inside the declared binding windows. Widen the windows or "
@@ -217,8 +229,8 @@ class OutwardDesignService:
             ),
             pairs=pairs,
             rejected_candidates=rejected,
-            position_constraint_enforced=False,
-            position_constraint_note=POSITION_CONSTRAINT_UNAVAILABLE,
+            position_constraint_enforced=True,
+            position_constraint_note=POSITION_CONSTRAINT_NOTE,
             amplicon_covers_backbone=covers,
             product_size_range=f"{product_range[0]}-{product_range[1]}",
             warnings=warnings,
@@ -226,13 +238,6 @@ class OutwardDesignService:
 
     def _design_pairs(self, request: OutwardDesignRequest, plan, forward_window: int, reverse_window: int) -> tuple[list[OutwardPair], list[dict[str, Any]]]:
         retained = plan.retained_length
-        runner = self._runner()
-        seq_args: dict[str, Any] = {
-            "SEQUENCE_ID": "circular_outward",
-            "SEQUENCE_TEMPLATE": plan.backbone,
-            "PRIMER_TASK": "generic",
-            "PRIMER_NUM_RETURN": request.num_return,
-        }
         # The product has to reach both ends of the backbone or it is not an
         # outward amplification of this circle. Primer3's own default size
         # range is an absolute window chosen for ordinary PCR, and on a 720 bp
@@ -240,14 +245,36 @@ class OutwardDesignService:
         # different experiment. Narrowing the range to what the two declared
         # windows can cover is what puts the oligos at the ends; the caller can
         # still override it.
-        product_range = (
-            _parse_product_range(request.product_size_range)
-            if request.product_size_range.strip()
-            else [max(retained - forward_window - reverse_window, MIN_PRODUCT_LENGTH), retained]
-        )
+        if request.product_size_range.strip():
+            # An explicit range stays the caller's decision; the engine reports
+            # whether it can satisfy it.
+            product_range = _parse_product_range(request.product_size_range)
+        else:
+            if retained < MIN_PRODUCT_LENGTH:
+                # `max(retained - windows, MIN_PRODUCT_LENGTH)` would exceed the
+                # retained length here, producing an inverted range that Primer3
+                # rejects with an opaque syntax error. Reject it as a request
+                # problem with the two remedies before the engine is asked.
+                raise ValidationError(
+                    f"Retained backbone is {retained} bp, shorter than the {MIN_PRODUCT_LENGTH} bp minimum "
+                    "product length, so the default product-size range would be inverted. Shorten the "
+                    "deletion to retain at least "
+                    f"{MIN_PRODUCT_LENGTH} bp, or supply an explicit product_size_range."
+                )
+            product_range = [max(retained - forward_window - reverse_window, MIN_PRODUCT_LENGTH), retained]
+        runner = self._runner()
+        seq_args: dict[str, Any] = {
+            "SEQUENCE_ID": "circular_outward",
+            "SEQUENCE_TEMPLATE": plan.backbone,
+            "PRIMER_TASK": "generic",
+            "PRIMER_NUM_RETURN": request.num_return,
+        }
         seq_args["PRIMER_PRODUCT_SIZE_RANGE"] = [product_range]
         for key, value in request.extra_args.items():
             seq_args[key] = value
+        seq_args["SEQUENCE_PRIMER_PAIR_OK_REGION_LIST"] = [
+            [0, forward_window, retained - reverse_window, reverse_window]
+        ]
         try:
             result = runner.design_primers(seq_args, {})
         except Exception as exc:  # pragma: no cover - adapter failures are opaque by design
@@ -277,23 +304,14 @@ class OutwardDesignService:
             forward_ok = _within(forward_start, forward_end, 0, forward_window)
             reverse_ok = _within(reverse_start, reverse_end, retained - reverse_window, retained)
             if not (forward_ok and reverse_ok) or forward_start < 0 or reverse_end > retained:
-                # The engine was not asked to respect the windows (see
-                # POSITION_CONSTRAINT_UNAVAILABLE), so a candidate outside them
-                # is reported as a rejected candidate rather than quietly
-                # counted as a success.
-                outside.append(
-                    {
-                        "pair_id": index,
-                        "forward_backbone": [forward_start, forward_end],
-                        "reverse_backbone": [reverse_start, reverse_end],
-                        "forward_within_window": forward_ok,
-                        "reverse_within_window": reverse_ok,
-                    }
-                )
-                continue
+                raise OutwardDesignError("Primer3 returned a pair outside the declared binding windows.")
 
             forward_seq = backbone[forward_start:forward_end]
             reverse_seq = _reverse_complement(backbone[reverse_start:reverse_end])
+            if (left.get("SEQUENCE") and left["SEQUENCE"] != forward_seq) or (
+                right.get("SEQUENCE") and right["SEQUENCE"] != reverse_seq
+            ):
+                raise OutwardDesignError("Primer3 binding sequence does not match the reported coordinates.")
             forward = OutwardPrimer(
                 strand="forward",
                 backbone_start=forward_start,

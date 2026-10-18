@@ -31,7 +31,17 @@ from primer3.web.errors import ResourceBusyError
 # Job metadata keys that may name the genome a job is reading. The first key
 # that carries a usable id wins; the rest keep the holder honest about which
 # field the reader is bound to.
-_GENOME_METADATA_KEYS = ("genome_id", "reference_genome_id", "genomeId")
+#
+# ``file_hash`` is listed last on purpose: this store is content-addressed, so
+# an uploaded FASTA lives at ``uploads/<hash[:2]>/<hash>`` and the API returns
+# that same digest as ``genome_id``. The index jobs submitted for direct
+# uploads, pasted sequences and direct chunked uploads therefore name their
+# genome only through ``metadata["file_hash"]``; without this key those jobs
+# hold no reference and a concurrent DELETE removes the bytes underneath them.
+# Only this exact key is honoured -- arbitrary metadata values are not genome
+# ids -- and an explicit ``genome_id`` (or alias) still takes precedence when
+# both are present.
+_GENOME_METADATA_KEYS = ("genome_id", "reference_genome_id", "genomeId", "file_hash")
 
 
 class GenomeReferenceRegistry:

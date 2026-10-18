@@ -1,0 +1,145 @@
+{
+  "real_index": [
+    {
+      "wall_ms": 6436.635188991204,
+      "rss_kib": 111184,
+      "count": 685,
+      "total": 2182075994,
+      "entries": [
+        {
+          "seqid": "chr1",
+          "length": 308452471,
+          "offset": 6,
+          "line_width": 80,
+          "line_bytes": 81
+        },
+        {
+          "seqid": "chr2",
+          "length": 243675191,
+          "offset": 312308139,
+          "line_width": 80,
+          "line_bytes": 81
+        },
+        {
+          "seqid": "chr3",
+          "length": 238017767,
+          "offset": 559029276,
+          "line_width": 80,
+          "line_bytes": 81
+        }
+      ],
+      "head19": "TCATGGCTATTTTCATAAA",
+      "tail40": "GAAGAATCTTCATAAGCTTCTAAAGGGAGAGAGCACATTT",
+      "last": {
+        "seqid": "scaf_695",
+        "length": 30084,
+        "offset": 2209328549,
+        "line_width": 80,
+        "line_bytes": 81
+      },
+      "path": "primer-data/uploads/52/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/Zm-B73-REFERENCE-NAM-5.0.fa",
+      "size_bytes": 2209359010,
+      "mtime_ns": 1787740315169096878,
+      "wall_ms_per_gib": 3128.185313916003,
+      "head19_matches_raw_file": true
+    },
+    {
+      "wall_ms": 12687.33246892225,
+      "rss_kib": 115912,
+      "count": 4748,
+      "total": 4321805543,
+      "entries": [
+        {
+          "seqid": "Chr01",
+          "length": 185449018,
+          "offset": 78,
+          "line_width": 60,
+          "line_bytes": 61
+        },
+        {
+          "seqid": "Chr02",
+          "length": 163864312,
+          "offset": 188539991,
+          "line_width": 60,
+          "line_bytes": 61
+        },
+        {
+          "seqid": "Chr03",
+          "length": 216361537,
+          "offset": 355135453,
+          "line_width": 60,
+          "line_bytes": 61
+        }
+      ],
+      "head19": "AAAAGAGTTAGTTTACTTA",
+      "tail40": "CCCTCGCGGGGTACTTGTTCGCTATCGGTCTCTCGCCTGT",
+      "last": {
+        "seqid": "scaffold4749",
+        "length": 8144,
+        "offset": 4394296067,
+        "line_width": 60,
+        "line_bytes": 61
+      },
+      "path": "primer-data/uploads/dd/dd3af60fd17f4c4c0a50d0d0e849ea6c226b6732b0f8b80836192fe7fc85c1ec/Ntabacumvar_NtaSR1v1.0.fa",
+      "size_bytes": 4394304347,
+      "mtime_ns": 1790515168213338911,
+      "wall_ms_per_gib": 3100.1310858624056,
+      "head19_matches_raw_file": true
+    },
+    {
+      "wall_ms": 2983.650558977388,
+      "rss_kib": 116064,
+      "count": 20,
+      "total": 1011128777,
+      "entries": [
+        {
+          "seqid": "Gm01",
+          "length": 59600650,
+          "offset": 6,
+          "line_width": 80,
+          "line_bytes": 81
+        },
+        {
+          "seqid": "Gm02",
+          "length": 54790513,
+          "offset": 60345671,
+          "line_width": 80,
+          "line_bytes": 81
+        },
+        {
+          "seqid": "Gm03",
+          "length": 49119424,
+          "offset": 115821072,
+          "line_width": 80,
+          "line_bytes": 81
+        }
+      ],
+      "head19": "CCCTAAACCCTAAACCCTA",
+      "tail40": "TTTGGGTTGGGTTGGGGGTTAGGGGGTGGGGTTAGGGTTT",
+      "last": {
+        "seqid": "Gm20",
+        "length": 51026854,
+        "offset": 972103327,
+        "line_width": 80,
+        "line_bytes": 81
+      },
+      "path": "primer-data/uploads/fd/fdc8c5db423929d9a959505284c21d82e9834ee90679636a786c26d13525ee2b/Gmax_880_v6.0.fa",
+      "size_bytes": 1023768017,
+      "mtime_ns": 1788096367420604345,
+      "wall_ms_per_gib": 3129.2932970917377,
+      "head19_matches_raw_file": true
+    }
+  ],
+  "library": {
+    "rows": 3,
+    "names": [
+      "Gmax_880_v6.0.fa",
+      "Ntabacumvar_NtaSR1v1.0.fa",
+      "mazie_b73_v5_gnome"
+    ],
+    "cold_ms": 2855.4869989166036,
+    "hot_p50_ms": 0.0503340270370245,
+    "page50_ms": 0.06388907786458731,
+    "page_total": 3
+  }
+}

@@ -1,3 +1,4 @@
+import ContextHelp from "@/shared/components/feedback/ContextHelp"
 import { useEffect, useMemo, useState, useRef } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { Play, RotateCcw, Upload, ChevronDown, ChevronRight, Settings2, Database, Trash2, FilePlus2, Loader2, MapPin, Save, X } from "lucide-react"
@@ -913,6 +914,15 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
   // with a type list from the previous store. The repeat track is a different
   // store with its own revision, so it is not covered by the reference one.
   const contextAnnotationRevision = contextFeatureTypes?.annotation_revision || null
+  // The context panel keeps its own hover/pinned detail, which is a snapshot of
+  // one feature. It has to be released when the thing that snapshot describes
+  // stops existing, and the window coordinates do not say that on their own: a
+  // second genome and a re-published annotation of the same genome both serve
+  // the same coordinates from a different store. So the panel is handed the
+  // identity of its scope — genome id, never the name, which two genomes may
+  // share — and releases the snapshot when it changes. Paging and clicking
+  // inside one scope leave it alone.
+  const genomeContextScopeKey = JSON.stringify([selectedGenomeId || null, contextAnnotationRevision || null])
   const { data: contextFeatureData, isFetching: contextFeatureDataLoading, error: contextFeatureError } = useGenomeFeatures(selectedGenomeId, {
     page: contextFeaturePage,
     pageSize: contextFeaturePageSize,
@@ -1566,7 +1576,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
               </div>
               <div className="rounded-lg border p-3">
                 <div className="mb-2 flex items-center justify-between gap-2"><div className="flex items-center gap-2 text-sm font-semibold"><MapPin className="h-4 w-4" />{t("genome.coordinateDesign")}</div><Controller control={control} name="coordinate_mode" render={({ field }) => <Switch aria-label={t("genome.coordinateDesign")} checked={Boolean(field.value)} onCheckedChange={field.onChange} />} /></div>
-                <p className="mb-3 text-xs leading-relaxed text-muted-foreground">{t("genome.coordinateHint")}</p>
+                <ContextHelp helpId="genome-coordinates" title={t("help.coordinates")} firstVisit={false}>{t("genome.coordinateHint")}</ContextHelp>
                 {coordinateMode && <div className="grid gap-2 sm:grid-cols-2">
                   <FormField label={t("genome.chromosome")} htmlFor="coordinate-seqid">
                     <Controller
@@ -1798,7 +1808,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
               </div>
 
               <div className="space-y-3">
-                <p className="text-xs leading-relaxed text-muted-foreground">{t("design.coordinateHint")}</p>
+                <div className="flex items-center gap-1 text-xs text-muted-foreground"><span>0-based · [start, end)</span><ContextHelp helpId="design-coordinates" title={t("help.coordinates")}><p>{t("help.coordinateShort")}</p><details><summary className="cursor-pointer">{t("help.legacy")}</summary><p>{t("design.coordinateHint")}</p></details></ContextHelp></div>
                 <FormField label={t("design.includedRegions")} htmlFor="design-included-regions">
                   <Input id="design-included-regions" placeholder={t("design.includedRegionsExample")} {...register("included_regions")} />
                   <RegionInputFeedback state={regionInputs.included} t={t} />
@@ -1940,6 +1950,7 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
         )}
         <GenomeContextPanel
           context={contextData}
+          scopeKey={genomeContextScopeKey}
           features={contextFeatures}
           repeatFeatures={repeatFeatures}
           featuresTruncated={contextFeatureSummary.partial}

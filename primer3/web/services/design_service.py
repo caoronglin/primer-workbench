@@ -727,8 +727,15 @@ def _multi_factor_validation(pair: dict[str, Any], constraints: dict[str, Any] |
     return pair
 
 
-def _apply_pair_score(pair: dict[str, Any], template: str | None) -> dict[str, Any]:
-    """Attach mismatch-aware and multi-factor score fields to one Primer3 candidate."""
+def _apply_pair_score(
+    pair: dict[str, Any], template: str | None, *, validate: bool = True
+) -> dict[str, Any]:
+    """Attach mismatch-aware and multi-factor score fields to one Primer3 candidate.
+
+    ``validate=False`` lets the design pipeline skip the default-constraint
+    validation pass for a pool that is immediately ranked (and validated) with
+    the real constraints; every other caller keeps the eager behaviour.
+    """
     left_count, left_rate = _template_mismatch_metrics(
         pair.get("left_seq", ""), template, pair.get("left_start", 0), pair.get("left_length", 0)
     )
@@ -765,6 +772,8 @@ def _apply_pair_score(pair: dict[str, Any], template: str | None) -> dict[str, A
     pair["primer3_score"] = round(primer3_score, 2)
     pair["quality_score"] = round(primer3_score * (1.0 - mismatch_rate), 2)
     pair["quality"] = _quality_label(100.0 - pair["quality_score"] if pair.get("pair_penalty") is not None else None)
+    if not validate:
+        return pair
     return _multi_factor_validation(pair)
 
 
@@ -1293,7 +1302,11 @@ def _attach_reference_interval(
 
 
 def _primer_results_to_pairs(
-    runner, result: dict[str, Any], template_sequence: str | None = None
+    runner,
+    result: dict[str, Any],
+    template_sequence: str | None = None,
+    *,
+    validate: bool = True,
 ) -> list[dict[str, Any]]:
     """Convert Primer3 raw result dict into list of PrimerPair dicts matching schema."""
     pair_count = int(result.get("PRIMER_PAIR_NUM_RETURNED", 0) or 0)
@@ -1343,7 +1356,7 @@ def _primer_results_to_pairs(
                 "compl_end": 0,
             })
             pairs[-1] = _attach_reference_interval(pairs[-1], template_sequence)
-            pairs[-1] = _apply_pair_score(pairs[-1], template_sequence)
+            pairs[-1] = _apply_pair_score(pairs[-1], template_sequence, validate=validate)
         if pairs:
             return _rank_pairs(pairs)
     for idx in range(pair_count):
@@ -1409,7 +1422,7 @@ def _primer_results_to_pairs(
             "compl_end": compl_end or 0,
         })
         pairs[-1] = _attach_reference_interval(pairs[-1], template_sequence)
-        pairs[-1] = _apply_pair_score(pairs[-1], template_sequence)
+        pairs[-1] = _apply_pair_score(pairs[-1], template_sequence, validate=validate)
     return _rank_pairs(pairs)
 
 
@@ -2054,7 +2067,13 @@ class DesignService:
             try:
                 result = runner.design_primers(seq_args, args)
                 pairs = _primer_results_to_pairs(
-                    runner, result, template_sequence=seq_args.get("SEQUENCE_TEMPLATE")
+                    runner,
+                    result,
+                    template_sequence=seq_args.get("SEQUENCE_TEMPLATE"),
+                    # The pipeline ranks the whole pool with the real constraints
+                    # immediately below; the default-constraint validation pass
+                    # here would be repeated work with overwritten results.
+                    validate=False,
                 )
                 last_result = result
                 last_error = None

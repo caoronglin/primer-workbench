@@ -1,0 +1,42 @@
+{
+  "dna_bytes": 524288000,
+  "transport_bytes": 530841607,
+  "file_sha256": "01ec147893d0bf09790c3dbe83e3c4187261ff57de3e19c097a883ca64bf90b6",
+  "upload_http": 200,
+  "index_status": "completed",
+  "upload_seconds": 3.187411817999873,
+  "index_seconds": 5.768895048000104,
+  "rss_before_kib": 145312,
+  "peak_rss_kib": 170552,
+  "rss_samples": 181,
+  "random_access_positions_1based": [
+    1,
+    123456789,
+    524288000
+  ],
+  "random_access_equal": true,
+  "saved_digest_oversize_http": 422,
+  "saved_outward_oversize_status": "failed",
+  "specificity_indexes": {
+    "bowtie": {
+      "status": "missing",
+      "engine": "Bowtie 1",
+      "scope": "whole_genome",
+      "source": {
+        "size": 530841607,
+        "mtime_ns": 1792161249254698577
+      }
+    },
+    "blast": {
+      "status": "missing",
+      "engine": "NCBI BLAST+",
+      "error": "NCBI BLAST+ was not found. Install blastn or provide bin/blast archives.",
+      "scope": "whole_genome",
+      "source": {
+        "size": 530841607,
+        "mtime_ns": 1792161249254698577
+      }
+    }
+  },
+  "scope": "one real HTTP 500 MiB functional observation; not 8 GiB capacity or cross-platform acceptance"
+}

@@ -1,0 +1,44 @@
+{
+  "dataset": "primer-data B73 v5 (real, read-only)",
+  "transport": "FastAPI TestClient (in-process HTTP)",
+  "result": {
+    "submit_status": 202,
+    "submit_body": {
+      "genome_id": "52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+      "job_id": "45b25805-94e2-44c0-8cec-0b4076cc5d6b",
+      "status": "queued"
+    },
+    "elapsed_s": 5.52,
+    "job_status": "completed",
+    "job_phase": null,
+    "result_keys": [
+      "annotation_revision",
+      "coordinate_system",
+      "fasta",
+      "gene_id",
+      "genome_id",
+      "interval_semantics",
+      "length",
+      "phase_policy",
+      "segments",
+      "selection",
+      "seqid",
+      "sequence",
+      "strand",
+      "transcript_count"
+    ],
+    "fasta_header": ">Zm00001eb000010_T001 gene=Zm00001eb000010 length=1842 strand=+ seqid=chr1 genome_id=52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11 annotation_revision=legacy:178",
+    "fasta_lines": 26,
+    "sequence_length": 1842,
+    "transcript_id": "Zm00001eb000010_T001",
+    "selection": "longest_cds",
+    "negative_status": "failed",
+    "negative_error": "未找到该 Gene ID 的 CDS。需要匹配的 GFF3/GTF CDS 注释；不会用连续基因组片段替代。",
+    "negative_elapsed_s": 5.3
+  },
+  "cancel": {
+    "submit": 202,
+    "cancel": 200,
+    "final_status": "cancelled"
+  }
+}

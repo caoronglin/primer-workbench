@@ -1,3 +1,4 @@
+import ContextHelp from "@/shared/components/feedback/ContextHelp"
 import { useMemo, useState } from "react"
 import { Loader2, Play, Scissors, AlertTriangle, Info } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -191,7 +192,7 @@ export default function CloningCheckPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm text-muted-foreground">{t("cloning.intro")}</p>
-          <StatusMessage type="info" title={t("cloning.coordinateNote")} />
+          <div className="flex items-center gap-1 text-xs text-muted-foreground"><span>0-based · [start, end)</span><ContextHelp helpId="cloning-coordinates" title={t("help.coordinates")}>{t("cloning.coordinateNote")}</ContextHelp></div>
 
           <FormField label={t("cloning.source")} htmlFor="cloning-source">
             <Select

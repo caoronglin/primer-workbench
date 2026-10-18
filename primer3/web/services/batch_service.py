@@ -293,14 +293,17 @@ class BatchService:
                     )
                 else:
                     result = runner.design_primers(seq_args, row_global_args)
-                    pairs = _primer_results_to_pairs(runner, result)
+                    # The row is ranked below with the real row constraints, and
+                    # that pass attaches the authoritative validation fields; the
+                    # builder's default-constraint validation would be overwritten.
+                    pairs = _primer_results_to_pairs(runner, result, validate=False)
                 candidate_pool_count = len(pairs)
                 for pair in pairs:
                     _attach_reference_interval(pair, safe_seq)
                     pair["template_id"] = row_id
                     pair["template_name"] = row_name
                     pair["terminal_gc_score"] = _terminal_gc_score(pair)
-                    _apply_pair_score(pair, safe_seq)
+                    _apply_pair_score(pair, safe_seq, validate=False)
                 pairs = _rank_pairs(
                     pairs,
                     prefer_terminal_gc=bool(params.get("prefer_terminal_gc")),

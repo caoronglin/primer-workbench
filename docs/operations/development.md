@@ -2,9 +2,11 @@
 
 ## Prerequisites
 
-- Python 3.14+ (3.14 is the CI release target)
-- Node.js 22+ and npm
+- Python 3.14+；3.14 / 正式 3.15 已通过本地全量；3.14 发布门禁保留，另设 Python 3.15 CI（远端待验）。当前实测状态见迁移记录。
+- Node.js 22 LTS（CI）或 24 LTS（本轮本地验证：24.12.0）及 npm。`frontend/package.json` 的 engines 明确此范围；在 frontend 运行 `nvm use` 可读取 `.nvmrc` 的 24.12.0。当前 Vitest 2/jsdom 25 工具链不支持把 Node 26 的测试结果当作门禁；Node 26 已复现 localStorage/流行为差异（Node 26 默认暴露的实验性全局 `localStorage` 会遮蔽 jsdom 的实现）。若本机只有 Node 26，可用 `NODE_OPTIONS=--no-experimental-webstorage npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true` 运行本地检查（2026-10-17 在 Node 26.10.0 实测 82 files / 599 tests 通过，与 Node 24.12.0 结果一致）；正式门禁仍以 Node 22/24 为准，不得用 Node 26 结果替代。
 - C compiler (gcc/clang) if building C extensions from source
+
+依赖升级与 3.15 验证见 [迁移记录](../optimization/2026-10-17-python315-dependency-migration.md)。使用 3.15 时需安装完整更新的依赖，并重新编译两个原生扩展；不要复用 3.14 的 `.so`/`.pyd`。
 
 ## Backend Setup
 
@@ -150,3 +152,55 @@ consumes `frontend/dist/` directly before packaging.
 ## Project Structure Reference
 
 See `docs/architecture/overview.md` for module layout.
+
+
+### SMB 挂载上的验证
+
+如果 `.venv/bin/python`、`node_modules/.bin/*` 或 esbuild 显示为 664，先检查挂载权限；不要把 EACCES 当成产品失败，也不要在原仓库强行重装覆盖依赖。可在 `/tmp` 创建当前代码快照并恢复其中原生工具的执行位；验证记录必须注明源码快照与主工作树的对应关系。`bash scripts/serve.sh` 可绕过脚本自身执行位，但不会修复子进程的二进制权限。
+
+本轮还复现了沙箱中的 asyncio 跨线程唤醒超时。若 TestClient 卡在 `start_task_soon`，先用最小事件循环程序区分执行环境问题；未得到退出码的测试不得写作通过。
+
+### 后台服务/浏览器任务残留导致的线程耗尽
+
+同一会话里反复启动隔离服务（`python -m primer3.web --port …`）、浏览器 daemon 或 `sleep` 持有任务而不结束时，宿主的
+线程/PID 配额可能被占满：症状是 Chrome 报 `pthread_create: 资源暂时不可用 (11)` / `GLib-GIO ... task_pool != NULL`，
+或 pytest 在 TestClient 启动处报 `RuntimeError: can't start new thread`（并非产品缺陷）。
+排查顺序：先 `job_list`/`job_kill` 清理仍 running 的后台 job（用 `ps -eo pid,comm,args` 按端口确认没有残留 python 服务），
+等数秒后用最小 TestClient 探针复验：
+
+```bash
+.venv/bin/python - <<'PY'
+import os, tempfile
+os.environ["PRIMER_DATA_DIR"] = tempfile.mkdtemp()
+from fastapi.testclient import TestClient
+from primer3.web.app import create_app
+with TestClient(create_app()) as c:
+    print(c.get("/api/v1/health").status_code)
+PY
+```
+
+探针通过后再重跑门禁；不要把清理前的线程错误写成产品失败或已验证。
+
+### agent-browser 浏览器验证 runbook（宿主线程受限时）
+
+2026-10-18 的两次真实 B73 浏览器验证确认了以下可复现约束：
+
+- **整个交互流程必须在同一次 Bash 调用内完成**：每次 Bash 调用是独立 PID namespace，agent-browser daemon 不跨调用存活；
+  跨调用复用会连到陈旧 socket 并落到 `about:blank`。把 open/eval/click/screenshot 串在一条命令里。
+- **少次长 eval，而不是多次短 eval**：每次调用都可能是一次 fork；宿主 `fork()`/`pthread_create()` 偶发 EAGAIN 时，
+  频繁短 eval 会放大失败概率。给页面脚本 `AGENT_BROWSER_DEFAULT_TIMEOUT=600000` 之类的长超时。
+- **结束显式 `close --all`**；后台服务用 job 管理并 kill，避免线程/PID 配额继续被占用。
+- **`ab.sh` 的 `--args` 只接受一个 token**：不要拼多个 flag（例如 `--no-sandbox --single-process`），
+  Chrome 会把后续 token 当额外 target URL，headless 直接报 `Multiple targets are not supported in headless mode` 并退出 13；
+  需要多 flag 时用可执行包装脚本注入。
+- **并发会话用 `--session` 隔离**：不同会话的同端口/同名浏览器会抢共享标签页；证据目录若已被另一并发写者占用，按
+  AGENTS.md 不覆盖，另存带端口/运行标识的文件并在 README 交叉链接。
+- **自定义下拉不是原生 `<select>`**：共享 `components/ui/select.jsx` 渲染为 `SearchableSelect`
+  （`[role="combobox"]` 触发器 + `[role="option"]` 行），`select[aria-label=...]` 永远匹配不到；
+  触发器常嵌在 `<label>` 内，合成 `.click()` 会冒泡到 label 导致菜单开了又关，需要可信点击（CDP/`ab.sh click`）。
+  参考模板、坐标 seqid、注释类型筛选都适用这一条。
+- **证据采集**：页面每步 `fetch` POST 到本地采集器落盘（如 `events.ndjson`），可避免 renderer 被杀后证据丢失；
+  运行后要 kill 该采集器与服务。
+
+已知会静默卡死的两个坑：模板下拉浮层未关闭时后续可信点击会被吞（CLI 报 Done 但状态没变）；
+heredoc 终止符引号不配对会吞掉后续脚本。浏览器证据必须保留原始日志/截图，并注明 trusted/synthetic 事件来源。

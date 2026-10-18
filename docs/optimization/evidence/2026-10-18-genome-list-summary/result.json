@@ -1,0 +1,48 @@
+{
+  "full": {
+    "endpoint": "/api/v1/genomes",
+    "mode": "full",
+    "first_ms": 3884.360900032334,
+    "second_ms": 563.7607129756361,
+    "rows": 10000,
+    "total": 10000,
+    "bytes": 5575219,
+    "keys": [
+      "annotation_feature_counts",
+      "annotation_filenames",
+      "features_count",
+      "filename",
+      "gc_percent",
+      "genome_id",
+      "indexed_at",
+      "name",
+      "name_conflict",
+      "name_conflict_count",
+      "seq_count",
+      "size_bytes",
+      "specificity_indexes",
+      "status",
+      "total_length"
+    ]
+  },
+  "summary": {
+    "endpoint": "/api/v1/genomes?view=summary",
+    "mode": "summary",
+    "first_ms": 747.5718710338697,
+    "second_ms": 146.222582901828,
+    "rows": 10000,
+    "total": 10000,
+    "bytes": 2480963,
+    "keys": [
+      "genome_id",
+      "has_bed",
+      "has_fai",
+      "has_gff",
+      "name",
+      "name_conflict",
+      "name_conflict_count",
+      "seqids",
+      "status"
+    ]
+  }
+}

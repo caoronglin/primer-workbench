@@ -87,9 +87,44 @@ class TestDeleteBackbone:
         with pytest.raises(AmbiguousDeletionError):
             plan_backbone(SEQUENCE, operation="delete", start=7, end=7)
 
-    def test_deleting_the_whole_circle_by_length_is_ambiguous_and_refused(self):
-        with pytest.raises(AmbiguousDeletionError):
+    def test_an_end_beyond_the_canonical_circle_is_refused_not_folded_by_modulo(self):
+        # `end = start + L` is the multi-lap spelling that `(end - start) % L`
+        # used to fold back to a different deletion. It is now outside the
+        # canonical range and must be reported as such.
+        with pytest.raises(ValueError, match="template length"):
             plan_backbone(SEQUENCE, operation="delete", start=7, end=7 + LENGTH)
+
+    def test_an_out_of_circle_end_is_refused_with_the_canonical_range(self):
+        circle = "ACGT" * 200  # 800 bp
+        with pytest.raises(ValueError) as excinfo:
+            plan_backbone(circle, operation="delete", start=700, end=900)
+        message = str(excinfo.value)
+        assert "900" in message
+        assert "0..799" in message
+        assert "template length 800" in message
+        assert "half-open end may equal" in message
+
+    def test_an_end_at_the_template_length_means_the_end_of_the_circle(self):
+        circle = "ACGT" * 200  # 800 bp
+        plan = plan_backbone(circle, operation="delete", start=700, end=800)
+        assert plan.deleted_length == 100
+        assert plan.retained_length == 700
+        # An end of L maps to the rotation origin 0, i.e. "to the end" and no
+        # farther; it is not folded into a different interval.
+        assert plan.rotation_origin == 0
+        assert plan.backbone == circle[:700]
+
+    def test_an_end_one_base_past_the_template_length_is_refused(self):
+        circle = "ACGT" * 200  # 800 bp
+        with pytest.raises(ValueError, match="template length"):
+            plan_backbone(circle, operation="delete", start=700, end=801)
+
+    def test_start_zero_end_length_is_still_the_coincident_ambiguous_case(self):
+        # [0, L) and [0, 0) name the same endpoints on a circle: the ambiguity
+        # rule is unchanged, so this spelling is not silently read as "delete
+        # nothing" or "delete everything".
+        with pytest.raises(AmbiguousDeletionError):
+            plan_backbone(SEQUENCE, operation="delete", start=0, end=LENGTH)
 
     def test_retained_backbone_shorter_than_a_primer_pair_is_refused(self):
         with pytest.raises(ValueError):

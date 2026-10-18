@@ -1,0 +1,27 @@
+{
+  "upload_http": 200,
+  "index_status": "completed",
+  "dna_sha256": "1aa7bdb23200e2258cd633c9cb04accd2b5187cc9cbfc9273a4f5ff2c19f889f",
+  "dna_bytes": 1048576,
+  "regions": [
+    {
+      "position_1based": 1,
+      "start_0based": 0,
+      "end_0based_exclusive": 101,
+      "equal": true
+    },
+    {
+      "position_1based": 524288,
+      "start_0based": 524188,
+      "end_0based_exclusive": 524388,
+      "equal": true
+    },
+    {
+      "position_1based": 1048576,
+      "start_0based": 1048476,
+      "end_0based_exclusive": 1048576,
+      "equal": true
+    }
+  ],
+  "transport": "production API via TestClient; not real browser or external HTTP server"
+}

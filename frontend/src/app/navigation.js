@@ -8,6 +8,7 @@ import {
   FlaskConical,
   Map,
   Scissors,
+  RotateCw,
   Search,
   SlidersHorizontal,
   Snowflake,
@@ -35,6 +36,14 @@ export const NAV_ITEMS = [
     labelEn: "Primer Design (Multiple)",
     icon: Database,
     path: "#/batch",
+    priority: true,
+  },
+  {
+    id: "outward",
+    labelZh: "环状扩增",
+    labelEn: "Circular Amplification",
+    icon: RotateCw,
+    path: "#/outward",
     priority: true,
   },
   {

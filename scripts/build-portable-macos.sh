@@ -51,7 +51,7 @@ printf '==> [2/8] Building frontend (%s)\n' "$TRIPLE"
 node scripts/sync-web-assets.mjs
 
 printf '==> [3/8] Installing PyInstaller\n'
-"$PYTHON" -m pip install "pyinstaller==${PYINSTALLER_VERSION:-6.22.1}" \
+"$PYTHON" -m pip install "pyinstaller==${PYINSTALLER_VERSION:-6.22.3}" \
   --quiet --disable-pip-version-check
 
 printf '==> [4/8] Building Primer3 binaries and native extensions\n'

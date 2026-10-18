@@ -71,7 +71,8 @@ describe("reference install recovery", () => {
   it("records the job id so a refresh can pick the install back up", async () => {
     state.install.mockResolvedValue({ job_id: "install-1" })
     renderWorkspace()
-    fireEvent.click(screen.getByRole("button", { name: "genome.installResource" }))
+    fireEvent.click(screen.getByText("genome.bundledResources"))
+    fireEvent.click(await screen.findByRole("button", { name: "genome.installResource" }))
     await waitFor(() => expect(window.localStorage.getItem(STORAGE_KEY)).toContain("install-1"))
     expect(state.install).toHaveBeenCalledWith("demo")
   })

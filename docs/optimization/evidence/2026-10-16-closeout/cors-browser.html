@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>本地跨源 CORS / SSE 验收</title><body>
+<h1>本地跨源 CORS / SSE 验收</h1><p>测试页 :5173 → 工作台 API :18765，带凭据请求。</p>
+<button id="run">运行合成 CDS 验收</button><pre id="result" role="status">尚未运行</pre>
+<script>
+const base='http://127.0.0.1:18765';
+const genome='6740da29c168d79d7a99bf4266e431a20ed8f203578e9dc32a110140990300de';
+const result=document.getElementById('result');
+document.getElementById('run').onclick=async()=>{
+ result.textContent='请求中';
+ try {
+  const response=await fetch(`${base}/api/v1/genomes/${genome}/cds/extract`,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({gene_id:'g1'})});
+  if(response.status!==202)throw new Error(`POST ${response.status}`);
+  const {job_id}=await response.json();
+  const stream=new EventSource(`${base}/api/v1/jobs/${job_id}/events`,{withCredentials:true});
+  const timer=setTimeout(()=>{stream.close();result.textContent='失败：SSE 超时';},15000);
+  stream.addEventListener('completed',async()=>{
+   clearTimeout(timer);stream.close();
+   try {
+    const r=await fetch(`${base}/api/v1/jobs/${job_id}`,{credentials:'include'});const job=await r.json();
+    if(job.result?.sequence!=='ATGAAAGGGTAA')throw new Error('序列不符');
+    result.textContent=JSON.stringify({status:'passed',origin:location.origin,api:base,post_status:response.status,sse_terminal:'completed',job_id,sequence:job.result.sequence},null,2);
+   }catch(error){result.textContent='失败：'+error.message;}
+  });
+  stream.addEventListener('failed',()=>{clearTimeout(timer);stream.close();result.textContent='失败：任务 failed';});
+  stream.onerror=()=>{clearTimeout(timer);stream.close();result.textContent='失败：EventSource 连接错误';};
+ }catch(error){result.textContent='失败：'+error.message;}
+};
+</script></body></html>

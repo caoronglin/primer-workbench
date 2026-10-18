@@ -1,0 +1,65 @@
+{
+  "verified_at": "2026-10-16T03:47:00Z",
+  "repository": "caoronglin/primer-workbench",
+  "workflow_runs": [
+    {
+      "id": 38510598854,
+      "conclusion": "failure",
+      "updated_at": "2026-10-14T04:17:14Z"
+    },
+    {
+      "id": 38510537533,
+      "conclusion": "failure",
+      "updated_at": "2026-10-14T04:16:29Z"
+    },
+    {
+      "id": 38510497388,
+      "conclusion": "failure",
+      "updated_at": "2026-10-14T04:16:01Z"
+    }
+  ],
+  "release": {
+    "tag": "v3.9.0",
+    "published_at": "2026-10-09T11:32:29Z",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "primer-workbench-linux-x86_64.tar.gz",
+        "size": 379926581,
+        "digest": "sha256:eb8a5c2902a5dace6d4c4ce8e6db9f6ac8db196cdd8163018e6b5e05a85a3527",
+        "state": "uploaded"
+      },
+      {
+        "name": "primer-workbench-linux-x86_64.tar.gz.sha256",
+        "size": 103,
+        "digest": "sha256:9d4ae2c2e5894686bb0a3b5e89d6a8229ba490d20fccc8c9afe68e2e6241b575",
+        "state": "uploaded"
+      },
+      {
+        "name": "primer-workbench-macos-x86_64.tar.gz",
+        "size": 268463059,
+        "digest": "sha256:88705e2bafe41408a9322d83fc30a675ab7c2d35f2164b4ffada604a8f6e86bc",
+        "state": "uploaded"
+      },
+      {
+        "name": "primer-workbench-macos-x86_64.tar.gz.sha256",
+        "size": 103,
+        "digest": "sha256:c91992631ccd2eea301f1b46dc48cf7b0e94ef435296f41eb3452411f25b1323",
+        "state": "uploaded"
+      },
+      {
+        "name": "primer-workbench-windows-x86_64.zip",
+        "size": 198411770,
+        "digest": "sha256:2d265c26711992bd6c500ac5be2c6ef336677caf4c2916a67210ee1c6128cd9a",
+        "state": "uploaded"
+      },
+      {
+        "name": "primer-workbench-windows-x86_64.zip.sha256",
+        "size": 101,
+        "digest": "sha256:6a36c9b6ba8c93352d00b3074a3e9f75b336b7ffdc9b134dab1735c8cc15f1fb",
+        "state": "uploaded"
+      }
+    ]
+  }
+}

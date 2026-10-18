@@ -117,26 +117,34 @@ def test_catalog_counts_come_from_the_store_not_from_a_record_scan(client, monke
     assert any(row["type"] == "gene" for row in body["types"])
 
 
-def test_legacy_store_without_a_histogram_says_so_instead_of_scanning(client):
+def test_legacy_store_without_a_histogram_builds_one_lazily(client):
     genome_id = _upload_genome(client, GFF)
 
     # Rewrite the manifest the way a store written before the histogram existed
     # looks: counts and partitions intact, no type_counts at all.
     genome_dir = get_upload_repository().genome_dir(genome_id)
-    manifest_path = genome_dir / "gff_features_by_seqid" / "manifest.json"
+    partition_dir = genome_dir / "gff_features_by_seqid"
+    manifest_path = partition_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     manifest.pop("type_counts", None)
     manifest.pop("types", None)
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    assert not (partition_dir / "type_histogram.json").exists()
 
     response = client.get(f"/api/v1/genomes/{genome_id}/feature-types")
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["available"] is False
-    assert body["rebuild_required"] is True
-    assert body["types"] == []
-    # It must not fall back to reading the records to invent the numbers.
-    assert "rebuild" in body["note"].lower() or body["note"]
+    # 2026-10-18: the catalog is rebuilt from the partitions once instead of
+    # leaving the type filter permanently unavailable.
+    assert body["available"] is True
+    assert body["rebuild_required"] is False
+    assert sum(row["count"] for row in body["types"]) == manifest["feature_count"]
+    assert (partition_dir / "type_histogram.json").exists()
+
+    # The published sidecar answers the next call without another scan.
+    second = client.get(f"/api/v1/genomes/{genome_id}/feature-types").json()
+    assert second["available"] is True
+    assert second["types"] == body["types"]
 
 
 def test_catalog_returns_an_empty_honest_answer_for_a_genome_without_annotations(client):

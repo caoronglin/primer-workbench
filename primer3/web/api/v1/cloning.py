@@ -7,9 +7,7 @@ P50, so a persisted job would add queueing, cancellation and resume machinery
 around an operation the user waits out anyway. The request bound (2 Mbase) is
 what keeps it synchronous-safe.
 
-Outward design is synchronous for the same reason: the whole design is one
-Primer3 call on a template already read into memory, and its result is what the
-user needs on screen immediately to judge the pair.
+Outward design also exposes an asynchronous job route for the production page.
 """
 from fastapi import APIRouter
 
@@ -68,3 +66,24 @@ def outward_design(body: OutwardDesignRequest):
         raise ValidationError(str(exc)) from exc
     except ValueError as exc:
         raise ValidationError(str(exc)) from exc
+
+
+def _outward_job(*, job, body):
+    return get_outward_design_service().design(OutwardDesignRequest.model_validate(body), job=job).model_dump()
+
+
+@router.post("/cloning/outward-design/jobs", status_code=202)
+def outward_design_job(body: OutwardDesignRequest):
+    """Queue a bounded circular design; cancellation is checked before publication."""
+    import hashlib
+
+    from ...workers.executor import get_executor
+
+    payload = body.model_dump()
+    digest = hashlib.sha256(body.model_dump_json().encode()).hexdigest()
+    job = get_executor().submit(
+        "outward_design", _outward_job, body=payload,
+        metadata={"resource_class": "cpu"}, priority="interactive",
+        dedupe_key=f"outward:{digest}",
+    )
+    return {"job_id": job.job_id, "status": job.status}

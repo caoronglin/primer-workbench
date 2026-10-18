@@ -1,0 +1,320 @@
+{
+  "machine": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+  "python": "3.14.6",
+  "cpu": "",
+  "storage": "local /tmp",
+  "results": [
+    {
+      "bytes": 262156,
+      "transport_bytes": 262156,
+      "kind": "plain",
+      "implementation": "baseline",
+      "sha256": "3ad834e6cc5fad09d042de37ef1f4e7b3385327756ceb19607c9477972cb88dc",
+      "n": 5,
+      "p50_ms": 3.4996800095541403,
+      "p95_ms": 4.575892991852015,
+      "extra_hash_read_bytes": [
+        524312,
+        524312,
+        524312,
+        524312,
+        524312
+      ]
+    },
+    {
+      "bytes": 262156,
+      "transport_bytes": 262156,
+      "kind": "plain",
+      "implementation": "stream_hash",
+      "sha256": "3ad834e6cc5fad09d042de37ef1f4e7b3385327756ceb19607c9477972cb88dc",
+      "n": 5,
+      "p50_ms": 2.6992150087608024,
+      "p95_ms": 2.7676030003931373,
+      "extra_hash_read_bytes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bytes": 262156,
+      "transport_bytes": 87201,
+      "kind": "gzip",
+      "implementation": "baseline",
+      "sha256": "3ad834e6cc5fad09d042de37ef1f4e7b3385327756ceb19607c9477972cb88dc",
+      "n": 5,
+      "p50_ms": 6.020087996148504,
+      "p95_ms": 6.207650993019342,
+      "extra_hash_read_bytes": [
+        349357,
+        349357,
+        349357,
+        349357,
+        349357
+      ]
+    },
+    {
+      "bytes": 262156,
+      "transport_bytes": 87201,
+      "kind": "gzip",
+      "implementation": "stream_hash",
+      "sha256": "3ad834e6cc5fad09d042de37ef1f4e7b3385327756ceb19607c9477972cb88dc",
+      "n": 5,
+      "p50_ms": 5.512784991879016,
+      "p95_ms": 5.650263003190048,
+      "extra_hash_read_bytes": [
+        262156,
+        262156,
+        262156,
+        262156,
+        262156
+      ]
+    },
+    {
+      "bytes": 262156,
+      "transport_bytes": 78262,
+      "kind": "bgzf",
+      "implementation": "baseline",
+      "sha256": "3ad834e6cc5fad09d042de37ef1f4e7b3385327756ceb19607c9477972cb88dc",
+      "n": 5,
+      "p50_ms": 4.848936994676478,
+      "p95_ms": 5.463631998281926,
+      "extra_hash_read_bytes": [
+        156524,
+        156524,
+        156524,
+        156524,
+        156524
+      ]
+    },
+    {
+      "bytes": 262156,
+      "transport_bytes": 78262,
+      "kind": "bgzf",
+      "implementation": "stream_hash",
+      "sha256": "3ad834e6cc5fad09d042de37ef1f4e7b3385327756ceb19607c9477972cb88dc",
+      "n": 5,
+      "p50_ms": 4.60838399885688,
+      "p95_ms": 4.898369996226393,
+      "extra_hash_read_bytes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bytes": 4194316,
+      "transport_bytes": 4194316,
+      "kind": "plain",
+      "implementation": "baseline",
+      "sha256": "14e1bd68ad87257a7a133e8ffab4457b42c97351b4b09ae48e5589fa458bc83c",
+      "n": 5,
+      "p50_ms": 37.68911899533123,
+      "p95_ms": 41.0885100136511,
+      "extra_hash_read_bytes": [
+        8388632,
+        8388632,
+        8388632,
+        8388632,
+        8388632
+      ]
+    },
+    {
+      "bytes": 4194316,
+      "transport_bytes": 4194316,
+      "kind": "plain",
+      "implementation": "stream_hash",
+      "sha256": "14e1bd68ad87257a7a133e8ffab4457b42c97351b4b09ae48e5589fa458bc83c",
+      "n": 5,
+      "p50_ms": 28.367213992169127,
+      "p95_ms": 28.871361006167717,
+      "extra_hash_read_bytes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bytes": 4194316,
+      "transport_bytes": 1394090,
+      "kind": "gzip",
+      "implementation": "baseline",
+      "sha256": "14e1bd68ad87257a7a133e8ffab4457b42c97351b4b09ae48e5589fa458bc83c",
+      "n": 5,
+      "p50_ms": 83.65221400163136,
+      "p95_ms": 84.91026800766122,
+      "extra_hash_read_bytes": [
+        5588406,
+        5588406,
+        5588406,
+        5588406,
+        5588406
+      ]
+    },
+    {
+      "bytes": 4194316,
+      "transport_bytes": 1394090,
+      "kind": "gzip",
+      "implementation": "stream_hash",
+      "sha256": "14e1bd68ad87257a7a133e8ffab4457b42c97351b4b09ae48e5589fa458bc83c",
+      "n": 5,
+      "p50_ms": 82.01352298783604,
+      "p95_ms": 83.62988199223764,
+      "extra_hash_read_bytes": [
+        4194316,
+        4194316,
+        4194316,
+        4194316,
+        4194316
+      ]
+    },
+    {
+      "bytes": 4194316,
+      "transport_bytes": 1251061,
+      "kind": "bgzf",
+      "implementation": "baseline",
+      "sha256": "14e1bd68ad87257a7a133e8ffab4457b42c97351b4b09ae48e5589fa458bc83c",
+      "n": 5,
+      "p50_ms": 47.05057899991516,
+      "p95_ms": 47.84598501282744,
+      "extra_hash_read_bytes": [
+        2502122,
+        2502122,
+        2502122,
+        2502122,
+        2502122
+      ]
+    },
+    {
+      "bytes": 4194316,
+      "transport_bytes": 1251061,
+      "kind": "bgzf",
+      "implementation": "stream_hash",
+      "sha256": "14e1bd68ad87257a7a133e8ffab4457b42c97351b4b09ae48e5589fa458bc83c",
+      "n": 5,
+      "p50_ms": 44.65769098896999,
+      "p95_ms": 45.201702989288606,
+      "extra_hash_read_bytes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bytes": 33554444,
+      "transport_bytes": 33554444,
+      "kind": "plain",
+      "implementation": "baseline",
+      "sha256": "925219e61471672cba5579343ad393a20bdefcb5160d03e4b2c3c28d20b8ed92",
+      "n": 5,
+      "p50_ms": 138.3102859981591,
+      "p95_ms": 170.2204589964822,
+      "extra_hash_read_bytes": [
+        67108888,
+        67108888,
+        67108888,
+        67108888,
+        67108888
+      ]
+    },
+    {
+      "bytes": 33554444,
+      "transport_bytes": 33554444,
+      "kind": "plain",
+      "implementation": "stream_hash",
+      "sha256": "925219e61471672cba5579343ad393a20bdefcb5160d03e4b2c3c28d20b8ed92",
+      "n": 5,
+      "p50_ms": 91.15178300999105,
+      "p95_ms": 91.86785899510141,
+      "extra_hash_read_bytes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "bytes": 33554444,
+      "transport_bytes": 11152863,
+      "kind": "gzip",
+      "implementation": "baseline",
+      "sha256": "925219e61471672cba5579343ad393a20bdefcb5160d03e4b2c3c28d20b8ed92",
+      "n": 5,
+      "p50_ms": 198.9652530028252,
+      "p95_ms": 203.49794399226084,
+      "extra_hash_read_bytes": [
+        44707307,
+        44707307,
+        44707307,
+        44707307,
+        44707307
+      ]
+    },
+    {
+      "bytes": 33554444,
+      "transport_bytes": 11152863,
+      "kind": "gzip",
+      "implementation": "stream_hash",
+      "sha256": "925219e61471672cba5579343ad393a20bdefcb5160d03e4b2c3c28d20b8ed92",
+      "n": 5,
+      "p50_ms": 198.04796800599433,
+      "p95_ms": 200.87736799905542,
+      "extra_hash_read_bytes": [
+        33554444,
+        33554444,
+        33554444,
+        33554444,
+        33554444
+      ]
+    },
+    {
+      "bytes": 33554444,
+      "transport_bytes": 10007074,
+      "kind": "bgzf",
+      "implementation": "baseline",
+      "sha256": "925219e61471672cba5579343ad393a20bdefcb5160d03e4b2c3c28d20b8ed92",
+      "n": 5,
+      "p50_ms": 169.85087499779183,
+      "p95_ms": 177.3072430078173,
+      "extra_hash_read_bytes": [
+        20014148,
+        20014148,
+        20014148,
+        20014148,
+        20014148
+      ]
+    },
+    {
+      "bytes": 33554444,
+      "transport_bytes": 10007074,
+      "kind": "bgzf",
+      "implementation": "stream_hash",
+      "sha256": "925219e61471672cba5579343ad393a20bdefcb5160d03e4b2c3c28d20b8ed92",
+      "n": 5,
+      "p50_ms": 154.2338830040535,
+      "p95_ms": 161.96197300450876,
+      "extra_hash_read_bytes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "hostname": "rlcao-ubuntu",
+  "cpu_model": "AMD Ryzen 7 8845HS",
+  "concurrent_load": "Other validation jobs ran concurrently; no deployment throughput claim.",
+  "baseline_commit": "0d7c117",
+  "baseline_source_sha256": "b6ed84a9d7325a3bf308dc9b759c80a923e193e79dae6e5b81396c175b335682",
+  "current_source_sha256": "e87c1701f1b828bbebbb910e2f322c1d823445f19dce96593841eed3cfc38998"
+}

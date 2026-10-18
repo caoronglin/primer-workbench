@@ -1,0 +1,60 @@
+{
+  "fingerprint": {
+    "python": "3.14.8",
+    "python_build": "main",
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+    "kernel": "7.0.0-38-generic",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "cpu_count_logical": 256,
+    "mem_total": "1051887600 kB",
+    "scratch_fs_type": "ext2/ext3",
+    "measured_at": "2026-10-18T04:04:57+0800",
+    "git_head": "0d7c117"
+  },
+  "target": "6_primer_design_request",
+  "synthetic": true,
+  "engine_bound": true,
+  "scientific_criteria_changed": false,
+  "template": {
+    "generator": "random.Random(20261018).choices('ACGT')",
+    "length_bp": 2000,
+    "sha256_prefix": "7b4ac00480bc3513"
+  },
+  "defaults": "DesignService defaults (preset qpcr), no user overrides",
+  "layer_note": "service layer only; the POST /design route adds schema validation + JSON response serialization on top and was NOT measured (see not-measured list)",
+  "service_layer": {
+    "latency_ms": {
+      "n": 25,
+      "unit": "ms",
+      "p50": 370.756,
+      "p95": 386.0301,
+      "min": 369.0424,
+      "max": 434.8821,
+      "mean": 375.0359
+    },
+    "payload_bytes": 134575,
+    "response_keys": 30,
+    "repeats": 25
+  },
+  "engine_calls_per_design": 1.0,
+  "engine_inside_design_call_ms": {
+    "n": 25,
+    "unit": "ms",
+    "p50": 220.4145,
+    "p95": 225.4155,
+    "min": 219.3825,
+    "max": 227.0351,
+    "mean": 221.3061
+  },
+  "engine_only_replay_ms": {
+    "n": 25,
+    "unit": "ms",
+    "p50": 220.1302,
+    "p95": 221.158,
+    "min": 219.4625,
+    "max": 221.4512,
+    "mean": 220.2128
+  },
+  "wrapper_share_pct_p50": 40.5,
+  "profile_top_cumulative": "         1627481 function calls (1625051 primitive calls) in 2.273 seconds\n\n   Ordered by: cumulative time\n   List reduced from 127 to 20 due to restriction <20>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n        5    0.003    0.001    2.273    0.455 /mnt/data02/T25ronglin/code/primer/primer3/web/services/design_service.py:1665(design)\n        5    0.000    0.000    2.049    0.410 /mnt/data02/T25ronglin/code/primer/primer3/web/services/design_service.py:2050(_design_with_optimization)\n        5    0.000    0.000    1.101    0.220 /mnt/data02/T25ronglin/code/primer/primer3/web/primer3_adapter/__init__.py:85(design_primers)\n        5    1.101    0.220    1.101    0.220 /mnt/data02/T25ronglin/code/primer/primer3/bindings.py:558(design_primers)\n        5    0.017    0.003    0.948    0.190 /mnt/data02/T25ronglin/code/primer/primer3/web/services/design_service.py:1304(_primer_results_to_pairs)\n     1500    0.004    0.000    0.548    0.000 /mnt/data02/T25ronglin/code/primer/primer3/web/services/design_service.py:1066(_pair_thermo_report)\n     1500    0.008    0.000    0.542    0.000 /mnt/data02/T25ronglin/code/primer/primer3/web/services/design_service.py:1094(_compute_pair_thermo_report)\n     3000    0.007    0.000    0.340    0.000 /mnt/data02/T25ronglin/code/primer/primer3/web/services/design_service.py:970(_end_stability_measurement)\n     3000    0.318    0.000    0.328    0.000 /mnt/data02/T25ronglin/code/primer/primer3/web/primer3_adapter/__init__.py:108(calc_end_stability)\n       10    0.003    0.000    0.298    0.030 /mnt/data02/T25ronglin/code/primer/primer3/web/services/design_service.py:780(_rank_pairs)\n     3000    0.067    0.000    0.287    0.000 /mnt/data02/T25ronglin/code/primer/primer3/web/services/design_service.py:542(_multi_factor_validation)\n     1500    0.175    0.000    0.180    0.000 /mnt/data02/T25ronglin/code/primer/primer3/web/primer3_adapter/__init__.py:103(calc_heterodimer)\n    28505    0.027    0.000    0.133    0.000 {built-in method builtins.sum}\n     3000    0.006    0.000    0.112    0.000 /mnt/data02/T25ronglin/code/primer/primer3/web/services/design_service.py:1007(_primer_thermo_report)\n     1500    0.010    0.000    0.095    0.000 /mnt/data02/T25ronglin/code/primer/primer3/web/services/design_service.py:730(_apply_pair_score)\n      615    0.065    0.000    0.067    0.000 /mnt/data02/T25ronglin/code/primer/primer3/web/primer3_adapter/__init__.py:98(calc_homodimer)\n     4500    0.010    0.000    0.062    0.000 /mnt/data02/T25ronglin/code/primer/primer3/web/services/design_service.py:377(_template_mismatch_metrics)\n    19510    0.031    0.000    0.062    0.000 /mnt/data02/T25ronglin/code/primer/primer3/web/services/design_service.py:122(clean_sequence)\n     6000    0.017    0.000    0.052    0.000 /mnt/data02/T25ronglin/code/primer/primer3/web/services/design_service.py:533(_weighted_component_score)\n   330690    0.043    0.000    0.043    0.000 {method 'get' of 'dict' objects}\n\n\n"
+}

@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, cleanup } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen, cleanup, waitFor } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { apiClient } from "@/shared/api/client"
 import { LanguageProvider } from "@/shared/lib/i18n"
 import GenomeContextPanel, { serializeSvgForExport } from "./GenomeContextPanel"
+import PrimerDesignPage from "./PrimerDesignPage"
 import { findA11yViolations } from "@/test-utils/a11y"
 
 const context = {
@@ -772,6 +775,27 @@ describe("GenomeContextPanel", () => {
     expect(screen.getByRole("dialog").textContent).toContain("phastCons")
   })
 
+  it("gives a protein-family custom track a distinct tone", () => {
+    const { container } = render(
+      <LanguageProvider initialLang="en">
+        <GenomeContextPanel
+          context={context}
+          coordinateMode
+          coordinateOffset={0}
+          features={[
+            { feature_id: "protein-1", name: "polypeptide", annotation_track: "polypeptide", type: "polypeptide", start: 300, end: 600, attributes: { ID: "protein-1" } },
+          ]}
+          pairs={[]}
+        />
+      </LanguageProvider>,
+    )
+
+    const feature = container.querySelector('[data-feature-id="protein-1"]')
+    expect(feature).toBeTruthy()
+    expect(feature.querySelector("rect").getAttribute("class")).toContain("fill-warning/60")
+    expect(container.querySelector('svg [role="group"][aria-label="polypeptide"]')).toBeTruthy()
+  })
+
   it("shows unresolved parent when parent ID cannot be resolved", () => {
     const { container } = render(
       <LanguageProvider initialLang="en">
@@ -808,5 +832,152 @@ describe("GenomeContextPanel", () => {
     )
     const violations = await findA11yViolations(container)
     expect(violations).toEqual([])
+  })
+})
+
+// The hovered / pinned feature detail is the one piece of the panel that
+// outlives the rows behind it: it holds a text snapshot taken when the feature
+// was clicked. Coordinates alone cannot say when that snapshot stops being
+// true — a second genome and a re-published annotation of the same genome both
+// serve the same window coordinates with different rows — so the scope the
+// panel is looking at has to be part of the identity, and the owner has to hand
+// it over. See the PrimerDesignPage call-chain test below for the wiring.
+describe("GenomeContextPanel detail scope", () => {
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  const gene = (id, name) => ({ feature_id: id, type: "gene", start: 500, end: 900, attributes: { ID: id, Name: name } })
+  const tree = (props) => (
+    <LanguageProvider initialLang="en">
+      <GenomeContextPanel context={context} coordinateMode coordinateOffset={0} pairs={[pair]} selectedPairId={0} {...props} />
+    </LanguageProvider>
+  )
+
+  it("releases the pinned detail when the scope genome changes at the same coordinate", () => {
+    const { container, rerender } = render(tree({ scopeKey: "gA|rev1", features: [gene("gene-alpha", "Alpha gene")] }))
+
+    fireEvent.click(container.querySelector('[aria-label="gene-alpha"]'))
+    expect(screen.getByRole("dialog")).toBeTruthy()
+
+    // Same window, same coordinates, different genome. The coordinates are not
+    // what moved, so a coordinate-only release rule leaves a text snapshot of
+    // the previous genome's annotation standing over the new one's map.
+    rerender(tree({ scopeKey: "gB|rev1", features: [gene("gene-beta", "Beta gene")] }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("releases the pinned detail when the annotation revision behind the scope changes", () => {
+    const { container, rerender } = render(tree({ scopeKey: "gA|rev1", features: [gene("gene-alpha", "Alpha gene")] }))
+
+    fireEvent.click(container.querySelector('[aria-label="gene-alpha"]'))
+    expect(screen.getByRole("dialog").textContent).toContain("Alpha gene")
+
+    // The window is untouched — the annotation store under it was republished,
+    // so the same coordinates now serve a different set of rows.
+    rerender(tree({ scopeKey: "gA|rev2", features: [gene("gene-beta", "Beta gene")] }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("keeps the pinned detail across a page flip inside the same scope", () => {
+    const { container, rerender } = render(tree({ scopeKey: "gA|rev1", features: [gene("gene-alpha", "Alpha gene")] }))
+
+    fireEvent.click(container.querySelector('[aria-label="gene-alpha"]'))
+    expect(screen.getByRole("dialog")).toBeTruthy()
+
+    // The other half of the rule: paging inside one scope replaces the rows but
+    // not the window they describe, so the pinned detail stays (T06 covers the
+    // internal-click case).
+    rerender(tree({ scopeKey: "gA|rev1", features: [gene("gene-gamma", "Gamma gene")] }))
+    expect(screen.getByRole("dialog").textContent).toContain("Alpha gene")
+  })
+
+  it("keeps the previous behaviour for a caller that owns no scope", () => {
+    const { container, rerender } = render(tree({ features: [gene("gene-alpha", "Alpha gene")] }))
+
+    fireEvent.click(container.querySelector('[aria-label="gene-alpha"]'))
+    expect(screen.getByRole("dialog")).toBeTruthy()
+
+    rerender(tree({ features: [gene("gene-beta", "Beta gene")] }))
+    expect(screen.getByRole("dialog").textContent).toContain("Alpha gene")
+  })
+})
+
+// Owner wiring. The tests above fix the panel's contract; this one fails unless
+// PrimerDesignPage actually keeps that contract alive, which no prop-level test
+// can see. So the real page, the real hooks and a real QueryClient run here and
+// only the transport (`apiClient.get`) is replaced — the annotation re-publish
+// is driven the way the app is driven: the catalog revision changes, and the
+// query that owns it is refetched.
+describe("PrimerDesignPage hands the context panel a real scope", () => {
+  const DRAFT_KEY = "primer3-design-draft-v1"
+  const GENOME = { genome_id: "gA", name: "ref-a.fa", indexed: true, seqids: ["chr1"], sequence_count: 1 }
+  const WINDOW = { seqid: "chr1", start: 0, end: 10000, length: 10000, sequence: "ACGT".repeat(2500), position: 5000, target_start: 4999 }
+  const annotationPage = (id, name) => ({
+    items: [{ feature_id: id, seqid: "chr1", type: "gene", start: 501, end: 900, attributes: { ID: id, Name: name } }],
+    total: 1, offset: 0, limit: 500, page: 1, page_size: 500, total_pages: 1, has_more: false,
+    annotation_context: { ancestors_included: 0, unresolved_parent_ids: [], complete: true },
+  })
+  const catalog = (revision) => ({
+    genome_id: GENOME.genome_id, genome_name: GENOME.name, track: "reference", seqid: "chr1",
+    annotation_revision: revision, types: [{ type: "gene", count: 1 }], total: 1,
+    available: true, rebuild_required: false, note: "",
+  })
+
+  let store
+
+  beforeEach(() => {
+    store = { revision: "gff:first" }
+    vi.spyOn(apiClient, "get").mockImplementation((url) => {
+      const { pathname } = new URL(url, "http://x")
+      if (pathname.endsWith("/region")) return Promise.resolve(WINDOW)
+      if (pathname.endsWith("/feature-types")) return Promise.resolve(catalog(store.revision))
+      if (pathname.endsWith("/features")) {
+        return Promise.resolve(store.revision === "gff:first"
+          ? annotationPage("g-alpha", "Alpha gene")
+          : annotationPage("g-beta", "Beta gene"))
+      }
+      if (pathname === "/api/v1/genomes") return Promise.resolve({ genomes: [GENOME] })
+      return Promise.resolve(GENOME)
+    })
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+    localStorage.clear()
+  })
+
+  it("releases a pinned feature when the annotation under the window is re-published", async () => {
+    // The page restores its design draft from localStorage, so seeding one puts
+    // the workspace straight into a genome context — the same state a refresh
+    // restores, without driving the form.
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      genome_id: GENOME.genome_id, coordinate_mode: true, coordinate_seqid: "chr1", coordinate_position: "5000",
+    }))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
+    const view = render(
+      <QueryClientProvider client={client}>
+        <LanguageProvider initialLang="en">
+          <PrimerDesignPage />
+        </LanguageProvider>
+      </QueryClientProvider>,
+    )
+
+    await waitFor(() => expect(view.container.querySelector('[aria-label="g-alpha"]')).toBeTruthy(), { timeout: 5000 })
+    await act(async () => { fireEvent.click(view.container.querySelector('[aria-label="g-alpha"]')) })
+    expect(screen.getByRole("dialog").textContent).toContain("Alpha gene")
+
+    // Re-publish the annotation: same genome, same window, same coordinates,
+    // a new catalog revision and therefore a different feature page. Nothing
+    // about the coordinates changed, so a release rule that only watches them
+    // leaves "Alpha gene" standing over the map that no longer holds it.
+    store.revision = "gff:second"
+    await act(async () => { await client.invalidateQueries({ queryKey: ["genomes", GENOME.genome_id, "feature-types"] }) })
+    await waitFor(() => expect(view.container.querySelector('[aria-label="g-beta"]')).toBeTruthy(), { timeout: 5000 })
+    expect(screen.queryByRole("dialog")).toBeNull()
+
+    client.clear()
   })
 })

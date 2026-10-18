@@ -134,10 +134,19 @@ def plan_backbone(
         raise ValueError("delete requires both start and end.")
     if end < 0:
         raise ValueError(f"Circular coordinate {end} must not be negative.")
+    if end > length:
+        # `end` is the half-open far end of the deleted run on the linear
+        # spelling, so it may sit exactly at the template length (the end of the
+        # circle, rotation origin 0) but never past it. Folding a multi-lap
+        # request through `(end - start) % length` would silently delete a
+        # different interval and echo back an end that is not on the circle.
+        raise ValueError(
+            f"Circular coordinate {end} is outside the canonical range 0..{length - 1}; "
+            f"the half-open end may equal the template length {length} to mean the end of the circle."
+        )
 
-    # The endpoints are compared modulo L, so a caller may spell the far end as
-    # `start + L`. That spelling is exactly the ambiguous one: the deleted
-    # length works out to zero, meaning either nothing or the whole molecule.
+    # Within the canonical range, coincident endpoints are compared modulo L:
+    # `start == end` means either nothing or the whole molecule.
     deleted = (end - start) % length
     if deleted == 0:
         raise AmbiguousDeletionError(

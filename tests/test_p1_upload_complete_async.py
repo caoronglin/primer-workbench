@@ -38,6 +38,7 @@ import json
 import re
 import threading
 import time
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -585,3 +586,35 @@ def test_complete_job_function_is_module_level():
 
     assert callable(genome_api._complete_upload_job)
     assert genome_api._complete_upload_job.__module__ == "primer3.web.api.v1.genome"
+
+
+def test_repeat_complete_during_chunk_cleanup_reuses_active_job(client, monkeypatch):
+    """清理已移走分块、尚未写 manifest 的间隙，重复完成也须复用任务。"""
+    from primer3.web.storage import uploads
+
+    upload_id = _upload_one_chunk(client, filename="cleanup-race.fa")
+    upload_dir = get_settings().tmp_dir / upload_id
+    removed = threading.Event()
+    release = threading.Event()
+    original = uploads.shutil.rmtree
+
+    def paused_cleanup(path, *args, **kwargs):
+        if Path(path) == upload_dir:
+            for chunk in upload_dir.glob("chunk_*"):
+                chunk.unlink()
+            removed.set()
+            assert release.wait(15), "test did not release staged cleanup"
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(uploads.shutil, "rmtree", paused_cleanup)
+    try:
+        first = client.post(f"/api/v1/uploads/{upload_id}/complete")
+        assert first.status_code == 202, first.text
+        assert removed.wait(10), "worker never reached chunk cleanup"
+        second = client.post(f"/api/v1/uploads/{upload_id}/complete")
+        assert second.status_code == 202, second.text
+        assert second.json()["job_id"] == first.json()["job_id"]
+    finally:
+        release.set()
+    job = _await_job(client, first.json()["job_id"])
+    assert job["status"] == "completed", job

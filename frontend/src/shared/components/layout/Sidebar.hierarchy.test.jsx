@@ -14,6 +14,15 @@ describe("Sidebar information hierarchy", () => {
     vi.restoreAllMocks()
   })
 
+  it("shows the version with the same V prefix in both expanded and collapsed states", () => {
+    const { unmount } = renderSidebar()
+    expect(screen.getByText(`D509引物设计平台 · V${__APP_VERSION__}`)).toBeTruthy()
+    unmount()
+
+    renderSidebar({ collapsed: true })
+    expect(screen.getByText(`V${__APP_VERSION__}`)).toBeTruthy()
+  })
+
   it("keeps the help guide out of the sidebar entirely", () => {
     renderSidebar()
     // The route stays reachable; what goes away is a nav slot for a document

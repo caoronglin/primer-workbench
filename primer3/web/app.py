@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -143,6 +144,27 @@ async def _maintenance_loop(settings) -> None:
             logger.warning("Periodic retention sweep failed", exc_info=True)
 
 
+class _RemoteOnlyGZipMiddleware(GZipMiddleware):
+    """gzip large responses only for non-loopback clients.
+
+    The workbench is local-first: a loopback request pays no meaningful transfer
+    cost, so compressing it would trade CPU for nothing.  Remote/Hosted callers
+    (bind to a non-loopback address, reverse proxy) still get the 6-7x smaller
+    payload.
+    """
+
+    _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost", "::ffff:127.0.0.1", "0.0.0.0"})
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") == "http":
+            client = scope.get("client")
+            host = client[0] if client else None
+            if host in self._LOOPBACK_HOSTS:
+                await self.app(scope, receive, send)
+                return
+        await super().__call__(scope, receive, send)
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
@@ -192,6 +214,12 @@ def create_app() -> FastAPI:
     # the single source, so .env works like every other variable and a
     # wildcard is rejected at startup (P1-1/P1-2).
     register_middleware(app, max_body_size=settings.max_upload_size)
+    # Compress large responses for remote callers (genome lists can be several
+    # MiB of repetitive JSON).  Loopback callers are intentionally exempt: on a
+    # local socket the transfer is free, so gzip would only add CPU to the very
+    # request it is meant to speed up.  Registered before CORS so CORS stays the
+    # outermost middleware and still decorates every response.
+    app.add_middleware(_RemoteOnlyGZipMiddleware, minimum_size=1024)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

@@ -1,0 +1,21 @@
+{
+  "dataset": "primer-data B73 v5 (real, read-only)",
+  "server": "uvicorn 127.0.0.1:8819 with PRIMER_MAX_WORKERS=1 PRIMER_JOB_QUEUE_SIZE=1 PRIMER_JOB_IO_WORKERS=1",
+  "queue_saturation": {
+    "concurrent_submissions": 3,
+    "responses": [
+      {"code": 429, "error_code": "job_queue_full", "details": {"queue_size": 1, "running": 1, "queued": 1}},
+      {"code": 202, "status": "queued"},
+      {"code": 202, "status": "queued"}
+    ],
+    "queue_telemetry": {"max_workers": 1, "queue_size": 1, "capacity": 2, "queued": 1, "running": 1, "in_flight": 2, "accepting": true, "io_limit": 1},
+    "cleanup": "both accepted jobs cancelled (cancelled:true); queue returned to queued=0 running=0 in_flight=0"
+  },
+  "sse_reconnect": {
+    "first_connection_seconds": 2,
+    "first_connection_events": ["status running (5%)"],
+    "after_completion_reconnect": ["status completed", "completed"],
+    "job_status": "completed",
+    "note": "reconnect after completion replays current status and terminal completed event"
+  }
+}

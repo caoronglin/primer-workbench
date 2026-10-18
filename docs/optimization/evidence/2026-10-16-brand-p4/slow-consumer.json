@@ -1,0 +1,18 @@
+{
+  "duration_seconds": 5,
+  "updates_requested": 10000,
+  "message_bytes": 8192,
+  "during": {
+    "queue_peak": 32,
+    "queue_capacity": 32,
+    "updates": 10000,
+    "subscribers": 1
+  },
+  "after_disconnect": {
+    "queue_peak": 32,
+    "queue_capacity": 32,
+    "updates": 10000,
+    "subscribers": 0
+  },
+  "scope": "synthetic progress over real HTTP; no multi-day or cross-platform claim"
+}

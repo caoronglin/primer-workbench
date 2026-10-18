@@ -98,8 +98,24 @@ describe("shared API hooks", () => {
     expect(remove).toHaveBeenCalledWith("/api/v1/uploads/upload-1")
   })
 
+  it("requests one paginated library page and returns the server total", async () => {
+    const get = vi.spyOn(apiClient, "get").mockResolvedValue({ genomes: [{ genome_id: "g1" }], total: 123, limit: 50, offset: 100 })
+    const client = createQueryClient()
+    const { result } = renderHook(
+      () => useGenomes({ limit: 50, offset: 100, q: "maize", source: "reference" }),
+      { wrapper: createWrapper(client) },
+    )
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(get).toHaveBeenCalledWith(
+      "/api/v1/genomes?limit=50&offset=100&q=maize&source=reference",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    )
+    expect(result.current.data).toEqual({ genomes: [{ genome_id: "g1" }], total: 123 })
+    client.clear()
+  })
+
   it.each([
-    ["genomes", useGenomes, "/api/v1/genomes"],
+    ["genomes", useGenomes, "/api/v1/genomes?view=summary"],
     ["resources", useReferenceResources, "/api/v1/genome/resources"],
   ])("cancels the %s library request when its observer unmounts", async (_name, hook, url) => {
     const get = vi.spyOn(apiClient, "get").mockImplementation(() => new Promise(() => {}))

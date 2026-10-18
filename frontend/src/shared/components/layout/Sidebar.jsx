@@ -102,12 +102,10 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
     >
       <div className={cn("flex items-center gap-2 border-b px-3 py-3", collapsed && "justify-center px-0")}>
         {collapsed ? (
-          <span className="text-lg font-bold text-primary">D5</span>
+          <img src="/static/brand-icon.svg" alt="" className="h-8 w-8" />
         ) : (
           <>
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold">
-              D5
-            </span>
+            <img src="/static/brand-icon.svg" alt="" className="h-8 w-8 shrink-0" />
             <span className="text-sm font-semibold leading-tight">
               D509
               <span className="block text-xs font-normal text-[var(--sidebar-muted)]">
@@ -159,7 +157,7 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
       </nav>
 
       <div className={cn("border-t p-2 text-xs font-medium text-[var(--sidebar-muted)]", collapsed && "text-center")}>
-        {collapsed ? `V${__APP_VERSION__}` : `D509引物设计平台 · ${__APP_VERSION__}`}
+        {collapsed ? `V${__APP_VERSION__}` : `D509引物设计平台 · V${__APP_VERSION__}`}
       </div>
     </aside>
   )

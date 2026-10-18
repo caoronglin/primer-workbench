@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..errors import NotFoundError
-from ..schemas.cloning import DIGEST_COORDINATE_SYSTEM, DigestRequest, EnzymeCatalogEntry
+from ..schemas.cloning import DIGEST_COORDINATE_SYSTEM, MAX_DIGEST_SEQUENCE_LENGTH, DigestRequest, EnzymeCatalogEntry
 
 ENGINE_NAME = "biopython-restriction"
 
@@ -344,8 +344,18 @@ class CloningService:
             )
         for seqid, _description, chunks in stream_sequences(path):
             if wanted and seqid != wanted:
+                # 共享文件句柄：必须读完被跳过的条目，不在内存中保留它。
+                for _chunk in chunks:
+                    pass
                 continue
-            sequence = b"".join(chunks).decode("ascii", errors="replace").upper()
+            parts = []
+            length = 0
+            for chunk in chunks:
+                length += len(chunk)
+                if length > MAX_DIGEST_SEQUENCE_LENGTH:
+                    raise ValueError(f"Template sequence exceeds {MAX_DIGEST_SEQUENCE_LENGTH} bases")
+                parts.append(chunk)
+            sequence = b"".join(parts).decode("ascii", errors="replace").upper()
             return sequence, {
                 "source": "template",
                 "template_id": info.get("genome_id", genome_id),

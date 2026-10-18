@@ -32,6 +32,9 @@ Architecture, FASTA indexer selection, and BLAST evidence boundaries are documen
   coordinates
 - **Batch Design** — Design primers for hundreds of sequences at once with
   progress tracking and Excel/CSV export
+- **Gene ID → CDS** — Extract the longest spliced CDS from the selected FASTA
+  and GFF3/GTF, or choose a transcript explicitly; reverse-complement minus
+  strands and copy/download FASTA with reference and annotation provenance
 - **Thermodynamic Analysis** — Hairpin, homodimer, heterodimer, and 3'-end
   stability calculations
 - **Sequence Tools** — Reverse complement, translation, ORF finding, promoter
@@ -227,6 +230,8 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 | `PRIMER_JOB_PROGRESS_PERSIST_INTERVAL` | `0.25` | Minimum seconds between progress snapshots |
 | `PRIMER_CLEANUP_INTERVAL_SECONDS` | `3600` | Periodic retention sweep interval for abandoned uploads and window caches; `0` disables the periodic sweep (startup still sweeps) |
 | `PRIMER_BOWTIE_WINDOW_CACHE_LIMIT` | `64` | Newest cached 10 KB Bowtie window indexes kept per genome; `0` disables pruning |
+| `PRIMER_INDEX_CACHE_TTL_SECONDS` | `30` | In-process reuse of a validated FASTA index between coordinate reads (the one-time payload SHA fingerprint is cached separately). `0` disables the index-level cache |
+| `PRIMER_FEATURE_CACHE_MAX_MB` | `512` | Resident feature-partition cache budget in MiB for whole-partition reads. Coordinate-window queries use the persisted byte-offset `window_index/` instead and do not need the partition resident; `1024` also keeps large repeat partitions resident for full scans, `0` disables residency |
 | `PRIMER_JOB_TTL_HOURS` | `168` | Terminal history retention period; `0` disables TTL pruning |
 | `PRIMER_UPLOAD_TTL_HOURS` | `72` | Retention period for abandoned upload sessions |
 | `PRIMER_JOB_HISTORY_MAX_RECORDS` | `500` | Maximum retained terminal records; `0` disables the cap |
@@ -254,7 +259,7 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 
 ### Prerequisites
 
-- Python 3.14+ (the release and Cython target)
+- Python 3.14+ (3.14 and 3.15 locally verified; 3.14 remains the release target)
 - Node.js 22+ (supported LTS)
 - C compiler (gcc/clang) if building Cython extensions from source
 - Bowtie 1 (`bowtie` and `bowtie-build`) for mismatch scoring; the UI continues without it and reports the unavailable status
@@ -437,7 +442,7 @@ node scripts/sync-web-assets.mjs
 
 # Use the build-system versions required by pyproject.toml, then install the pinned release tool
 pip install --upgrade "setuptools>=84.0.0" "wheel>=0.48.0"
-pip install "pyinstaller==6.22.1"
+pip install "pyinstaller==6.22.3"
 
 # Fetch/validate the host-platform BLAST+ archive into bin/blast/.
 python scripts/prepare_tools.py

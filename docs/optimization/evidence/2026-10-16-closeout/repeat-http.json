@@ -1,0 +1,56 @@
+{
+  "status": "passed",
+  "intervals": "1-based-inclusive",
+  "seqid_omitted": true,
+  "checks": [
+    {
+      "track": "repeat",
+      "start": 4,
+      "end": 4,
+      "items": 0
+    },
+    {
+      "track": "repeat",
+      "start": 5,
+      "end": 5,
+      "items": 1
+    },
+    {
+      "track": "repeat",
+      "start": 10,
+      "end": 10,
+      "items": 1
+    },
+    {
+      "track": "repeat",
+      "start": 11,
+      "end": 11,
+      "items": 0
+    },
+    {
+      "track": "te",
+      "start": 4,
+      "end": 4,
+      "items": 0
+    },
+    {
+      "track": "te",
+      "start": 5,
+      "end": 5,
+      "items": 1
+    },
+    {
+      "track": "te",
+      "start": 10,
+      "end": 10,
+      "items": 1
+    },
+    {
+      "track": "te",
+      "start": 11,
+      "end": 11,
+      "items": 0
+    }
+  ],
+  "reference_feature_count_unchanged": 5
+}

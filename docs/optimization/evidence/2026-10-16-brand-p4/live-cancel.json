@@ -1,0 +1,7 @@
+{
+  "completed_task_cancelled": false,
+  "terminal_status": "completed",
+  "other_owner_http": 404,
+  "unsafe_override_http": 422,
+  "inflight_http_cancel_verified": false
+}

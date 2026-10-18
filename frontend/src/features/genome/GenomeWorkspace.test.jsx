@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { LanguageProvider, useT } from "@/shared/lib/i18n"
 import { GenomeOverviewCard } from "./GenomeWorkspace"
 import { findA11yViolations } from "@/test-utils/a11y"
@@ -70,6 +70,7 @@ describe("GenomeOverviewCard", () => {
 
   it("shows sequence statistics, upload type, annotations, and index metadata", () => {
     render(<OverviewFixture language="zh" />)
+    fireEvent.click(screen.getByText("资源与索引详情"))
 
     expect(screen.getByText("参考基因组信息")).toBeTruthy()
     expect(screen.getByText("685")).toBeTruthy()
@@ -91,6 +92,15 @@ describe("GenomeOverviewCard", () => {
     expect(screen.getByText("版本 1.3.1")).toBeTruthy()
     expect(screen.getByText("版本 2.17.0+")).toBeTruthy()
     expect(screen.getByText("Zm-B73-REFERENCE-NAM-5.0.gff3.gz")).toBeTruthy()
+  })
+
+  it("keeps core statistics visible while secondary resource details start collapsed", () => {
+    render(<OverviewFixture language="zh" />)
+    expect(screen.getByText("685")).toBeTruthy()
+    expect(screen.getByText("资源与索引详情").closest("details").open).toBe(false)
+    expect(screen.getByRole("heading", { name: "分析就绪状态" }).closest("details").open).toBe(false)
+    fireEvent.click(screen.getByText("资源与索引详情"))
+    expect(screen.getByRole("heading", { name: "分析就绪状态" }).closest("details").open).toBe(true)
   })
 
   it("keeps GFF and BED files associated with their own feature counts", () => {

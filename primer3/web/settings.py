@@ -278,6 +278,18 @@ class Settings(BaseSettings):
     cleanup_interval_seconds: float = 3600.0
     # Newest cached 10 KB window indexes kept per genome; 0 disables pruning.
     bowtie_window_cache_limit: int = 64
+    # Validated FASTA indexes are cached in-process for this many seconds so a
+    # coordinate read reuses the parsed/validated index instead of re-loading it
+    # (the one-time payload SHA fingerprint is cached separately by
+    # payload_sha256). 0 disables the index-level cache.
+    index_cache_ttl_seconds: float = 30.0
+    # Resident feature-partition cache budget for whole-partition reads. A large
+    # chromosome partition can exceed 200 MiB (B73 chr1 reference ~286 MiB
+    # estimated, repeat ~518 MiB). Coordinate-window queries read the persisted
+    # byte-offset window_index instead and do not need the partition resident;
+    # 512 keeps the common reference track, 1024 also keeps the repeat track.
+    # 0 disables residency.
+    feature_cache_max_mb: int = 512
 
     @model_validator(mode="after")
     def validate_upload_limits(self):
@@ -297,6 +309,10 @@ class Settings(BaseSettings):
             raise ValueError("synthesis_timeout_seconds must not be negative (0 disables the deadline)")
         if self.bowtie_window_cache_limit < 0:
             raise ValueError("bowtie_window_cache_limit must not be negative")
+        if self.index_cache_ttl_seconds < 0:
+            raise ValueError("index_cache_ttl_seconds must not be negative (0 disables the index cache)")
+        if self.feature_cache_max_mb < 0:
+            raise ValueError("feature_cache_max_mb must not be negative (0 disables resident feature partitions)")
         if self.job_ttl_hours < 0:
             raise ValueError("job_ttl_hours must not be negative")
         if self.job_history_max_records < 0:

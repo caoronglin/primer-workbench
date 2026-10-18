@@ -1,6 +1,7 @@
 """Genome upload, indexing, CDS scanning, and promoter design endpoints."""
 
 import asyncio
+import hashlib
 import json
 import threading
 from typing import Literal
@@ -15,6 +16,8 @@ from ...reference_resources import list_builtin_resources
 from ...repositories.upload_repository import get_upload_repository
 from ...schemas.genome import (
     FeatureTypeCatalog,
+    GeneCdsJobResponse,
+    GeneCdsRequest,
     GenomeRenameRequest,
     PromoterDesignRequest,
     PromoterDesignResult,
@@ -265,12 +268,22 @@ def _complete_upload_job(upload_id: str, job=None) -> dict:
         job.cancellation_token.check()
     _progress(job, percent=60, message="Upload finalized; indexing genome...", stage="indexing")
 
-    index = service.index_uploaded_genome(
-        upload["file_hash"],
-        filename=upload.get("filename", ""),
-        stored_path=upload.get("stored_path", ""),
-        job=job,
-    )
+    # The executor cannot register this job against a genome id at submission
+    # time (the content hash only becomes known after finalize).  Hold the reader
+    # reference explicitly for the indexing phase, so a concurrent DELETE of the
+    # freshly published genome is refused with 409 instead of deleting bytes
+    # underneath a running index job.
+    from ...genome.references import get_genome_reference_registry
+
+    with get_genome_reference_registry().reference(
+        upload["file_hash"], "genome_upload", job_id=getattr(job, "job_id", None)
+    ):
+        index = service.index_uploaded_genome(
+            upload["file_hash"],
+            filename=upload.get("filename", ""),
+            stored_path=upload.get("stored_path", ""),
+            job=job,
+        )
     _progress(job, percent=100, message="Genome upload complete", stage="indexing")
     return {
         "genome_id": upload["file_hash"],
@@ -373,6 +386,17 @@ def complete_upload(upload_id: str):
     storage = get_upload_repository().storage
     upload_dir = storage.tmp_dir / upload_id
     with _upload_complete_lock:
+        # 后台发布会移走分块并删除临时目录；先复用活动任务，
+        # 避免在其清理与 manifest 发布之间误报分块缺失。
+        executor = get_executor()
+        dedupe_key = f"upload-finalize:{upload_id}"
+        active = executor.reuse_active("genome_upload", dedupe_key)
+        if active is not None:
+            return JSONResponse(
+                status_code=202,
+                content={"job_id": active.job_id, "status": active.status,
+                         "upload_id": upload_id, "phase": "finalizing"},
+            )
         if not upload_dir.exists():
             published = _published_upload(upload_id, storage)
             if published is not None:
@@ -411,12 +435,12 @@ def complete_upload(upload_id: str):
         ):
             raise AppError("Missing upload chunks", error_code="upload_chunks_missing")
 
-        job = get_executor().submit(
+        job = executor.submit(
             "genome_upload",
             _complete_upload_job,
             metadata={"upload_id": upload_id, "filename": _upload_filename(upload_dir)},
             priority="background",
-            dedupe_key=f"upload-finalize:{upload_id}",
+            dedupe_key=dedupe_key,
             upload_id=upload_id,
         )
         return JSONResponse(
@@ -490,9 +514,32 @@ def get_feature_types(
 
 
 @router.get("/genomes")
-def list_genomes():
-    """List all indexed genomes."""
-    return {"genomes": get_genome_service().list_genomes()}
+def list_genomes(
+    limit: int | None = Query(None, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+    q: str | None = Query(None, max_length=200),
+    source: str | None = Query(None, pattern="^(all|upload|reference)$"),
+    view: str | None = Query(None, pattern="^summary$"),
+):
+    """List indexed genomes, optionally filtered and paginated.
+
+    The full list stays available with no parameters (backward compatible).
+    ``total`` always reports the number of rows matching ``q``/``source`` before
+    slicing, and filtering/pagination happen at the service layer so a 50-row
+    page never materialises the whole response.
+    """
+    service = get_genome_service()
+    if view == "summary":
+        # Template selectors only need identity/selector fields: skip the
+        # per-row manifest refresh and ship a much smaller payload.
+        rows, total = service.list_genomes_summary_page(
+            limit=limit, offset=offset, query=q, source=source
+        )
+    else:
+        rows, total = service.list_genomes_page(
+            limit=limit, offset=offset, query=q, source=source
+        )
+    return {"genomes": rows, "total": total, "limit": limit, "offset": offset}
 
 
 @router.patch("/genomes/{genome_id}")
@@ -709,6 +756,26 @@ def extract_genome_region(
     return get_genome_service().extract_coordinate_region(
         genome_id, seqid, position, upstream, downstream,
     )
+
+
+@router.post("/genomes/{genome_id}/cds/extract", status_code=202, response_model=GeneCdsJobResponse)
+def extract_gene_cds(genome_id: str, request: GeneCdsRequest):
+    """按精确 Gene ID 排队提取拼接 CDS；通过 jobs API 查询或取消。"""
+    service = get_genome_service()
+    info = service.get_genome_info(genome_id)
+    if not info.get("indexed"):
+        raise ValidationError("请先完成参考基因组索引。")
+    canonical_id = info["genome_id"]
+    digest = hashlib.sha256(json.dumps(
+        [canonical_id, request.model_dump()], sort_keys=True, ensure_ascii=False,
+    ).encode()).hexdigest()
+    job = get_executor().submit(
+        "gene_cds_extract", service.extract_gene_cds,
+        metadata={"genome_id": canonical_id, "gene_id": request.gene_id, "resource_class": "io"},
+        priority="interactive", dedupe_key=f"gene-cds:{digest}",
+        genome_id=canonical_id, gene_id=request.gene_id, transcript_id=request.transcript_id,
+    )
+    return {"job_id": job.job_id, "status": job.status, "genome_id": canonical_id}
 
 
 @router.delete("/genomes/{genome_id}")

@@ -10,11 +10,11 @@ requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.141.1",
     "uvicorn[standard]>=0.52.3",
-    "pydantic>=2.13.4",
+    "pydantic>=2.14.1",
     "pydantic-settings>=2.15.0",
     "python-multipart>=0.0.32",
     "httpx>=0.28.1",
-    "pandas>=2.3.3",
+    "pandas>=3.0.6",
     "openpyxl>=3.1.5",
 ]
 
@@ -34,7 +34,7 @@ synthesis = [
     # 普通引物设计路径不加载它。
     "dnachisel>=3.2.16",
     # 反向翻译走 numpy.random.randint，种子必须能真的控制基线。
-    "numpy>=2.0",
+    "numpy>=2.5.4",
     # 独立复核用 Biopython 重新翻译和重新找酶切位点，
     # 不用求解器自己的说法当证据。
     "biopython>=1.88",
@@ -45,7 +45,7 @@ dev = [
     "httpx>=0.28.1",
     "ruff>=0.16.3",
     "build>=1.5.0",
-    "pyinstaller==6.22.1",
+    "pyinstaller==6.22.3",
     # tests/test_packaging.py 需要解析 .cnb.yml，必须显式声明，
     # 否则在精简镜像（python:3.14-slim）里会以 ModuleNotFoundError 失败。
     "pyyaml>=6.0.1",

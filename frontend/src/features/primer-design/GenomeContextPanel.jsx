@@ -29,6 +29,9 @@ function featureKind(feature) {
   if (/three_prime_utr|3.?utr|threeprimeutr|untranslated_3/.test(type)) return "three_prime_utr"
   if (/\bcds\b/.test(type)) return "cds"
   if (/exon/.test(type)) return "exon"
+  // GFF3/GTF protein features (polypeptide, protein, mature/signal peptide) get
+  // their own kind so the context map labels them instead of the generic bucket.
+  if (/polypeptide|protein|peptide/.test(type)) return "protein"
   if (/mrna|transcript|rna/.test(type)) return "transcript"
   if (/\bgene\b/.test(type)) return "gene"
   return "feature"
@@ -68,6 +71,8 @@ const ANNOTATION_ATTRIBUTE_LABEL_KEYS = {
   gene_id: "design.contextAnnotationAttributeGeneId",
   transcript_id: "design.contextAnnotationAttributeTranscriptId",
   protein_id: "design.contextAnnotationAttributeProteinId",
+  translation: "design.contextAnnotationAttributeTranslation",
+  phase: "design.contextAnnotationAttributePhase",
   biotype: "design.contextAnnotationAttributeBiotype",
   description: "design.contextAnnotationAttributeDescription",
   product: "design.contextAnnotationAttributeProduct",
@@ -209,6 +214,7 @@ function annotationSourceLabel(feature, t) {
   if (kind === "three_prime_utr") return t("design.contextThreePrimeUtr")
   if (kind === "exon") return t("design.contextExon")
   if (kind === "cds") return t("design.contextCds")
+  if (kind === "protein") return t("design.contextProtein")
   return String(feature.type || t("design.contextAnnotation"))
 }
 
@@ -536,6 +542,14 @@ const ZOOM_LEVELS = [1, 1.25, 1.5, 2, 2.5, 3]
 const MAX_FOCUSABLE_REPEAT_FEATURES = 50
 export default memo(function GenomeContextPanel({
   context,
+  // The identity of what this window is a view of: the reference genome plus the
+  // revision of the annotation store under it. Coordinates cannot carry that —
+  // a second genome, and a re-published annotation of the same genome, both
+  // serve the same coordinates with different rows — and the panel's own
+  // hover/pinned detail is a text snapshot of the row it was opened on. Leaving
+  // this null keeps the panel usable for a caller that owns no scope, and keeps
+  // its previous coordinate-only behaviour.
+  scopeKey = null,
   features = [],
   repeatFeatures = [],
   featuresTruncated = false,
@@ -628,10 +642,15 @@ export default memo(function GenomeContextPanel({
   useEffect(() => {
     if (hasCoordinate) onRepeatDemandChange?.(true)
   }, [onRepeatDemandChange, hasCoordinate])
+  // A hover or pinned detail is a snapshot of one feature, not of a position.
+  // It is released when the window moves and when the scope it belongs to moves:
+  // at the same coordinates, a different genome or a different annotation
+  // revision is a different set of features, so keeping the old text would
+  // describe rows that are no longer on the map.
   useEffect(() => {
     setHoverInfo(null)
     setPinnedInfo(null)
-  }, [context?.seqid, context?.start, context?.position])
+  }, [context?.seqid, context?.start, context?.position, scopeKey])
   const sequence = String(context?.sequence || "")
   const length = sequence.length
   const target = number(context?.target_start, Math.floor(length / 2))
@@ -1606,6 +1625,11 @@ export default memo(function GenomeContextPanel({
               {customAnnotationTracks.map((track, trackIndex) => {
                 const trackLabel = track.track || t("design.contextAnnotationCustom")
                 const trackY = customTrackTop + trackIndex * customTrackRowHeight
+                // Protein-family tracks get the warning tone so they are visually
+                // distinct from other custom annotation categories.
+                const trackClass = track.features.some((feature) => feature.kind === "protein")
+                  ? "fill-warning/60 stroke-warning/80"
+                  : "fill-accent/60 stroke-accent/80"
                 return (
                   <g key={track.key} role="group" aria-label={trackLabel}>
                     <text x="6" y={trackY + 10} className="fill-foreground" fontSize="11" fontWeight="600">{trackLabel}</text>
@@ -1616,7 +1640,7 @@ export default memo(function GenomeContextPanel({
                       const featureName = featureLabel(feature, t("design.contextNoFeatureNames"))
                       return (
                         <g key={track.key + "-" + feature.key} {...interactiveProps(featureInfo)} onClick={(event) => openFeatureDetails(event, featureInfo)} data-feature-id={feature.feature_id || feature.key} aria-label={featureName + " " + formatRange(feature.start, feature.end)}>
-                          <rect x={featureStartX} y={trackY + 1} width={Math.max(3, featureEndX - featureStartX)} height="12" rx="2" className="fill-accent/60 stroke-accent/80" strokeWidth="1" />
+                          <rect x={featureStartX} y={trackY + 1} width={Math.max(3, featureEndX - featureStartX)} height="12" rx="2" className={trackClass} strokeWidth="1" />
                           <title>{featureName + " " + formatRange(feature.start, feature.end)}</title>
                         </g>
                       )
@@ -1746,3 +1770,5 @@ export default memo(function GenomeContextPanel({
     </Card>
   )
 })
+
+export { featureKind }

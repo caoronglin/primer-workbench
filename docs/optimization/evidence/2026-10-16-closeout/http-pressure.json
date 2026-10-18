@@ -1,0 +1,1 @@
+{"requests": 64, "parallel_clients": 8, "admitted": 64, "unique_jobs": 21, "p50_ms": 37.29, "p95_ms": 116.83, "sse_terminal": "completed", "cors_allowed": true, "cors_untrusted_denied": true, "dataset": "6740da29c168d79d7a99bf4266e431a20ed8f203578e9dc32a110140990300de", "scope": "18-bp synthetic genome; HTTP, not browser CORS or large-job saturation"}

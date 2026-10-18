@@ -158,6 +158,7 @@ describe("cloning check page", () => {
     // The formula alone reads as if a 5' overhang would add to the top cut.
     // EcoRI's real answer is top - 4, so the sign has to be on screen.
     renderPage()
+    fireEvent.click(screen.getByRole("button", { name: "Show help: Region coordinates" }))
     // The page under test renders in English; the Chinese wording is checked
     // through the same key so neither language can drift back to "top + 4".
     expect(screen.getByText(/is the enzyme library's signed value/)).toBeTruthy()

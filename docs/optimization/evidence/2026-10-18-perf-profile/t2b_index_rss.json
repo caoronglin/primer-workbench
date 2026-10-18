@@ -1,0 +1,45 @@
+{
+  "fingerprint": {
+    "python": "3.14.8",
+    "python_build": "main",
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+    "kernel": "7.0.0-38-generic",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "cpu_count_logical": 256,
+    "mem_total": "1051887600 kB",
+    "scratch_fs_type": "ext2/ext3",
+    "measured_at": "2026-10-18T00:47:04+0800",
+    "git_head": "0d7c117"
+  },
+  "target": "2b_index_peak_rss",
+  "synthetic": true,
+  "note": "VmRSS/VmHWM inside a fresh process that only imports and indexes",
+  "variants": {
+    "wrapped_60col": {
+      "file_bytes": 134233789,
+      "wall_s": 1.3696,
+      "vmrss_before": 118087680,
+      "vmrss_after": 118370304,
+      "vmhwm_before": 118087680,
+      "vmhwm_after": 118370304,
+      "rss_growth_bytes": 282624,
+      "hwm_growth_bytes": 282624,
+      "sequences": 1
+    },
+    "single_line": {
+      "file_bytes": 134217770,
+      "wall_s": 0.1699,
+      "vmrss_before": 118370304,
+      "vmrss_after": 118353920,
+      "vmhwm_before": 118370304,
+      "vmhwm_after": 118353920,
+      "rss_growth_bytes": -16384,
+      "hwm_growth_bytes": -16384,
+      "sequences": 1
+    }
+  },
+  "import_baseline": {
+    "vmrss_bytes": 118083584,
+    "vmhwm_bytes": 118087680
+  }
+}

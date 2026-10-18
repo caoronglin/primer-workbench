@@ -1,0 +1,113 @@
+{
+  "fingerprint": {
+    "python": "3.14.8",
+    "python_build": "main",
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+    "kernel": "7.0.0-38-generic",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "cpu_count_logical": 256,
+    "mem_total": "1051887600 kB",
+    "scratch_fs_type": "ext2/ext3",
+    "measured_at": "2026-10-18T00:43:38+0800",
+    "git_head": "0d7c117"
+  },
+  "target": "1_upload_completion_pipeline",
+  "synthetic": true,
+  "dataset": {
+    "generator": "common.write_wrapped_fasta(seed=20261018, width=60, ACGT via random.Random.choices)",
+    "uncompressed_bytes": 134233789,
+    "gzip_bytes": 41595770,
+    "gzip_level": 6,
+    "sha256_of_gz": "fbc29d92349f14b01387b9b3dddfe275ed49428552ae666e4ab90acd3b3b18c0"
+  },
+  "chunking": {
+    "chunks": 10,
+    "chunk_bytes": 4194304,
+    "declared_bytes": 41595770
+  },
+  "staging_phase": {
+    "stage_chunks(init+write_chunk_file x N)": {
+      "wall_s": 0.0986,
+      "cpu_s": 0.0986,
+      "rchar": 83196006,
+      "wchar": 41598876,
+      "read_bytes_blockdev": 0,
+      "write_bytes_blockdev": 41644032,
+      "syscr": 86,
+      "syscw": 21,
+      "rss_delta": 163840
+    }
+  },
+  "complete_upload_total": {
+    "complete_upload_total": {
+      "wall_s": 0.8123,
+      "cpu_s": 0.8121,
+      "rchar": 217690177,
+      "wchar": 175830107,
+      "read_bytes_blockdev": 0,
+      "write_bytes_blockdev": 175837184,
+      "syscr": 411,
+      "syscw": 170,
+      "rss_delta": 196608
+    }
+  },
+  "wrapped_phases": {
+    "materialize_payload(gzip expand + sha256 + write)": {
+      "wall_s": 0.5135,
+      "cpu_s": 0.5134,
+      "rchar": 41726961,
+      "wchar": 134233789,
+      "read_bytes_blockdev": 0,
+      "write_bytes_blockdev": 134234112
+    },
+    "validate_path(_validate_plain_claimed_stream)": {
+      "wall_s": 0.2531,
+      "cpu_s": 0.2531,
+      "rchar": 134233911,
+      "wchar": 0,
+      "read_bytes_blockdev": 0,
+      "write_bytes_blockdev": 0
+    },
+    "storage_move(replace)": {
+      "wall_s": 0.0002,
+      "cpu_s": 0.0002,
+      "rchar": 122,
+      "wchar": 0,
+      "read_bytes_blockdev": 0,
+      "write_bytes_blockdev": 0
+    }
+  },
+  "chunk_concat_residual": {
+    "wall_s": 0.0455,
+    "note": "complete_upload total minus materialize/validate/move = chunk concat + raw sha256 + meta.json write + rmtree"
+  },
+  "ab_expansion_microbench": {
+    "expand_only": {
+      "wall_s": 0.4539,
+      "cpu_s": 0.4539,
+      "bytes": 134233789,
+      "digest": null
+    },
+    "expand_plus_sha256": {
+      "wall_s": 1.2274,
+      "cpu_s": 0.5412,
+      "bytes": 134233789,
+      "digest": "67e850955075c4c7c346632ff3eb8fe2df2a99bd96e329078c9f9a6e5b63a200"
+    },
+    "marginal_sha256_wall_s": 0.7735
+  },
+  "raw_sha256_over_compressed": {
+    "wall_s": 0.0292,
+    "bytes": 41595770,
+    "digest": "fbc29d92349f14b01387b9b3dddfe275ed49428552ae666e4ab90acd3b3b18c0"
+  },
+  "raw_copy_lower_bound_wall_s": 0.0141,
+  "result_fields": {
+    "file_hash": "67e850955075c4c7c346632ff3eb8fe2df2a99bd96e329078c9f9a6e5b63a200",
+    "file_size": 134233789,
+    "filename": "genome_128m.fa",
+    "detected_format": "fasta"
+  },
+  "compressing": true,
+  "cache_note": "warm page cache: the gzip source was just written and the expansion target was just written; see report caveats"
+}

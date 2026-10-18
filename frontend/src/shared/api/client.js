@@ -23,13 +23,23 @@ function generateRequestId() {
 }
 
 class ApiError extends Error {
-  constructor(message, status, data, requestId) {
+  constructor(message, status, data, requestId, retryAfter = null) {
     super(message)
     this.name = "ApiError"
     this.status = status
     this.data = data
     this.requestId = requestId
+    // Seconds from the standard HTTP Retry-After header (429 queue-full etc.);
+    // null when the server did not send a finite non-negative value.
+    this.retryAfter = retryAfter
   }
+}
+
+function parseRetryAfterSeconds(headers) {
+  const raw = headers?.get?.("Retry-After")
+  if (!raw) return null
+  const seconds = Number(raw)
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds : null
 }
 
 function isJsonContentType(contentType) {
@@ -76,7 +86,7 @@ async function handleResponse(response) {
 
   if (!response.ok) {
     const { data, message } = await parseErrorBody(response)
-    throw new ApiError(message, response.status, data, requestId)
+    throw new ApiError(message, response.status, data, requestId, parseRetryAfterSeconds(response.headers))
   }
 
   if (response.status === 204 || response.headers.get("content-length") === "0") {
@@ -185,7 +195,10 @@ async function requestBlob(url, opts = {}) {
   const response = await fetch(resolveBaseUrl() + url, { ...fetchOpts, credentials: fetchOpts.credentials || "include", headers, body, signal })
   if (!response.ok) {
     const { data, message } = await parseErrorBody(response)
-    throw new ApiError(message, response.status, data, response.headers.get("X-Request-ID"))
+    throw new ApiError(
+      message, response.status, data, response.headers.get("X-Request-ID"),
+      parseRetryAfterSeconds(response.headers),
+    )
   }
   const disposition = response.headers.get("Content-Disposition") || ""
   const match = disposition.match(/filename="?([^";]+)"?/i)

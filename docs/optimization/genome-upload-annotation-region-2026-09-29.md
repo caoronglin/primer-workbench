@@ -1,7 +1,13 @@
 # 基因组上传/解压、注释类型与引物区间 — 设计方案（待确认）
 
 > 日期：2026-09-29
-> 状态：**部分实施**：2026-10-02 已完成共享区间解析、批量目标/排除多区间及校验；上传 IO 优化按所有者决定另立，浏览器注释仍开放。新范围和消融记录见 [扩展设计](genome-extension-ablation-2026-10-02.md)。
+> 状态：**部分实施**（2026-10-18 复核）：
+> - 2026-10-02 已完成共享区间解析、批量目标/排除多区间及校验；
+> - 上传 IO：G1（校验/哈希融合）、G2（拼装增量哈希）、G3（gzip 单遍展开）已完成（见第 2/6 轮性能记录）；**G4（前端分片串行）已于 2026-10-18 完成**（大文件有界 4 并发，小文件保持串行）；
+> - 注释类型：G5（protein 族 kind/标签/独立色调）与 G6（`translation`/`phase` 属性标签）已于 2026-10-18 补齐，G7（feature type 筛选 UI）已存在；
+> - 注释浏览器交互：2026-10-18 在真实 Chromium + B73 上验证了「模板→坐标设计→提取区域→上下文图渲染」链路，并于第 29 轮验证特性加载（5 个）与点击详情对话框；
+> - 上传/注释浏览器交互仍开放。
+> 新范围和消融记录见 [扩展设计](genome-extension-ablation-2026-10-02.md)。
 > 基线提交：`4d18630`（工作树非干净，含尚未提交的异步 finalize 改动）
 > 需求原文（所有者，2026-09-29）：
 > 「优化基因组上传和解压功能；支持更多注释类型，比如说 CDS、protein 等注释；优化引物设计时的三个区间，可以支持直接设置范围，而不是单个点」
@@ -43,8 +49,8 @@
 - **G1｜同一份 payload 被独立读两遍**：`:1402` 校验与 `:1409` 哈希都是整份顺序读，可合并为一遍。
 - **G2｜拼装与哈希分离**：`:1368-1373` 拼装时未增量哈希，第 2 步为此再整份读一遍。
 - **G3｜`.gz` 三遍**：解压落盘 → 校验读 → 哈希读（`:1399` → `:1402` → `:1409`）。
-- **G4｜前端严格串行**：`frontend/src/shared/api/hooks.js:420-432` 是 `while` + `await uploadChunkWithRetry`，
-  4 GiB / 4 MiB = **1024 个分片刻等往返**，吞吐受 RTT 限制。
+- **G4｜前端严格串行**（2026-10-18 已修复）：`uploadGenomeInChunks` 对超过 8 个分块的上传使用**有界 4 并发**，
+  4 GiB / 4 MiB 不再有 1024 次串行往返；≤8 个分块保持串行以保持既有顺序语义。
 
 > 上述遍数是按代码路径推导的上界口径，**不是实测值**；实施时须用 §2.1 的计数断言与前后计时验证。
 
@@ -62,12 +68,10 @@
 
 缺口：
 
-- **G5｜`featureKind()` 无 protein 族**：`GenomeContextPanel.jsx:24-34` 只识别
-  `repeat` / `five_prime_utr` / `three_prime_utr` / `cds` / `exon` / `transcript` / `gene`；
-  `polypeptide`、`protein`、`mature_peptide`、`signal_peptide` 等**全部落进 `"feature"` 兜底**（`:33`），
-  没有专属 kind、图例、配色与 i18n 标签。
-- **G6｜属性标签缺 `translation`/`phase`**：`ANNOTATION_ATTRIBUTE_LABEL_KEYS`（`:61-74`）已含
-  `protein_id`（`:69`）、`product`、`function`、`note`，但没有 `translation` 与 `phase`。
+- **G5｜`featureKind()` 无 protein 族**（2026-10-18 已补齐）：新增 `protein` kind（`polypeptide`/`protein`/
+  `mature_peptide`/`signal_peptide`）与 `design.contextProtein` 标签；自定义注释轨道仍按 track 分组，配色沿用默认。
+- **G6｜属性标签缺 `translation`/`phase`**（2026-10-18 已补齐）：`ANNOTATION_ATTRIBUTE_LABEL_KEYS` 新增
+  `translation` 与 `phase` 的中英文标签。
 - **G7｜前端没有任何按 feature type 筛选的 UI**：`grep -rn feature_type frontend/src` 无命中；
   后端与 hook 的能力没有被界面用起来。
 

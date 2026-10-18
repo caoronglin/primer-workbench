@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest"
-import { cleanup, render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { LanguageProvider } from "@/shared/lib/i18n"
 import GenomeLibraryPanel from "./GenomeLibraryPanel"
 
@@ -20,7 +20,7 @@ const sole = (id, name) => ({
   sequence_count: 5,
 })
 
-const renderPanel = (genomes) =>
+const renderPanel = (genomes, extra = {}) =>
   render(
     <LanguageProvider initialLang="zh">
       <GenomeLibraryPanel
@@ -29,9 +29,22 @@ const renderPanel = (genomes) =>
         busy={false}
         onSelect={() => {}}
         onDeleteGenome={() => {}}
+        {...extra}
       />
     </LanguageProvider>,
   )
+
+/**
+ * Open the deletion confirmation for the nth delete button and read back the
+ * one sentence the user is asked to agree to. Cancelling afterwards keeps the
+ * two same-named entries independently reachable.
+ */
+function confirmationText(index) {
+  fireEvent.click(screen.getAllByRole("button", { name: /删除/ })[index])
+  const text = screen.getByRole("dialog").textContent
+  fireEvent.click(screen.getByRole("button", { name: "取消" }))
+  return text
+}
 
 describe("GenomeLibraryPanel name conflicts", () => {
   afterEach(cleanup)
@@ -74,5 +87,58 @@ describe("GenomeLibraryPanel name conflicts", () => {
 
     expect(screen.queryByText(/同名/)).toBeNull()
     expect(document.body.textContent).not.toMatch(/重复/)
+  })
+})
+
+describe("GenomeLibraryPanel deletion confirmation", () => {
+  afterEach(cleanup)
+
+  it("names the entry it is about to delete when two entries share the name", () => {
+    renderPanel([conflicted("a".repeat(64), "Run A"), conflicted("b".repeat(64), "Run A")])
+
+    // The dialog is the last thing read before an irreversible removal. Rows and
+    // delete buttons already tell the two apart; a confirmation that says only
+    // "Run A" asks the same question twice and answers neither on purpose, so
+    // the user confirms a deletion they cannot identify.
+    const first = confirmationText(0)
+    const second = confirmationText(1)
+    expect(first).toContain("Run A")
+    expect(first).toContain("a".repeat(8))
+    expect(second).toContain("Run A")
+    expect(second).toContain("b".repeat(8))
+    expect(first).not.toBe(second)
+  })
+
+  it("keeps the plain confirmation for a uniquely named entry", () => {
+    renderPanel([sole("c".repeat(64), "Reference")])
+
+    // Nothing to disambiguate, so the sentence must read exactly as it always
+    // did: adding an id suffix to every entry would be noise, not information.
+    const text = confirmationText(0)
+    expect(text).toContain("Reference")
+    expect(text).not.toContain("条目")
+    expect(text).not.toContain("c".repeat(8))
+  })
+
+  it("falls back to the entry id when the entry carries no name", () => {
+    renderPanel([{ genome_id: "d".repeat(64), name: "", name_conflict: true, name_conflict_count: 2 }])
+
+    const text = confirmationText(0)
+    expect(text).toContain("d".repeat(64))
+    expect(text).toContain("d".repeat(8))
+  })
+
+  it("still deletes exactly the entry whose confirmation was accepted", () => {
+    const onDeleteGenome = vi.fn()
+    const first = "a".repeat(64)
+    const second = "b".repeat(64)
+    renderPanel([conflicted(first, "Run A"), conflicted(second, "Run A")], { onDeleteGenome })
+
+    // Naming the entry must not re-point the deletion at anything else.
+    fireEvent.click(screen.getAllByRole("button", { name: /删除/ })[1])
+    fireEvent.click(screen.getByRole("button", { name: "确认" }))
+
+    expect(onDeleteGenome).toHaveBeenCalledTimes(1)
+    expect(onDeleteGenome.mock.calls[0][0]).toBe(second)
   })
 })

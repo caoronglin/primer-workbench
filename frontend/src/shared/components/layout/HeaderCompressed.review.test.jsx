@@ -18,8 +18,12 @@ import { execFileSync } from "node:child_process"
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { gzipSync } from "node:zlib"
-import { DecompressionStream as NodeDecompressionStream, ReadableStream as NodeReadableStream } from "node:stream/web"
+import { constants as zlibConstants, createInflateRaw, gunzipSync, gzipSync } from "node:zlib"
+import {
+  DecompressionStream as NodeDecompressionStream,
+  ReadableStream as NodeReadableStream,
+  WritableStream as NodeWritableStream,
+} from "node:stream/web"
 import { LanguageProvider, STRINGS } from "@/shared/lib/i18n"
 import Header, {
   MAX_HEADER_SEQUENCE_FILE_BYTES,
@@ -71,6 +75,23 @@ if (typeof Blob.prototype.text !== "function") {
 
 const originalDecompressionStream = globalThis.DecompressionStream
 
+// Chromium's exact trailing-junk message. The Compression Standard defines a
+// gzip stream as exactly ONE member and requires the readable side to reject
+// when input remains, so Blink raises
+//   TypeError: Junk found after end of compressed data.
+// Node's zlib-backed DecompressionStream follows the long-standing .gz
+// convention instead and inflates every member, so it reports nothing at all.
+// Neither string is standardised, which is precisely why
+// `isConcatenatedGzipError` matches several spellings.
+const CHROME_TRAILING_JUNK = "Junk found after end of compressed data."
+// Node's own code for the same condition (ERR_TRAILING_JUNK_AFTER_STREAM_END).
+const NODE_TRAILING_JUNK_CODE = "ERR_TRAILING_JUNK_AFTER_STREAM_END"
+
+const WritableStreamImpl = globalThis.WritableStream || NodeWritableStream
+if (typeof globalThis.WritableStream === "undefined") {
+  globalThis.WritableStream = NodeWritableStream
+}
+
 // --- fixtures --------------------------------------------------------------
 const FASTA_TEXT = ">chr1 test record\nACGTACGTACGTACGTACGTACGTACGTACGT\n"
 const BGZF_EOF = new Uint8Array([
@@ -114,7 +135,8 @@ function concatBytes(...arrays) {
 /** Test-local BGZF encoder (fallback when the real `bgzip` binary is absent). */
 function localBgzfBlock(payload) {
   const gz = new Uint8Array(gzipSync(Buffer.from(payload)))
-  const total = gz.length + 6
+  // FEXTRA adds XLEN (2 bytes) and the BC subfield (6 bytes) to plain gzip.
+  const total = gz.length + 8
   const header = new Uint8Array(18)
   header.set(gz.subarray(0, 10), 0)
   header[3] = 0x04 // FEXTRA
@@ -214,6 +236,134 @@ function textFile(name, text) {
   const file = new File([text], name, { type: "text/plain" })
   Object.defineProperty(file, "text", { value: vi.fn().mockResolvedValue(text) })
   return file
+}
+
+/** Byte offset just past a gzip member header, or `null` when `bytes` is not gzip. */
+function gzipHeaderLength(bytes) {
+  if (bytes.length < 18) return null
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b || bytes[2] !== 0x08) return null
+  let offset = 10
+  if (bytes[3] & 0x04) offset += 2 + (bytes[offset] | (bytes[offset + 1] << 8)) // FEXTRA
+  if (bytes[3] & 0x08) {
+    while (bytes[offset] !== 0) offset += 1 // FNAME
+    offset += 1
+  }
+  if (bytes[3] & 0x10) {
+    while (bytes[offset] !== 0) offset += 1 // FCOMMENT
+    offset += 1
+  }
+  if (bytes[3] & 0x02) offset += 2 // FHCRC
+  return offset <= bytes.length ? offset : null
+}
+
+/**
+ * Exact length of the first gzip member in `bytes`, or `null` when the input is
+ * not decodable gzip.
+ *
+ * A raw inflate fed with Z_SYNC_FLUSH stops consuming input once the *first*
+ * deflate stream ends, so `bytesWritten` counts exactly that stream's length;
+ * adding the header and the 8-byte CRC/ISIZE trailer yields the member boundary.
+ *
+ * Note that asking zlib "does this prefix gunzip?" is NOT a usable substitute:
+ * that predicate is non-monotonic (a prefix that truncates the *second* member
+ * is rejected even though a longer one is accepted), so it cannot be searched.
+ */
+function firstGzipMemberLength(bytes) {
+  const headerLength = gzipHeaderLength(bytes)
+  if (headerLength === null) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    let settled = false
+    const finish = (value) => {
+      if (settled) return
+      settled = true
+      resolve(value)
+    }
+    const stream = createInflateRaw({ finishFlush: zlibConstants.Z_SYNC_FLUSH })
+    stream.on("data", () => {})
+    stream.on("error", () => finish(null))
+    stream.on("end", () => {
+      const memberLength = headerLength + stream.bytesWritten + 8
+      finish(memberLength > 0 && memberLength <= bytes.length ? memberLength : null)
+    })
+    // One byte at a time: the raw inflate must not be handed the next member's
+    // header, or it would decode straight past the boundary.
+    let index = headerLength
+    const step = () => {
+      if (settled) return
+      if (index >= bytes.length) {
+        stream.end()
+        return
+      }
+      stream.write(Buffer.from(bytes.subarray(index, index + 1)))
+      index += 1
+      setImmediate(step)
+    }
+    step()
+  })
+}
+
+/**
+ * Install a `DecompressionStream` with a real browser's trailing-bytes rule.
+ *
+ * The Compression Standard defines a gzip stream as exactly ONE member and
+ * requires the readable side to be errored once the decompressor reaches input
+ * bytes it did not consume. Blink, Gecko and WebKit each therefore *reject* a
+ * concatenated .gz — each with a different, non-standardised message. Node's
+ * zlib-backed implementation follows the long-standing .gz convention and
+ * silently inflates member after member instead.
+ *
+ * Asserting through the host implementation would make this suite report on the
+ * runtime rather than on the product: it passes on Node only because Node never
+ * raises the error, and would fail in a browser. So this stub decodes with the
+ * *real* decoder and applies the *spec's* rule on top: it emits the first
+ * member's bytes — so the product's peek/sink/size-cap path still runs for real
+ * — and then errors the stream. Only the one runtime-dependent behaviour is
+ * replaced; everything the product does in response stays under test.
+ *
+ * @param {() => Error} makeError produces the error raised when trailing bytes remain
+ */
+function installBrowserLikeGzipStream(makeError) {
+  class BrowserLikeGzipStream {
+    constructor(format) {
+      if (format !== "gzip") throw new TypeError(`unsupported format: ${format}`)
+
+      const collected = []
+      let onClose = null
+
+      this.writable = new WritableStreamImpl({
+        write(chunk) {
+          collected.push(chunk)
+        },
+        close() {
+          onClose?.()
+        },
+      })
+
+      this.readable = new ReadableStreamImpl({
+        start(controller) {
+          onClose = async () => {
+            try {
+              const input = concatBytes(...collected)
+              const firstLength = await firstGzipMemberLength(input)
+              if (firstLength === null) {
+                // Not gzip at all: a browser reports invalid data, and the
+                // product must keep mapping that to its generic read failure.
+                controller.error(new TypeError("The compressed data was not valid."))
+                return
+              }
+              controller.enqueue(new Uint8Array(gunzipSync(Buffer.from(input.subarray(0, firstLength)))))
+              if (firstLength < input.length) controller.error(makeError())
+              else controller.close()
+            } catch (error) {
+              controller.error(error)
+            }
+          }
+        },
+      })
+    }
+  }
+
+  globalThis.DecompressionStream = BrowserLikeGzipStream
 }
 
 function renderHeader(props = {}) {
@@ -325,11 +475,64 @@ describe("Header compressed sequence upload", () => {
     renderHeader({ onSequenceUpload })
     const multiMember = concatBytes(gzipText(FASTA_TEXT), gzipText(">chr2\nTTTTAAAA\n"))
 
+    // Drive the browser's trailing-junk behaviour explicitly. Node's real
+    // DecompressionStream would concatenate both members and never error, so
+    // without this seam the assertions below would only hold on Node.
+    installBrowserLikeGzipStream(() => new TypeError(CHROME_TRAILING_JUNK))
+
     selectFile(new File([multiMember], "concatenated.fa.gz", { type: "application/gzip" }))
 
     const alert = await screen.findByRole("alert")
     expect(alert.textContent).toBe(STRINGS["header.sequenceFileMultiMemberGzip"].en)
     expect(alert.textContent).not.toBe(STRINGS["header.sequenceFileReadFailed"].en)
+    expect(onSequenceUpload).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["Chrome", () => new TypeError(CHROME_TRAILING_JUNK)],
+    ["Firefox", () => new TypeError("unexpected input after the end of stream")],
+    ["Safari", () => new TypeError("Extra bytes past the end")],
+    ["Node", () => Object.assign(new Error("junk found after end"), { code: NODE_TRAILING_JUNK_CODE })],
+  ])("maps the %s trailing-junk error to the dedicated multi-member message", async (_engine, makeError) => {
+    const onSequenceUpload = vi.fn()
+    renderHeader({ onSequenceUpload })
+
+    installBrowserLikeGzipStream(makeError)
+
+    selectFile(new File([concatBytes(gzipText(FASTA_TEXT), gzipText(">chr2\nTTTTAAAA\n"))], "engine.fa.gz", {
+      type: "application/gzip",
+    }))
+
+    const alert = await screen.findByRole("alert")
+    expect(alert.textContent).toBe(STRINGS["header.sequenceFileMultiMemberGzip"].en)
+    expect(alert.textContent).not.toBe(STRINGS["header.sequenceFileReadFailed"].en)
+    expect(onSequenceUpload).not.toHaveBeenCalled()
+  })
+
+  it("reads single-member gzip through the browser-like stream and uploads the text", async () => {
+    const onSequenceUpload = vi.fn()
+    renderHeader({ onSequenceUpload })
+
+    // Guards the seam itself: with nothing trailing, it must behave like a
+    // normal decompressor rather than erroring on every compressed file.
+    installBrowserLikeGzipStream(() => new TypeError(CHROME_TRAILING_JUNK))
+
+    selectFile(new File([gzipText(FASTA_TEXT)], "single.fa.gz", { type: "application/gzip" }))
+
+    await waitFor(() => expect(onSequenceUpload).toHaveBeenCalledWith(FASTA_TEXT, "single.fa.gz"))
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("still reports a generic read failure through the browser-like stream", async () => {
+    const onSequenceUpload = vi.fn()
+    renderHeader({ onSequenceUpload })
+
+    installBrowserLikeGzipStream(() => new TypeError(CHROME_TRAILING_JUNK))
+
+    selectFile(new File([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8])], "corrupt.fa.gz", { type: "application/gzip" }))
+
+    const alert = await screen.findByRole("alert")
+    expect(alert.textContent).toBe(STRINGS["header.sequenceFileReadFailed"].en)
     expect(onSequenceUpload).not.toHaveBeenCalled()
   })
 
@@ -420,6 +623,23 @@ describe("BGZF whose BC subfield is not first in FEXTRA", () => {
 })
 
 describe("Header compression helpers", () => {
+  it("locates the exact first gzip member so the browser-like stream is not vacuous", async () => {
+    const first = gzipText(FASTA_TEXT)
+    const second = gzipText(">chr2\nTTTTAAAA\n")
+
+    // The seam's whole value rests on this boundary: if it returned the whole
+    // input, trailing bytes would never be detected and the multi-member
+    // assertions below would pass for the wrong reason.
+    await expect(firstGzipMemberLength(concatBytes(first, second))).resolves.toBe(first.length)
+    await expect(firstGzipMemberLength(first)).resolves.toBe(first.length)
+    await expect(firstGzipMemberLength(concatBytes(first, second, first))).resolves.toBe(first.length)
+
+    // Non-gzip input must be rejected, which is what routes corrupt bytes to
+    // the product's generic read-failure message.
+    await expect(firstGzipMemberLength(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]))).resolves.toBeNull()
+    await expect(firstGzipMemberLength(new Uint8Array([0x1f, 0x8b, 0x08]))).resolves.toBeNull()
+  })
+
   it("parseBgzfBlockSize reads BSIZE from a BGZF header and rejects plain gzip", () => {
     const packed = bgzfCompress(new TextEncoder().encode(FASTA_TEXT))
     expect(parseBgzfBlockSize(packed.subarray(0, 18))).toBeGreaterThanOrEqual(18)

@@ -87,6 +87,29 @@ describe("usePersistentSequence", () => {
     expect(result.current[2].name).toBe("initial.fa")
   })
 
+  it("clears a file name when the sequence content changes without a new name", async () => {
+    const { result } = renderHook(() => usePersistentSequence())
+    await waitFor(() => expect(result.current[2].ready).toBe(true))
+
+    act(() => result.current[1](">uploaded\nACGT", { name: "uploaded.fa" }))
+    expect(result.current[2].name).toBe("uploaded.fa")
+
+    // The user edited the sequence in place. The old filename no longer
+    // describes the current content, so keeping it would lie about provenance.
+    act(() => result.current[1](">uploaded\nACGA"))
+    expect(result.current[2].name).toBe("")
+  })
+
+  it("keeps a file name when an unnamed update repeats the same value", async () => {
+    const { result } = renderHook(() => usePersistentSequence())
+    await waitFor(() => expect(result.current[2].ready).toBe(true))
+
+    act(() => result.current[1](">uploaded\nACGT", { name: "uploaded.fa" }))
+    act(() => result.current[1](">uploaded\nACGT"))
+
+    expect(result.current[2].name).toBe("uploaded.fa")
+  })
+
   it("persists the latest sequence and name", async () => {
     const { result } = renderHook(() => usePersistentSequence())
     await waitFor(() => expect(result.current[2].ready).toBe(true))

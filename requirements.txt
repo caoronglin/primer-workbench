@@ -2,11 +2,11 @@
 # Keep it out of this external list to avoid shadowing the bundled module.
 fastapi==0.141.1
 uvicorn[standard]==0.52.3
-pydantic==2.13.4
+pydantic==2.14.1
 pydantic-settings==2.15.0
 python-multipart==0.0.32
 httpx==0.28.1
-pandas==2.3.3
+pandas==3.0.6
 openpyxl==3.1.5
 # 虚拟酶切/克隆检查的酶库（pyproject 的 `cloning` extra）。
 biopython==1.88
@@ -16,4 +16,4 @@ pyyaml==6.0.3
 # 密码子/合成优化（pyproject 的 `synthesis` extra）。dnachisel 惰性导入，
 # 普通引物设计路径不加载；numpy 是它的依赖，且反向翻译的种子要靠它。
 dnachisel==3.2.16
-numpy==2.5.3
+numpy==2.5.4

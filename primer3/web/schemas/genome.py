@@ -102,6 +102,20 @@ class GenomeRenameRequest(BaseModel):
     name: str = Field(min_length=1, max_length=200)
 
 
+class GeneCdsRequest(BaseModel):
+    """精确匹配注释 ID；默认选最长 CDS，不猜测基因别名。"""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    gene_id: str = Field(min_length=1, max_length=256, pattern=r"^\S+$")
+    transcript_id: str | None = Field(default=None, min_length=1, max_length=256, pattern=r"^\S+$")
+
+
+class GeneCdsJobResponse(BaseModel):
+    genome_id: str
+    job_id: str
+    status: str
+
+
 class SequenceTemplateCreateRequest(BaseModel):
     """Paste a template sequence and save it as a reusable genome/template.
 

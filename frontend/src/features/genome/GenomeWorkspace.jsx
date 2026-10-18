@@ -1,7 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import {
-  Upload, Dna, FileUp, FolderSearch,
+  Upload, Dna, FileUp,
   Loader2, CheckCircle2, X, Pencil,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -9,17 +9,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import { useT, useI18n } from "@/shared/lib/i18n"
+import { useT } from "@/shared/lib/i18n"
 import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import {
   useUploadGenome, useGenome, useGenomes, useUploadGenomeSupportingFiles, useRenameGenome, useDeleteGenome,
-  useJob, useReferenceResources, useInstallReferenceResource, useLocalDataCatalog,
+  useJob, useReferenceResources, useInstallReferenceResource,
   genomeJobErrorMessage, queryKeys,
 } from "@/shared/api/hooks"
 import { useCancelJob } from "@/features/jobs/useJobHistory"
 import { formatBytes, MAX_GENOME_UPLOAD_SIZE, validateUploadFile } from "@/shared/lib/upload-utils"
 import GenomeLibraryPanel from "./GenomeLibraryPanel"
+import GeneCdsExtractor from "./GeneCdsExtractor"
+import LocalDataCatalogPanel from "./LocalDataCatalogPanel"
+import BundledReferenceResources from "./BundledReferenceResources"
 
 // Accepted bio-file extensions. BGZF (`.bgz` / `.bgzf`) is a block-level gzip
 // variant that the backend can seek inside without expanding the whole payload,
@@ -229,6 +232,9 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
           <Metric label={t("genome.featuresCount")} value={formatNumber(genomeInfo.features_count)} detail={annotationFormats.join(" · ") || t("genome.noAttachedFiles")} />
         </div>
 
+        <details>
+          <summary className="min-h-11 cursor-pointer rounded py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">{t("genome.resourceDetails")}</summary>
+          <div className="mt-3 space-y-4">
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)]">
           <section className="rounded-xl border bg-muted/[0.18] p-3 sm:p-4" aria-labelledby="reference-assets-title">
             <div className="mb-3 flex items-center justify-between gap-2">
@@ -289,6 +295,8 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
           <span className="shrink-0 font-medium uppercase tracking-wide text-muted-foreground">{t("genome.referenceId")}</span>
           <span className="min-w-0 flex-1 truncate font-mono text-foreground" title={genomeInfo.genome_id}>{genomeInfo.genome_id}</span>
         </div>
+          </div>
+        </details>
       </CardContent>
     </Card>
   )
@@ -296,7 +304,6 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
 
 export default function GenomeWorkspace() {
   const t = useT()
-  const { language } = useI18n()
   const fileInputRef = useRef(null)
   const annotationInputRef = useRef(null)
   const repeatAnnotationInputRef = useRef(null)
@@ -318,7 +325,6 @@ export default function GenomeWorkspace() {
   const [supportFiles, setSupportFiles] = useState({ annotation: null, repeatAnnotation: null, fai: null })
   const [renameOpen, setRenameOpen] = useState(false)
   const [renameValue, setRenameValue] = useState("")
-  const [localDataDirectory, setLocalDataDirectory] = useState("")
 
 
   // Indexing state is persisted so a refresh can resume polling the Host job.
@@ -365,11 +371,39 @@ export default function GenomeWorkspace() {
   const renameMutation = useRenameGenome()
   const queryClient = useQueryClient()
   const { data: genomeInfo, refetch: refetchGenome } = useGenome(genomeId)
-  const { data: genomesList = [], isPending: libraryPending, error: libraryError, refetch: refetchLibrary } = useGenomes()
+  // The library is fetched one page at a time: a 10,000-row library would
+  // otherwise ship a multi-megabyte response on every page open.  Keeping the
+  // old `useGenomes()` (array) shape as a fallback also keeps the test doubles
+  // that return a plain array working.
+  const [libraryPage, setLibraryPage] = useState(0)
+  const [librarySearch, setLibrarySearch] = useState("")
+  const [librarySource, setLibrarySource] = useState("all")
+  const [debouncedLibrarySearch, setDebouncedLibrarySearch] = useState("")
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedLibrarySearch(librarySearch.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [librarySearch])
+  const libraryQuery = useGenomes({
+    limit: 50,
+    offset: libraryPage * 50,
+    q: debouncedLibrarySearch || undefined,
+    source: librarySource,
+  })
+  const libraryRaw = libraryQuery.data
+  const pagedLibrary = libraryRaw && !Array.isArray(libraryRaw) ? libraryRaw : null
+  const genomesList = pagedLibrary ? pagedLibrary.genomes : (Array.isArray(libraryRaw) ? libraryRaw : [])
+  const libraryTotal = pagedLibrary ? Number(pagedLibrary.total) || 0 : genomesList.length
+  const libraryPending = libraryQuery.isPending
+  const libraryError = libraryQuery.error
+  const refetchLibrary = libraryQuery.refetch
+  useEffect(() => {
+    if (!pagedLibrary) return
+    const pages = Math.max(1, Math.ceil(libraryTotal / 50))
+    setLibraryPage((current) => Math.min(current, pages - 1))
+  }, [pagedLibrary, libraryTotal])
   const { data: referenceResources = [] } = useReferenceResources()
   const installResourceMutation = useInstallReferenceResource()
   const deleteGenome = useDeleteGenome()
-  const localDataMutation = useLocalDataCatalog()
 
   // Job queries are refetched by TanStack Query and receive an AbortSignal so
   // changing the job id or unmounting this page cancels stale requests.
@@ -598,14 +632,6 @@ export default function GenomeWorkspace() {
     e.target.value = ""
   }
 
-  const scanLocalData = async () => {
-    try {
-      await localDataMutation.mutateAsync(localDataDirectory.trim() || null)
-    } catch (err) {
-      setStatus({ type: "error", message: err.message || String(err) })
-    }
-  }
-
   const onSupportingFileChange = (kind, event) => {
     const file = event.target.files?.[0] || null
     if (!file) {
@@ -676,6 +702,12 @@ export default function GenomeWorkspace() {
         {/* Left column */}
         <div className="min-w-0 space-y-4">
           <GenomeLibraryPanel genomes={genomesList} selectedGenomeId={genomeId}
+            serverPaged={Boolean(pagedLibrary)} total={libraryTotal}
+            page={libraryPage} pageSize={50}
+            search={librarySearch} source={librarySource}
+            onSearchChange={(value) => { setLibrarySearch(value); setLibraryPage(0) }}
+            onSourceChange={(value) => { setLibrarySource(value); setLibraryPage(0) }}
+            onPageChange={setLibraryPage}
             isPending={libraryPending} error={libraryError} onRetry={refetchLibrary}
             busy={Boolean(uploadMutation.isPending || supportingFilesMutation.isPending || indexJobId || resourceJobId)}
             onSelect={(id) => {
@@ -701,23 +733,7 @@ export default function GenomeWorkspace() {
               }
               refetchLibrary()
             }} />
-          <Card className="border-primary/20 bg-primary/5">
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-sm"><FolderSearch className="h-4 w-4" />{t("localData.title")}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-xs leading-relaxed text-muted-foreground">{t("localData.hint")}</p>
-              <div className="flex gap-2">
-                <Input value={localDataDirectory} onChange={(event) => setLocalDataDirectory(event.target.value)} placeholder={t("localData.directoryPlaceholder")} aria-label={t("localData.directory")} />
-                <Button type="button" variant="outline" className="shrink-0 gap-1.5 bg-background" onClick={scanLocalData} disabled={localDataMutation.isPending}><FolderSearch className="h-3.5 w-3.5" />{localDataMutation.isPending ? t("localData.scanning") : t("localData.scan")}</Button>
-              </div>
-              {localDataMutation.data && <div className="space-y-2 text-xs">
-                <div className="truncate text-muted-foreground" title={localDataMutation.data.root}>{t("localData.root")}: {localDataMutation.data.root}</div>
-                <div className="flex flex-wrap gap-1.5">{Object.entries(localDataMutation.data.counts || {}).map(([kind, count]) => <span key={kind} className="rounded border bg-background px-1.5 py-0.5">{t("localData.kind." + kind)} {count}</span>)}</div>
-                {localDataMutation.data.files?.length > 0 ? <div className="max-h-28 space-y-1 overflow-y-auto rounded border bg-background/60 p-2">{localDataMutation.data.files.slice(0, 12).map((file) => <div key={file.relative_path} className="flex items-center justify-between gap-2"><span className="truncate" title={file.relative_path}>{file.relative_path}</span><span className="shrink-0 text-muted-foreground">{t("localData.kind." + file.kind)}</span></div>)}</div> : <div className="rounded border border-dashed p-2 text-muted-foreground">{t("localData.empty")}</div>}
-              </div>}
-            </CardContent>
-          </Card>
+          <LocalDataCatalogPanel />
 
           {/* Upload panel */}
           <Card>
@@ -730,44 +746,10 @@ export default function GenomeWorkspace() {
             <CardContent className="space-y-3">
               <p className="text-xs text-muted-foreground">{t("genome.uploadHint")}</p>
 
-              {referenceResources.length > 0 && (
-                <div className="rounded-md border border-primary/20 bg-primary/5 p-3">
-                  <div className="mb-2 text-xs font-semibold">{t("genome.bundledResources")}</div>
-                  <div className="space-y-2">
-                    {referenceResources.map((resource) => (
-                      <div key={resource.id} className="rounded border bg-background/70 p-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="truncate text-xs font-medium">{language === "zh" ? resource.name_zh : resource.name}</div>
-                            <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                              {language === "zh" ? resource.description_zh : resource.description}
-                            </div>
-                            <div className="mt-1 font-mono text-xs text-muted-foreground">FASTA {formatBytes(resource.fasta_size)} · GFF3 {resource.has_annotation ? "included" : "—"}</div>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-7 shrink-0 text-xs"
-                            disabled={installResourceMutation.isPending || resourceJobId != null || uploadMutation.isPending || supportingFilesMutation.isPending || indexJobId != null}
-                            onClick={() => installReference(resource.id)}
-                          >
-                            {installResourceMutation.isPending && installResourceMutation.variables === resource.id
-                              ? <Loader2 className="h-3 w-3 animate-spin" />
-                              : t("genome.installResource")}
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {resourceJobId && (
-                    <div className="mt-2 space-y-1 text-xs text-muted-foreground">
-                      <div className="flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />{t("genome.installingResource")}</div>
-                      <ProgressBar value={resourceJob?.progress?.percent ?? null} />
-                    </div>
-                  )}
-                </div>
-              )}
+              <BundledReferenceResources resources={referenceResources} mutation={installResourceMutation}
+                jobId={resourceJobId} job={resourceJob}
+                disabled={Boolean(installResourceMutation.isPending || resourceJobId || uploadMutation.isPending || supportingFilesMutation.isPending || indexJobId)}
+                onInstall={installReference} />
 
               {!genomeInfo?.indexed && (
                 <div
@@ -918,7 +900,11 @@ export default function GenomeWorkspace() {
         {/* Right column */}
         <div className="min-w-0 space-y-4">
           {genomeInfo?.indexed ? (
-            <GenomeOverviewCard genomeInfo={genomeInfo} t={t} />
+            <>
+              <GenomeOverviewCard genomeInfo={genomeInfo} t={t} />
+              <GeneCdsExtractor key={`${genomeInfo.genome_id}:${supportingFilesMutation.submittedAt || 0}`} genomeId={genomeInfo.genome_id}
+                hasAnnotation={Boolean(genomeInfo.has_gff) && !supportingFilesMutation.isPending} />
+            </>
           ) : genomeId ? (
             <Card>
               <CardContent className="flex min-h-56 items-center justify-center gap-2 py-12 text-sm text-muted-foreground">

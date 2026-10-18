@@ -116,7 +116,10 @@ export function useUploadSequence() {
 // ---------- Local host data ----------
 export function useLocalDataCatalog() {
   return useMutation({
-    mutationFn: (directory) => apiClient.post("/api/v1/local-data/catalog", { directory: directory || null }),
+    mutationFn: (input) => {
+      const { directory, signal } = input && typeof input === "object" ? input : { directory: input }
+      return apiClient.post("/api/v1/local-data/catalog", { directory: directory || null }, { signal })
+    },
   })
 }
 
@@ -200,6 +203,11 @@ export const GENOME_UPLOAD_CHUNK_SIZE = 4 * 1024 * 1024
 // Chunk-level retry budget for transient failures. A single network blip must
 // not cost the user an entire multi-gigabyte upload session.
 export const CHUNK_UPLOAD_MAX_ATTEMPTS = 3
+// Large uploads send bounded parallel chunks so the client is not limited by
+// one round-trip per 4 MiB chunk (a 4 GiB file is 1024 serial round-trips).
+// Small uploads stay sequential so ordering-sensitive UX/tests are unchanged.
+export const GENOME_UPLOAD_CONCURRENCY = 4
+export const GENOME_UPLOAD_CONCURRENCY_MIN_CHUNKS = 9
 const CHUNK_RETRY_BASE_DELAY_MS = 250
 const CHUNK_RETRY_MAX_DELAY_MS = 5_000
 
@@ -450,21 +458,42 @@ export async function uploadGenomeInChunks({ file, uploadProgress, signal, messa
   const uploadIdSegment = encodeURIComponent(uploadId)
 
   try {
+    const concurrency = chunkCount > GENOME_UPLOAD_CONCURRENCY_MIN_CHUNKS ? GENOME_UPLOAD_CONCURRENCY : 1
+    let nextChunkIndex = 0
     let loaded = 0
-    let chunkIndex = 0
-    while (loaded < total) {
-      throwIfAborted(signal)
-      const end = Math.min(loaded + chunkSize, total)
-      await uploadChunkWithRetry({
-        file, start: loaded, end, chunkIndex, chunkCount, uploadIdSegment,
-        signal, uploadProgress, loaded, total, messages,
-      })
-      loaded = end
-      chunkIndex += 1
-      // Clear the retry flag: the progress object is merged into previous UI
-      // state, so a stale `retrying: true` would keep the hint on screen.
-      uploadProgress?.({ loaded, total, percent: total ? Math.round((loaded / total) * 100) : 100, retrying: false })
+    let failure = null
+    const worker = async () => {
+      while (!failure) {
+        try {
+          throwIfAborted(signal)
+        } catch (error) {
+          failure = error
+          return
+        }
+        const chunkIndex = nextChunkIndex
+        if (chunkIndex >= chunkCount) return
+        nextChunkIndex += 1
+        const start = chunkIndex * chunkSize
+        const end = Math.min(start + chunkSize, total)
+        try {
+          await uploadChunkWithRetry({
+            file, start, end, chunkIndex, chunkCount, uploadIdSegment,
+            signal, uploadProgress, loaded, total, messages,
+          })
+        } catch (error) {
+          // Keep staging intact: the outer catch decides whether this was a
+          // user abort (DELETE) or a transient failure (keep chunks for retry).
+          if (!failure) failure = error
+          return
+        }
+        loaded += end - start
+        // Clear the retry flag: the progress object is merged into previous UI
+        // state, so a stale `retrying: true` would keep the hint on screen.
+        uploadProgress?.({ loaded, total, percent: total ? Math.round((loaded / total) * 100) : 100, retrying: false })
+      }
     }
+    await Promise.all(Array.from({ length: concurrency }, () => worker()))
+    if (failure) throw failure
 
     throwIfAborted(signal)
     // ``/complete`` only runs cheap preconditions now and answers 202 with the
@@ -501,11 +530,44 @@ export function normalizeCodonList(value, fallback = []) {
   return [...new Set(codons)]
 }
 
-export function useGenomes() {
+/**
+ * Genome list query.
+ *
+ * Called with no arguments it returns the full list array (existing selector
+ * consumers).  Called with `{ limit, offset, q, source }` it returns
+ * `{ genomes, total }` from the paginated endpoint, so a library page fetches
+ * only the rows it renders instead of the whole multi-megabyte payload.
+ */
+export function useGenomes(options = null) {
+  const paged = Boolean(options && (options.limit != null || options.offset || options.q || options.source))
+  // Selectors only consume identity/selector fields; the summary view skips the
+  // per-row manifest refresh and the multi-megabyte full metadata payload.
+  let url = paged ? "/api/v1/genomes" : "/api/v1/genomes?view=summary"
+  if (paged) {
+    const params = new URLSearchParams()
+    if (options.limit != null) params.set("limit", String(options.limit))
+    if (options.offset) params.set("offset", String(options.offset))
+    if (options.q) params.set("q", options.q)
+    if (options.source && options.source !== "all") params.set("source", options.source)
+    const query = params.toString()
+    if (query) url += `?${query}`
+  }
   return useQuery({
-    queryKey: queryKeys.genomes(),
-    queryFn: ({ signal }) => apiClient.get("/api/v1/genomes", { signal }).then((r) => r.genomes || []),
-    staleTime: 5 * 60_000,
+    queryKey: paged
+      ? ["genomes", "page", {
+        limit: options.limit ?? null,
+        offset: options.offset ?? 0,
+        q: options.q ?? "",
+        source: options.source ?? "all",
+      }]
+      : queryKeys.genomes(),
+    queryFn: ({ signal }) => apiClient.get(url, { signal }).then((response) => (
+      paged
+        ? { genomes: response.genomes || [], total: Number(response.total) || 0 }
+        : (response.genomes || [])
+    )),
+    staleTime: paged ? 30_000 : 5 * 60_000,
+    placeholderData: paged ? (previous) => previous : undefined,
   })
 }
 

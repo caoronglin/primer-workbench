@@ -22,6 +22,8 @@ class JobType(StrEnum):
     GENOME_UPLOAD = "genome_upload"
     GENOME_RESOURCE_INSTALL = "genome_resource_install"
     GENOME_SCAN_CDS = "genome_scan_cds"
+    OUTWARD_DESIGN = "outward_design"
+    GENE_CDS_EXTRACT = "gene_cds_extract"
     PRIMER_DESIGN = "primer_design"
     ANNOTATION_UPLOAD = "annotation_upload"
     SPECIFICITY_CHECK = "specificity_check"

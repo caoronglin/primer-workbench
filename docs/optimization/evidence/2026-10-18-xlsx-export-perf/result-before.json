@@ -1,0 +1,34 @@
+{
+  "mode": "before",
+  "trials": 5,
+  "file_bytes": 380503,
+  "p50_ms": 2549.944555037655,
+  "p95_ms": 2581.485501024872,
+  "rows": 1001,
+  "cols": 60,
+  "first_row": [
+    "pair_id",
+    "name",
+    "left_seq",
+    "right_seq",
+    "left_genomic_start",
+    "left_genomic_end"
+  ],
+  "sample_row": [
+    499,
+    null,
+    "CACGCCTTCTTATCCTTCTG",
+    "GTACGACTGTTGGTCGACCG",
+    70664,
+    70684
+  ],
+  "last_row": [
+    999,
+    null,
+    "ACTGGGTGAGTTCGATGCTA",
+    "TTTACGCGATGTGGGGCCTT",
+    67762,
+    67782
+  ],
+  "saved_baseline": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/xlsx-perf/before.xlsx"
+}

@@ -11,7 +11,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
-PYINSTALLER_VERSION="${PYINSTALLER_VERSION:-6.22.1}"
+PYINSTALLER_VERSION="${PYINSTALLER_VERSION:-6.22.3}"
 
 # Keep npm's cache inside the checkout when the user-level cache is read-only
 # (for example in a sandboxed build); `.npm-cache/` is ignored by Git.

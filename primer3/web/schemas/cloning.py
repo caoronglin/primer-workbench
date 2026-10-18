@@ -147,6 +147,22 @@ class OutwardDesignRequest(BaseModel):
                 self.template_id = genome_id
         return self
 
+    @field_validator("extra_args")
+    @classmethod
+    def _safe_extra_args(cls, values):
+        from ..primer3_args import validate_raw_primer3_args
+
+        validate_raw_primer3_args(values, context="extra_args")
+        for key, value in values.items():
+            if key.startswith("SEQUENCE_") or key in {
+                "PRIMER_TASK", "PRIMER_NUM_RETURN", "PRIMER_PRODUCT_SIZE_RANGE",
+                "PRIMER_PAIR_OK_REGION_LIST",
+            }:
+                raise ValueError(f"argument is controlled by the outward design form: {key}")
+            if key == "PRIMER_FIRST_BASE_INDEX" and str(value).strip() != "0":
+                raise ValueError("outward design requires PRIMER_FIRST_BASE_INDEX=0")
+        return values
+
     @field_validator("forward_tail", "reverse_tail")
     @classmethod
     def _clean_tails(cls, value: str) -> str:
@@ -214,13 +230,11 @@ class OutwardDesignResponse(BaseModel):
     source: dict
     transformation: OutwardTransformation
     pairs: list[OutwardPair]
-    # Candidates the engine returned that fell outside the declared binding
-    # windows. They are reported rather than dropped so a caller can tell "no
-    # options exist" from "options exist but not where you asked".
+    # Compatibility field for older clients. Current constrained designs fail
+    # on any out-of-window engine result rather than returning filtered pairs.
     rejected_candidates: list[dict] = Field(default_factory=list)
-    # False, and honestly so: the vendored bindings do not deliver Primer3's
-    # position constraint to the engine, so the windows were applied afterwards.
-    # See POSITION_CONSTRAINT_UNAVAILABLE in the service for the measurement.
+    # The service sets this only after applying the engine's four-value windows
+    # and independently verifying every returned binding interval.
     position_constraint_enforced: bool = False
     position_constraint_note: str = ""
     # True when the retained backbone is exactly what gets amplified. It is not

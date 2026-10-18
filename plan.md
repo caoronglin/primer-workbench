@@ -1,7 +1,7 @@
 # Primer3 Workbench 审计与修复计划（第二轮：安全 / 正确性 / 部署运行）
 
-> 日期：2026-09-16（2026-09-26 状态复核）
-> 状态：**实施完成，开放项集中在环境验收与 CI 计费**。Batch A/B/C/D 已实施并有验证记录；§10 复核已执行；§11 的完整发布门禁已随 3.8.5 通过（`scripts/release-gate.sh` exit 0：后端 628 passed、前端 201 tests、wheel/sdist verified）。未闭环项见 §7：Docker 运行时、真实浏览器、并发压测、长驻进程，以及 GitHub Actions 自 2026-09-25T16:20Z 起被账户计费拦截（v3.8.4/v3.8.5 便携包与 GitHub Release 未产出，最新已发布 release 为 v3.8.3）。记录见 [Batch A](docs/optimization/2026-09-17-batch-a-verification.md)、[Batch B](docs/optimization/2026-09-17-batch-b-verification.md)、[Batch C](docs/optimization/2026-09-17-batch-c-verification.md)、[Batch D](docs/optimization/2026-09-17-batch-d-gapped-verification.md)。
+> 日期：2026-09-16（2026-10-18 当前状态复核）
+> 状态：**第二轮 Batch A/B/C/D 已实施；Gene ID→最长 CDS、模板库收简、P4 独立页面、首次帮助和新图标已实施；上传哈希 IO 已优化；前端修复、真实浏览器验收、独立审计 4 项缺陷与索引构建有界读取已收口（§23）；第 2 轮性能优化（上传哈希/校验融合、未换行读取快路径、XLSX 导出）与 5 项审计缺陷已收口（§24）；第 3 轮性能优化（wrapped 索引块级计数、模板库列表签名缓存 + 分页/过滤 API）已收口（§25）；第 4 轮模板库服务端分页前端接入已收口（§26）；第 5 轮页请求 TTL 与真实数据验证已收口（§27）；第 6 轮分块上传单遍流式已收口（§28）；第 7 轮 gzip 中段损坏 500 修复与上传 IO 内核证据已收口（§29）；第 8 轮模板库冷启动首页懒加载已收口（§30）；第 9 轮 TTL 过期重建按元数据版本复用已收口（§31）；第 10 轮全量 eager 冷加载刷新开销优化已收口（§32）；第 11 轮质量加固（上传 fuzz/并发/响应隔离）与 10k 浏览器首屏验证已收口（§33）；第 12 轮 gzip 多 member/尾随数据测试与设计页 10k 实测已收口（§34）；第 13 轮基因组列表 summary 视图（模板选择器 5.5×）已收口（§35）；第 14 轮分块 finalize/内置资源安装删除互斥修复已收口（§36）；第 15 轮远程 JSON 压缩与 summary 选择器功能验证已收口（§37）；第 16 轮真实浏览器模板选择复核与移动端布局验证已收口（§38）；第 17 轮 10k 行库真实浏览器交互延迟代理测量已收口（§39）；第 18 轮注释/FAI 写入删除互斥修复已收口（§40）；第 19 轮引物设计跳过重复默认约束校验已收口（§41）；第 20 轮批量设计跳过重复默认约束校验已收口（§42）；第 21 轮 protein 注释 kind/属性标签补齐与跨设备原子替换测试已收口（§43）；第 22 轮前端大文件分片上传有界并发（G4）已收口（§44）；第 23 轮 B73 注释上下文浏览器验证与 protein 轨道色调已收口（§45）；第 24 轮 FASTA 索引校验缓存（真实烟草 3.9 s → 0.3 ms）已收口（§46）；第 25 轮索引校验缓存加固（并发首读/新建索引/LRU）已收口（§47）；第 26 轮索引缓存 TTL 可配置已收口（§48）；第 27 轮索引缓存 TTL/内存真实验证与归因更正已收口（§49）；第 28 轮特征分区缓存预算可配置并提高默认值已收口（§50）；第 29 轮 B73 注释特性浏览器验证与 repeat 缓存调优已收口（§51）；第 30 轮特征分区字节偏移窗口索引已收口（§52）；第 31 轮窗口索引浏览器复测与边界测试已收口（§53）；第 32 轮真实数据页面 CWV 与 INP 尝试已记录（§54）；第 33 轮旧注释存储类型目录惰性重建已收口（§55）；第 34 轮类型目录构建失败负缓存已收口（§56）；第 35 轮整轨道类型目录复用部分边车已收口（§57）；第 36 轮分区流式读取替代单体 JSON 已收口（§58）；第 37 轮 gene CDS 提取合并扫描（三次→两次）已收口（§59）；第 38 轮 gene CDS 提取单次扫描已收口（§60）；第 39 轮 gene CDS 列式存储已收口（§61）；第 40 轮 gene CDS HTTP/任务流水线 E2E 验证已记录（§62）；第 41 轮 gene CDS 独立 HTTP/SSE/并发验证已记录（§63）；第 42 轮任务队列饱和（429）与 SSE 断线重连验证已记录（§64）；第 43 轮窗口索引随机对拍审计与边界测试已记录（§65）；第 44 轮队列满 429 增加 Retry-After 已收口（§66）；第 45 轮前端 ApiError 暴露 Retry-After 已收口（§67）；第 46 轮窗口索引全染色体对拍审计已记录（§68）；第 47 轮真实浏览器注释类型筛选验证已收口（§69）；第 48 轮浏览器双跑复现/证据合并/runbook 已记录（§70）；按用户决定 Docker/跨平台项关闭；发布/视觉/长期项仍开放**。远端 API 已核实 PR #1/#14/#17 合并、v3.9.0 正式发布（Linux/macOS/Windows 包及 SHA256，共 6 个资产）。旧 §7 的发布与浏览器结论属历史快照，当前状态以 §22–§70 及最新验证记录为准；不得将历史测试数字当作当前工作树门禁。
 > 审计基线：`auto/audit-hardening-2026` @ `e5e0123`，工作树干净（审计过程未修改受版本控制的文件）
 > 上一轮：[plan 第一轮](docs/optimization/2026-09-15-audit-execution.md)（Batch -1 → 3 已实施）；该文档保留为历史证据，其结论不再作为本轮施工依据。
 > 证据口径见 §1.2；本轮**未新增**任何科学判据、Tm 模型、3′ 规则或评分常数的改动。
@@ -541,3 +541,559 @@ Batch A/B 完成后各跑一次后端门禁；批次内新增测试必须先失�
 - 保持简约：复用已有 ThemeProvider 与 CSS tokens，顶部栏只加一个调色盘弹层；无新依赖、无后端、无数据库。
 - 功能：6 个预设、自定义 HEX/原生颜色选择器、默认恢复、本地持久化；明暗模式自动调整对比度，不改科学状态色。
 - 验收：独立颜色计算测试、可访问性、主题切换/重载、前端 lint/Vitest/build、真实 Docker、CI 综合门禁；文档 [调色盘方案](docs/optimization/2026-10-09-color-palette.md)。
+
+
+## 18. 2026-10-15—16 在途收尾与 Gene ID 提取 CDS
+
+- 当前授权：推进全部可执行的收尾工作，并新增 Gene ID 提取 CDS。用户确认默认仅选最长拼接 CDS，等长按 Transcript ID 稳定排序；可指定转录本。
+- 实施：复用当前 FASTA 与 GFF3/GTF；异步可取消任务、三遍流式扫描、正负链拼接、显式坐标转换、完整保留 CDS 与 phase、FASTA 复制/下载。无注释/无 CDS/坐标非法/歧义不返回伪造序列。
+- 当前在途 A/B/C 与 gzip 测试一并验收，保留继承修改。旧方案所谓「仅 8 个修改文件」已经过期；SMB 的脚本模式差异与内容改动分开记录。
+- 已核实：PR #1（涵盖 §12/13）和 #14（§14）于 10 月 9 日合并；调色盘 #17 同日合并。v3.9.0 于 2026-10-09T11:32:29Z 发布。上述 §12/13/17 的「未合并」不再有效，发布仍不代表当前未提交工作树通过门禁。
+- 浏览器验收：375/768、真实 200% 缩放和键盘遍历已有 10 月 10 日记录；不能继续笼统写成全部未做。BED 坐标语义也已有直接回归。
+- GitHub 最新三次 Quality baseline（2026-10-14）均 failure，最近一次 38510598854 的所有 job steps 为空；只确认未进入测试，不凭空认定代码错误或计费原因。
+- 已实施用户确认的模板库与 CDS 收简：常用操作保留，转录本/片段/资源与索引/本地目录/预制资源按需展开。新增两个小组件收拢工作区代码，历史三份计划归档并保留原路径入口。
+- CDS 真 HTTP/浏览器最长、指定转录本、复制下载与错误清旧结果已验；后端 1588 passed / 8 skipped、前端 583 passed，lint/ruff/build/预算/资源对账和 wheel/sdist 均通过。允许 Origin 的真实跨源浏览器 CORS/SSE、低容量饱和 429/413、同名删除确认与 repeat/TE HTTP 闭区间已验，原始日志见下方验证文件。
+- P4 的历史阻塞归因已纠正：正确四元组可让真实引擎约束窗口；生产服务接入、消融和界面仍未完成。Python 3.15.0rc2 的依赖 dry-run 可解析 39 包，但原生扩展与全量兼容未验，native lazy 未实施。
+- 开放：上传/解压 IO 大文件对照、k-mer 召回验证、默认容量大文件压力、慢消费者、长期清理、Docker 与跨平台完整产物验收。湿实验为外部工作；B2/hg38 已决定不做，继续关闭。
+- 方案：[收尾与 CDS 设计](docs/optimization/2026-10-15-closeout-and-gene-cds-design.md)。执行证据：[验证记录](docs/optimization/2026-10-16-closeout-and-gene-cds-verification.md)。
+
+
+## 19. 2026-10-16 品牌、帮助与 P4 接续
+
+详见[实施验证记录](docs/optimization/2026-10-16-brand-help-p4-verification.md)和[已确认设计](docs/optimization/2026-10-16-brand-help-p4-design.md)。此节取代 §18 对 P4、上传第一阶段和 Python 3.15 的旧快照。
+
+- 已实施：P4 四值位置约束、独立导航页面（批量设计下方）、异步任务与取消检查、越界/序列回读不一致时失败；原有科学默认与 BLAST 权威不变。
+- 已实施：幼苗/DNA 图标替换网页与桌面图标；坐标说明改首次浮层，关闭后本机记住，问号重看；关键风险和错误保留常驻。新 P4 使用单设计相同双栏宽度。
+- 已实施：上传合并拼接与哈希，未变 payload 复用摘要；普通/gzip/BGZF 5 次对照及一致性通过。更大文件/解压 IO 后续优化仍开放。
+- 本阶段当时门禁（后端最新见 §20）：后端 1602 passed / 8 skipped；前端 82 文件、589 passed；lint/ruff/build 与资源核对见验证记录。
+- 运行验收新增：真实 HTTP 三种 P4 操作及资源；真实 HTTP 合成慢消费者 10,000 次更新，队列峰值 32、断开退订为 0；加速周期清理移除过期目录、保留近期上传。多日运行仍开放。
+- Python 3.15：**按用户 2026-10-16 最新指示挂起迁移**，继续使用 3.14，不再作为当前收尾前置条件。此前正式版在隔离目录编译成功，两个原生扩展编译与小范围设计/Tm/explicit lazy 探针通过；标准库构建缺项且 pandas 钉版依赖安装失败，未升级默认解释器，完整兼容和生产 lazy 接入开放。
+- k-mer：新增可复现 B1 输入测量脚本，22 对 / 44 条引物，BLAST 左/右 hit 合计 18/22，无截断。尚无含 indel 的过滤召回证明，生产过滤不启用。
+- 开放：当前浏览器工具无可用会话，明暗/窄屏真实 UI 验收待补；Docker、Windows/macOS 完整运行、默认容量大文件压力与多日清理观察仍开放。此工作树未发布，不代表远端 v3.9.0 已包含这些修改。
+
+
+## 20. 2026-10-16 接续：挂起 3.15，完成其它可执行项
+
+用户明确允许先不迁移 Python 3.15；保留已有隔离探针与失败证据，本阶段不再重试安装依赖或修改解释器默认。
+
+本阶段执行：复现并修复旧酶切的多条目模板跳读与保存模板大小边界；检查长行 FASTA 的真实读取内存上界；补真实 HTTP、大文件 IO 和现有界面验收。沿用已确认的图标/帮助/P4 设计，不改变科学判据，也不启用未经召回验证的 k-mer 排除规则。
+
+已完成：酶切多条目跳读及保存模板上限修复，长行 FASTA 实际读取有界；后端 1612 passed / 8 skipped，另补真实 BLAST 14 passed（含此前跳过的 4 项）。500 MiB 实际 HTTP 上传、索引和随机读取通过；5 次长行读取对照将 500 MiB 峰值 RSS 从约 1.58 GiB 降至约 121 MiB。wheel/sdist 结构、43 文件对账和 wheel 本地启动通过。前端未改源码，保留前轮 589 passed，41 个静态文件本轮重新对账一致。浏览器、Docker、全平台、多日和默认容量验收仍开放。验证记录：[接续收尾](docs/optimization/2026-10-16-followup-closeout-verification.md)。
+
+
+## 21. 2026-10-16 区间读取与上传幂等性优化
+
+已修复 `read_sequence` 两条路径整行读取小区间的问题；统一为 64 KiB 有界读取并只保留结果区间。定向 100 passed / 3 skipped、生产 API 首中尾一致、500 MiB 五次对照完成。全量发现并稳定复现上传清理与重复完成请求竞态，已修复为先复用当前所有者活动任务；上传/调度回归 33 passed；最终后端全量 **1622 passed / 4 skipped**，Ruff、API、最终 wheel/sdist 对账和 wheel 启动通过。[验证记录](docs/optimization/2026-10-16-region-read-optimization.md)。Python 3.15 仍挂起。
+
+
+## 22. 2026-10-17 恢复 Python 3.15 迁移
+
+用户已授权升级依赖，撤销此前挂起安排。已升级 pandas 3.0.6 / NumPy 2.5.4 / Pydantic 2.14.1 / PyInstaller 6.22.3。正式 3.15.0、重新编译原生扩展与完整依赖已通过验证；3.14/3.15 均 1622 passed / 4 skipped。3 组固定输入设计结果一致，3.15 wheel/sdist、PyInstaller Linux 冻结程序的设计/Excel/最长 CDS 真实 HTTP 验证通过。新增独立 3.15 CI（未推送/远端未验）；保留 3.14 发布目标与原环境，跨平台/容器切换仍开放。[迁移记录](docs/optimization/2026-10-17-python315-dependency-migration.md)。
+
+
+## 23. 2026-10-17—18 前端修复、真实浏览器验收与审计缺陷收口
+
+用户当日指令「优化好前端」后，本轮优先完成前端并收口已复现的后端缺陷；工作树仍未提交、未推送、未发布。
+
+- **前端**：修掉浏览器验收发现的两处真实缺陷（展开侧栏页脚缺 `V`；编辑序列后文件名徽标过期），以及任务状态轮询失败导致异步页面永久禁用/旧取消失败错误残留、环状删除区间未按模板长度约束两项问题。Node 24.12.0 与 Node 26.10.0（`NODE_OPTIONS=--no-experimental-webstorage`）均 **82 files / 599 tests** 通过；lint/build/资源对账/预算（+9,673 B / 上限 15,360 B）通过。修复后 D1/D2/F4 已在真实浏览器复核；F3 的持久 404 仅 jsdom 覆盖。
+- **真实浏览器验收（修复前基线）**：真实 Chromium 对构建产物完成 5 组清单（外壳、首次坐标帮助、P4 环状扩增端到端、暗色/375×812、i18n/图标/控制台）全部 PASS，另发现上述 2 个缺陷。证据：`docs/optimization/evidence/2026-10-17-browser/`、`2026-10-17-frontend-fixes/`。
+- **独立审计后端缺陷**：4 项已复现并修复——Gene ID CDS 多 Parent 嵌合拼接、环状 `end > L` 被取模折叠、保留骨架 40–59 bp 默认产物区间倒置、模板元数据缺 `seqids` 时静默读第一条。定向 **97 passed**；全量 **1657 passed / 1 skipped / 34 deselected, exit 0**（320.03 s），Ruff/版本同步/资源对账 exit 0。证据：`docs/optimization/evidence/2026-10-18-audit-fixes/`。
+- **FASTA 索引构建**：无界 `readline()` 改为 1 MiB 分块状态机；旧新实现差分 1,066 次比较 0 差异；128 MiB 单行峰值 RSS 增量 257 MiB → 2 MiB，换行 32 MiB 文件无性能回退；未换行 BGZF 记录可索引。证据：`docs/optimization/evidence/2026-10-17-index/`。
+- **环境说明**：宿主沙箱多次出现 `spawn bwrap EAGAIN`/线程耗尽，曾使一次全量出现 4 项环境性失败，降载后同一命令全绿；Node 26 的 vitest/jsdom 冲突已在开发文档给出可选 workaround。Docker/跨平台/湿实验/真实 AT/多日运行等仍开放。
+- 完整验证记录：[前端与缺陷收口](docs/optimization/2026-10-18-frontend-and-defect-closeout-verification.md)。
+
+
+## 24. 2026-10-18 第 2 轮：性能优化主线与审计缺陷收口
+
+用户当日指示：**Docker/容器与跨平台环境项不做**；subagent 使用 mm 提供商模型；本轮以性能优化为主线。工作树仍未提交、未推送、未发布。
+
+- **性能优化（均已量化）**：① 上传扩展载荷哈希融合（整读 2.000→1.000 遍）；② 上传格式校验融合进解压（整读 1.000→0.000 遍，P50 944.9→911.6 ms / P95 1412.5→1059.5 ms，n=40 配对）；③ 未换行大染色体随机读取快路径（256 MiB 单行 19 bp：P50 25.3 ms→51 µs、P95 45.7 ms→61.5 µs）；④ XLSX 导出样式复用 + 单次行遍历（1,000 对 P50 2,549.9→978.3 ms，2.6×，单元格逐值一致）。证据：`docs/optimization/evidence/2026-10-18-upload-io/`、`2026-10-18-upload-validate-fusion/`、`2026-10-18-read-fastpath/`、`2026-10-18-xlsx-export-perf/`。
+- **性能画像**：上传/索引/区间读取/库列表/注释/设计/导出 7 组实测已入库（`2026-10-18-perf-profile/`）。下一轮优先级：基因组库列表 10,000 行服务端分页（HTTP P50 2.0 s）、wrapped FASTA 索引块级扫描（128 MiB 1.35 s，目标 ≥3×）、上传分块拼接/压缩暂存再省一次压缩字节写+读。测量 subagent 在写报告前失败，报告由 Lead 按原始 JSON 汇总。
+- **独立审计缺陷（5 项 + 1 项文档）**：注释上传到不存在 genome 返回 200 并制造假 genome；`fasta_index.json` 非原子发布；CSV/TSV/XLSX 链列被错误加 `'`；索引任务 `file_hash` 不在删除排除注册表；同内容重复发布先 unlink 再 move；SSE 终帧文档与实现不一致（修文档）。详见 `docs/optimization/evidence/2026-10-18-audit-fixes-round2/`。
+- **浏览器复核**：F3 任务轮询失败恢复在真实 Chromium 中验证（fetch 拦截制造 404 → 显示重试、不锁表单、不伪造终态；恢复后重试拿到真实结果）。证据：`docs/optimization/evidence/2026-10-18-f3-poll-recovery/`。
+- **门禁**：后端全量 **1776 passed / 1 skipped / 34 deselected, exit 0**（585.91 s）；Ruff/版本同步/资源对账 exit 0；前端沿用同日第 1 轮源码（本轮未改前端）82 files / 599 tests、lint/build 通过。新增性能/审计回归见各证据目录。
+- **按用户决定关闭**：Docker/容器、Windows/macOS 完整便携包、跨平台运行不再作为待办推进，也不得写成已验证。
+- 完整验证记录：[第 2 轮性能与审计收口](docs/optimization/2026-10-18-round2-performance-and-audit-verification.md)。
+
+## 25. 2026-10-18 第 3 轮：wrapped 索引构建与模板库列表性能
+
+延续用户性能优化指示；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **wrapped FASTA 索引构建**：逐行 Python 状态机前增加块级计数快路径（带区间 `bytes.count` 精确扣除换行/空格/tab/CR；头部、混合终止符、行内 CR、几何未知均回退逐行；chunk 内失败不重试以免二次复杂度）。128 MiB/60 列：**1,370 → 397 ms（3.45×）**；20 条 3.39×；32 MiB 末行短 3.32×；单行大染色体无回退。与变更前实现差分 **288 次比较 0 差异**。证据：`docs/optimization/evidence/2026-10-18-wrapped-index-fast/`。
+- **模板库列表**：以 `(genome_meta (mtime,size), 基因组目录 mtime)` 为刷新签名，未变时直接返回已刷新快照；列表用字符串路径 `os.stat` 快路径并只复制顶层 dict，`_list_cache` 只存 id。10,000 行服务层热 **1,205–1,315 → 155–168 ms（7.8×）**；`GET /api/v1/genomes` 新增可选 `limit/offset/q` 与 `total/limit/offset` 响应字段（无参数保持兼容），HTTP 全量 **2,002 → 546 ms（3.7×）**，`?limit=50` **211 ms / 27,952 B**。证据：`docs/optimization/evidence/2026-10-18-genome-list-fast/`。
+- **正确性回归**：索引几何差分 + 提交回归（宽度/换行/chunk/空格/不规则行/块路径确实生效）；列表新增 10 项测试（缓存刷新、目录 mtime 变化、rename 失效、分页/过滤/422、跨页同名冲突）；定向批次 **47 passed**（含 10,000 行基准）。
+- **门禁**：后端全量见 §25 验证记录（1836 passed / 1 skipped / 34 deselected, exit 0（273.68 s））；Ruff/版本同步/资源对账 exit 0；本轮未改前端，沿用 82 files / 599 tests。
+- **仍开放**：前端消费分页参数（当前仍全量列表）；服务层按页构建（可再降至 <100 ms）；列表冷首调 ~2.0 s；真实 B73/烟草库计时；wrapped 索引剩余 ~400 ms 的进一步优化。mm 提供商 subagent 本轮实现任务再次中途失败且未留改动，两项优化由 Lead 完成。
+- 完整验证记录：[第 3 轮性能优化](docs/optimization/2026-10-18-round3-performance-optimization.md)。
+
+## 26. 2026-10-18 第 4 轮：模板库服务端分页前端接入
+
+延续性能优化指示；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **服务层按页构建**：`GenomeService.list_genomes_page(limit, offset, query, source)` 在排序后的轻量记录索引上过滤/分页，只复制请求页；同名冲突仍按全库计算；新增 `source=all/upload/reference`。10,000 行服务层页请求 **138 ms P50 / 144 ms P95**（全量列表 155–168 ms）。
+- **API**：`GET /api/v1/genomes` 支持 `limit/offset/q/source` 与响应 `total/limit/offset`（无参数保持兼容；非法值 422）；HTTP 50 行页 **178 ms / 27,952 B**（全量 5.48 MB / 546–595 ms）。
+- **前端**：`useGenomes({limit,offset,q,source})` 分页模式（默认仍返回数组）；`GenomeLibraryPanel` 受控 `serverPaged` 模式；`GenomeWorkspace` 持有搜索/来源/页码状态、250 ms 搜索防抖、搜索/来源变更回第 1 页、总数缩小时夹紧页码；后向失效沿用 `["genomes"]` 前缀。真实浏览器 120 行合成库：首屏 50 行/页码 1/3、下一页 2/3、搜索匹配 59、来源「参考」匹配 3；证据：`docs/optimization/evidence/2026-10-18-library-pagination-browser/`。
+- **测试**：前端 **84 files / 609 tests**（新增 10 项），lint/build/资源同步/预算（+10,330 B / 上限 15,360 B）通过；后端新增分页/source/服务层页测试，全量 **1838 passed / 1 skipped / 34 deselected, exit 0（273.01 s）**。
+- **仍开放**：服务层页请求 ~138 ms 主要来自每请求 2×N 次 `os.stat` 签名校验（降到 <100 ms 需 TTL/变更代际，属产品取舍）；列表冷首调 ~2.0 s；真实浏览器未在 10,000 行库计时；删除整页后的页码夹紧未在浏览器实测；真实数据索引测量（mm subagent 再次失败，未留报告）。
+- 完整验证记录：[第 4 轮分页前端接入](docs/optimization/2026-10-18-round4-library-pagination-frontend.md)。
+
+## 27. 2026-10-18 第 5 轮：模板库页请求短 TTL 与真实数据验证
+
+延续性能优化指示；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **页请求 TTL 快照**：`GenomeService` 增加 2 s 的已排序记录快照，`list_genomes_page` 复用；任何服务层变更（上传/索引/改名/删除/注释/FAI）使快照立即失效；`list_genomes()` 全量路径保持逐请求即时刷新。10,000 行合成库：服务层 page(50) **138 → 0.47 ms**、page+q **8.6 ms**；HTTP `?limit=50` **178 → 6.0 ms / 27,952 B**；全量兼容路径 356 ms / 5.48 MB。直接改磁盘的编辑最多滞后 2 s（显式取舍，测试钉住）。证据：`docs/optimization/evidence/2026-10-18-genome-list-fast/README.md`。
+- **真实数据验证（只读）**：B73 2.1 GiB/685 条 → 6,437 ms（3,128 ms/GiB，RSS 108.6 MiB）；烟草 4.19 GiB/4,748 条 → 12,687 ms（3,100 ms/GiB）；大豆 976 MiB/20 条 → 2,984 ms（3,129 ms/GiB）；B73 旧/新单次配对 **17,959 → 7,135 ms（2.52×）**；首条记录 19 bp 与原始文件字节独立一致；真实库列表冷 2,855 ms / 热 0.05 ms / page 0.06 ms。证据：`docs/optimization/evidence/2026-10-18-real-data-index-verify/`。
+- **测试**：列表分页/缓存测试共 14 passed（新增 TTL 前后、服务变更立即失效、全量仍即时 2 项）；后端全量 **1840 passed / 1 skipped / 34 deselected, exit 0（271.29 s）**；前端本轮未改源码，沿用 84 files / 609 tests。
+- **仍开放**：TTL 的 2 s 磁盘直接编辑滞后是否可接受（产品取舍）；真实数据单次/半 warm、未做烟草/大豆旧实现 A/B；上传管线单遍流式（省一次压缩暂存写+读，需保持 hash 校验优先级）未做；列表冷首调 2–2.9 s；真实浏览器未在 10,000 行真实库计时。
+- 完整验证记录：[第 5 轮页缓存与真实数据](docs/optimization/2026-10-18-round5-page-cache-and-real-data.md)。
+
+## 28. 2026-10-18 第 6 轮：分块上传完成阶段单遍流式
+
+延续性能优化指示；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **单遍流式**：非 BGZF gzip 的分块上传完成不再写/读 `final` 压缩暂存副本，chunk 文件经 1 MiB 缓冲流直接喂给 `gzip.GzipFile`；共用 `_expand_gzip_stream` 保证哈希/校验/预算/清理一致；先按 chunk `stat` 校验大小、有 expected hash 时先校验压缩哈希（保持既有错误优先级）；普通文件/真 BGZF 仍原地暂存。131.1 MiB FASTA / 46.0 MiB gzip：**省 48,245,607 B 写 + 48,245,637 B 读**，CPU P50 **952.2 → 901.3 ms（−5.6%）**，warm cache 墙钟在噪声内（不主张墙钟加速），RSS 不变。
+- **测试**：上传 IO 新增 7 用例（无 `final` 创建/读取、plain/BGZF 仍暂存、哈希不匹配先于解压错误、大写哈希接受）；定向上传回归 **161 passed**；后端全量 **1845 passed / 1 skipped / 34 deselected, exit 0（278.38 s）**；前端未改，沿用 84 files / 609 tests。
+- **仍开放**：冷盘/慢盘/网络盘与 fsync 对照、多 gzip member/尾随字节/BGZF 超大文件、并发上传竞争压测、上传 UI 大文件浏览器回归；列表冷首调 2–2.9 s、TTL 2 s 磁盘编辑滞后取舍、真实浏览器 10,000 行库计时仍开放。
+- 完整验证记录：[第 6 轮分块上传单遍流式](docs/optimization/2026-10-18-round6-upload-single-pass.md)。
+
+## 29. 2026-10-18 第 7 轮：gzip 中段损坏 500 缺陷修复 + 上传 IO 内核证据
+
+延续 BUG 处理与性能主线；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **缺陷修复**：gzip 头部合法、deflate 体中段损坏时 `zlib.error` 从未被捕获的 `except` 逃逸，直传 `/api/v1/uploads` 返回 500。修复：`uploads.py` 的 `_expand_gzip_stream`（save_stream/分块完成）与 `_validate_claimed_stream`（直传校验）加入 `zlib.error`，统一映射既有 422 `validation_error`（"Invalid gzip biological upload: the compressed stream is unreadable."）并保持清理/哈希优先级。新增 4 项回归（两完成路径、validate_stream、API 级 422）。
+- **第 6 轮 IO 证据补强**：`/proc/self/io` 仅统计完成阶段——写侧固定少写 **48,245,606 B**（等于删除的 `final` 暂存大小）；读侧不带压缩哈希时少读 **48,507,751 B**。不依赖页缓存时序。
+- **测试**：`test_upload_io_passes.py` **58 passed**、`test_upload_chunk_api.py` **5 passed**；后端全量 **1849 passed / 1 skipped / 34 deselected, exit 0（461.63 s）**；前端未改，沿用 84 files / 609 tests。
+- **仍开放**：zlib 其他损坏形态 fuzz、BGZF 同类 fuzz、真实浏览器损坏上传；第 6 轮冷盘/慢盘/fsync 对照、并发上传压测；列表冷首调 2–2.9 s、TTL 2 s 取舍。
+- 完整验证记录：[第 7 轮 zlib 修复与上传 IO 证据](docs/optimization/2026-10-18-round7-zlib-bug-and-upload-io.md)。
+
+## 30. 2026-10-18 第 8 轮：模板库冷启动首页懒加载
+
+延续性能优化指示；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **懒加载索引**：冷进程首次首页不再为全部 10,000 行做 manifest 刷新；只读每行 `genome_meta.json` 轻量字段用于排序/过滤/冲突计数，仅对返回页行调用 `get_genome_info` 完整刷新并替换缓存记录；`_PENDING_SNAPSHOT` 标记不进响应；全量 `list_genomes()` 仍 eager，TTL 与服务层变更立即失效语义不变。10,000 行合成库 fresh-process HTTP 首页 **2,175.7/2,230.9 → 600.8/681.2 ms（约 3.2–3.6×）**；第二页（TTL 内）15.8 ms；TTL 过期后 461.9 ms。
+- **测试**：`test_genome_list_pagination.py` 新增 4 项（共 18 passed）覆盖「只刷新返回行、与全量逐字段一致、source 过滤、冲突计数」；列表/删除/冲突/feature store 定向 60 passed；后端全量 **1853 passed / 1 skipped / 34 deselected, exit 0（275.74 s）**；前端未改，沿用 84 files / 609 tests。
+- **代价/仍开放**：冷首页不再顺带预热全量列表（全量 GET 需自己的冷加载，与从未打开库页一致；全量路径未变，本轮独立测得 4.4 s 但宿主负载显著更高，不可与第 3 轮直接比较）；TTL 过期重建可再优化到百毫秒级；真实浏览器 LCP、慢盘/并发未测。
+- 完整验证记录：[第 8 轮冷启动首页懒加载](docs/optimization/2026-10-18-round8-cold-page-lazy-index.md)。
+
+## 31. 2026-10-18 第 9 轮：TTL 过期重建按元数据版本复用
+
+延续性能优化指示；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **版本校验复用**：`_refresh_page_records` 在 TTL 过期时按每行元数据文件 `(mtime,size)` 复用上一份索引（一次 stat/行），只重读新/变更行；`os.scandir` 目录扫描使外部增删在 TTL 后可见；服务层变更仍立即失效，名称变更在选中行完整刷新。10,000 行合成库 TTL 过期后首页 **461.9 → 209.4 ms（2.2×）**；TTL 内第二页 16.4 ms；冷首页 602–941 ms（宿主负载较高，不可与第 8 轮直接比较）；全量 eager 路径未变（4.3 s，本机负载下）。
+- **测试**：新增 2 项（TTL 后未变行不重读元数据、外部增删可见），`test_genome_list_pagination.py` 共 **20 passed**；列表定向 64 passed；后端全量 **1855 passed / 1 skipped / 34 deselected, exit 0（485.05 s）**；前端未改，沿用 84 files / 609 tests。
+- **仍开放**：慢盘/冷盘、真实浏览器 LCP、并发库页；外部增删仍在 TTL 粒度（≤2 s）内可见；全量 eager 冷加载 2–4 s；上传 fuzz/并发压测；冷盘/fsync 对照。
+- 完整验证记录：[第 9 轮 TTL 版本复用](docs/optimization/2026-10-18-round9-ttl-revalidation.md)。
+
+## 32. 2026-10-18 第 10 轮：全量 eager 冷加载刷新开销优化
+
+延续性能优化指示；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **注释分区检查合并**：`_refresh_annotation_feature_count` 由 3 次 `manifest.json` 存在性检查改为每 genome 目录 1 次 `os.listdir`（10,000 行少约 30,000 → 10,000 次调用）；**减少嵌套 deepcopy**：刷新 helper 增加内部 `detach` 参数，冷行以浅顶层副本调用，仅返回时深拷贝一次。10,000 行合成库单次冷 `list_genomes` cProfile：服务层 **3.786 → 3.037 s（−20%）**，`posix.stat` 100,002 → 70,002，`deepcopy` 820k → 410k；fresh-process HTTP 全量 4,313 → 4,057 ms（−6%，宿主负载波动，不作干净墙钟结论）。冷首页 ~620 ms、TTL 重建 ~218 ms 不受影响；刷新语义不变（外部注释分区/特异性索引仍被发现）。
+- **测试**：新增 2 项（每 genome 目录只 listdir 一次、持久化计数缺失时仍从 manifest 发现分区），`test_genome_list_pagination.py` 共 **22 passed**；列表定向 66 passed；后端全量 **1857 passed / 1 skipped / 34 deselected, exit 0（378.80 s）**；前端未改，沿用 84 files / 609 tests。
+- **仍开放**：HTTP 墙钟多轮配对统计、慢盘/冷盘、真实 10k 库、浏览器 LCP；缓存直接持有刷新快照的嵌套共享契约；冷全量 2–4 s 进一步优化需批量/并行 IO 或改刷新语义；上传 fuzz/并发压测。
+- 完整验证记录：[第 10 轮全量冷加载刷新优化](docs/optimization/2026-10-18-round10-cold-full-list-refresh.md)。
+
+## 33. 2026-10-18 第 11 轮：上传损坏 fuzz、库页并发/响应隔离测试、10,000 行浏览器首屏
+
+测试/验证轮，无产品代码变更；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **gzip 损坏 fuzz 22 例**：CRC/ISIZE 尾损坏、5 种截断长度、5 种子随机位翻转，各覆盖 save_stream 与分块完成；只允许既有 4xx 或成功，失败零残留，成功时存储字节与 `gzip.decompress` 一致。`test_upload_io_passes.py` **80 passed**。
+- **并发与响应隔离**：120 行库 8 线程 48 次分页 + 8 次全量 eager 读一致；API 分页响应原地修改后再次 GET 不受影响（固化缓存-响应隔离契约）。`test_genome_list_pagination.py` **24 passed**。
+- **真实浏览器 10,000 行库**：冷导航首屏 50 行可见 **403 ms**、FCP **156 ms**、`GET /genomes?limit=50` **222 ms / 28,252 B**、10,000 行/200 页；证据 `docs/optimization/evidence/2026-10-18-browser-10k-library/`。设计页全量列表加载因会话异常未取得数据，未验证。
+- **门禁**：后端全量 **1881 passed / 1 skipped / 34 deselected, exit 0（420.91 s）**；前端未改，沿用 84 files / 609 tests；Ruff/版本同步/资源对账 exit 0。
+- **仍开放**：设计页浏览器全量加载、INP/移动端/多标签；多 gzip member/尾随字节/BGZF 大文件/并发上传压测；慢盘/冷盘与真实 10k 库统计分布；引物设计包装侧。
+- 完整验证记录：[第 11 轮质量加固与 10k 浏览器首屏](docs/optimization/2026-10-18-round11-quality-hardening-browser-10k.md)。
+
+## 34. 2026-10-18 第 12 轮：gzip 多 member/尾随数据测试与设计页 10k 全量列表实测
+
+测试/验证轮，无产品代码变更；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **gzip 形态一致性 7 例**：多 member（含客户端压缩哈希）、合法 member+非 gzip 垃圾（两路径 422 无残留）、member+NUL 填充（两路径接受且内容正确）。`test_upload_io_passes.py` **87 passed**。
+- **设计页 10k 实测**（补第 11 轮未验证项）：真实 Chromium + 10,000 行合成库，`#/primer-design` 冷导航 FCP 196 ms，但模板选择器使用的全量 `GET /api/v1/genomes` **4,172 ms / 5,575,519 B**（库页分页路径仅 222 ms / 28,252 B）。设计页仍是最大剩余前端热点；优化需跨页面改造（轻量投影/按需详情），本轮仅测量、未实施。证据：`docs/optimization/evidence/2026-10-18-browser-10k-library/`。
+- **门禁**：后端全量 **1888 passed / 1 skipped / 34 deselected, exit 0（483.58 s）**；前端未改，沿用 84 files / 609 tests；Ruff/版本同步/资源对账 exit 0。
+- **仍开放**：设计页全量列表优化（轻量投影/按需详情，需决策与多页面回归）；INP/移动端/多标签；gzip 超多 member/大段填充/BGZF 大文件/并发上传；慢盘/冷盘与真实 10k 库统计分布；引物设计包装侧。
+- 完整验证记录：[第 12 轮 gzip 形态与设计页实测](docs/optimization/2026-10-18-round12-gzip-forms-and-design-page.md)。
+
+## 35. 2026-10-18 第 13 轮：基因组列表 summary 视图（模板选择器 5.5×）
+
+延续性能优化指示；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **新增可选 `GET /api/v1/genomes?view=summary`**：复用 TTL/懒加载索引、不做逐行 manifest 刷新，只投影选择器字段（id/name/indexed/sequence_count/seqids/has_*/fai/resource/status + 冲突计数），支持同样的 limit/offset/q/source/total；全量/分页行为与字段不变。
+- **前端**：`useGenomes()`（无参、6 个模板选择器）改请求 summary；分页模式仍取完整行；详情仍由 `useGenome(id)` 获取。
+- **结果**（10,000 行合成库，fresh process）：summary 冷 **747.6 ms / 2,480,963 B（全量 3,884 ms / 5,575,219 B 的 5.2× 速度、−55.5% payload）**，热 146.2 ms；真实浏览器设计页列表请求 **4,172 → 764 ms、5.58 MB → 2.48 MB（约 5.5×）**，FCP 200 ms；真实库 summary `seqids` 长度 20/4,748/685 已 curl 验证。
+- **测试**：后端新增 3 项（字段一致性/过滤/跳过 manifest 刷新，`test_genome_list_pagination.py` 共 27 passed）；前端 hook URL 更新，全量 84 files / 609 tests、lint/build/资源同步/预算（+10,342 B）通过；后端全量 **1891 passed / 1 skipped / 34 deselected, exit 0（420.87 s）**。
+- **仍开放**：summary 派生字段不做 manifest 对账（选择器语义）；真实 10k 行库收益、慢盘/并发；真实浏览器「选模板→染色体下拉」功能复核因 CDP 超时未完成；INP/移动端/多标签；引物设计包装侧。
+- 完整验证记录：[第 13 轮 summary 视图](docs/optimization/2026-10-18-round13-list-summary-view.md)。
+
+## 36. 2026-10-18 第 14 轮：分块 finalize / 内置资源安装任务的删除互斥修复
+
+延续 BUG 处理与稳定性加固；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **缺陷**：finalize 任务（提交时还不知道 content hash）与内置资源安装任务（metadata 只有 resource_id）没有 reader reference，并发 DELETE 不会被 409 拒绝，可能删掉正在写入的 genome。修复：拿到 `file_hash` 后用 `get_genome_reference_registry().reference(...)` 分别包住索引阶段与整个安装发布窗口；成功/失败路径自动释放。新增 2 项注册测试（索引/发布期间 readers 非空、begin_delete 被拒、结束后释放）。
+- **并发上传压力测试**：8 个分块 gzip 上传并发完成，hash/存储互不串扰、暂存清零。定向上传/删除/异步完成回归 **70 passed**；后端全量 **1894 passed / 1 skipped / 34 deselected, exit 0（358.62 s）**；前端未改，沿用 84 files / 609 tests。
+- **环境问题记录**：本轮复现宿主线程耗尽（Chrome pthread_create EAGAIN、TestClient can't start new thread），清理残留后台 job 后恢复；已在 `docs/operations/development.md` 增加排查小节。真实浏览器「选模板→染色体下拉」功能复核再次因会话变空白未完成（仍未验证）。
+- **仍开放**：真实浏览器功能复核；summary 派生字段语义；热路径/真实 10k 库统计；INP/移动端；引物设计包装侧。
+- 完整验证记录：[第 14 轮 finalize/install 删除互斥](docs/optimization/2026-10-18-round14-finalize-install-references.md)。
+
+## 37. 2026-10-18 第 15 轮：大 JSON 响应远程压缩与 summary 选择器功能验证
+
+延续性能优化指示；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **远程 gzip**：新增 `_RemoteOnlyGZipMiddleware`（继承 `GZipMiddleware`，minimum_size=1024），仅对**非 loopback** 客户端压缩大响应；本地 loopback 不压缩以免为零收益传输付 CPU；CORS 仍最外层、`Vary` 正确。10,000 行合成库线缆字节：全量 5,575,219 → **917,855 B（6.07×）**，summary 2,480,963 → **363,748 B（6.82×）**；loopback 墙钟压缩略慢（全量 0.63–0.76 vs 0.79–0.81 s），故限制远程；远程网络墙钟未在本机测量、不声称。
+- **summary 选择器功能验证**：真实浏览器复核连续两轮因宿主线程耗尽/会话空白未完成；新增 jsdom 集成测试，用只含 summary 字段的 genome 行挂载真实 `PrimerDesignPage`，选择模板→坐标设计→断言染色体下拉包含 summary `seqids`（chr1/chr2），证明前端不依赖全量字段。真实浏览器复核仍未验证。
+- **测试**：后端 gzip 测试 5 项；前端新增 1 项集成测试；后端全量 **1899 passed / 1 skipped / 34 deselected, exit 0（360.99 s）**；前端全量 **85 files / 610 tests**、lint 通过；资源对账无差异（前端产品源码未改）。
+- **仍开放**：远程/反代/CDN 实际墙钟、静态资源再压缩成本、代理下 loopback 判定；真实浏览器复核；INP/移动端；慢盘/冷盘与真实 10k 库统计；引物设计包装侧。
+- 完整验证记录：[第 15 轮远程压缩与 summary 验证](docs/optimization/2026-10-18-round15-remote-gzip-summary-shape.md)。
+
+## 38. 2026-10-18 第 16 轮：真实浏览器模板选择复核与移动端布局验证
+
+验证轮，无产品代码变更；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **真实浏览器复核成功**（清理残留后台 job 后）：「选中真实 B73 模板→染色体下拉」出现 **685 个**选项（chr1/chr2/chr3 起），与 B73 `seqids=685` 一致；summary 请求 12 ms / 78,729 B（loopback 不 gzip）、模板详情 14 ms / 8,698 B。第 14/15 轮连续失败的同一项至此关闭。
+- **移动端**：375×812 库页 3 行、页码存在、无横向溢出。
+- 与 jsdom `SummaryListShape.integration.test.jsx` 共同覆盖 summary 选择器链路；证据：`docs/optimization/evidence/2026-10-18-browser-10k-library/`（两张截图）。
+- **门禁**：本轮无代码变更，产品树与第 15 轮全量门禁一致（1899 passed / 360.99 s；前端 85 files / 610 tests）；本轮复跑 Ruff/版本同步/资源对账/`git diff --check` 全部通过。
+- **仍开放**：INP/交互延迟、移动端更多页面与统计；慢盘/冷盘、远程 gzip 墙钟、引物设计包装侧。
+- 完整验证记录：[第 16 轮真实浏览器复核与移动端](docs/optimization/2026-10-18-round16-browser-functional-mobile.md)。
+
+## 39. 2026-10-18 第 17 轮：10,000 行库真实浏览器交互延迟代理测量
+
+验证轮，无产品代码变更；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **真实 Chromium + 10,000 行合成库**：FCP 196 ms；首屏 50 行可见 887 ms（其中冷进程首个 `GET /genomes?limit=50` 657 ms / 28,252 B）；点击「下一页」→ 第 2/200 页 **11 ms**（2 s TTL 快照内）；搜索输入→结果更新 **286 ms**（含 250 ms 防抖，服务端 14–20 ms）。证据：`docs/optimization/evidence/2026-10-18-browser-inp-10k/`。
+- **判读**：翻页毫秒级验证懒加载+TTL 对真实浏览器交互有效；**非正式 INP**（无 PerformanceEventTiming/真实输入、单次、无分布）；TTL 过期翻页、移动端、CPU 节流、正式 INP 未验证。
+- **门禁**：无代码变更，产品树与第 15 轮全量门禁一致（1899 passed / 360.99 s；前端 85 files / 610 tests）；本轮复跑 Ruff/版本同步/资源对账/`git diff --check` 全部通过。
+- **仍开放**：正式 INP 与分布、TTL 过期翻页、移动端/低 CPU 节流；慢盘/冷盘、远程 gzip 墙钟、真实 10k 行库、引物设计包装侧。
+- 完整验证记录：[第 17 轮浏览器交互延迟](docs/optimization/2026-10-18-round17-browser-interaction-latency.md)。
+
+## 40. 2026-10-18 第 18 轮：注释/FAI 写入的删除互斥修复（审计残留项）
+
+延续 BUG 处理；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **缺陷**：请求线程内的注释写入（supporting-files → `add_annotation_stream`）与 FAI 写入（`add_fai_stream`）没有 reader reference，并发 DELETE 可能删掉正在写入的 genome 目录/元数据。修复：分别用 `get_genome_reference_registry().reference(canonical_id, "annotation_write"/"fai_write")` 包住完整写入+发布窗口；成功/失败自动释放，与 job 执行器已有 reference 嵌套兼容。
+- **测试**：新增 2 项（注释/FAI 写入期间 `begin_delete` 被拒、结束后释放、FAI records=1），引用注册文件共 4 项；定向回归 **102 passed**；后端全量 **1901 passed / 1 skipped / 34 deselected, exit 0（264.75 s）**；前端未改，沿用 85 files / 610 tests。
+- **撤回的优化**：`clean_sequence` LRU 缓存尝试（设计结果逐键一致，但服务 P50 381.75→381.85 ms 无收益）已撤回并记录，避免无收益的全局缓存；证据 `docs/optimization/evidence/2026-10-18-design-clean-cache-attempt/`。正式 INP 尝试仍因浏览器 CLI 会话变空白未完成。
+- **仍开放**：正式 INP/真实输入、浏览器会话稳定性；进程外删除不在互斥范围；慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计、design 包装层重复校验（约 2%）。
+- 完整验证记录：[第 18 轮注释/FAI 删除互斥](docs/optimization/2026-10-18-round18-annotation-delete-mutex.md)。
+
+## 41. 2026-10-18 第 19 轮：引物设计跳过重复默认约束校验
+
+延续性能优化指示；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **重复校验消除**：诊断显示每设计 900 次 `_multi_factor_validation`（300 pair × 两次无约束 + 一次带约束），第一次结果被覆盖。新增 `_apply_pair_score(..., validate=False)` / `_primer_results_to_pairs(..., validate)`，设计管线以 `validate=False` 建池、随后 `_rank_pairs(constraints=global_args)` 做唯一一次约束感知校验；batch/methylation/promoter 保持 eager 不变。**设计结果逐键完全一致**（`d6fb2feeeede0395`）。2,000 bp 合成模板 n=25：服务层 P50 **381.75 → 370.76 ms（−2.9%）**、P95 397.82→386.03 ms、wrapper 占比 42.4→40.5%、每设计校验调用 900→300（−67%）。
+- **测试**：design 相关 7 个文件 **112 passed**；后端全量 **1901 passed / 1 skipped / 34 deselected, exit 0（257.66 s）**；前端未改，沿用 85 files / 610 tests。
+- **仍开放**：剩余 wrapper ~150 ms（thermo/评分主导，进一步需科学回归）；batch/methylation 仍 eager；正式 INP、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 19 轮 design 校验pass 优化](docs/optimization/2026-10-18-round19-design-validation-pass.md)。
+
+## 42. 2026-10-18 第 20 轮：批量设计跳过重复默认约束校验
+
+延续性能优化指示；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **批量优化**：`BatchService.process_batch` 每行对同一候选池做 3 次多因子校验（builder 默认、行内 `_apply_pair_score` 默认、`_rank_pairs` 真实约束），前两次被覆盖。改为 builder/apply 均 `validate=False`，仅 `_rank_pairs(constraints=row_global_args)` 做一次约束感知校验；methylation/promoter 保持 eager。**批量输出逐键完全一致**（`0ce4a73a9b9853a1`，字节数不变）。8 行×2,000 bp 合成模板 n=3：总耗时 P50 **2,173.2 → 2,024.9–2,050.3 ms（约 −6%）**。
+- **测试**：批量+design 定向 **170 passed**；后端全量 **1901 passed / 1 skipped / 34 deselected, exit 0（477.06 s，含一次测试 stub 适配后复跑）**；前端未改，沿用 85 files / 610 tests。
+- **仍开放**：真实批量表/更多行数/并发统计分布；methylation/promoter 仍 eager（可评估同款优化）；正式 INP、慢盘/冷盘、远程 gzip 墙钟、真实 10k 行库统计。
+- 完整验证记录：[第 20 轮批量校验pass 优化](docs/optimization/2026-10-18-round20-batch-validation-pass.md)。
+
+## 43. 2026-10-18 第 21 轮：protein 注释 kind/属性标签补齐 + 跨设备原子替换测试
+
+功能补齐/残留测试轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **G5/G6**：`featureKind()` 新增 `protein` kind（polypeptide/protein/mature_peptide/signal_peptide）与 `design.contextProtein` 标签；`ANNOTATION_ATTRIBUTE_LABEL_KEYS` 补齐 `translation`/`phase` 中英文标签。新增 12 例 featureKind 测试；前端 **86 files / 622 tests**、lint/build/资源同步/预算（+10,445 B）通过。
+- **跨设备原子替换测试**：`_replace_file_atomically` 的 EXDEV 分支（/dev/shm tmpfs ↔ /tmp）新增 2 项（正常替换、暂存失败清理），`test_upload_io_passes.py` **89 passed**；关闭审计残留「cross-device replace untested」。
+- **文档真实性**：设计稿 `genome-upload-annotation-region-2026-09-29.md` 状态改为「部分实施（2026-10-18 复核）」，逐项标注 G1–G7（G4 前端分片串行仍开放、上传/注释浏览器交互仍开放）；`docs/README.md` 索引同步修正。
+- **门禁**：前端全量/ lint/build/资源同步/预算、后端定向 89 passed、Ruff/版本同步/`git diff --check` 全部通过；后端全量沿用第 20 轮 **1901 passed / exit 0**（本轮产品后端未改）。
+- **仍开放**：G4 前端分片串行、protein 专属配色、真实浏览器注释交互；正式 INP、慢盘/冷盘、远程 gzip 墙钟、真实 10k 行库统计。
+- 完整验证记录：[第 21 轮 protein 注释与跨设备测试](docs/optimization/2026-10-18-round21-protein-features-crossdev.md)。
+
+## 44. 2026-10-18 第 22 轮：前端大文件分片上传有界并发（G4）
+
+延续性能优化指示；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **G4 修复**：`uploadGenomeInChunks` 原为严格串行（4 GiB/4 MiB = 1024 次往返，受 RTT 限制）。新增 `GENOME_UPLOAD_CONCURRENCY=4` / `GENOME_UPLOAD_CONCURRENCY_MIN_CHUNKS=9`：超过 8 块时 4 个 worker 并行领取上传，≤8 块保持串行；失败停止领取新块并抛首个错误，abort 仍 DELETE 清理，瞬时失败仍保留暂存分片，进度按完成字节单调累计。
+- **测试**：新增 2 项（15 块最大在飞 >1 且 ≤4、所有 chunk 恰好一次、complete 一次、最终 100%；2 块仍串行）；既有上传 38 passed；前端全量 **87 files / 624 tests**；lint/build/资源同步/预算通过。
+- **门禁**：后端产品未改，沿用第 20 轮 **1901 passed / exit 0**；Ruff/版本同步通过。
+- **仍开放**：真实远程 RTT 端到端吞吐未测（loopback 收益不显著）；abort 多请求同时失败仍按首错处理；正式 INP、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计；设计稿上传/注释浏览器交互。
+- 完整验证记录：[第 22 轮上传分片并发](docs/optimization/2026-10-18-round22-upload-chunk-concurrency.md)。
+
+## 45. 2026-10-18 第 23 轮：B73 注释上下文浏览器验证 + protein 轨道色调
+
+功能/验证轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **B73 真实浏览器链路**：模板→坐标设计→chr1:100000→提取区域，得到 1,001 bp；上下文图渲染 10 kb 窗口（GC 42.1%、chr1:95,001–105,000、图例齐全）；region 首次（冷服务）619 ms，预热后 5.8–9.8 ms；10 kb 窗口 22 ms、feature-types 19 ms。特性仍在加载时窗口结束，悬停/筛选交互未完全验证（诚实记录）。
+- **protein 轨道色调**：含 `protein` kind 的自定义注释轨道改用 warning 色调与其它类别区分；新增 1 项上下文图测试（`GenomeContextPanel.test.jsx` 29 passed）。
+- **门禁**：前端全量 **87 files / 625 tests**、lint/build/资源同步/预算通过；后端产品未改，沿用第 20 轮 **1901 passed / exit 0**；Ruff/版本同步通过。
+- **仍开放**：注释特性加载完成后的交互确认、region 冷启动预热、真实远程 RTT 上传吞吐、正式 INP、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 23 轮注释浏览器与 protein 色调](docs/optimization/2026-10-18-round23-annotation-browser-protein-color.md)。
+
+## 46. 2026-10-18 第 24 轮：FASTA 索引校验缓存（真实烟草 3.9 s → 0.3 ms）
+
+BUG/性能轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **发现**：`_load_index` 每次坐标读取都跑 `index_source_matches`；新版本索引记录 `source.sha256` 时会调用 `payload_sha256`；后者自带进程级摘要缓存，**只有进程首次/stat 变化后**才哈希整份 payload（真实烟草 4.4 GiB 3,712.7 ms），重复读取即使关索引缓存也只有 ~8–10 ms。索引缓存把重复读取降到 0.3 ms 并让并发首读只校验一次（第 27 轮更正早期「每次读取 3.9 s」的归因）。
+- **修复**：进程内已验证索引缓存（stat 身份 key + 30 s TTL + LRU 8 + 锁；重新索引/替换立即失效，delete 清理）。真实数据只读：烟草冷 3,923.2 ms → 缓存 **0.31 ms**；B73 3.3→0.28 ms；大豆 0.4→0.23 ms。取舍：原地改写且恢复旧 mtime 最多滞后 30 s（显式记录）。
+- **归因更正**：第 23 轮浏览器「首次提取区域 619 ms」经第 24 轮复核为并发页面活动下的观测；B73 服务端新进程首个 region 40.7/43.7 ms、预热 3.9–5.5 ms。
+- **测试**：`tests/test_genome_index_cache.py` 4 项；定向 69 passed；后端全量 **1907 passed / 1 skipped / 34 deselected, exit 0（376.72 s）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：并发读取压测、BGZF sha 指纹/LRU 淘汰/进程重启首读成本；TTL 取舍按威胁模型确认；注释特性加载后的悬停/筛选交互；正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 24 轮索引校验缓存](docs/optimization/2026-10-18-round24-index-validation-cache.md)。
+
+## 47. 2026-10-18 第 25 轮：索引校验缓存加固（并发首读/新建索引/LRU 淘汰）
+
+延续 BUG/性能修复；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **并发首读**：新增 `_index_cache_load_lock` 串行化 cache miss，多个线程同时首次读取同一 genome 时只执行一次 `load_index` + SHA；其余线程命中缓存。
+- **新建索引首读**：`index_genome` 写完索引调用 `_remember_validated_index`，本进程紧接着的首次坐标读取不再重复整份 SHA（stat 身份仍防替换/重索引）。
+- **LRU 上限**：`_INDEX_CACHE_MAX_ENTRIES = 8`，淘汰后下次读取重新校验。
+- **测试**：新增 3 项（4 线程并发只校验 1 次、新建索引首读 0 次校验、LRU 淘汰重校验），`tests/test_genome_index_cache.py` 共 **7 passed**；定向 26 passed；后端全量 **1910 passed / 1 skipped / 34 deselected, exit 0（413.62 s）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：真实烟草「新建索引→首读」复测、高并发/LRU 内存测量、30 s TTL 取舍按威胁模型确认、注释交互浏览器确认、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 25 轮索引缓存加固](docs/optimization/2026-10-18-round25-index-cache-hardening.md)。
+
+## 48. 2026-10-18 第 26 轮：索引缓存 TTL 可配置（所有者可关闭）
+
+延续索引缓存工作；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **设置**：新增 `PRIMER_INDEX_CACHE_TTL_SECONDS`（默认 30，非负；`0` 关闭索引级缓存→每次读取重新 `load_index`+校验，烟草实测 ~8–10 ms/次；整份 SHA 由 `payload_sha256` 摘要缓存只首次/stat 变化时发生）。`GenomeService` 构造时读取；命中/写入均遵循；`README.md` 与 `.env.example` 同步；配置契约测试 34 passed。
+- **测试**：新增 `test_zero_ttl_env_disables_the_cache`；索引缓存文件共 **8 passed**。
+- **语义**：默认行为与第 24/25 轮一致；`0` 把「重复读取重新加载/校验索引（烟草 ~8–10 ms/次）」的选择权交给所有者，替代硬编码取舍（第 27 轮归因更正）。
+- **门禁**：后端全量 **1911 passed / 1 skipped / 34 deselected, exit 0（509.25 s，含一次测试替身兼容修复后复跑）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：真实烟草 TTL=0/30 的端到端复测、运行中环境变量变更（进程级语义）、高并发/LRU 内存、真实烟草新建索引首读、注释交互浏览器确认、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 26 轮索引缓存 TTL 设置](docs/optimization/2026-10-18-round26-index-cache-ttl-setting.md)。
+
+## 49. 2026-10-18 第 27 轮：索引缓存 TTL/内存真实验证与第 24–26 轮归因更正
+
+验证/文档真实性修正轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **归因更正**：`payload_sha256` 自带进程级摘要缓存，只有进程首次/stat 变化后才哈希整份 payload（烟草 4.4 GiB = 3,906.3 ms）。关闭索引缓存（TTL=0）重复读取实测 **9.57/8.12 ms**，不是第 24–26 轮写的 ~3.9 s/次；索引缓存真实收益是重复读取 **~8–10 ms → 0.31 ms（约 25–30×）** 且并发首读只校验一次。第 24–26 轮文档/证据、`docs/README.md` 历史条目与 plan §46/§48 已同步更正；默认行为不变。
+- **内存**：三个真实基因组缓存合计 ≈0.9 MiB（B73 125 KB / 烟草 810 KB / 大豆 3 KB），LRU 8 下最坏几 MiB 级。
+- **证据**：`docs/optimization/evidence/2026-10-18-index-cache-ttl-and-memory/`（bench.py + result.json）。
+- **门禁**：本轮无产品行为变更，产品树沿用第 26 轮全量 **1911 passed / exit 0**；配置契约+索引缓存定向测试、Ruff/版本同步通过。
+- **仍开放**：stat 变化后首读重新 SHA 的端到端 HTTP 复测；8 个超大索引的 LRU 内存上限；注释交互浏览器确认；正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 27 轮索引缓存归因更正](docs/optimization/2026-10-18-round27-index-cache-attribution-correction.md)。
+
+## 50. 2026-10-18 第 28 轮：特征分区缓存预算可配置并提高默认值
+
+性能/配置轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **问题**：特征分区缓存预算硬编码 200 MiB；B73 chr1 参考注释 173,974 条/估算 286.4 MiB 超预算 → 每次窗口查询重解析 ~1.35 s。
+- **修复**：`PRIMER_FEATURE_CACHE_MAX_MB`（默认 512、非负、0 禁用常驻）替代硬编码；README/.env.example 同步；配置契约通过；新增预算设置测试。
+- **结果**（B73 chr1，track=reference，4 窗口）：旧 200 MiB 无缓存 1,344.6–1,372.8 ms/次；新 512 MiB 首查 1,414.9 ms，后续 **36.8–37.1 ms（约 36×）**，常驻 286.4 MiB、RSS 117.1→277.6 MB。repeat 分区（估算 518.1 MiB）仍 read-through，留待窗口桶索引/更高预算。
+- **门禁**：后端全量 **1912 passed / 1 skipped / 34 deselected, exit 0（472.31 s）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：repeat 分区常驻、不传 track 时的重复加载、浏览器端到端复测、高并发/LRU 内存、真实烟草新建索引首读、注释交互、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 28 轮特征分区缓存](docs/optimization/2026-10-18-round28-feature-partition-cache.md)。
+
+## 51. 2026-10-18 第 29 轮：B73 注释特性浏览器加载/点击验证 + repeat 轨道缓存调优
+
+验证/配置说明轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **浏览器验证（闭合第 23 轮遗留）**：B73 chr1:100000 提取 1,001 bp（707 ms）；注释特性 5 个（等待 3.15 s）；点击特性打开详情对话框（TE、chr1:86,444–98,123、链 -、GFF/GTF 属性）。首次 `features?type=cds` 3.9 s、repeat 3.8 s（进程内首次解析，非每次成本）；10 kb 上下文 region 19 ms、feature-types 17 ms。
+- **repeat 缓存调优**：B73 chr1 repeat 分区估算 518.1 MiB > 默认 512 → read-through ~2.1–2.4 s/次；`PRIMER_FEATURE_CACHE_MAX_MB=1024` 时第二次 53.9 ms（代价 RSS +341 MB）。README/.env/settings 注释补充说明，默认仍 512。
+- **门禁**：本轮无产品行为变更，产品树沿用第 28 轮全量 **1912 passed / exit 0**；定向配置/feature 测试、Ruff/版本同步通过。
+- **仍开放**：repeat 窗口桶索引（替代提高预算）、不传 track 的重复加载、真实鼠标悬停、类型筛选（B73 available:false）、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 29 轮注释浏览器验证](docs/optimization/2026-10-18-round29-annotation-browser-verification.md)。
+
+## 52. 2026-10-18 第 30 轮：特征分区字节偏移窗口索引
+
+性能/架构轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **问题**：窗口查询必须反序列化整条染色体分区；B73 chr1 参考 50.7 MB、repeat 93.7 MB → 参考 1.35 s/次、repeat 2.3 s/次；提高缓存预算到 1024 仅 repeat 到 53.9 ms 且 +341 MB RSS。
+- **实现**：分区写入同时写 `window_index/<seqid>.idx`（每个特征 `[start,end,byte_offset,length]`，二进制偏移精确）；legacy 分区惰性扫描建索引（原子发布）；窗口查询按区间过滤索引、只 seek/read 命中特征；进程内按 generation 缓存 64 MiB；索引缺失/损坏/只读自动回退全分区路径。非窗口查询路径不变。
+- **结果**（真实 B73 chr1）：首次建索引参考 1,317.6 ms / repeat 1,866.7 ms；同进程后续 **6.4–6.6 ms / 8.1–8.2 ms**；新进程首查（索引持久化）91.4/114.1 ms；HTTP 后续 11.4–13.8 ms。索引磁盘 5.9/7.8 MB。6 窗口 × 2 轨道对拍 full-partition 结果一致。
+- **测试**：`tests/test_feature_window_index.py` 4 项（含跨窗口长特征、惰性构建、不加载全分区、generation 失效）。
+- **门禁**：后端全量 **1916 passed / 1 skipped / 34 deselected, exit 0（360.91 s）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：浏览器 INP 复测、首次建索引扫描成本、超大跨窗口特征、只读目录回退测试、并发压测、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 30 轮特征窗口索引](docs/optimization/2026-10-18-round30-feature-window-index.md)。
+
+## 53. 2026-10-18 第 31 轮：窗口索引后的浏览器复测与边界测试
+
+验证/测试轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **浏览器复测**（真实 B73 + Chromium，同一路径对比第 29 轮）：注释特性等待 **3,154 ms → 100 ms**；`features?type=cds` 3,927→217 ms、`track=reference&include_ancestors=true` 347 ms、`track=repeat` 3,831→241 ms；提取完成 707→202 ms；点击详情对话框仍可用（6 个特性元素）。
+- **边界测试**：新增 2 项——索引构建失败（只读目录模拟）回退全分区结果一致；`chr1:1–3,000,000` 超大跨窗口特征在多个窗口均可见。`tests/test_feature_window_index.py` **6 passed**。
+- **门禁**：后端全量 **1918 passed / 1 skipped / 34 deselected, exit 0（517.93 s）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：正式 INP 指标、慢盘/冷 page cache 首查、legacy 首次建索引扫描成本、并发压测、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 31 轮窗口索引浏览器复测](docs/optimization/2026-10-18-round31-window-index-browser-verification.md)。
+
+## 54. 2026-10-18 第 32 轮：真实数据页面 CWV + INP 尝试
+
+验证轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **CWV（真实 B73，3 次/路由 P50）**：`#/genome` TTFB 3.2 ms / LCP 88 ms / FCP 56 ms / CLS 0.04；`#/batch` 2.9 / 64 / 56 / 0；`#/primer-design` 3.3 / 104 / 52 / 0。初始冷启动 primer-design TTFB 43.5 ms、LCP 360 ms（warm 后下降；TTFB 为 loopback）。
+- **INP 未取得（诚实记录）**：vitals 无交互时无 INP；真实鼠标多命令尝试在点击前会话退化为 about:blank；单脚本合成点击 + longtask 观测显示 B73 提取区域交互后 **0 个 ≥50 ms 长任务**（主线程阻塞代理，不是 INP 达标）。
+- **门禁**：本轮无产品/测试变更，沿用第 31 轮 **1918 passed / exit 0**；Ruff/版本同步通过。
+- **仍开放**：正式 INP/真实输入、移动端/降速 CPU、冷 page cache、远程网络 TTFB、CLS 0.04 元素、legacy 首次建索引、慢盘/冷盘、远程 RTT 上传吞吐、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 32 轮 CWV/INP](docs/optimization/2026-10-18-round32-browser-cwv-inp.md)。
+
+## 55. 2026-10-18 第 33 轮：旧注释存储类型目录惰性重建
+
+功能/数据兼容轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **问题**：B73 注释分区早于类型直方图功能，`GET /feature-types` 恒为 `available:false`，前端类型筛选不可用。
+- **实现**：旧存储缺 `manifest.type_counts` 时惰性扫描分区生成直方图并写 `type_histogram/` 边车（seqid 级 partial、整轨道 complete，注释写锁内原子发布）；构建失败保持原 `available:false + rebuild_required:true`，异常被捕获不 500；新注释发布不变。
+- **真实结果**（B73）：`seqid=chr1` reference 首次 614.9 ms → 之后 0.5 ms（7 类/173,974 条）；repeat 1,167.5 ms → 0.8 ms（20 类/228,387 条）；整轨道 reference 3,827.5 ms（1,143,803 条）、repeat 8,967.2 ms（1,776,802 条），与 manifest 计数一致。
+- **测试**：`tests/test_feature_type_catalog_lazy.py` 4 项（partial 不冒充 complete、complete 计数、失败回退、缺失 manifest）。
+- **门禁**：后端全量 **1922 passed / 1 skipped / 34 deselected, exit 0（491.80 s）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：整轨道首次构建 3.8–9 s（一次性）、浏览器类型筛选交互复测、外部手改分区失效假设、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 33 轮惰性类型目录](docs/optimization/2026-10-18-round33-feature-type-catalog-lazy.md)。
+
+## 56. 2026-10-18 第 34 轮：类型目录构建失败负缓存
+
+BUG/性能加固轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **问题**：第 33 轮惰性类型目录在只读/持续失败存储上每次 `feature-types` 调用都会重试全量扫描（reference 3.8 s / repeat 9.0 s）。
+- **修复**：失败后按 `(genome, kind, seqid, manifest generation)` 记录 60 s 负缓存（上限 32），TTL 内直接返回原 `available:false + rebuild_required:true`；重发布改变 generation 立即重试；成功不写负缓存。
+- **测试**：失败回退测试扩展为两次调用仅 **1 次**构建尝试；定向 `test_feature_type_catalog*.py` **11 passed**。
+- **门禁**：后端全量 **1922 passed / 1 skipped / 34 deselected, exit 0**（390.92 s；首次跑 2 个 benchmark fixture `bowtie-build` 子进程失败，复跑通过，判定宿主瞬态）；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：浏览器类型筛选交互复测（本轮再次因宿主线程耗尽失败，后端 health:000、Chromium GLib task_pool 断言；非产品回归）、整轨道首次构建 3.8–9 s（一次性）、外部手改分区失效假设、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 34 轮负缓存](docs/optimization/2026-10-18-round34-type-catalog-negative-cache.md)。
+
+## 57. 2026-10-18 第 35 轮：整轨道类型目录复用 seqid 部分边车
+
+性能轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **问题**：整轨道类型目录构建忽略已有 seqid partial 边车，重新扫描所有分区（B73 reference 3,827.5 ms、repeat 8,967.2 ms）。
+- **修复**：`build_type_histogram(seqid=None)` 逐 seqid 先读 partial 边车，仅对无 partial 的分区扫描；合并结果仍写 complete 边车，partial 不冒充整轨道目录。
+- **真实 B73**：逐条访问前 10 大染色体生成 partial 共 3,265.8 ms（一次性），之后整轨道 reference 构建 **55.6 ms**（无 partial 时 3,827.5 ms）；剩余 181 个小分区仅 ~56 ms。
+- **测试**：新增 partial 复用测试（两个 seqid 都有 partial 后整轨道构建 0 次分区扫描，计数仍正确）；`test_feature_type_catalog_lazy.py` 5 passed。
+- **门禁**：后端全量 **1923 passed / 1 skipped / 34 deselected, exit 0（431.32 s）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：浏览器类型筛选交互复测（环境本轮仍不可用：health:000/Chromium GLib 断言）、无 partial 时整轨道首次 3.8–9 s、后台预构建、外部手改分区失效假设、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 35 轮部分边车复用](docs/optimization/2026-10-18-round35-histogram-partial-merge.md)。
+
+## 58. 2026-10-18 第 36 轮：分区流式读取替代单体 JSON
+
+性能轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **问题**：`gff_features.json`/`repeat_features.json` 单行 363 MB/716 MB，旧字符缓冲扫描 reference 50.2 s、repeat 54.3 s；gene CDS 三次扫描实测 **148,938.5 ms**，repeat 全基因组分页同样慢。
+- **修复**：新增 `iter_feature_store`（有分区 manifest 时按 seqid 流式读分区，缺失回退单体 JSON）；`iter_feature_json` 对逐行分区格式加快速路径（任意格式回退旧扫描器）；`extract_gene_cds` 与 repeat 全基因组分页改用它。
+- **真实 B73**：reference 流式 50.2→**3.79 s**、repeat 54.3→**7.22 s**；gene CDS 提取 **148,938.5→12,411.9 ms（12.0×）**，新旧 FASTA 序列完全一致（仅 header annotation_revision 不同）。
+- **测试**：`tests/test_feature_store_stream.py` 2 项（分区流式/缺失回退；repeat 分页在禁用单体文件时仍读分区）。
+- **门禁**：后端全量 **1925 passed / 1 skipped / 34 deselected, exit 0（496.62 s）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：gene CDS 3 次扫描未合并、浏览器/任务面板端到端复测、并发压测、浏览器类型筛选交互复测（环境阻塞）、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 36 轮分区流式](docs/optimization/2026-10-18-round36-feature-json-partition-stream.md)。
+
+## 59. 2026-10-18 第 37 轮：gene CDS 提取合并扫描（三次→两次）
+
+性能轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **问题**：gene CDS 提取仍三次完整扫描注释（B73 3.8 s/遍）；前两遍仅为收集少量候选行。
+- **修复**：第一次与第二次扫描合并，同一遍收集目标基因记录与全部转录本记录（约 7.2 万行，受上限保护），用完全相同的规则离线筛选；第三次 CDS 扫描与拼装不变。
+- **真实 B73**（5 基因，含 2 个无 CDS 错误路径）：12,491.1→8,695.0 ms 等，平均 **1.44×**；新旧 FASTA SHA-256 与错误信息完全一致；进程 RSS ~122.7 MB。
+- **测试**：`tests/test_gene_cds.py` **20 passed**；真实数据 5 基因对拍。
+- **门禁**：后端全量 **1925 passed / 1 skipped / 34 deselected, exit 0（478.20 s）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：第三次 CDS 扫描未合并（需单独设计/验证）、并发提取压测、真实 HTTP/任务面板端到端、浏览器类型筛选交互复测（环境阻塞）、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 37 轮两次扫描](docs/optimization/2026-10-18-round37-gene-cds-two-pass.md)。
+
+## 60. 2026-10-18 第 38 轮：gene CDS 提取单次扫描
+
+性能轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **变更**：一次扫描同时收集目标基因行、全部转录本行与紧凑 CDS 记录（仅拼装所需字段），扫描后按原规则分组拼装；不再为收 CDS 二次解析注解。
+- **真实 B73**（5 基因，含 2 个无 CDS 错误路径）：8,695.0→5,877.3 ms 等，对第 37 轮约 **1.5×**，对第 36 轮原始基线约 **2.2×**，对第 36 轮前单体 JSON 路径约 **26×**；FASTA SHA-256/错误信息全部一致；峰值 RSS 441.7 MB。
+- **测试**：`tests/test_gene_cds.py` **20 passed**；真实数据 5 基因对拍。
+- **门禁**：后端全量 **1925 passed / 1 skipped / 34 deselected, exit 0（518.62 s）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：峰值内存随 CDS 行数增长（非硬 RSS 界）、并发提取压测、真实 HTTP/任务面板端到端、浏览器类型筛选交互复测（环境阻塞）、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 38 轮单次扫描](docs/optimization/2026-10-18-round38-gene-cds-single-pass.md)。
+
+## 61. 2026-10-18 第 39 轮：gene CDS 列式存储
+
+性能/内存轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **变更**：CDS 字段改为列式数组 + intern 字符串；分组只存命中索引，拼装时才构造 5 字段记录；父关系按需 split，去掉每行 frozenset/tuple。
+- **真实 B73**（5 基因，含 2 个无 CDS 错误路径）：5,877.3→5,011.3 ms 等，约 **1.15×**；峰值 RSS **441.7→318.2 MB（−28%）**；相对第 36 轮前单体 JSON 路径累计约 **30×**；输出逐字节一致。
+- **测试**：`tests/test_gene_cds.py` **20 passed**；真实数据 5 基因对拍。
+- **门禁**：后端全量 **1925 passed / 1 skipped / 34 deselected, exit 0（350.84 s；首跑有 1 个瞬态 name-conflict 失败）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：峰值 RSS 仍随 CDS 行数增长、并发提取压测、真实 HTTP/任务面板端到端、浏览器类型筛选交互复测（环境阻塞）、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 39 轮列式存储](docs/optimization/2026-10-18-round39-gene-cds-columnar.md)。
+
+## 62. 2026-10-18 第 40 轮：gene CDS 提取 HTTP/任务流水线 E2E 验证
+
+验证轮；无产品代码变更。Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **真实 B73 + FastAPI TestClient（进程内 HTTP）**：`POST /cds/extract` 202 queued → 轮询完成 **5.52 s**；结果 1,842 bp / 26 行 FASTA，header 含 genome_id 与 annotation_revision，结果字段齐全；负路径 job **failed** 且错误明确；取消路径 200 `cancelled:true`、终态 cancelled。
+- **门禁**：本轮无产品/测试变更，沿用第 39 轮 **1925 passed / exit 0**；文档链接/Ruff/版本同步通过。
+- **仍开放**：独立 uvicorn 网络/浏览器任务面板 UI、SSE 事件、并发提交；浏览器类型筛选交互复测（环境阻塞）；正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 40 轮 HTTP E2E](docs/optimization/2026-10-18-round40-gene-cds-http-e2e.md)。
+
+## 63. 2026-10-18 第 41 轮：gene CDS 独立 HTTP/SSE/并发验证
+
+验证轮；无产品代码变更。Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **独立 uvicorn + 真实 B73**：task 202 queued；SSE `running(5%)→progress(100%)×2→completed`（4 keepalive）；终态 1,842 bp/26 行 FASTA。
+- **并发**：两个不同基因任务同时提交均 completed（1,842/471 bp），并发墙钟 10.56 s（单 job ~5.5 s，符合 CPU/GIL 解释）；队列 limits（max_workers 4、io 2、external 2）与空闲状态正常。
+- **门禁**：本轮无产品/测试变更，沿用第 39 轮 **1925 passed / exit 0**；Ruff/版本同步/文档链接通过。
+- **仍开放**：浏览器任务面板 UI/前端轮询渲染、SSE 断线重连、高并发/队列饱和/429；浏览器类型筛选交互复测（环境阻塞）；正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 41 轮网络 E2E](docs/optimization/2026-10-18-round41-gene-cds-network-e2e.md)。
+
+## 64. 2026-10-18 第 42 轮：任务队列饱和（429）与 SSE 断线重连验证
+
+验证轮；无产品代码变更。Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **容量限制服务器**（max_workers=1/queue=1/io=1）：3 个 gene CDS 同时提交 → 1 个 **429 `job_queue_full`**（queue_size=1/running=1/queued=1），2 个 202；队列 telemetry capacity 2/running 1/queued 1/io limit 1；取消两个已接受任务均 `cancelled:true`，队列恢复空闲。
+- **SSE 断线重连**：连接 2 s 断开（收到 running 5% 快照），任务完成后重连收到 `status completed` + 终态 `completed` 事件。
+- **门禁**：本轮无产品/测试变更，沿用第 39 轮 **1925 passed / exit 0**；Ruff/版本同步/文档链接通过。
+- **仍开放**：浏览器任务面板 UI/EventSource 重连渲染、429 Retry-After/退避、优先级老化、去重+取消组合；浏览器类型筛选交互复测（环境阻塞）；峰值 RSS 硬预算；正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 42 轮队列/SSE](docs/optimization/2026-10-18-round42-job-queue-sse.md)。
+
+## 65. 2026-10-18 第 43 轮：窗口索引随机对拍审计 + 边界测试
+
+验证/测试轮；无产品行为变更。Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **随机对拍**（真实 B73 chr1，107 窗口 × reference/repeat，含 7 个边界窗口；`include_ancestors=true`）：窗口索引 vs 强制全分区路径，`total` 与首页 ID **0 不一致**；P50 reference 12.77 vs 63.90 ms、repeat 7.50 vs 50.31 ms。
+- **新增边界测试**：损坏 `.idx` 自动回退全分区并重建；未知 seqid 窗口查询返回空而不报错。`tests/test_feature_window_index.py` **8 passed**。
+- **浏览器限制**：类型筛选交互复测再次因宿主线程耗尽（Chromium GLib 断言）失败；降线程参数与 no-sandbox 不兼容，已恢复包装脚本；UI 复测仍未完成。
+- **门禁**：后端全量 **1927 passed / 1 skipped / 34 deselected, exit 0（388.79 s）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：浏览器类型筛选交互/真实 INP、仅 chr1/仅 total+首页 ID 的审计范围、峰值 RSS 硬预算、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 43 轮窗口索引审计](docs/optimization/2026-10-18-round43-window-index-audit.md)。
+
+## 66. 2026-10-18 第 44 轮：队列满 429 增加 Retry-After
+
+契约/UX 小修；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **变更**：`AppError` 增加可选 `headers`，统一错误响应传递；`JobQueueFullError` 设置 `Retry-After: 1`；其它错误不变。
+- **真实 HTTP**：容量限制服务器（max_workers=1/queue=1/io=1）下 3 个 CDS 同时提交 → 1 个 **429 + `retry-after: 1`**、2 个 202；取消后队列空闲。
+- **测试**：`tests/test_job_executor_scheduler.py` 新增 header 断言（14 passed）。
+- **门禁**：后端全量 **1927 passed / 1 skipped / 34 deselected, exit 0（382.76 s）**；前端未改，沿用第 23 轮 87 files / 625 tests；Ruff/版本同步通过。
+- **仍开放**：前端消费 Retry-After、其它错误类型 headers、浏览器类型筛选交互复测（环境阻塞）、峰值 RSS 硬预算、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 44 轮 Retry-After](docs/optimization/2026-10-18-round44-retry-after-header.md)。
+
+## 67. 2026-10-18 第 45 轮：前端 ApiError 暴露 Retry-After
+
+前端契约轮；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **变更**：`ApiError` 新增 `retryAfter`（秒；缺失/非有限值 null），fetch/JSON/blob 错误路径解析标准 `Retry-After`；XHR 上传复用同一处理；不改 UI 文案/策略。
+- **测试**：`client.test.js` 新增 2 项（429 `Retry-After: 2` → 2；缺失/`soon` → null），该文件 **5 passed**。
+- **门禁**：前端全量 **627 tests / 87 files（lint/build/资源同步/预算通过）**、lint/build/资源同步/预算通过；后端未改，沿用第 44 轮 **1927 passed / exit 0**；Ruff/版本同步通过。
+- **仍开放**：任务提交 UI 消费 retryAfter、HTTP-date 形式解析、浏览器类型筛选交互复测（环境阻塞）、gene CDS 峰值 RSS 硬预算、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 45 轮前端 Retry-After](docs/optimization/2026-10-18-round45-retry-after-client.md)。
+
+## 68. 2026-10-18 第 46 轮：窗口索引全染色体对拍审计（subagent 执行）
+
+验证轮；无产品代码变更。用户确认配额恢复后继续 dispatch subagent；Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **分工**：Lead 派 2 个 subagent（mm / MiniMax-M3.1-Flash-Preview）：全染色体窗口索引对拍审计（本轮完成）、浏览器注释类型筛选/INP 复测（另行记录）。
+- **审计结果**（真实 B73 v5，只读 overlay）：reference 190 条序列 + repeat 685 条 = **875 条序列、20,125 次窗口查询，0 不一致 / 0 跳过 / 0 错误**；reference P50 窗口 1.90 vs 全分区 1.34 ms、repeat 1.06 vs 0.60 ms（小分区全分区更快）；chr1 reference **15.2 vs 66.47 ms**、repeat **11.22 vs 55.6 ms**；峰值 RSS 604.3 MB。
+- **路径区分自检**：窗口臂由 `read_window_features` 真实服务（reference=gff、repeat=repeat，0 回退），全分区臂 0 次触碰窗口索引；真实上传目录未写入。
+- **门禁**：本轮无产品/测试变更，沿用第 45 轮前端 627 tests / 87 files 与第 44 轮后端 **1927 passed / exit 0**；Ruff/版本同步/文档链接在归档时复核。
+- **仍开放**：顺序审计（未并发）、小分区全分区路径更快（是否按 seqid 大小选路径未改代码）、浏览器类型筛选/INP、gene CDS 峰值 RSS 硬预算、正式 INP、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 46 轮全染色体审计](docs/optimization/2026-10-18-round46-window-index-all-chromosomes.md)。
+
+## 69. 2026-10-18 第 47 轮：真实浏览器注释类型筛选验证（纠正 subagent 误判）
+
+验证轮；无产品代码变更。Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **subagent 尝试**：成功驱动 B73 页面、坐标提取 1,001 bp（201 ms）、6 个特性；但把类型筛选当成原生 `<select aria-label=注释类型>`，等待 30 s 超时误判为失败。
+- **Lead 纠正**：实际控件是 `SearchableSelect` 的 `button[role=combobox][aria-label="注释类型"]` + `[role=option]`；真实页面列出 `全部 / exon (68,813) / CDS (61,506) / five_prime_UTR / three_prime_UTR / mRNA / gene / chromosome`，选择 exon 后特性元素 6→5（该窗口参考注释无 exon 被正确过滤，剩余 5 条为独立 repeat 轨道，不受类型筛选影响），筛选生效。
+- **INP**：subagent 的 event timing `isTrusted=false`，不能作为 INP；本轮未取得正式 INP。
+- **门禁**：本轮无产品/测试变更，沿用第 45 轮前端 **627 tests / 87 files** 与第 44 轮后端 **1927 passed / exit 0**；Ruff/版本同步/文档链接归档时复核。
+- **仍开放**：正式 INP、repeat 轨道/多次切换/键盘可访问性、gene CDS 峰值 RSS 硬预算、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 47 轮浏览器类型筛选](docs/optimization/2026-10-18-round47-browser-type-filter.md)。
+
+## 70. 2026-10-18 第 48 轮：浏览器验证双跑复现、证据合并与 runbook
+
+验证/文档轮；无产品代码变更。Docker/跨平台项继续关闭。工作树仍未提交、未推送、未发布。
+
+- **双跑复现**：两个 subagent 分别在 8822/8823 独立验证 B73 注释类型筛选，结论一致：控件存在、8 个选项、选 exon 后 `[data-feature-id]` **6→5**、chip「仅显示 exon」；API median 15.9–20.5 ms / max 46.3 ms，>200 ms 0，长任务 0。
+- **INP 口径**：8822 的 Event Timing `isTrusted=false` 不可用；8823 的筛选交互为 trusted click，代理值 **32 ms（n=1）**，提取区域为合成点击，仍**不是正式 INP 基线**。
+- **证据合并**：8823 复跑不覆盖并发写者，另存 `README-8823.md`/`result-8823.json`/截图/日志，Lead 在首跑 README §9 交叉链接。
+- **runbook**：`docs/operations/development.md` 补 agent-browser 单次 Bash 调用、长 eval、`--args` 单 token、`--session` 隔离、自定义 combobox 选择器、采集器落盘等经验。
+- **门禁**：本轮无产品/测试变更，沿用第 45 轮前端 **627 tests / 87 files** 与第 44 轮后端 **1927 passed / exit 0**；Ruff/版本同步/资源对账/文档链接复核通过。
+- **仍开放**：正式 INP/多轮采样、注释密集位点复测、repeat 筛选/键盘可访问性、gene CDS 峰值 RSS 硬预算、远程 RTT 上传吞吐、慢盘/冷盘、远程 gzip 墙钟、真实 10k 库统计。
+- 完整验证记录：[第 48 轮双跑复现](docs/optimization/2026-10-18-round48-browser-dual-run.md)。

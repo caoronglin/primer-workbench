@@ -67,7 +67,7 @@ if errorlevel 1 goto :fail
 
 REM ---- 4. Install PyInstaller -------------------------------------------
 echo ==^> [4/8] Ensuring PyInstaller
-if not defined PYINSTALLER_VERSION set "PYINSTALLER_VERSION=6.22.1"
+if not defined PYINSTALLER_VERSION set "PYINSTALLER_VERSION=6.22.3"
 %PYTHON% -m pip install "pyinstaller==%PYINSTALLER_VERSION%" --quiet --disable-pip-version-check
 if errorlevel 1 goto :fail
 

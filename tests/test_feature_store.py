@@ -265,6 +265,110 @@ def test_unscoped_repeat_query_streams_only_the_requested_page(monkeypatch, tmp_
     assert all(item["annotation_track"] == "repeat" for item in result["items"])
 
 
+def _window_repeat_service(monkeypatch, tmp_path):
+    """A streamed repeat store whose window fixtures straddle both edges.
+
+    100..300 is the requested window. Two records touch an edge exactly (a
+    1-based closed overlap keeps them), two stop one base short of it, and one
+    is on another chromosome entirely.
+    """
+    genome_dir = tmp_path / "genome"
+    genome_dir.mkdir()
+    features = [
+        {"feature_id": "inside", "seqid": "chr1", "type": "repeat_region", "start": 150, "end": 220},
+        {"feature_id": "touches-left-edge", "seqid": "chr1", "type": "repeat_region", "start": 50, "end": 100},
+        {"feature_id": "touches-right-edge", "seqid": "chr1", "type": "repeat_region", "start": 300, "end": 400},
+        {"feature_id": "ends-before-window", "seqid": "chr1", "type": "repeat_region", "start": 10, "end": 99},
+        {"feature_id": "starts-after-window", "seqid": "chr1", "type": "repeat_region", "start": 301, "end": 390},
+        {"feature_id": "other-chromosome", "seqid": "chr9", "type": "repeat_region", "start": 9901, "end": 9950},
+    ]
+    (genome_dir / "repeat_features.json").write_text(json.dumps({"features": features}), encoding="utf-8")
+    service = GenomeService(upload_repo=SimpleNamespace(
+        genome_dir=lambda _genome_id: genome_dir, get_genome_dir=lambda _genome_id: genome_dir,
+    ))
+    monkeypatch.setattr(
+        service,
+        "_load_annotation_features",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("whole repeat store must not be materialized")),
+    )
+    return service
+
+
+@pytest.mark.parametrize("track", ["repeat", "te"])
+def test_unscoped_repeat_query_keeps_only_records_overlapping_the_window(monkeypatch, tmp_path, track):
+    """A whole-genome repeat page still has to honour the requested window.
+
+    `track=repeat/te` without `seqid` takes the streaming path, which never ran
+    the reference iterator's overlap predicate, so a 100..300 window returned
+    every chromosome's records.
+    """
+    service = _window_repeat_service(monkeypatch, tmp_path)
+
+    result = service.get_features(
+        "genome-1", annotation_track=track, region_start=100, region_end=300, page=1, page_size=50,
+    )
+
+    # Closed-interval overlap: touching either edge still overlaps, one base
+    # beyond it does not.
+    assert [item["feature_id"] for item in result["items"]] == [
+        "inside", "touches-left-edge", "touches-right-edge",
+    ]
+    assert result["total"] == 3
+    assert result["total_pages"] == 1
+    assert result["has_more"] is False
+    assert all(item["annotation_track"] == "repeat" for item in result["items"])
+
+
+def test_unscoped_repeat_window_pagination_counts_only_matching_records(monkeypatch, tmp_path):
+    """`total`/`total_pages`/`has_more` must describe the window, not the store."""
+    service = _window_repeat_service(monkeypatch, tmp_path)
+
+    first = service.get_features(
+        "genome-1", annotation_track="repeat", region_start=100, region_end=300, page=1, page_size=2,
+    )
+    second = service.get_features(
+        "genome-1", annotation_track="repeat", region_start=100, region_end=300, page=2, page_size=2,
+    )
+    empty = service.get_features(
+        "genome-1", annotation_track="repeat", region_start=5000, region_end=6000, page=1, page_size=2,
+    )
+
+    assert [item["feature_id"] for item in first["items"]] == ["inside", "touches-left-edge"]
+    assert first["total"] == 3
+    assert first["page"] == 1
+    assert first["page_size"] == 2
+    assert first["total_pages"] == 2
+    assert first["has_more"] is True
+    assert [item["feature_id"] for item in second["items"]] == ["touches-right-edge"]
+    assert second["total"] == 3
+    assert second["page"] == 2
+    assert second["total_pages"] == 2
+    assert second["has_more"] is False
+    assert empty["items"] == []
+    assert empty["total"] == 0
+    assert empty["total_pages"] == 0
+    assert empty["has_more"] is False
+
+
+def test_unscoped_repeat_query_without_region_keeps_whole_genome_pages(monkeypatch, tmp_path):
+    """The unscoped path is only narrowed when a window was actually requested."""
+    service = _window_repeat_service(monkeypatch, tmp_path)
+
+    first = service.get_features("genome-1", annotation_track="repeat", page=1, page_size=4)
+    second = service.get_features("genome-1", annotation_track="repeat", page=2, page_size=4)
+
+    assert [item["feature_id"] for item in first["items"]] == [
+        "inside", "touches-left-edge", "touches-right-edge", "ends-before-window",
+    ]
+    assert first["total"] == 6
+    assert first["page"] == 1
+    assert first["total_pages"] == 2
+    assert first["has_more"] is True
+    assert [item["feature_id"] for item in second["items"]] == ["starts-after-window", "other-chromosome"]
+    assert second["total"] == 6
+    assert second["has_more"] is False
+
+
 def _page_service(tmp_path, features, name="repeat_features.json"):
     genome_dir = tmp_path / "genome"
     genome_dir.mkdir()
@@ -621,3 +725,18 @@ def test_genome_info_refreshes_specificity_index_state_from_manifests(monkeypatc
             "engine": "NCBI BLAST+", "version": "2.17.0+",
         },
     }
+
+
+def test_feature_cache_budget_follows_settings(monkeypatch, tmp_path):
+    monkeypatch.setenv("PRIMER_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PRIMER_FEATURE_CACHE_MAX_MB", "0")
+    (tmp_path / "disabled").mkdir()
+    disabled = _page_service(tmp_path / "disabled", [{"feature_id": "g1", "seqid": "chr1", "type": "gene", "start": 1, "end": 10}])
+    assert disabled._feature_cache_max_bytes == 0
+    disabled.get_features("genome-1", seqid="chr1", page=1, page_size=10)
+    assert disabled._feature_cache == {}, "0 budget must keep partitions out of resident cache"
+
+    monkeypatch.setenv("PRIMER_FEATURE_CACHE_MAX_MB", "128")
+    (tmp_path / "enabled").mkdir()
+    service = _page_service(tmp_path / "enabled", [{"feature_id": "g1", "seqid": "chr1", "type": "gene", "start": 1, "end": 10}])
+    assert service._feature_cache_max_bytes == 128 * 1024 * 1024

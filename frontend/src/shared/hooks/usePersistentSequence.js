@@ -59,6 +59,13 @@ export function usePersistentSequence(initialValue = "", initialName = "") {
       const nextName = String(metadata.name || "")
       setName(nextName)
       nameRef.current = nextName
+    } else if (next !== valueRef.current) {
+      // Provenance truthfulness: the stored filename described the old
+      // content, so an edited value without a new name must not keep claiming
+      // it still comes from that file. Re-applying the identical value keeps
+      // the name because the content is unchanged.
+      setName("")
+      nameRef.current = ""
     }
     valueRef.current = next
     if (timerRef.current) clearTimeout(timerRef.current)

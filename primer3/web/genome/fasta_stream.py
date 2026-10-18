@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import re
 import threading
 from collections import OrderedDict
@@ -12,6 +13,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO
+from uuid import uuid4
 
 from ..errors import ValidationError
 from ..settings import get_settings
@@ -110,14 +112,77 @@ class FastaIndex:
         return self.entries.get(seqid)
 
 
-def _detect_newline(f: BinaryIO) -> bytes:
-    """Detect line ending style."""
-    pos = f.tell()
-    line = f.readline()
-    f.seek(pos)
-    if b"\r\n" in line:
-        return b"\r\n"
-    return b"\n"
+# Byte budget for one index-build read.  Indexing must never materialise a
+# whole physical line: a plain FASTA can put a whole chromosome on one line and
+# a BGZF record is allowed to have no line breaks at all.  A physical line can
+# therefore span many reads, which is why the counting helpers below carry the
+# unclassified trailing CR/LF run across chunk boundaries.
+_INDEX_CHUNK = 1024 * 1024
+
+# `str.rstrip(b"\r\n")` strips the trailing run of CR/LF bytes of a *physical*
+# line.  When the line arrives in several pieces, a trailing run at a chunk
+# boundary is not yet known to be trailing: the next byte decides whether it is
+# interior (counts as bases) or still trailing (stripped).  The anchored pattern
+# classifies a cross-chunk run without copying the whole segment.
+_LEADING_CRLF_RE = re.compile(rb"\A[\r\n]*")
+
+
+def _count_line_segment(segment: bytes, pending_crlf: int) -> tuple[int, int]:
+    """Count bases in one piece of a physical sequence line.
+
+    Returns ``(bases, pending_crlf)``.  Spaces and tabs never count; every other
+    byte, including an interior CR, does.  The trailing CR/LF run of the piece
+    is not classified yet (a later byte may make it interior), so it is carried
+    forward as ``pending_crlf``; the caller drops it at the physical line end,
+    exactly like ``line.rstrip(b"\\r\\n")``.
+    """
+    bases = 0
+    if pending_crlf:
+        leading = _LEADING_CRLF_RE.match(segment).end()
+        if leading == len(segment):
+            # Still inside a CR/LF run; nothing is classified yet.
+            return 0, pending_crlf + leading
+        # A later byte proves the run is interior.
+        bases += pending_crlf + leading
+        segment = segment[leading:]
+    stripped = segment.rstrip(b"\r\n")
+    bases += len(stripped) - stripped.count(b" ") - stripped.count(b"\t")
+    return bases, len(segment) - len(stripped)
+
+
+def _count_clean_sequence_block(
+    chunk: bytes, start: int, end: int, entry: FastaIndexEntry
+) -> int | None:
+    """Count bases in a newline-aligned block with ranged memchr-style ``bytes.count``.
+
+    Real genomes are wrapped at a fixed column width, so the per-physical-line
+    Python loop is one iteration per 60–80 bases (millions of iterations for a
+    chromosome).  A block of complete lines between two headers needs no per-line
+    pass: with LF lines every newline is one stripped byte and spaces/tabs never
+    count, so ``len - newlines - spaces - tabs`` is exact even for ragged or
+    space-padded lines; with CRLF lines the same formula also subtracts one CR
+    per line, which is only provable when every CR belongs to a CRLF pair.
+    Returns ``None`` for a block this rule cannot account for (mixed terminators,
+    interior CR...), and the caller keeps the exact per-line path for it.  The
+    index geometry (line_width/line_bytes) still comes from the first non-empty
+    line exactly as before; this helper only sums record length.
+    """
+    terminator = entry.line_bytes - entry.line_width
+    if terminator not in (1, 2):
+        return None
+    newlines = chunk.count(b"\n", start, end)
+    if not newlines:
+        return None
+    spaces = chunk.count(b" ", start, end)
+    tabs = chunk.count(b"\t", start, end)
+    if terminator == 1:
+        if chunk.count(b"\r", start, end):
+            return None
+        return (end - start) - newlines - spaces - tabs
+    carriage_returns = chunk.count(b"\r", start, end)
+    if carriage_returns != newlines or chunk.count(b"\r\n", start, end) != newlines:
+        return None
+    return (end - start) - newlines - spaces - tabs - carriage_returns
 
 
 @contextmanager
@@ -159,85 +224,178 @@ def _open_fasta_binary(file_path: Path) -> Iterator[tuple[BinaryIO, int]]:
 
 
 def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], None] | None = None) -> FastaIndex:
-    """Build a FASTA index by streaming through the file.
+    """Build a FASTA index by streaming through the file in bounded chunks.
 
-    Memory-efficient: reads file in chunks, tracks byte offsets and line widths.
-    Does not load full sequences into memory.
+    Memory-efficient: the file is read in ``_INDEX_CHUNK``-sized pieces, so a
+    physical line may span many reads.  A plain FASTA with a whole chromosome on
+    one line and an unwrapped BGZF record are therefore indexed without ever
+    loading the sequence line into memory, and without hitting ``readline``'s
+    1 MiB line cap.  Only the current header line is accumulated, because its
+    full description is stored in the index entry; byte offsets, ``line_width``
+    and ``line_bytes`` keep the historical .fai geometry.
     """
     index = FastaIndex(entries={}, path=file_path)
 
-    with _open_fasta_binary(file_path) as (f, file_size):
-        _detect_newline(f)
+    current_entry: FastaIndexEntry | None = None
+    current_seq_len = 0
+    first_line = True
+    # Per-physical-line accumulators.  They are reset at every line end, so
+    # memory does not grow with the line length.
+    line_bases = 0
+    line_bytes_total = 0
+    pending_crlf = 0
+    line_open = False
 
-        current_entry: FastaIndexEntry | None = None
+    def finish_entry() -> None:
+        nonlocal current_entry
+        if current_entry is None:
+            return
+        current_entry.length = current_seq_len
+        if current_entry.seqid in index.entries:
+            raise ValidationError(f"Duplicate FASTA sequence identifier: {current_entry.seqid}")
+        index.entries[current_entry.seqid] = current_entry
+        current_entry = None
+
+    def apply_header(raw: bytes, seq_offset: int) -> None:
+        nonlocal current_entry, current_seq_len, first_line
+        finish_entry()
+
+        m = FASTA_HEADER_RE.match(raw.rstrip(b"\r\n"))
+        if m:
+            seqid = m.group(1).decode("utf-8", errors="replace")
+            desc = m.group(2).decode("utf-8", errors="replace") if m.group(2) else ""
+        else:
+            seqid = f"seq_{len(index.entries) + 1}"
+            desc = ""
+
+        current_entry = FastaIndexEntry(
+            seqid=seqid,
+            description=desc,
+            length=0,
+            offset=seq_offset,
+        )
         current_seq_len = 0
         first_line = True
+
+    def finish_sequence_line() -> None:
+        nonlocal current_seq_len, first_line
+        nonlocal line_bases, line_bytes_total, pending_crlf, line_open
+        if current_entry is not None:
+            # line_width counts bases, line_bytes counts bytes.  Both are taken
+            # from the first non-empty sequence line and never reset: a short
+            # final (or otherwise ragged) line must not push the whole contig
+            # onto the slow byte-scanning fallback.
+            if first_line and line_bases > 0:
+                current_entry.line_width = line_bases
+                current_entry.line_bytes = line_bytes_total
+                first_line = False
+            current_seq_len += line_bases
+        line_bases = 0
+        line_bytes_total = 0
+        pending_crlf = 0
+        line_open = False
+
+    with _open_fasta_binary(file_path) as (f, file_size):
+        chunk_size = _INDEX_CHUNK
         bytes_read = 0
-        chunk_size = 1024 * 1024  # 1 MB
         next_progress_at = chunk_size
+        at_line_start = True
+        header_line: bytearray | None = None
+
         if progress_callback and file_size > 0:
             progress_callback(0.0, "Indexing FASTA...")
 
         while True:
-            line = f.readline()
-            if not line:
+            chunk = f.read(chunk_size)
+            if not chunk:
                 break
-            bytes_read = f.tell()
-            is_header = line.startswith(b">")
+            chunk_start = bytes_read
+            bytes_read += len(chunk)
+            position = 0
+            # A chunk that contains a header boundary or a non-uniform line
+            # falls back to the exact per-line loop for the rest of that chunk;
+            # retrying the bulk probe after every physical line would rescan the
+            # chunk and make multi-record files quadratic.
+            bulk_disabled = False
+            while position < len(chunk):
+                # Bulk path for a run of complete clean wrapped lines: the
+                # geometry is known and the block starts at a line boundary.
+                # This is the hot path for real 60–80 column genomes; a header
+                # inside the chunk bounds the block, and anything irregular
+                # falls through to the exact per-line loop below.
+                if (
+                    not bulk_disabled
+                    and header_line is None
+                    and current_entry is not None
+                    and at_line_start
+                    and pending_crlf == 0
+                    and not first_line
+                    and chunk[position:position + 1] != b">"
+                ):
+                    next_header = chunk.find(b"\n>", position)
+                    if next_header >= 0:
+                        block_end = next_header + 1
+                    else:
+                        tail_newline = chunk.rfind(b"\n")
+                        block_end = tail_newline + 1 if tail_newline >= position else -1
+                    if block_end > position:
+                        block_bases = _count_clean_sequence_block(
+                            chunk, position, block_end, current_entry
+                        )
+                        if block_bases is not None:
+                            current_seq_len += block_bases
+                            position = block_end
+                            continue
+                    bulk_disabled = True
 
-            if is_header:
-                # Save previous entry
-                if current_entry is not None:
-                    current_entry.length = current_seq_len
-                    if current_entry.seqid in index.entries:
-                        raise ValidationError(f"Duplicate FASTA sequence identifier: {current_entry.seqid}")
-                    index.entries[current_entry.seqid] = current_entry
-
-                # Parse header
-                m = FASTA_HEADER_RE.match(line.rstrip(b"\r\n"))
-                if m:
-                    seqid = m.group(1).decode("utf-8", errors="replace")
-                    desc = m.group(2).decode("utf-8", errors="replace") if m.group(2) else ""
+                newline = chunk.find(b"\n", position)
+                if newline < 0:
+                    segment = chunk[position:]
+                    segment_end = len(chunk)
+                    line_ends = False
                 else:
-                    seqid = f"seq_{len(index.entries) + 1}"
-                    desc = ""
+                    segment = chunk[position:newline + 1]
+                    segment_end = newline + 1
+                    line_ends = True
 
-                seq_offset = f.tell()
-                current_entry = FastaIndexEntry(
-                    seqid=seqid,
-                    description=desc,
-                    length=0,
-                    offset=seq_offset,
-                )
-                current_seq_len = 0
-                first_line = True
-            elif current_entry is not None:
-                line_content = line.rstrip(b"\r\n")
-                line_bases = len(line_content.replace(b" ", b"").replace(b"\t", b""))
-                line_bytes_total = len(line)
+                if header_line is not None:
+                    # A header can span several reads; its full description is
+                    # part of the entry, so this is the one line kept whole.
+                    header_line.extend(segment)
+                    if line_ends:
+                        apply_header(bytes(header_line), chunk_start + segment_end)
+                        header_line = None
+                elif at_line_start and segment[0] == 0x3E:  # b">"
+                    header_line = bytearray(segment)
+                    if line_ends:
+                        apply_header(bytes(header_line), chunk_start + segment_end)
+                        header_line = None
+                elif current_entry is not None:
+                    # Sequence line piece: count it without keeping it.
+                    line_open = True
+                    line_bytes_total += len(segment)
+                    bases, pending_crlf = _count_line_segment(segment, pending_crlf)
+                    line_bases += bases
+                    if line_ends:
+                        finish_sequence_line()
+                # else: sequence text before the first header stays ignored
 
-                # line_width counts bases, line_bytes counts bytes.  Both are
-                # taken from the first non-empty sequence line and never reset:
-                # a short final (or otherwise ragged) line must not push the
-                # whole contig onto the slow byte-scanning fallback.
-                if first_line and line_bases > 0:
-                    current_entry.line_width = line_bases
-                    current_entry.line_bytes = line_bytes_total
-                    first_line = False
-
-                current_seq_len += line_bases
+                at_line_start = line_ends
+                position = segment_end
 
             if progress_callback and file_size > 0 and (bytes_read >= next_progress_at or bytes_read >= file_size):
                 pct = min(99.0, (bytes_read / file_size) * 100)
                 progress_callback(pct, f"Indexed {len(index.entries)} sequences, {current_seq_len} bp")
                 next_progress_at = bytes_read + chunk_size
 
-        # Save last entry
-        if current_entry is not None:
-            current_entry.length = current_seq_len
-            if current_entry.seqid in index.entries:
-                raise ValidationError(f"Duplicate FASTA sequence identifier: {current_entry.seqid}")
-            index.entries[current_entry.seqid] = current_entry
+        # A header line may end at EOF without a newline; its seq_offset is EOF.
+        if header_line is not None:
+            apply_header(bytes(header_line), bytes_read)
+            header_line = None
+        # The last sequence line may end at EOF without a newline.
+        if line_open:
+            finish_sequence_line()
+        finish_entry()
 
     if progress_callback:
         progress_callback(100.0, f"Index complete: {index.sequence_count} sequences, {index.total_length:,} bp")
@@ -246,7 +404,15 @@ def index_fasta(file_path: Path, *, progress_callback: Callable[[float, str], No
 
 
 def save_index(index: FastaIndex, index_path: Path):
-    """Save index to JSON file."""
+    """Save index to JSON file atomically.
+
+    The document is serialized into a temporary file in the *same* directory
+    (so the final :func:`os.replace` is atomic on one filesystem) and published
+    with ``os.replace``.  Readers therefore always see either the previous
+    valid index or the complete new one: a crash mid-write, or two concurrent
+    builds of the same content-addressed genome, cannot leave a truncated
+    ``fasta_index.json`` behind for ``load_index`` to choke on.
+    """
     data = {
         "format_version": 2,
         "metadata": index.metadata,
@@ -262,8 +428,21 @@ def save_index(index: FastaIndex, index_path: Path):
             for e in index.entries.values()
         ]
     }
-    with open(index_path, "w") as f:
-        json.dump(data, f, indent=2)
+    temporary_path = index_path.with_name(f"{index_path.name}.tmp-{os.getpid()}-{uuid4().hex}")
+    try:
+        with open(temporary_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporary_path, index_path)
+    except BaseException:
+        # Never leave a half-written sidecar: the still-live index stays the
+        # only artefact, and the caller sees the original exception.
+        try:
+            temporary_path.unlink()
+        except FileNotFoundError:
+            pass
+        raise
 
 
 def load_index(index_path: Path, fasta_path: Path) -> FastaIndex:
@@ -342,7 +521,54 @@ def read_sequence(file_path: Path, entry: FastaIndexEntry,
         # Line-wrapping info not available; read and clean
         return _read_sequence_unwrapped(file_path, entry, start, end, soft_masked=soft_masked)
 
+    direct = _read_sequence_direct(file_path, entry, start, end)
+    if direct is not None:
+        decoded = direct.decode("ascii", errors="replace")
+        return decoded if soft_masked else decoded.upper()
+
     return _read_sequence_wrapped(file_path, entry, start, end, soft_masked=soft_masked)
+
+
+def _read_sequence_direct(file_path: Path, entry: FastaIndexEntry, start: int, end: int) -> bytes | None:
+    """Read a byte-addressable window of an unwrapped, whitespace-free record.
+
+    A record that occupies one physical line has ``line_width == length`` and a
+    raw line length of ``length + newline`` (0/1/2 for no terminator/LF/CRLF);
+    any embedded space or tab would make ``line_bytes`` larger, so that geometry
+    proves base index == byte offset.  Reading ``end - start`` bytes at
+    ``offset + start`` is then O(result) instead of the historical O(position)
+    scan from the start of the line (which cost ~20-43 ms for a 19 bp read near
+    the end of a 256 MiB single-line contig).
+
+    The returned window is checked for any whitespace/terminator byte before it
+    is trusted; a mismatch falls back to the conservative scanning path, so an
+    index that was built by an older/buggy tool can never yield silently wrong
+    bases.  Returns ``None`` when the fast path does not apply.
+    """
+    if entry.line_width != entry.length:
+        return None
+    terminator_bytes = entry.line_bytes - entry.length
+    if not 0 <= terminator_bytes <= 2:
+        # Embedded whitespace widens the physical line beyond the terminator.
+        return None
+    wanted = end - start
+    with _open_fasta_binary(file_path) as (handle, _size):
+        handle.seek(entry.offset + start)
+        parts: list[bytes] = []
+        remaining = wanted
+        while remaining > 0:
+            chunk = handle.read(min(65536, remaining))
+            if not chunk:
+                break
+            parts.append(chunk)
+            remaining -= len(chunk)
+    raw = b"".join(parts)
+    if len(raw) != wanted:
+        return None
+    if any(marker in raw for marker in (b" ", b"\t", b"\r", b"\n")):
+        return None
+    return raw
+
 
 
 def _read_sequence_wrapped(file_path: Path, entry: FastaIndexEntry, start: int, end: int, *, soft_masked: bool = False) -> str:
@@ -366,49 +592,37 @@ def _read_sequence_wrapped(file_path: Path, entry: FastaIndexEntry, start: int, 
     # and start_line <= end_line so this prefix is complete.
     start_byte = entry.offset + start_line * line_bytes
 
-    # Accumulate whole lines until we hold ``start_pos_in_line + wanted`` bases.
-    # Reading by line (rather than by a computed end byte) tolerates a short
-    # final line and blank sequence lines.
-    needed = start_pos_in_line + wanted
-    parts: list[bytes] = []
-    collected = 0
+    # 从目标行开始，仅保留所需区间；单行染色体也不整行载入。
     with _open_fasta_binary(file_path) as (f, _size):
         f.seek(start_byte)
-        while collected < needed:
-            line = f.readline()
-            if not line or line.startswith(b">"):
-                break
-            content = line.rstrip(b"\r\n").replace(b" ", b"").replace(b"\t", b"")
-            parts.append(content)
-            collected += len(content)
-
-    seq = b"".join(parts)
-    decoded = seq[start_pos_in_line:needed].decode("ascii", errors="replace")
+        raw = _read_sequence_span(f, start_pos_in_line, start_pos_in_line + wanted)
+    decoded = raw.decode("ascii", errors="replace")
     return decoded if soft_masked else decoded.upper()
 
 
+def _read_sequence_span(handle: BinaryIO, start: int, end: int) -> bytes:
+    """从行首流式提取 0-based 半开区间，内存随结果长度而非行长增长。"""
+    parts: list[bytes] = []
+    pos = 0
+    at_line_start = True
+    while pos < end:
+        line = handle.readline(min(64 * 1024, end - pos))
+        if not line or (at_line_start and line.startswith(b">")):
+            break
+        at_line_start = line.endswith(b"\n")
+        content = line.rstrip(b"\r\n").replace(b" ", b"").replace(b"\t", b"")
+        next_pos = pos + len(content)
+        if next_pos > start:
+            parts.append(content[max(0, start - pos):end - pos])
+        pos = next_pos
+    return b"".join(parts)
+
+
 def _read_sequence_unwrapped(file_path: Path, entry: FastaIndexEntry, start: int, end: int, *, soft_masked: bool = False) -> str:
-    """Read region without line wrapping info - scans through."""
+    """Read region without line wrapping info - scans through with bounded reads."""
     with _open_fasta_binary(file_path) as (f, _size):
         f.seek(entry.offset)
-        seq_parts = []
-        pos = 0
-        while True:
-            line = f.readline()
-            if not line or line.startswith(b">"):
-                break
-            line_content = line.rstrip(b"\r\n").replace(b" ", b"").replace(b"\t", b"")
-            line_len = len(line_content)
-            if pos + line_len > start:
-                slice_start = max(0, start - pos)
-                slice_end = min(line_len, end - pos)
-                if slice_start < slice_end:
-                    seq_parts.append(line_content[slice_start:slice_end])
-            pos += line_len
-            if pos >= end:
-                break
-
-    raw = b"".join(seq_parts)
+        raw = _read_sequence_span(f, start, end)
     decoded = raw.decode("ascii", errors="replace")
     return decoded if soft_masked else decoded.upper()
 
@@ -443,13 +657,19 @@ def stream_sequences(file_path: Path, chunk_size: int = 64 * 1024) -> Iterator[t
             def chunks() -> Iterator[bytes]:
                 nonlocal pending_header
                 buffer = bytearray()
+                at_line_start = True
                 while True:
-                    line = handle.readline()
+                    # 限制真实读取，避免未换行染色体先整行进入内存。
+                    line = handle.readline(chunk_size)
                     if not line:
                         break
-                    if line.startswith(b">"):
+                    if at_line_start and line.startswith(b">"):
+                        # 头部可能跨读取块；保留完整 ID/描述和旧有语义。
+                        if not line.endswith(b"\n"):
+                            line += handle.readline()
                         pending_header = line
                         break
+                    at_line_start = line.endswith(b"\n")
                     buffer.extend(b"".join(line.split()))
                     while len(buffer) >= chunk_size:
                         yield bytes(buffer[:chunk_size])

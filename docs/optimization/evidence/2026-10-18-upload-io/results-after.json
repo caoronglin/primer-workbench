@@ -1,0 +1,335 @@
+{
+  "label": "after",
+  "timestamp": "2026-10-18T00:18:11+0800",
+  "machine": {
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+    "machine": "x86_64",
+    "processor": "",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "python": "3.14.8",
+    "storage": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/upload-io/scratch",
+    "block_size": 4096
+  },
+  "dataset": {
+    "generator": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/upload-io/benchmark_upload_io.py",
+    "seed": 20261018,
+    "line_width": 60,
+    "uncompressed_size": 135420043,
+    "uncompressed_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+    "compressed_size": 47512329,
+    "compressed_sha256": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+    "compression_ratio": 2.850208479571692,
+    "generation_seconds": 2.473
+  },
+  "trials": 9,
+  "warmup": 1,
+  "mode": "alternating",
+  "implementations": {
+    "baseline": {
+      "source": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/upload-io/uploads_baseline.py"
+    },
+    "fused": {
+      "source": "primer3.web.storage.uploads"
+    }
+  },
+  "summaries": {
+    "baseline": {
+      "wall_ms": {
+        "n": 9,
+        "p50": 872.0144010148942,
+        "p95": 892.1047730837017,
+        "mean": 873.4340671087718,
+        "min": 864.4051019800827,
+        "max": 892.1047730837017,
+        "stdev": 8.806299413381094
+      },
+      "expanded_full_passes": {
+        "n": 9,
+        "p50": 2.0000001329197628,
+        "p95": 2.0000001329197628,
+        "mean": 2.0000001329197628,
+        "min": 2.0000001329197628,
+        "max": 2.0000001329197628,
+        "stdev": 0.0
+      },
+      "expanded_read_bytes": {
+        "n": 9,
+        "p50": 270840104.0,
+        "p95": 270840104.0,
+        "mean": 270840104.0,
+        "min": 270840104.0,
+        "max": 270840104.0,
+        "stdev": 0.0
+      }
+    },
+    "fused": {
+      "wall_ms": {
+        "n": 9,
+        "p50": 868.9103520009667,
+        "p95": 885.3479999816045,
+        "mean": 870.0812442305809,
+        "min": 855.3465120494366,
+        "max": 885.3479999816045,
+        "stdev": 9.872158014982512
+      },
+      "expanded_full_passes": {
+        "n": 9,
+        "p50": 1.0000001329197628,
+        "p95": 1.0000001329197628,
+        "mean": 1.0000001329197628,
+        "min": 1.0000001329197628,
+        "max": 1.0000001329197628,
+        "stdev": 0.0
+      },
+      "expanded_read_bytes": {
+        "n": 9,
+        "p50": 135420061.0,
+        "p95": 135420061.0,
+        "mean": 135420061.0,
+        "min": 135420061.0,
+        "max": 135420061.0,
+        "stdev": 0.0
+      }
+    }
+  },
+  "samples": {
+    "baseline": [
+      {
+        "implementation": "baseline",
+        "trial": 0,
+        "wall_ms": 877.3470689775422,
+        "expanded_read_bytes": 270840104,
+        "expanded_full_passes": 2.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "baseline",
+        "trial": 1,
+        "wall_ms": 892.1047730837017,
+        "expanded_read_bytes": 270840104,
+        "expanded_full_passes": 2.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "baseline",
+        "trial": 2,
+        "wall_ms": 869.016770971939,
+        "expanded_read_bytes": 270840104,
+        "expanded_full_passes": 2.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "baseline",
+        "trial": 3,
+        "wall_ms": 864.4051019800827,
+        "expanded_read_bytes": 270840104,
+        "expanded_full_passes": 2.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "baseline",
+        "trial": 4,
+        "wall_ms": 872.0144010148942,
+        "expanded_read_bytes": 270840104,
+        "expanded_full_passes": 2.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "baseline",
+        "trial": 5,
+        "wall_ms": 878.7072449922562,
+        "expanded_read_bytes": 270840104,
+        "expanded_full_passes": 2.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "baseline",
+        "trial": 6,
+        "wall_ms": 865.7527529867366,
+        "expanded_read_bytes": 270840104,
+        "expanded_full_passes": 2.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "baseline",
+        "trial": 7,
+        "wall_ms": 865.6535689951852,
+        "expanded_read_bytes": 270840104,
+        "expanded_full_passes": 2.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "baseline",
+        "trial": 8,
+        "wall_ms": 875.904920976609,
+        "expanded_read_bytes": 270840104,
+        "expanded_full_passes": 2.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      }
+    ],
+    "fused": [
+      {
+        "implementation": "fused",
+        "trial": 0,
+        "wall_ms": 885.3479999816045,
+        "expanded_read_bytes": 135420061,
+        "expanded_full_passes": 1.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "fused",
+        "trial": 1,
+        "wall_ms": 868.9103520009667,
+        "expanded_read_bytes": 135420061,
+        "expanded_full_passes": 1.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "fused",
+        "trial": 2,
+        "wall_ms": 855.3465120494366,
+        "expanded_read_bytes": 135420061,
+        "expanded_full_passes": 1.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "fused",
+        "trial": 3,
+        "wall_ms": 881.6380879143253,
+        "expanded_read_bytes": 135420061,
+        "expanded_full_passes": 1.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "fused",
+        "trial": 4,
+        "wall_ms": 877.0045989658684,
+        "expanded_read_bytes": 135420061,
+        "expanded_full_passes": 1.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "fused",
+        "trial": 5,
+        "wall_ms": 871.5621640440077,
+        "expanded_read_bytes": 135420061,
+        "expanded_full_passes": 1.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "fused",
+        "trial": 6,
+        "wall_ms": 867.0122009934857,
+        "expanded_read_bytes": 135420061,
+        "expanded_full_passes": 1.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "fused",
+        "trial": 7,
+        "wall_ms": 860.7442911015823,
+        "expanded_read_bytes": 135420061,
+        "expanded_full_passes": 1.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      },
+      {
+        "implementation": "fused",
+        "trial": 8,
+        "wall_ms": 863.1649910239503,
+        "expanded_read_bytes": 135420061,
+        "expanded_full_passes": 1.0000001329197628,
+        "file_hash": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+        "stored_size": 135420043,
+        "raw_file_hash": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+        "compressed_file_size": 47512329,
+        "created_directory": true
+      }
+    ]
+  }
+}

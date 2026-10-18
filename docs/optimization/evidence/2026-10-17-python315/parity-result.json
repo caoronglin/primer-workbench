@@ -1,0 +1,12 @@
+{
+  "datasets": 3,
+  "pair_counts": [
+    5,
+    5,
+    5
+  ],
+  "relative_and_absolute_tolerance": 1e-12,
+  "comparison_passed": true,
+  "numeric_fields": 540,
+  "exact_fields": 237
+}

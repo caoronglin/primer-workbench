@@ -19,11 +19,13 @@ class AppError(Exception):
         status_code: int = 400,
         error_code: str = "app_error",
         details: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ):
         self.message = message
         self.status_code = status_code
         self.error_code = error_code
         self.details = details or {}
+        self.headers = headers or {}
         super().__init__(message)
 
 
@@ -194,6 +196,9 @@ class JobQueueFullError(AppError):
                 "running": running,
                 "queued": queued,
             },
+            # The queue drains as workers finish; tell generic HTTP clients when
+            # a retry is reasonable instead of only describing it in JSON.
+            headers={"Retry-After": "1"},
         )
 
 
@@ -208,6 +213,7 @@ def _error_response(
     error_code: str,
     message: str,
     details: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     """Build a problem+json style error response."""
     request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
@@ -222,6 +228,7 @@ def _error_response(
                 "request_id": request_id,
             },
         },
+        headers=headers,
     )
 
 
@@ -230,7 +237,9 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(AppError)
     async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
-        return _error_response(request, exc.status_code, exc.error_code, exc.message, exc.details)
+        return _error_response(
+            request, exc.status_code, exc.error_code, exc.message, exc.details, exc.headers,
+        )
 
     @app.exception_handler(RequestValidationError)
     async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:

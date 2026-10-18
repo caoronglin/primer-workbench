@@ -12,6 +12,28 @@ const PAGE_SIZE = 50
 const isReference = (genome) => Boolean(genome.resource_id || genome.is_demo_resource)
 
 /**
+ * The two halves of how one library entry is named, kept in one place because
+ * every place that names it has to agree. A row, the delete button beside it
+ * and the confirmation it opens are three readings of the same question — "which
+ * entry is this?" — and the last one is the only one the user reads before an
+ * irreversible removal.
+ */
+const genomeEntryName = (genome) => genome?.name || genome?.genome_id || ""
+
+/** Two entries may share a display name — dedup is by content, so one entry per
+ *  optimisation run under one family name is ordinary. The content hash is the
+ *  fact that tells them apart, and it is short enough to always fit. */
+const genomeEntryId = (genome) => String(genome?.genome_id || "").slice(0, 8)
+
+const genomeEntryDisambiguator = (genome, t) => genome?.name_conflict === true
+  ? ` · ${t("genome.libraryEntryId", { id: genomeEntryId(genome) })}`
+  : ""
+
+/** What the deletion confirmation has to call the entry: the same name and the
+ *  same disambiguator the row and the button already used, never a second rule. */
+const genomeEntryLabel = (genome, t) => genomeEntryName(genome) + genomeEntryDisambiguator(genome, t)
+
+/**
  * Turn an ApiError into something the panel can act on. A 409 is the server
  * refusing to delete because a job is still reading the genome: the entry has
  * to stay in the library and the message has to name what the user is waiting
@@ -25,27 +47,53 @@ function deleteFailureText(error, t) {
   return error?.message || t("genome.libraryDeleteFailed")
 }
 
-export default function GenomeLibraryPanel({ genomes = [], selectedGenomeId, onSelect, isPending, error, onRetry, busy = false, onDeleted, onDeleteGenome }) {
+export default function GenomeLibraryPanel({
+  genomes = [], selectedGenomeId, onSelect, isPending, error, onRetry, busy = false, onDeleted, onDeleteGenome,
+  // Server-paged mode: the workspace owns search/source/page state and the API
+  // returns only one page.  Without it the panel keeps its original client-side
+  // filtering and pagination (used by unit tests and any prop-driven caller).
+  serverPaged = false, total = null, page = 0, pageSize = PAGE_SIZE,
+  search: controlledSearch = "", source: controlledSource = "all",
+  onSearchChange, onSourceChange, onPageChange,
+}) {
   const t = useT()
   const { language } = useI18n()
-  const [search, setSearch] = useState("")
-  const [source, setSource] = useState("all")
-  const [page, setPage] = useState(0)
+  const [internalSearch, setInternalSearch] = useState("")
+  const [internalSource, setInternalSource] = useState("all")
+  const [internalPage, setInternalPage] = useState(0)
   const [pendingDelete, setPendingDelete] = useState(null)
   const [deleteError, setDeleteError] = useState(null)
+  const search = serverPaged ? controlledSearch : internalSearch
+  const source = serverPaged ? controlledSource : internalSource
+  const changeSearch = (value) => {
+    if (serverPaged) onSearchChange?.(value)
+    else { setInternalSearch(value); setInternalPage(0) }
+  }
+  const changeSource = (value) => {
+    if (serverPaged) onSourceChange?.(value)
+    else { setInternalSource(value); setInternalPage(0) }
+  }
   const filtered = useMemo(() => {
-    const needle = search.trim().toLocaleLowerCase(language)
+    if (serverPaged) return genomes
+    const needle = internalSearch.trim().toLocaleLowerCase(language)
     return genomes.filter((genome) => {
       const reference = isReference(genome)
-      return (source === "all" || (source === "reference" ? reference : !reference))
+      return (internalSource === "all" || (internalSource === "reference" ? reference : !reference))
         && (!needle || [genome.name, genome.genome_id, genome.resource_id]
           .some((value) => String(value || "").toLocaleLowerCase(language).includes(needle)))
     })
-  }, [genomes, search, source, language])
-  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  }, [serverPaged, genomes, internalSearch, internalSource, language])
+  const totalRows = serverPaged ? Number(total ?? genomes.length) : filtered.length
+  const pages = Math.max(1, Math.ceil(totalRows / pageSize))
   // A deletion or refetch can shrink the list while the user is on a later page.
-  const visiblePage = Math.min(page, pages - 1)
-  const items = filtered.slice(visiblePage * PAGE_SIZE, (visiblePage + 1) * PAGE_SIZE)
+  const visiblePage = Math.min(serverPaged ? page : internalPage, pages - 1)
+  const items = serverPaged
+    ? genomes
+    : filtered.slice(visiblePage * PAGE_SIZE, (visiblePage + 1) * PAGE_SIZE)
+  const changePage = (next) => {
+    if (serverPaged) onPageChange?.(next)
+    else setInternalPage(next)
+  }
 
   function confirmDelete() {
     if (!pendingDelete) return
@@ -68,9 +116,9 @@ export default function GenomeLibraryPanel({ genomes = [], selectedGenomeId, onS
       <CardContent className="space-y-3">
         <div className="flex flex-wrap gap-2">
           <Input className="min-w-0 flex-1" aria-label={t("genome.librarySearch")} placeholder={t("genome.librarySearch")}
-            value={search} onChange={(event) => { setSearch(event.target.value); setPage(0) }} />
+            value={search} onChange={(event) => changeSearch(event.target.value)} />
           <select className="h-9 rounded-md border bg-background px-2 text-sm text-foreground" aria-label={t("genome.librarySource")}
-            value={source} onChange={(event) => { setSource(event.target.value); setPage(0) }}>
+            value={source} onChange={(event) => changeSource(event.target.value)}>
             <option value="all">{t("genome.libraryAllSources")}</option>
             <option value="upload">{t("genome.sourceUpload")}</option>
             <option value="reference">{t("genome.sourceBundled")}</option>
@@ -83,22 +131,18 @@ export default function GenomeLibraryPanel({ genomes = [], selectedGenomeId, onS
         </div>}
         {isPending ? <p role="status" className="text-sm text-muted-foreground">{t("genome.loading")}</p>
           : <>
-            <p role="status" className="text-xs text-muted-foreground">{t("genome.libraryCount", { shown: items.length, matched: filtered.length, total: genomes.length })}</p>
-            {!filtered.length && !error && <p className="text-sm text-muted-foreground">{t(genomes.length ? "genome.libraryNoMatches" : "genome.libraryEmpty")}</p>}
+            <p role="status" className="text-xs text-muted-foreground">{t("genome.libraryCount", { shown: items.length, matched: totalRows, total: totalRows })}</p>
+            {!totalRows && !error && <p className="text-sm text-muted-foreground">{t((serverPaged ? (search || source !== "all") : genomes.length) ? "genome.libraryNoMatches" : "genome.libraryEmpty")}</p>}
             <div className="max-h-80 space-y-1 overflow-y-auto">
               {items.map((genome) => {
-                // Two entries may share a display name — dedup is by content,
-                // so one entry per optimisation run under one family name is
-                // ordinary. Nothing is lost by that, but two rows that read
-                // alike, each with its own delete button, are a coin flip. The
-                // content hash is the fact that tells them apart, and it is
-                // short enough to always fit.
+                // Nothing is lost by two entries sharing a name, but two rows
+                // that read alike, each with its own delete button, are a coin
+                // flip — so the entry says which one it is everywhere it is
+                // named, the deletion confirmation included.
                 const conflicted = genome.name_conflict === true
-                const entryId = String(genome.genome_id || "").slice(0, 8)
-                const displayName = genome.name || genome.genome_id
-                const disambiguator = conflicted
-                  ? ` · ${t("genome.libraryEntryId", { id: entryId })}`
-                  : ""
+                const entryId = genomeEntryId(genome)
+                const displayName = genomeEntryName(genome)
+                const disambiguator = genomeEntryDisambiguator(genome, t)
                 return (
                 <div key={genome.genome_id} className="flex items-stretch gap-1">
                 <button type="button" aria-pressed={selectedGenomeId === genome.genome_id}
@@ -138,16 +182,16 @@ export default function GenomeLibraryPanel({ genomes = [], selectedGenomeId, onS
             </div>
             {deleteError && <div role="alert" className="text-sm text-destructive">{deleteError}</div>}
             {pages > 1 && <div className="flex items-center justify-between gap-2">
-              <Button type="button" variant="outline" size="sm" disabled={visiblePage === 0} onClick={() => setPage(visiblePage - 1)}>{t("genome.libraryPrevious")}</Button>
+              <Button type="button" variant="outline" size="sm" disabled={visiblePage === 0} onClick={() => changePage(visiblePage - 1)}>{t("genome.libraryPrevious")}</Button>
               <span className="text-xs text-muted-foreground">{t("genome.libraryPage", { page: visiblePage + 1, pages })}</span>
-              <Button type="button" variant="outline" size="sm" disabled={visiblePage + 1 === pages} onClick={() => setPage(visiblePage + 1)}>{t("genome.libraryNext")}</Button>
+              <Button type="button" variant="outline" size="sm" disabled={visiblePage + 1 === pages} onClick={() => changePage(visiblePage + 1)}>{t("genome.libraryNext")}</Button>
             </div>}
           </>}
       </CardContent>
       <ConfirmDialog
         open={Boolean(pendingDelete)}
         title={t("genome.libraryDeleteTitle")}
-        description={t("genome.libraryDeleteConfirm", { name: pendingDelete?.name || pendingDelete?.genome_id || "" })}
+        description={t("genome.libraryDeleteConfirm", { name: genomeEntryLabel(pendingDelete, t) })}
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}
       />

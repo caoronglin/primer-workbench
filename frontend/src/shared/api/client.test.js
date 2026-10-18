@@ -39,6 +39,34 @@ describe("apiClient", () => {
     expect(options.headers.get("Content-Type")).toBe("application/json")
   })
 
+  it("exposes a finite Retry-After header as retryAfter seconds", async () => {
+    const payload = { error: { code: "job_queue_full", message: "Job queue is full" } }
+    fetch.mockResolvedValueOnce(new Response(JSON.stringify(payload), {
+      status: 429,
+      headers: { "content-type": "application/json", "Retry-After": "2" },
+    }))
+
+    const error = await apiClient.post("/api/v1/genomes/g1/cds/extract", { gene_id: "g1" }).catch((e) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(429)
+    expect(error.retryAfter).toBe(2)
+  })
+
+  it("leaves retryAfter null when Retry-After is absent or not a finite number", async () => {
+    fetch.mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "boom" } }), {
+      status: 429,
+      headers: { "content-type": "application/json" },
+    }))
+    expect((await apiClient.get("/api/v1/x").catch((e) => e)).retryAfter).toBeNull()
+
+    fetch.mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "boom" } }), {
+      status: 429,
+      headers: { "content-type": "application/json", "Retry-After": "soon" },
+    }))
+    expect((await apiClient.get("/api/v1/x").catch((e) => e)).retryAfter).toBeNull()
+  })
+
   it("parses a JSON error body once and preserves its structured data", async () => {
     const payload = {
       error: { code: "invalid_preset", message: "Preset validation failed" },

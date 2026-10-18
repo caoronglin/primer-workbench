@@ -1,0 +1,86 @@
+{
+  "fingerprint": {
+    "python": "3.14.8",
+    "python_build": "main",
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+    "kernel": "7.0.0-38-generic",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "cpu_count_logical": 256,
+    "mem_total": "1051887600 kB",
+    "scratch_fs_type": "ext2/ext3",
+    "measured_at": "2026-10-18T00:51:52+0800",
+    "git_head": "0d7c117"
+  },
+  "target": "4_genome_library_list",
+  "synthetic": true,
+  "seed": 20261018,
+  "repeats": 30,
+  "levels": {
+    "1000": {
+      "rows": 1000,
+      "metadata_bytes_on_disk": 542640,
+      "payload_bytes": 594653,
+      "bytes_per_row": 594.7,
+      "cold_cache_p50_p95_ms": {
+        "n": 30,
+        "unit": "ms",
+        "p50": 208.3455,
+        "p95": 240.8231,
+        "min": 197.5305,
+        "max": 278.0101,
+        "mean": 211.9605
+      },
+      "hot_cache_p50_p95_ms": {
+        "n": 30,
+        "unit": "ms",
+        "p50": 122.9144,
+        "p95": 151.2223,
+        "min": 117.0824,
+        "max": 186.4088,
+        "mean": 126.4935
+      },
+      "cold_cache_rchar_bytes": 16279314,
+      "cold_cache_syscr": 60002,
+      "hot_cache_rchar_bytes": 115,
+      "fresh_process_first_call_ms": {
+        "rows": 1000,
+        "first_ms": 214.48856906499714,
+        "second_ms": 117.17988504096866
+      },
+      "repeats": 30
+    },
+    "10000": {
+      "rows": 10000,
+      "metadata_bytes_on_disk": 5455685,
+      "payload_bytes": 5975698,
+      "bytes_per_row": 597.6,
+      "cold_cache_p50_p95_ms": {
+        "n": 30,
+        "unit": "ms",
+        "p50": 2276.4722,
+        "p95": 2361.1768,
+        "min": 2184.0276,
+        "max": 2392.2733,
+        "mean": 2279.3538
+      },
+      "hot_cache_p50_p95_ms": {
+        "n": 30,
+        "unit": "ms",
+        "p50": 1452.041,
+        "p95": 1537.8077,
+        "min": 1345.0917,
+        "max": 1542.9007,
+        "mean": 1445.2379
+      },
+      "cold_cache_rchar_bytes": 163670668,
+      "cold_cache_syscr": 600002,
+      "hot_cache_rchar_bytes": 120,
+      "fresh_process_first_call_ms": {
+        "rows": 10000,
+        "first_ms": 2216.9415410608053,
+        "second_ms": 1387.1526989387348
+      },
+      "repeats": 30
+    }
+  }
+}
