@@ -26,8 +26,11 @@
 
 ## 慢盘/冷盘限制（诚实记录）
 
-本机没有 root/块设备控制权限，无法 `drop_caches`、无法切换慢速块设备或注入 I/O 延迟；
-上面的「冷缓存」只是 `posix_fadvise(DONTNEED)` 后的软件缓存状态，**不等于慢盘**。
+> **第 51 轮更正**：本机 `posix_fadvise(POSIX_FADV_DONTNEED)` **不驱逐任何页**（mincore 驻留 1.0 → 1.0；
+> 用 `O_DIRECT` 写出的控制文件驻留为 0.0，证明探针本身可信）。因此本文件的「冷缓存」数字其实是**热缓存**。
+> 真实冷缓存（cgroup v2 `memory.reclaim`）与设备基线（O_DIRECT 210.2 MB/s vs buffered 11,603.2 MB/s）见
+> [慢盘/冷缓存证据](../2026-10-18-slow-disk-cold-cache/README.md)。
+> 本机没有 root/块设备控制权限，无法 `drop_caches`、无法切换慢速块设备或注入 I/O 延迟；慢盘仍未验证。
 真实慢盘/冷盘测量需要：可 drop caches 的主机或 cgroup/io 限制、或 `tc`/FUSE 注入延迟；
 本轮未完成，不能把 fadvise 数字写成慢盘结论。
 

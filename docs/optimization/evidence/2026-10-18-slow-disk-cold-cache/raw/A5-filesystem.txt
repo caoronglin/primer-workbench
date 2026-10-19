@@ -1,0 +1,43 @@
+=== filesystem backing the library + real data ===
+TARGET                             SOURCE                            FSTYPE OPTIONS
+/mnt/data02/T25ronglin/code/primer /dev/sdb[/T25ronglin/code/primer] ext4   rw,nosuid,nodev,relatime,quota,usrquota
+
+TARGET                             SOURCE                            FSTYPE OPTIONS
+/mnt/data02/T25ronglin/code/primer /dev/sdb[/T25ronglin/code/primer] ext4   rw,nosuid,nodev,relatime,quota,usrquota
+
+=== kernel / memory ===
+Linux HPC20D509 7.0.0-38-generic #38-Ubuntu SMP PREEMPT_DYNAMIC Fri Sep  4 09:10:14 UTC 2026 x86_64 GNU/Linux
+               total        used        free      shared  buff/cache   available
+内存：          1003          63          47          10         908         940
+交换：             0           0           0
+
+=== block device backing the mount (if any) ===
+NAME   TYPE ROTA   SIZE MOUNTPOINT
+loop0  loop    0     4K /snap/bare/5
+loop2  loop    0  13.1M /snap/canonical-livepatch/414
+loop3  loop    0    74M /snap/core22/2437
+loop4  loop    0    74M /snap/core22/2955
+loop5  loop    0  66.8M /snap/core24/1643
+loop6  loop    0  66.8M /snap/core24/2124
+loop7  loop    0 260.8M /snap/firefox/8863
+loop8  loop    0 262.3M /snap/firefox/9036
+loop9  loop    0 614.5M /snap/gnome-46-2404/164
+loop10 loop    0 615.3M /snap/gnome-46-2404/168
+loop11 loop    0  91.7M /snap/gtk-common-themes/1535
+loop12 loop    0   402M /snap/mesa-2404/1839
+loop13 loop    0   395M /snap/mesa-2404/1165
+loop14 loop    0  50.3M /snap/snapd/27738
+loop15 loop    0  44.7M /snap/snapd/28254
+loop16 loop    0 149.8M /snap/yazi/939
+loop17 loop    0  13.2M /snap/canonical-livepatch/418
+sda    disk    1  14.6T /mnt/data01
+sdb    disk    1  14.6T /mnt/data02
+sdc    disk    1  14.6T /mnt/data03
+sdd    disk    1  14.6T /mnt/data04
+sde    disk    1  14.6T /mnt/data05
+sdf    disk    1  14.6T /mnt/data06
+sdg    disk    1  14.6T /mnt/data07
+sdh    disk    1   7.3T /mnt/backup
+sdi    disk    0 446.6G 
+├─sdi1 part    0   512M /boot/efi
+└─sdi2 part    0 446.1G /

@@ -47,7 +47,11 @@ features 172,175→7,566 B（22.76×）、2 MB region 2,000,278→512,882 B（3.
 | `list_genomes_page(limit=50)` | 123.4 ms | 0.5 ms |
 | `list_genomes_summary_page(limit=50)` | 0.8 ms | 0.5 ms |
 
-**慢盘/冷盘未验证**：本机无 root/块设备/cgroup 控制，无法 drop caches 或注入 I/O 延迟；fadvise 只是软件冷缓存。
+**慢盘未验证；冷缓存已于第 51 轮更正**：本机无 root，无法 drop caches 或注入 I/O 延迟。
+> **第 51 轮更正**：本机 `posix_fadvise(POSIX_FADV_DONTNEED)` **不驱逐任何页**（`mincore` 驻留 1.0 → 1.0；
+> 用 `O_DIRECT` 写出的控制文件驻留为 0.0，证明探针本身可信）。因此本节与下面 10k 库一节的「冷缓存」数字
+> 实际是**热缓存**。真实冷缓存（cgroup v2 `memory.reclaim`）与设备基线（O_DIRECT 210.2 MB/s vs buffered
+> 11,603.2 MB/s）见 [慢盘/冷缓存证据](evidence/2026-10-18-slow-disk-cold-cache/README.md)。
 证据 [10k 冷热列表](evidence/2026-10-18-real-10k-storage/README.md)。
 
 ## 5. 浏览器：密集注释与类型筛选（部分完成）
@@ -79,6 +83,6 @@ repeat 只有 4 条（无分页控件）；键盘可访问性未通过（模板 
 ## 8. 未验证 / 仍开放
 
 - **正式 INP**（可信输入/多轮 P50/P95）；键盘可访问性见第 50 轮（核心键盘路径通过，Tab 需 120 次；正式 INP 仍不达标）。
-- **真实跨网**上传与 gzip 墙钟；慢盘/冷盘（无 root/cgroup，仅软件冷缓存）。
+- **真实跨网**上传与 gzip 墙钟（**第 51 轮已用真实网卡路径 + 真实 socket 代理完成，见 [真实网卡 gzip 证据](evidence/2026-10-18-remote-nic-gzip/README.md)**）；慢盘（无 root/FUSE/loop，未验证）；冷缓存（第 51 轮已用 cgroup `memory.reclaim` 完成）。
 - repeat 分页/多次类型切换；>500k 行 CDS 的真实注释库未验证（B73 默认仍单遍）。
 - 远程 RTT 下 8×1 MiB 的前端并发阈值（9 块）是否需要调整，未改产品。

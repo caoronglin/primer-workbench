@@ -1,0 +1,728 @@
+{
+  "kind": "final-stage2",
+  "atMs": 114193,
+  "at": "2026-10-19T12:45:33.388Z",
+  "url": "http://127.0.0.1:8833/#/primer-design",
+  "phase": "phase5-nonSearchable:FAILED",
+  "stage": "stage2",
+  "title": "Home/End/PageUp/PageDown + Shift+Tab reverse reachability, searchable vs non-searchable",
+  "startedAt": "2026-10-19T12:43:54.889Z",
+  "pageUrl": "http://127.0.0.1:8833/#/primer-design",
+  "phases": {
+    "targets": {
+      "typeTrigger": {
+        "present": true,
+        "options": null,
+        "searchable": null,
+        "text": "全部"
+      },
+      "windowTrigger": {
+        "present": true,
+        "text": "10 kb"
+      },
+      "templateTrigger": {
+        "present": true,
+        "text": "mazie_b73_v5_gnome"
+      }
+    },
+    "tabbableCount": 123,
+    "forwardTabWalk": {
+      "tabbableCount": 123,
+      "firstTabbable": "BUTTON aria-label=引物设计（单）",
+      "presses": 64,
+      "reachedTypeTrigger": true,
+      "reachedAtPress": 64,
+      "path": [
+        {
+          "step": 0,
+          "via": "synthetic focus on first tabbable",
+          "active": "BUTTON aria-label=引物设计（单）"
+        },
+        {
+          "step": 1,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=引物设计（多）"
+        },
+        {
+          "step": 2,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=环状扩增"
+        },
+        {
+          "step": 3,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=模板库"
+        },
+        {
+          "step": 4,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=参数模板"
+        },
+        {
+          "step": 5,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=特异性检查"
+        },
+        {
+          "step": 6,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=质量复核"
+        },
+        {
+          "step": 7,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=热力学检查"
+        },
+        {
+          "step": 8,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=任务历史"
+        },
+        {
+          "step": 9,
+          "via": "trusted Tab",
+          "active": "SUMMARY aria-label=其他功能 ⋯"
+        },
+        {
+          "step": 10,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=展开导航栏"
+        },
+        {
+          "step": 11,
+          "via": "trusted Tab",
+          "active": "BUTTON 载入序列"
+        },
+        {
+          "step": 12,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=Switch to English"
+        },
+        {
+          "step": 13,
+          "via": "trusted Tab",
+          "active": "A aria-label=使用说明"
+        },
+        {
+          "step": 14,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=调色盘"
+        },
+        {
+          "step": 15,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=切换主题"
+        },
+        {
+          "step": 16,
+          "via": "trusted Tab",
+          "active": "BUTTON 上传"
+        },
+        {
+          "step": 17,
+          "via": "trusted Tab",
+          "active": "BUTTON 重置"
+        },
+        {
+          "step": 18,
+          "via": "trusted Tab",
+          "active": "BUTTON #reference-genome role=combobox aria-label=参考模板 mazie_b73_v5_gnome"
+        },
+        {
+          "step": 19,
+          "via": "trusted Tab",
+          "active": "BUTTON 删除参考"
+        },
+        {
+          "step": 20,
+          "via": "trusted Tab",
+          "active": "BUTTON role=switch aria-label=按染色体坐标设计"
+        },
+        {
+          "step": 21,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=查看说明: 区间坐标"
+        },
+        {
+          "step": 22,
+          "via": "trusted Tab",
+          "active": "BUTTON #coordinate-seqid role=combobox chr1"
+        },
+        {
+          "step": 23,
+          "via": "trusted Tab",
+          "active": "INPUT #coordinate-position"
+        },
+        {
+          "step": 24,
+          "via": "trusted Tab",
+          "active": "BUTTON role=switch aria-label=自定义区间"
+        },
+        {
+          "step": 25,
+          "via": "trusted Tab",
+          "active": "INPUT #design-coordinate-upstream"
+        },
+        {
+          "step": 26,
+          "via": "trusted Tab",
+          "active": "INPUT #design-coordinate-downstream"
+        },
+        {
+          "step": 27,
+          "via": "trusted Tab",
+          "active": "BUTTON 提取区域"
+        },
+        {
+          "step": 28,
+          "via": "trusted Tab",
+          "active": "BUTTON 保存为模板"
+        },
+        {
+          "step": 29,
+          "via": "trusted Tab",
+          "active": "BUTTON 载入示例序列"
+        },
+        {
+          "step": 30,
+          "via": "trusted Tab",
+          "active": "TEXTAREA #design-sequence"
+        },
+        {
+          "step": 31,
+          "via": "trusted Tab",
+          "active": "INPUT #design-num-return"
+        },
+        {
+          "step": 32,
+          "via": "trusted Tab",
+          "active": "BUTTON #design-task-mode role=combobox PCR 引物对"
+        },
+        {
+          "step": 33,
+          "via": "trusted Tab",
+          "active": "BUTTON #design-primer-type role=combobox 正反向引物对"
+        },
+        {
+          "step": 34,
+          "via": "trusted Tab",
+          "active": "INPUT aria-label=最小"
+        },
+        {
+          "step": 35,
+          "via": "trusted Tab",
+          "active": "INPUT aria-label=最大"
+        },
+        {
+          "step": 36,
+          "via": "trusted Tab",
+          "active": "INPUT aria-label=最小"
+        },
+        {
+          "step": 37,
+          "via": "trusted Tab",
+          "active": "INPUT aria-label=最优"
+        },
+        {
+          "step": 38,
+          "via": "trusted Tab",
+          "active": "INPUT aria-label=最大"
+        },
+        {
+          "step": 39,
+          "via": "trusted Tab",
+          "active": "INPUT aria-label=最小"
+        },
+        {
+          "step": 40,
+          "via": "trusted Tab",
+          "active": "INPUT aria-label=最优"
+        },
+        {
+          "step": 41,
+          "via": "trusted Tab",
+          "active": "INPUT aria-label=最大"
+        },
+        {
+          "step": 42,
+          "via": "trusted Tab",
+          "active": "INPUT aria-label=最小"
+        },
+        {
+          "step": 43,
+          "via": "trusted Tab",
+          "active": "INPUT aria-label=最大"
+        },
+        {
+          "step": 44,
+          "via": "trusted Tab",
+          "active": "BUTTON #design-terminal-gc role=switch"
+        },
+        {
+          "step": 45,
+          "via": "trusted Tab",
+          "active": "BUTTON #design-auto-optimize role=switch"
+        },
+        {
+          "step": 46,
+          "via": "trusted Tab",
+          "active": "BUTTON #design-boundary-protection role=switch"
+        },
+        {
+          "step": 47,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=查看说明: 区间坐标"
+        },
+        {
+          "step": 48,
+          "via": "trusted Tab",
+          "active": "INPUT #design-included-regions"
+        },
+        {
+          "step": 49,
+          "via": "trusted Tab",
+          "active": "INPUT #design-target-regions"
+        },
+        {
+          "step": 50,
+          "via": "trusted Tab",
+          "active": "INPUT #design-excluded-regions"
+        },
+        {
+          "step": 51,
+          "via": "trusted Tab",
+          "active": "SUMMARY 三个区域的含义展开查看区域用途与坐标"
+        },
+        {
+          "step": 52,
+          "via": "trusted Tab",
+          "active": "BUTTON #design-explain-results role=switch"
+        },
+        {
+          "step": 53,
+          "via": "trusted Tab",
+          "active": "INPUT aria-label=特异性允许序列差异数"
+        },
+        {
+          "step": 54,
+          "via": "trusted Tab",
+          "active": "SUMMARY 特异性预筛策略"
+        },
+        {
+          "step": 55,
+          "via": "trusted Tab",
+          "active": "BUTTON 设计引物"
+        },
+        {
+          "step": 56,
+          "via": "trusted Tab",
+          "active": "BUTTON 高级参数169"
+        },
+        {
+          "step": 57,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=知道了"
+        },
+        {
+          "step": 58,
+          "via": "trusted Tab",
+          "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb"
+        },
+        {
+          "step": 59,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=重置缩放 100%"
+        },
+        {
+          "step": 60,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=放大图谱"
+        },
+        {
+          "step": 61,
+          "via": "trusted Tab",
+          "active": "BUTTON aria-label=导出 SVG"
+        },
+        {
+          "step": 62,
+          "via": "trusted Tab",
+          "active": "BUTTON 隐藏重复序列"
+        },
+        {
+          "step": 63,
+          "via": "trusted Tab",
+          "active": "BUTTON role=combobox aria-label=每页条数 testid=feature-page-size 500 条"
+        },
+        {
+          "step": 64,
+          "via": "trusted Tab",
+          "active": "BUTTON role=combobox aria-label=注释类型 全部"
+        }
+      ],
+      "note": "the first element is focused synthetically only to enter the tab ring; every Tab after that is trusted"
+    },
+    "closedTypeTrigger": {
+      "error": "el.getAttribute is not a function"
+    },
+    "openTypeTrigger": {
+      "error": "el.getAttribute is not a function"
+    },
+    "reverseTabWalk": {
+      "tabbableCount": 124,
+      "lastTabbable": "g role=button aria-label=目标位点 目标位点目标位点：chr1:1,00",
+      "presses": 54,
+      "reachedTypeTrigger": true,
+      "reachedAtPress": 54,
+      "shiftKeyActuallySeen": true,
+      "path": [
+        {
+          "step": 0,
+          "via": "synthetic focus on last tabbable",
+          "active": "g role=button aria-label=目标位点 目标位点目标位点：chr1:1,00"
+        },
+        {
+          "step": 1,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=目标区域 目标区域 4999-5000"
+        },
+        {
+          "step": 2,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=包含区域 包含区域 4499-5500"
+        },
+        {
+          "step": 3,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_P002 9837-10000 Zm00001eb000210_P0"
+        },
+        {
+          "step": 4,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T002.exon.7 9837-10000 Zm00001eb000210_T0"
+        },
+        {
+          "step": 5,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_P001 9837-10000 Zm00001eb000210_P0"
+        },
+        {
+          "step": 6,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T001.exon.7 9837-10000 Zm00001eb000210_T0"
+        },
+        {
+          "step": 7,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_P002 9491-9671 Zm00001eb000210_P0"
+        },
+        {
+          "step": 8,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T002.exon.6 9491-9671 Zm00001eb000210_T0"
+        },
+        {
+          "step": 9,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_P001 9491-9671 Zm00001eb000210_P0"
+        },
+        {
+          "step": 10,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T001.exon.6 9491-9671 Zm00001eb000210_T0"
+        },
+        {
+          "step": 11,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_P002 9248-9383 Zm00001eb000210_P0"
+        },
+        {
+          "step": 12,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T002.exon.5 9248-9383 Zm00001eb000210_T0"
+        },
+        {
+          "step": 13,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_P001 9248-9383 Zm00001eb000210_P0"
+        },
+        {
+          "step": 14,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T001.exon.5 9248-9383 Zm00001eb000210_T0"
+        },
+        {
+          "step": 15,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_P002 9035-9173 Zm00001eb000210_P0"
+        },
+        {
+          "step": 16,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T002.exon.4 9035-9173 Zm00001eb000210_T0"
+        },
+        {
+          "step": 17,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_P001 9035-9173 Zm00001eb000210_P0"
+        },
+        {
+          "step": 18,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T001.exon.4 9035-9173 Zm00001eb000210_T0"
+        },
+        {
+          "step": 19,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_P001 8814-8931 Zm00001eb000210_P0"
+        },
+        {
+          "step": 20,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T001.exon.3 8814-8931 Zm00001eb000210_T0"
+        },
+        {
+          "step": 21,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_P002 8808-8931 Zm00001eb000210_P0"
+        },
+        {
+          "step": 22,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T002.exon.3 8795-8931 Zm00001eb000210_T0"
+        },
+        {
+          "step": 23,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=chr1:five_prime_UTR:1003796-1003808 8795-8808 chr1:five_prime_UT"
+        },
+        {
+          "step": 24,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T002.exon.2 8575-8695 Zm00001eb000210_T0"
+        },
+        {
+          "step": 25,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=chr1:five_prime_UTR:1003576-1003695 8575-8695 chr1:five_prime_UT"
+        },
+        {
+          "step": 26,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_P001 8575-8695 Zm00001eb000210_P0"
+        },
+        {
+          "step": 27,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T001.exon.2 8575-8695 Zm00001eb000210_T0"
+        },
+        {
+          "step": 28,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_P001 8403-8463 Zm00001eb000210_P0"
+        },
+        {
+          "step": 29,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T002.exon.1 8107-8463 Zm00001eb000210_T0"
+        },
+        {
+          "step": 30,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=chr1:five_prime_UTR:1003108-1003463 8107-8463 chr1:five_prime_UT"
+        },
+        {
+          "step": 31,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210_T001.exon.1 8107-8463 Zm00001eb000210_T0"
+        },
+        {
+          "step": 32,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=chr1:five_prime_UTR:1003108-1003403 8107-8403 chr1:five_prime_UT"
+        },
+        {
+          "step": 33,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=1 0-10000 1 0-10000"
+        },
+        {
+          "step": 34,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=CDS 9837-10000 CDS 9837-10000"
+        },
+        {
+          "step": 35,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=外显子 9837-10000 CDS 9837-10000外显子 "
+        },
+        {
+          "step": 36,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=CDS 9491-9671 CDS 9491-9671"
+        },
+        {
+          "step": 37,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=外显子 9491-9671 CDS 9491-9671外显子 9"
+        },
+        {
+          "step": 38,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=CDS 9248-9383 CDS 9248-9383"
+        },
+        {
+          "step": 39,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=外显子 9248-9383 CDS 9248-9383外显子 9"
+        },
+        {
+          "step": 40,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=CDS 9035-9173 CDS 9035-9173"
+        },
+        {
+          "step": 41,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=外显子 9035-9173 CDS 9035-9173外显子 9"
+        },
+        {
+          "step": 42,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=CDS 8814-8931 CDS 8814-8931"
+        },
+        {
+          "step": 43,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=外显子 8814-8931 CDS 8814-8931外显子 8"
+        },
+        {
+          "step": 44,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=CDS 8575-8695 CDS 8575-8695"
+        },
+        {
+          "step": 45,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=外显子 8575-8695 CDS 8575-8695外显子 8"
+        },
+        {
+          "step": 46,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=CDS 8403-8463 CDS 8403-8463"
+        },
+        {
+          "step": 47,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=外显子 8107-8463 CDS 8403-8463外显子 8"
+        },
+        {
+          "step": 48,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=Zm00001eb000210 Zm00001eb000210Zm0"
+        },
+        {
+          "step": 49,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=TE / 重复序列：TE_00012863 TE / 重复序列：TE_00012"
+        },
+        {
+          "step": 50,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=TE / 重复序列：chr6_D_43881252 TE / 重复序列：chr6_D_4"
+        },
+        {
+          "step": 51,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=TE / 重复序列：DTA_ZM00208_consensus TE / 重复序列：DTA_ZM00"
+        },
+        {
+          "step": 52,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=TE / 重复序列：grande_AC200214_6803 TE / 重复序列：grande_A"
+        },
+        {
+          "step": 53,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "g role=button aria-label=参考序列 参考序列参考序列"
+        },
+        {
+          "step": 54,
+          "via": "trusted Shift+Tab",
+          "shiftKeySeen": true,
+          "active": "BUTTON role=combobox aria-label=注释类型 全部"
+        }
+      ],
+      "note": "the LAST element is focused synthetically only to enter the tab ring; every Shift+Tab after that is trusted. The walk stops at the first tabbable element because one more Shift+Tab would leave the page for browser chrome."
+    },
+    "nonSearchableWindow": {
+      "error": "el.getAttribute is not a function"
+    },
+    "templateCombobox": {
+      "opened": true,
+      "optionCount": 3,
+      "searchableByRule": false,
+      "searchInputPresent": false,
+      "options": [
+        "Gmax_880_v6.0.fa",
+        "Ntabacumvar_NtaSR1v1.0.fa",
+        "mazie_b73_v5_gnome"
+      ],
+      "afterEscapeActive": "BUTTON #reference-genome role=combobox aria-label=参考模板 mazie_b73_v5_gnome"
+    }
+  },
+  "finishedAt": "2026-10-19T12:45:33.388Z",
+  "_collectorSeq": 527
+}

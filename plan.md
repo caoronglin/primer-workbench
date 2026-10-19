@@ -1122,3 +1122,33 @@ BUG/性能加固轮；Docker/跨平台项继续关闭。工作树仍未提交、
 - **门禁**：无产品/测试变更，沿用第 49 轮后端 **1950 passed / exit 0** 与第 45 轮前端 **627 tests / 87 files**；Ruff/版本同步/文档链接复核通过。
 - **仍开放**：正式 INP（≥50 交互/98th percentile/throttling）、Escape 焦点归还复现、键盘 Shift+Tab/Home/End、120 Tab 改进、repeat 分页、慢盘/冷盘、真实跨网 RTT/gzip、>500k CDS 真实库。
 - 完整验证记录：[第 50 轮](docs/optimization/2026-10-18-round50-keyboard-inp-repeat.md)。
+
+## 73. 2026-10-18 第 51 轮：真实冷缓存 / 真实网卡 gzip / >500k CDS 大库 / 键盘与 repeat 分页 / 实验室 INP
+
+证据轮；**无产品代码变更**（只有证据脚本与文档更正）。Docker/跨平台项继续关闭。基线 `b353a19`。
+
+- **反证（先做的一步）**：第 49 轮的「冷缓存」用 `posix_fadvise(DONTNEED)` 制造，本轮 `mincore` 实测**驻留 1.0 → 1.0，完全没驱逐**；
+  用 `O_DIRECT` 写出的控制文件驻留 0.0，证明探针可信。设备真读基线 **O_DIRECT 210.2 MB/s vs buffered 11,603.2 MB/s（55×）**。已更正第 49 轮文档与 10k 库证据。
+- **真实冷缓存（无 root）**：cgroup v2 的 `memory` 控制器委派进 systemd user unit，`memory.reclaim` 可写；
+  关键机制是**页缓存按首次读取它的 cgroup 计费**，所以必须先把库复制成全新目录再预热/回收（对已缓存文件连写 400 次全部 `EAGAIN`）。
+  10k 合成库冷 n=10 / 热 n=5：冷 page50 **P50 168.24 / P95 2,663.10 ms**（热 0.51 ms）、冷全量 **P50 127.53 / P95 1,384.82 ms**（热 116.04 ms）、summary 冷热都在 0.5–0.7 ms（不读每条元数据）。**慢盘仍未验证**（无 sudo/无 `/dev/fuse`/无 `/dev/loop*`）。
+- **真实网卡 gzip / RTT**：后端绑 `0.0.0.0:8832`，loopback 与网卡 `10.133.20.92` 同一进程对照，客户端 `trust_env=False`。实测 RTT loopback 1.0387 ms / 网卡 1.0938 ms（n=30）。
+  loopback + gzip **不压缩**、`Vary: Origin`；网卡 + gzip **压缩**、`Vary: Accept-Encoding, Origin`。
+  压缩比 5.27×/5.47×/22.76×/3.90×。2 MB region 的 gzip 代价全在服务端压缩 CPU（`x-response-time` 两侧都 ~22.5 ms，`zlib level=9` 单独测 1,465.84 ms）。
+  实测交叉点（chunk 模型，真实 socket）：region **单程 63.29 ms / 实测 RTT 181.09 ms / 8.28 Mbit/s**，features 42.22 ms / 138.22 ms / 12.42 Mbit/s。
+  纯 latency 模型两档失败（代理断连），**未验证**。
+- **>500k CDS 库**：合成但结构真实的 **640,169 行 CDS** 库（6 seqid/6 分区/35,379 基因/正负链/phase 非零/多转录本）。
+  包装 `_scan_annotation` 计数证明默认配置**实测走 two-pass**（2 次扫描，`=0` 两次、`=100000000` 一次）；5 基因 × 3 配置 FASTA SHA **逐字节一致**；
+  `SYNPROBE03` 单遍 7.729 s / 364.5 MiB vs two-pass 13.256 s / 243.3 MiB（RSS −33.3%，墙钟 1.72×）；边界 6 用例全对（恰好等于阈值=单遍、−1=two-pass、histogram 回退、两者皆无=保守单遍）。
+- **键盘**：Escape **73 次可信输入 73/73 回到「注释类型」触发器**，BODY/其它 0 次 → **不是 bug**（第 50 轮那次 BODY 落点未复现；microtask 采样早于 `setTimeout 0`，是批处理不是竞态）。
+  Shift+Tab 反向 54 次可达。Home/End 折叠态两类 combobox 一致无效（**实现如此**，APG 可选键）；
+  **展开态 searchable 的 Home/End 全无效而同会话 ArrowDown 生效**（可用性缺口，非 APG 违规），展开态非 searchable Home/End 生效 3/3（对照）。本轮未改产品。
+- **repeat 分页**：三段式扫描找到最密 50 kb 窗口 **chr1:137,225,001–137,275,000（305 条，299 条 `centromeric_repeat`＝着丝粒）**；
+  默认 500 条/页只有 1 页且翻页 disabled，改 100 后 4 页，点「下一页」文案 `1/4→2/4` 且两页 100 个 id **0 交集**（双证据），可原路返回，无空页/无重复。
+  附带：无跳页控件（未验证，控件不存在）；翻页使按钮 disabled 时**焦点掉到 BODY**（可访问性瑕疵，未修）。
+- **实验室 INP（做完但不构成 INP）**：正常 106 次 trusted 交互 / 9 个 4 秒窗口 / 窗口值 P98 **48 ms（rank 9/9＝max）**；限速（CPU 4× + RTT 50 ms + 10 Mbps，CDP 实测生效三条证据）48 次交互 / 5 窗口 / P98 **248 ms（rank 5/5＝max）**；
+  两场景 `constitutes_inp=false`，只能读作「本次运行最差的一次交互」。限速场景 long task 0→14（最长 217 ms）。
+- **门禁**：后端全量 **1950 passed / 1 skipped / 34 deselected, exit 0（348.79 s）**；Ruff、版本同步、`git diff --check` 通过；本轮未改前端，沿用第 45 轮 **627 tests / 87 files**。
+- **仍开放**：可宣称的 INP（需 ≥50 交互 + ≥50 窗口）、真实慢盘、跨主机/广域网测量、
+  searchable combobox 的 Home/End 一致性修复、翻页按钮 disabled 时焦点掉 BODY、跳页控件（产品决策）、gzip 按载荷设阈值（产品决策）。
+- 完整验证记录：[第 51 轮](docs/optimization/2026-10-18-round51-coldcache-nicgzip-largecds-inp.md)。

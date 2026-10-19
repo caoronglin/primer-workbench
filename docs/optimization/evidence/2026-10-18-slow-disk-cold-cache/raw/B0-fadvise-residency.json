@@ -1,0 +1,89 @@
+[
+  {
+    "file": "primer-data/uploads/52/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/Zm-B73-REFERENCE-NAM-5.0_Zm00001eb.1.gff3.gz",
+    "size_bytes": 12251264,
+    "page_size": 4096,
+    "before_any_read": {
+      "resident_pages": 0,
+      "total_pages": 2992,
+      "resident_fraction": 0.0
+    },
+    "after_touch": {
+      "resident_pages": 2992,
+      "total_pages": 2992,
+      "resident_fraction": 1.0
+    },
+    "after_fadvise_dontneed": {
+      "resident_pages": 2992,
+      "total_pages": 2992,
+      "resident_fraction": 1.0
+    },
+    "reread_bytes": 12251264,
+    "reread_ms": 10.0,
+    "reread_MBps": 1226.2,
+    "after_fadvise_and_reread": {
+      "resident_pages": 2992,
+      "total_pages": 2992,
+      "resident_fraction": 1.0
+    },
+    "warm_reread_ms": 1.7
+  },
+  {
+    "file": ".tool-tmp/slowdisk/data/uploads/00/0000000000000000600f136b4b20ff6b5e1c156167e833775deb2534264b5e5d/genome_meta.json",
+    "size_bytes": 538,
+    "page_size": 4096,
+    "before_any_read": {
+      "resident_pages": 1,
+      "total_pages": 1,
+      "resident_fraction": 1.0
+    },
+    "after_touch": {
+      "resident_pages": 1,
+      "total_pages": 1,
+      "resident_fraction": 1.0
+    },
+    "after_fadvise_dontneed": {
+      "resident_pages": 1,
+      "total_pages": 1,
+      "resident_fraction": 1.0
+    },
+    "reread_bytes": 538,
+    "reread_ms": 0.0,
+    "reread_MBps": 21.1,
+    "after_fadvise_and_reread": {
+      "resident_pages": 1,
+      "total_pages": 1,
+      "resident_fraction": 1.0
+    },
+    "warm_reread_ms": 0.0
+  },
+  {
+    "file": "primer-data/uploads/52/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/fasta_index.json",
+    "size_bytes": 111695,
+    "page_size": 4096,
+    "before_any_read": {
+      "resident_pages": 28,
+      "total_pages": 28,
+      "resident_fraction": 1.0
+    },
+    "after_touch": {
+      "resident_pages": 28,
+      "total_pages": 28,
+      "resident_fraction": 1.0
+    },
+    "after_fadvise_dontneed": {
+      "resident_pages": 28,
+      "total_pages": 28,
+      "resident_fraction": 1.0
+    },
+    "reread_bytes": 111695,
+    "reread_ms": 0.1,
+    "reread_MBps": 1473.9,
+    "after_fadvise_and_reread": {
+      "resident_pages": 28,
+      "total_pages": 28,
+      "resident_fraction": 1.0
+    },
+    "warm_reread_ms": 0.0
+  }
+]

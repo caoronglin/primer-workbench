@@ -1,0 +1,16 @@
+=== A1: id ===
+uid=1001(T25ronglin) gid=1003(T) groups=1003(T),65534(nogroup)
+exit=0
+
+=== A1: whoami / groups ===
+T25ronglin
+
+=== A1: sudo -n true ===
+sudo: The "no new privileges" flag is set, which prevents sudo from running as root.
+sudo: If sudo is running in a container, you may need to adjust the container configuration to disable the flag.
+exit=1
+
+=== A1: sudo -n -l ===
+sudo: The "no new privileges" flag is set, which prevents sudo from running as root.
+sudo: If sudo is running in a container, you may need to adjust the container configuration to disable the flag.
+exit=0

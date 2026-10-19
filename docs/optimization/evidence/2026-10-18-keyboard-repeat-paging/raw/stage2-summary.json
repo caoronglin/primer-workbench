@@ -1,0 +1,425 @@
+{
+  "source": "raw/final-stage2.json",
+  "comboboxes_examined": {
+    "注释类型": {
+      "options": 8,
+      "searchable": true,
+      "searchInputWhenOpen": true
+    },
+    "图谱窗口": {
+      "options": 3,
+      "searchable": false,
+      "searchInputWhenOpen": false
+    },
+    "参考模板": {
+      "options": 3,
+      "searchable": false,
+      "searchInputWhenOpen": false,
+      "optionLabels": [
+        "Gmax_880_v6.0.fa",
+        "Ntabacumvar_NtaSR1v1.0.fa",
+        "mazie_b73_v5_gnome"
+      ]
+    }
+  },
+  "closed_state_type_searchable": {
+    "Home": {
+      "presses": 3,
+      "expanded_unchanged": 3,
+      "focus_unchanged_on_trigger": 3,
+      "scroll_unchanged": 3,
+      "listbox_opened": 0
+    },
+    "End": {
+      "presses": 3,
+      "expanded_unchanged": 3,
+      "focus_unchanged_on_trigger": 3,
+      "scroll_unchanged": 3,
+      "listbox_opened": 0
+    },
+    "PageUp": {
+      "presses": 3,
+      "expanded_unchanged": 3,
+      "focus_unchanged_on_trigger": 3,
+      "scroll_unchanged": 3,
+      "listbox_opened": 0
+    },
+    "PageDown": {
+      "presses": 3,
+      "expanded_unchanged": 3,
+      "focus_unchanged_on_trigger": 3,
+      "scroll_unchanged": 3,
+      "listbox_opened": 0
+    }
+  },
+  "open_state_type_searchable": {
+    "openState": {
+      "opened": true,
+      "active": "INPUT",
+      "activeIsSearchInput": true,
+      "searchInputPresent": true,
+      "optionCount": 8,
+      "triggerActiveDescendant": null,
+      "searchActiveDescendant": ":r1p:-option-0"
+    },
+    "rows": {
+      "Home": [
+        {
+          "activeBefore": "INPUT",
+          "activeAfter": "INPUT",
+          "focusIsSearchInput": true,
+          "searchActiveDescendantBefore": ":r1p:-option-0",
+          "searchActiveDescendantAfter": ":r1p:-option-0",
+          "virtualActiveMoved": false,
+          "expanded": "true"
+        },
+        {
+          "activeBefore": "INPUT",
+          "activeAfter": "INPUT",
+          "focusIsSearchInput": true,
+          "searchActiveDescendantBefore": ":r1p:-option-2",
+          "searchActiveDescendantAfter": ":r1p:-option-2",
+          "virtualActiveMoved": false,
+          "expanded": "true"
+        }
+      ],
+      "End": [
+        {
+          "activeBefore": "INPUT",
+          "activeAfter": "INPUT",
+          "focusIsSearchInput": true,
+          "searchActiveDescendantBefore": ":r1p:-option-0",
+          "searchActiveDescendantAfter": ":r1p:-option-0",
+          "virtualActiveMoved": false,
+          "expanded": "true"
+        },
+        {
+          "activeBefore": "INPUT",
+          "activeAfter": "INPUT",
+          "focusIsSearchInput": true,
+          "searchActiveDescendantBefore": ":r1p:-option-2",
+          "searchActiveDescendantAfter": ":r1p:-option-2",
+          "virtualActiveMoved": false,
+          "expanded": "true"
+        }
+      ],
+      "ArrowDown": [
+        {
+          "activeBefore": "INPUT",
+          "activeAfter": "INPUT",
+          "focusIsSearchInput": true,
+          "searchActiveDescendantBefore": ":r1p:-option-0",
+          "searchActiveDescendantAfter": ":r1p:-option-1",
+          "virtualActiveMoved": true,
+          "expanded": "true"
+        },
+        {
+          "activeBefore": "INPUT",
+          "activeAfter": "INPUT",
+          "focusIsSearchInput": true,
+          "searchActiveDescendantBefore": ":r1p:-option-1",
+          "searchActiveDescendantAfter": ":r1p:-option-2",
+          "virtualActiveMoved": true,
+          "expanded": "true"
+        }
+      ]
+    },
+    "escapeWhileOpen": {
+      "key": "Escape",
+      "shiftKey": false,
+      "probeId": 20,
+      "defaultPreventedAtCapture": false,
+      "targetBefore": "INPUT",
+      "activeBefore": "INPUT",
+      "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+      "selectionBefore": 0,
+      "selectionAfter": null,
+      "listboxBefore": true,
+      "listboxAfter": false,
+      "comboboxesBefore": [
+        {
+          "ariaLabel": "参考模板",
+          "testid": null,
+          "id": "reference-genome",
+          "expanded": "false",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": null,
+          "text": "mazie_b73_v5_gnome"
+        },
+        {
+          "ariaLabel": null,
+          "testid": null,
+          "id": "coordinate-seqid",
+          "expanded": "false",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": null,
+          "text": "chr1"
+        },
+        {
+          "ariaLabel": null,
+          "testid": null,
+          "id": "design-task-mode",
+          "expanded": "false",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": "pick_pcr_primers",
+          "text": "PCR 引物对"
+        },
+        {
+          "ariaLabel": null,
+          "testid": null,
+          "id": "design-primer-type",
+          "expanded": "false",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": "pair",
+          "text": "正反向引物对"
+        },
+        {
+          "ariaLabel": "图谱窗口",
+          "testid": null,
+          "id": null,
+          "expanded": "false",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": "10000",
+          "text": "10 kb"
+        },
+        {
+          "ariaLabel": "每页条数",
+          "testid": "feature-page-size",
+          "id": null,
+          "expanded": "false",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": "500",
+          "text": "500 条"
+        },
+        {
+          "ariaLabel": "注释类型",
+          "testid": null,
+          "id": null,
+          "expanded": "true",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": "",
+          "text": "全部"
+        }
+      ],
+      "comboboxesAfter": [
+        {
+          "ariaLabel": "参考模板",
+          "testid": null,
+          "id": "reference-genome",
+          "expanded": "false",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": null,
+          "text": "mazie_b73_v5_gnome"
+        },
+        {
+          "ariaLabel": null,
+          "testid": null,
+          "id": "coordinate-seqid",
+          "expanded": "false",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": null,
+          "text": "chr1"
+        },
+        {
+          "ariaLabel": null,
+          "testid": null,
+          "id": "design-task-mode",
+          "expanded": "false",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": "pick_pcr_primers",
+          "text": "PCR 引物对"
+        },
+        {
+          "ariaLabel": null,
+          "testid": null,
+          "id": "design-primer-type",
+          "expanded": "false",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": "pair",
+          "text": "正反向引物对"
+        },
+        {
+          "ariaLabel": "图谱窗口",
+          "testid": null,
+          "id": null,
+          "expanded": "false",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": "10000",
+          "text": "10 kb"
+        },
+        {
+          "ariaLabel": "每页条数",
+          "testid": "feature-page-size",
+          "id": null,
+          "expanded": "false",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": "500",
+          "text": "500 条"
+        },
+        {
+          "ariaLabel": "注释类型",
+          "testid": null,
+          "id": null,
+          "expanded": "false",
+          "disabled": false,
+          "activeDescendant": null,
+          "value": "",
+          "text": "全部"
+        }
+      ],
+      "scrollBefore": 0,
+      "scrollAfter": 0
+    }
+  },
+  "closed_state_window_nonsearchable": [
+    {
+      "key": "Home",
+      "expanded": "false",
+      "ariaActivedescendant": null,
+      "listboxOpened": false,
+      "scrollY": 0
+    },
+    {
+      "key": "End",
+      "expanded": "false",
+      "ariaActivedescendant": null,
+      "listboxOpened": false,
+      "scrollY": 0
+    },
+    {
+      "key": "PageUp",
+      "expanded": "false",
+      "ariaActivedescendant": null,
+      "listboxOpened": false,
+      "scrollY": 0
+    },
+    {
+      "key": "PageDown",
+      "expanded": "false",
+      "ariaActivedescendant": null,
+      "listboxOpened": false,
+      "scrollY": 0
+    }
+  ],
+  "open_state_window_nonsearchable": [
+    {
+      "key": "ArrowDown",
+      "focusStaysOnTrigger": true,
+      "ariaActivedescendantBefore": ":r1m:-option-0",
+      "ariaActivedescendantAfter": ":r1m:-option-1",
+      "virtualActiveMoved": true,
+      "activeOptionLabel": "20 kb"
+    },
+    {
+      "key": "Home",
+      "focusStaysOnTrigger": true,
+      "ariaActivedescendantBefore": ":r1m:-option-1",
+      "ariaActivedescendantAfter": ":r1m:-option-0",
+      "virtualActiveMoved": true,
+      "activeOptionLabel": "10 kb"
+    },
+    {
+      "key": "End",
+      "focusStaysOnTrigger": true,
+      "ariaActivedescendantBefore": ":r1m:-option-0",
+      "ariaActivedescendantAfter": ":r1m:-option-2",
+      "virtualActiveMoved": true,
+      "activeOptionLabel": "50 kb"
+    },
+    {
+      "key": "ArrowDown",
+      "focusStaysOnTrigger": true,
+      "ariaActivedescendantBefore": ":r1m:-option-2",
+      "ariaActivedescendantAfter": ":r1m:-option-2",
+      "virtualActiveMoved": false,
+      "activeOptionLabel": "50 kb"
+    },
+    {
+      "key": "Home",
+      "focusStaysOnTrigger": true,
+      "ariaActivedescendantBefore": ":r1m:-option-2",
+      "ariaActivedescendantAfter": ":r1m:-option-0",
+      "virtualActiveMoved": true,
+      "activeOptionLabel": "10 kb"
+    }
+  ],
+  "tab_walks": {
+    "forward": {
+      "tabbableCount": 123,
+      "firstTabbable": "BUTTON aria-label=引物设计（单）",
+      "presses": 64,
+      "reachedTypeTrigger": true,
+      "reachedAtPress": 64,
+      "note": "the first element is focused synthetically only to enter the tab ring; every Tab after that is trusted",
+      "measured_in": "stage2-run2"
+    },
+    "reverse": {
+      "tabbableCount": 124,
+      "lastTabbable": "g role=button aria-label=目标位点 目标位点目标位点：chr1:1,00",
+      "presses": 54,
+      "reachedTypeTrigger": true,
+      "reachedAtPress": 54,
+      "shiftKeyActuallySeen": true,
+      "note": "the LAST element is focused synthetically only to enter the tab ring; every Shift+Tab after that is trusted. The walk stops at the first tabbable element because one more Shift+Tab would leave the page for browser chrome.",
+      "measured_in": "stage2-run2"
+    },
+    "reverse_path_head": [
+      {
+        "step": 0,
+        "via": "synthetic focus on last tabbable",
+        "active": "g role=button aria-label=目标位点 目标位点目标位点：chr1:1,00"
+      },
+      {
+        "step": 1,
+        "via": "trusted Shift+Tab",
+        "shiftKeySeen": true,
+        "active": "g role=button aria-label=目标区域 目标区域 4999-5000"
+      },
+      {
+        "step": 2,
+        "via": "trusted Shift+Tab",
+        "shiftKeySeen": true,
+        "active": "g role=button aria-label=包含区域 包含区域 4499-5500"
+      }
+    ],
+    "reverse_path_tail": [
+      {
+        "step": 52,
+        "via": "trusted Shift+Tab",
+        "shiftKeySeen": true,
+        "active": "g role=button aria-label=TE / 重复序列：grande_AC200214_6803 TE / 重复序列：grande_A"
+      },
+      {
+        "step": 53,
+        "via": "trusted Shift+Tab",
+        "shiftKeySeen": true,
+        "active": "g role=button aria-label=参考序列 参考序列参考序列"
+      },
+      {
+        "step": 54,
+        "via": "trusted Shift+Tab",
+        "shiftKeySeen": true,
+        "active": "BUTTON role=combobox aria-label=注释类型 全部"
+      }
+    ]
+  },
+  "derived": {
+    "home_end_moves_virtual_active_option_nonsearchable_open": 3,
+    "home_end_moves_virtual_active_option_searchable_open": 0,
+    "arrowdown_moves_virtual_active_option_searchable_open": 2,
+    "home_end_pageup_pagedown_do_anything_when_closed": 0
+  }
+}

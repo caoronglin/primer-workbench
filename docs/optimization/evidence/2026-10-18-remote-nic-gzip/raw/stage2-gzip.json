@@ -1,0 +1,3225 @@
+{
+  "stage": "stage2-gzip",
+  "generated_at": "2026-10-19T19:57:20+0800",
+  "host": {
+    "hostname": "HPC20D509",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "nproc": 256,
+    "kernel": "7.0.0-38-generic",
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+    "python": "3.14.8",
+    "ip_br_addr": "lo               UNKNOWN        127.0.0.1/8 ::1/128 \neno8303          UP             10.133.20.92/22 fe80::b14a:f675:6a75:1665/64 \neno8403          DOWN           \ntailscale0       UNKNOWN        100.77.182.76/32 fd7a:115c:a1e0::32:8c31/128 fe80::d082:c322:29f8:7e3f/64",
+    "ip_route": "default via 10.133.20.1 dev eno8303 proto static metric 100 \n10.133.20.0/22 dev eno8303 proto kernel scope link src 10.133.20.92 metric 100",
+    "proxy_env": {
+      "HTTP_PROXY": "http://127.0.0.1:10808",
+      "HTTPS_PROXY": "http://127.0.0.1:10808",
+      "ALL_PROXY": "http://127.0.0.1:10808",
+      "NO_PROXY": "localhost,127.0.0.1,::1,api.minimax.cn,10.0.0.0/8,100.64.0.0/10,[::1]"
+    }
+  },
+  "versions": {
+    "httpx": "0.28.1",
+    "starlette": "1.7.0",
+    "fastapi": "0.141.1",
+    "uvicorn": "0.54.0"
+  },
+  "dataset": {
+    "data_dir": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data",
+    "uploads_dir": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data/uploads",
+    "uploads_is_symlink": true,
+    "uploads_target": "/mnt/data02/T25ronglin/code/primer/primer-data/uploads",
+    "candidate_genome_dirs": [
+      {
+        "name": "52",
+        "resolved": "/mnt/data02/T25ronglin/code/primer/primer-data/uploads/52"
+      },
+      {
+        "name": "79",
+        "resolved": "/mnt/data02/T25ronglin/code/primer/primer-data/uploads/79"
+      },
+      {
+        "name": "dd",
+        "resolved": "/mnt/data02/T25ronglin/code/primer/primer-data/uploads/dd"
+      },
+      {
+        "name": "fd",
+        "resolved": "/mnt/data02/T25ronglin/code/primer/primer-data/uploads/fd"
+      }
+    ]
+  },
+  "setup": {
+    "backend": ".venv/bin/python -m primer3.web --no-browser --host 0.0.0.0 --port 8832",
+    "data_dir": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data",
+    "nic_ip": "10.133.20.92",
+    "nic_iface": "eno8303",
+    "repeats": 5,
+    "zlib_repeats": 5,
+    "note": "The backend binds 0.0.0.0 so the SAME server process is reachable on 127.0.0.1 (client seen as loopback -> gzip exempt) and on the LAN address (client seen as 10.133.20.92 -> gzip applied).  Binding only the LAN address leaves no 127.0.0.1 listener, which would make the loopback control impossible on the same port."
+  },
+  "health": {
+    "ok": true,
+    "url": "http://127.0.0.1:8832/api/v1/health",
+    "attempts": {
+      "status": 200,
+      "body": "{\"status\":\"ok\",\"service\":\"primer-web\"}"
+    },
+    "body": {
+      "status": "ok",
+      "service": "primer-web"
+    }
+  },
+  "store": {
+    "total": 3,
+    "genomes": [
+      {
+        "genome_id": "fdc8c5db423929d9a959505284c21d82e9834ee90679636a786c26d13525ee2b",
+        "name": "Gmax_880_v6.0.fa",
+        "file_size": 1023768017
+      },
+      {
+        "genome_id": "dd3af60fd17f4c4c0a50d0d0e849ea6c226b6732b0f8b80836192fe7fc85c1ec",
+        "name": "Ntabacumvar_NtaSR1v1.0.fa",
+        "file_size": 4394304347
+      },
+      {
+        "genome_id": "52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+        "name": "mazie_b73_v5_gnome",
+        "file_size": 2209359010
+      }
+    ]
+  },
+  "endpoints": {
+    "genomes": {
+      "label": "GET /api/v1/genomes",
+      "path": "/api/v1/genomes",
+      "cells": {
+        "loopback|gzip": {
+          "client": "loopback",
+          "peer_ip": "127.0.0.1",
+          "accept_encoding": "gzip",
+          "url": "http://127.0.0.1:8832/api/v1/genomes",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 80465,
+            "content_encoding": null,
+            "content_length": "80465",
+            "transfer_encoding": null,
+            "vary": "Origin",
+            "x_response_time_s": "0.0066",
+            "ttfb_ms": 7.7256,
+            "wall_ms": 8.056
+          },
+          "wall_ms": [
+            6.8207,
+            5.8147,
+            6.07,
+            5.8999,
+            5.9328
+          ],
+          "ttfb_ms": [
+            6.6782,
+            5.6783,
+            5.9184,
+            5.7504,
+            5.7954
+          ],
+          "x_response_time_s": [
+            0.005,
+            0.0051,
+            0.0052,
+            0.005,
+            0.0052
+          ],
+          "wire_bytes": [
+            80465,
+            80465,
+            80465,
+            80465,
+            80465
+          ],
+          "content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "vary": [
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.0
+          ],
+          "json_parse_ms": [
+            0.2948
+          ],
+          "decoded_bytes": [
+            80465
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 80465,
+            "output_bytes": 15261,
+            "ms": {
+              "n": 5,
+              "p50": 1.502,
+              "p95": 1.5811,
+              "min": 1.4966,
+              "max": 1.5811,
+              "mean": 1.5241,
+              "median": 1.502,
+              "samples": [
+                1.5811,
+                1.5408,
+                1.502,
+                1.5003,
+                1.4966
+              ]
+            }
+          },
+          "compressed": false,
+          "wire_bytes_unique": [
+            80465
+          ],
+          "vary_unique": [
+            "Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 5.9328,
+            "p95": 6.8207,
+            "min": 5.8147,
+            "max": 6.8207,
+            "mean": 6.1076,
+            "median": 5.9328,
+            "samples": [
+              6.8207,
+              5.8147,
+              6.07,
+              5.8999,
+              5.9328
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 5.7954,
+            "p95": 6.6782,
+            "min": 5.6783,
+            "max": 6.6782,
+            "mean": 5.9641,
+            "median": 5.7954,
+            "samples": [
+              6.6782,
+              5.6783,
+              5.9184,
+              5.7504,
+              5.7954
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.0,
+            "p95": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "samples": [
+              0.0
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 0.2948,
+            "p95": 0.2948,
+            "min": 0.2948,
+            "max": 0.2948,
+            "mean": 0.2948,
+            "median": 0.2948,
+            "samples": [
+              0.2948
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 0.0051,
+            "p95": 0.0052,
+            "min": 0.005,
+            "max": 0.0052,
+            "mean": 0.0051,
+            "median": 0.0051,
+            "samples": [
+              0.005,
+              0.0051,
+              0.0052,
+              0.005,
+              0.0052
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        },
+        "loopback|identity": {
+          "client": "loopback",
+          "peer_ip": "127.0.0.1",
+          "accept_encoding": "identity",
+          "url": "http://127.0.0.1:8832/api/v1/genomes",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 80465,
+            "content_encoding": null,
+            "content_length": "80465",
+            "transfer_encoding": null,
+            "vary": "Origin",
+            "x_response_time_s": "0.0053",
+            "ttfb_ms": 6.0616,
+            "wall_ms": 6.2049
+          },
+          "wall_ms": [
+            5.7956,
+            6.0127,
+            6.1188,
+            5.9423,
+            6.343
+          ],
+          "ttfb_ms": [
+            5.6211,
+            5.8773,
+            5.9687,
+            5.7927,
+            6.1898
+          ],
+          "x_response_time_s": [
+            0.005,
+            0.0052,
+            0.0052,
+            0.0051,
+            0.0055
+          ],
+          "wire_bytes": [
+            80465,
+            80465,
+            80465,
+            80465,
+            80465
+          ],
+          "content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "vary": [
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.0
+          ],
+          "json_parse_ms": [
+            0.3258
+          ],
+          "decoded_bytes": [
+            80465
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 80465,
+            "output_bytes": 15261,
+            "ms": {
+              "n": 5,
+              "p50": 1.5055,
+              "p95": 1.6269,
+              "min": 1.4874,
+              "max": 1.6269,
+              "mean": 1.5473,
+              "median": 1.5055,
+              "samples": [
+                1.6269,
+                1.6255,
+                1.5055,
+                1.4909,
+                1.4874
+              ]
+            }
+          },
+          "compressed": false,
+          "wire_bytes_unique": [
+            80465
+          ],
+          "vary_unique": [
+            "Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 6.0127,
+            "p95": 6.343,
+            "min": 5.7956,
+            "max": 6.343,
+            "mean": 6.0425,
+            "median": 6.0127,
+            "samples": [
+              5.7956,
+              6.0127,
+              6.1188,
+              5.9423,
+              6.343
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 5.8773,
+            "p95": 6.1898,
+            "min": 5.6211,
+            "max": 6.1898,
+            "mean": 5.8899,
+            "median": 5.8773,
+            "samples": [
+              5.6211,
+              5.8773,
+              5.9687,
+              5.7927,
+              6.1898
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.0,
+            "p95": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "samples": [
+              0.0
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 0.3258,
+            "p95": 0.3258,
+            "min": 0.3258,
+            "max": 0.3258,
+            "mean": 0.3258,
+            "median": 0.3258,
+            "samples": [
+              0.3258
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 0.0052,
+            "p95": 0.0055,
+            "min": 0.005,
+            "max": 0.0055,
+            "mean": 0.0052,
+            "median": 0.0052,
+            "samples": [
+              0.005,
+              0.0052,
+              0.0052,
+              0.0051,
+              0.0055
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        },
+        "nic|gzip": {
+          "client": "nic",
+          "peer_ip": "10.133.20.92",
+          "accept_encoding": "gzip",
+          "url": "http://10.133.20.92:8832/api/v1/genomes",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 15280,
+            "content_encoding": "gzip",
+            "content_length": null,
+            "transfer_encoding": "chunked",
+            "vary": "Accept-Encoding, Origin",
+            "x_response_time_s": "0.0052",
+            "ttfb_ms": 7.6788,
+            "wall_ms": 7.7941
+          },
+          "wall_ms": [
+            7.498,
+            7.4386,
+            7.6459,
+            7.6223,
+            7.5534
+          ],
+          "ttfb_ms": [
+            7.3588,
+            7.3049,
+            7.4969,
+            7.4756,
+            7.4156
+          ],
+          "x_response_time_s": [
+            0.0051,
+            0.005,
+            0.005,
+            0.0051,
+            0.0052
+          ],
+          "wire_bytes": [
+            15280,
+            15280,
+            15280,
+            15280,
+            15280
+          ],
+          "content_encoding": [
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip"
+          ],
+          "vary": [
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.1875
+          ],
+          "json_parse_ms": [
+            0.3072
+          ],
+          "decoded_bytes": [
+            80465
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 80465,
+            "output_bytes": 15261,
+            "ms": {
+              "n": 5,
+              "p50": 1.4874,
+              "p95": 1.556,
+              "min": 1.4733,
+              "max": 1.556,
+              "mean": 1.5009,
+              "median": 1.4874,
+              "samples": [
+                1.556,
+                1.5008,
+                1.487,
+                1.4874,
+                1.4733
+              ]
+            }
+          },
+          "compressed": true,
+          "wire_bytes_unique": [
+            15280
+          ],
+          "vary_unique": [
+            "Accept-Encoding, Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 7.5534,
+            "p95": 7.6459,
+            "min": 7.4386,
+            "max": 7.6459,
+            "mean": 7.5516,
+            "median": 7.5534,
+            "samples": [
+              7.498,
+              7.4386,
+              7.6459,
+              7.6223,
+              7.5534
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 7.4156,
+            "p95": 7.4969,
+            "min": 7.3049,
+            "max": 7.4969,
+            "mean": 7.4104,
+            "median": 7.4156,
+            "samples": [
+              7.3588,
+              7.3049,
+              7.4969,
+              7.4756,
+              7.4156
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.1875,
+            "p95": 0.1875,
+            "min": 0.1875,
+            "max": 0.1875,
+            "mean": 0.1875,
+            "median": 0.1875,
+            "samples": [
+              0.1875
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 0.3072,
+            "p95": 0.3072,
+            "min": 0.3072,
+            "max": 0.3072,
+            "mean": 0.3072,
+            "median": 0.3072,
+            "samples": [
+              0.3072
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 0.0051,
+            "p95": 0.0052,
+            "min": 0.005,
+            "max": 0.0052,
+            "mean": 0.0051,
+            "median": 0.0051,
+            "samples": [
+              0.0051,
+              0.005,
+              0.005,
+              0.0051,
+              0.0052
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        },
+        "nic|identity": {
+          "client": "nic",
+          "peer_ip": "10.133.20.92",
+          "accept_encoding": "identity",
+          "url": "http://10.133.20.92:8832/api/v1/genomes",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 80465,
+            "content_encoding": null,
+            "content_length": "80465",
+            "transfer_encoding": null,
+            "vary": "Accept-Encoding, Origin",
+            "x_response_time_s": "0.0055",
+            "ttfb_ms": 6.221,
+            "wall_ms": 6.3103
+          },
+          "wall_ms": [
+            6.0515,
+            5.8297,
+            5.9107,
+            6.0635,
+            6.2952
+          ],
+          "ttfb_ms": [
+            5.951,
+            5.7161,
+            5.8117,
+            5.9509,
+            6.1813
+          ],
+          "x_response_time_s": [
+            0.0053,
+            0.005,
+            0.0051,
+            0.0051,
+            0.0054
+          ],
+          "wire_bytes": [
+            80465,
+            80465,
+            80465,
+            80465,
+            80465
+          ],
+          "content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "vary": [
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.0
+          ],
+          "json_parse_ms": [
+            0.4863
+          ],
+          "decoded_bytes": [
+            80465
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 80465,
+            "output_bytes": 15261,
+            "ms": {
+              "n": 5,
+              "p50": 1.5032,
+              "p95": 1.51,
+              "min": 1.4788,
+              "max": 1.51,
+              "mean": 1.4974,
+              "median": 1.5032,
+              "samples": [
+                1.5059,
+                1.51,
+                1.5032,
+                1.4892,
+                1.4788
+              ]
+            }
+          },
+          "compressed": false,
+          "wire_bytes_unique": [
+            80465
+          ],
+          "vary_unique": [
+            "Accept-Encoding, Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 6.0515,
+            "p95": 6.2952,
+            "min": 5.8297,
+            "max": 6.2952,
+            "mean": 6.0301,
+            "median": 6.0515,
+            "samples": [
+              6.0515,
+              5.8297,
+              5.9107,
+              6.0635,
+              6.2952
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 5.9509,
+            "p95": 6.1813,
+            "min": 5.7161,
+            "max": 6.1813,
+            "mean": 5.9222,
+            "median": 5.9509,
+            "samples": [
+              5.951,
+              5.7161,
+              5.8117,
+              5.9509,
+              6.1813
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.0,
+            "p95": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "samples": [
+              0.0
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 0.4863,
+            "p95": 0.4863,
+            "min": 0.4863,
+            "max": 0.4863,
+            "mean": 0.4863,
+            "median": 0.4863,
+            "samples": [
+              0.4863
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 0.0051,
+            "p95": 0.0054,
+            "min": 0.005,
+            "max": 0.0054,
+            "mean": 0.0052,
+            "median": 0.0051,
+            "samples": [
+              0.0053,
+              0.005,
+              0.0051,
+              0.0051,
+              0.0054
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        }
+      },
+      "assertions": {
+        "loopback_gzip_NOT_compressed": {
+          "ok": true,
+          "observed_content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "wire_bytes": [
+            80465
+          ]
+        },
+        "nic_gzip_IS_compressed": {
+          "ok": true,
+          "observed_content_encoding": [
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip"
+          ],
+          "wire_bytes": [
+            15280
+          ]
+        },
+        "nic_gzip_vary_correct": {
+          "ok": true,
+          "observed_vary": [
+            "Accept-Encoding, Origin"
+          ]
+        },
+        "identity_not_compressed": {
+          "ok": true,
+          "observed_content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "wire_bytes_identical_identity_loopback_and_nic": {
+          "ok": true,
+          "loopback_bytes": [
+            80465
+          ],
+          "nic_identity_bytes": [
+            80465
+          ]
+        }
+      },
+      "all_assertions_ok": true,
+      "compression": {
+        "identity_bytes": 80465,
+        "gzip_bytes": 15280,
+        "ratio": 5.266,
+        "bytes_saved": 65185
+      }
+    },
+    "summary": {
+      "label": "GET /api/v1/genomes?view=summary",
+      "path": "/api/v1/genomes?view=summary",
+      "cells": {
+        "loopback|gzip": {
+          "client": "loopback",
+          "peer_ip": "127.0.0.1",
+          "accept_encoding": "gzip",
+          "url": "http://127.0.0.1:8832/api/v1/genomes?view=summary",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 78429,
+            "content_encoding": null,
+            "content_length": "78429",
+            "transfer_encoding": null,
+            "vary": "Origin",
+            "x_response_time_s": "0.0053",
+            "ttfb_ms": 5.9649,
+            "wall_ms": 6.0881
+          },
+          "wall_ms": [
+            5.7512,
+            5.7784,
+            5.7827,
+            6.0384,
+            6.397
+          ],
+          "ttfb_ms": [
+            5.6069,
+            5.6496,
+            5.6515,
+            5.8966,
+            6.2572
+          ],
+          "x_response_time_s": [
+            0.005,
+            0.005,
+            0.005,
+            0.0052,
+            0.0056
+          ],
+          "wire_bytes": [
+            78429,
+            78429,
+            78429,
+            78429,
+            78429
+          ],
+          "content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "vary": [
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.0
+          ],
+          "json_parse_ms": [
+            0.2499
+          ],
+          "decoded_bytes": [
+            78429
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 78429,
+            "output_bytes": 14320,
+            "ms": {
+              "n": 5,
+              "p50": 1.3937,
+              "p95": 1.4135,
+              "min": 1.3793,
+              "max": 1.4135,
+              "mean": 1.396,
+              "median": 1.3937,
+              "samples": [
+                1.4135,
+                1.4037,
+                1.3898,
+                1.3937,
+                1.3793
+              ]
+            }
+          },
+          "compressed": false,
+          "wire_bytes_unique": [
+            78429
+          ],
+          "vary_unique": [
+            "Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 5.7827,
+            "p95": 6.397,
+            "min": 5.7512,
+            "max": 6.397,
+            "mean": 5.9495,
+            "median": 5.7827,
+            "samples": [
+              5.7512,
+              5.7784,
+              5.7827,
+              6.0384,
+              6.397
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 5.6515,
+            "p95": 6.2572,
+            "min": 5.6069,
+            "max": 6.2572,
+            "mean": 5.8124,
+            "median": 5.6515,
+            "samples": [
+              5.6069,
+              5.6496,
+              5.6515,
+              5.8966,
+              6.2572
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.0,
+            "p95": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "samples": [
+              0.0
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 0.2499,
+            "p95": 0.2499,
+            "min": 0.2499,
+            "max": 0.2499,
+            "mean": 0.2499,
+            "median": 0.2499,
+            "samples": [
+              0.2499
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 0.005,
+            "p95": 0.0056,
+            "min": 0.005,
+            "max": 0.0056,
+            "mean": 0.0052,
+            "median": 0.005,
+            "samples": [
+              0.005,
+              0.005,
+              0.005,
+              0.0052,
+              0.0056
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        },
+        "loopback|identity": {
+          "client": "loopback",
+          "peer_ip": "127.0.0.1",
+          "accept_encoding": "identity",
+          "url": "http://127.0.0.1:8832/api/v1/genomes?view=summary",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 78429,
+            "content_encoding": null,
+            "content_length": "78429",
+            "transfer_encoding": null,
+            "vary": "Origin",
+            "x_response_time_s": "0.0053",
+            "ttfb_ms": 5.9278,
+            "wall_ms": 6.0422
+          },
+          "wall_ms": [
+            5.7199,
+            5.6756,
+            6.0074,
+            8.4744,
+            6.087
+          ],
+          "ttfb_ms": [
+            5.5879,
+            5.5448,
+            5.8622,
+            8.3307,
+            5.9356
+          ],
+          "x_response_time_s": [
+            0.0049,
+            0.0049,
+            0.0052,
+            0.0075,
+            0.0052
+          ],
+          "wire_bytes": [
+            78429,
+            78429,
+            78429,
+            78429,
+            78429
+          ],
+          "content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "vary": [
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.0
+          ],
+          "json_parse_ms": [
+            0.2407
+          ],
+          "decoded_bytes": [
+            78429
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 78429,
+            "output_bytes": 14320,
+            "ms": {
+              "n": 5,
+              "p50": 1.4306,
+              "p95": 1.5055,
+              "min": 1.3866,
+              "max": 1.5055,
+              "mean": 1.4407,
+              "median": 1.4306,
+              "samples": [
+                1.4819,
+                1.5055,
+                1.3991,
+                1.3866,
+                1.4306
+              ]
+            }
+          },
+          "compressed": false,
+          "wire_bytes_unique": [
+            78429
+          ],
+          "vary_unique": [
+            "Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 6.0074,
+            "p95": 8.4744,
+            "min": 5.6756,
+            "max": 8.4744,
+            "mean": 6.3929,
+            "median": 6.0074,
+            "samples": [
+              5.7199,
+              5.6756,
+              6.0074,
+              8.4744,
+              6.087
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 5.8622,
+            "p95": 8.3307,
+            "min": 5.5448,
+            "max": 8.3307,
+            "mean": 6.2522,
+            "median": 5.8622,
+            "samples": [
+              5.5879,
+              5.5448,
+              5.8622,
+              8.3307,
+              5.9356
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.0,
+            "p95": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "samples": [
+              0.0
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 0.2407,
+            "p95": 0.2407,
+            "min": 0.2407,
+            "max": 0.2407,
+            "mean": 0.2407,
+            "median": 0.2407,
+            "samples": [
+              0.2407
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 0.0052,
+            "p95": 0.0075,
+            "min": 0.0049,
+            "max": 0.0075,
+            "mean": 0.0055,
+            "median": 0.0052,
+            "samples": [
+              0.0049,
+              0.0049,
+              0.0052,
+              0.0075,
+              0.0052
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        },
+        "nic|gzip": {
+          "client": "nic",
+          "peer_ip": "10.133.20.92",
+          "accept_encoding": "gzip",
+          "url": "http://10.133.20.92:8832/api/v1/genomes?view=summary",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 14338,
+            "content_encoding": "gzip",
+            "content_length": null,
+            "transfer_encoding": "chunked",
+            "vary": "Accept-Encoding, Origin",
+            "x_response_time_s": "0.0057",
+            "ttfb_ms": 7.8381,
+            "wall_ms": 7.9345
+          },
+          "wall_ms": [
+            7.2538,
+            7.2016,
+            7.137,
+            9.7053,
+            7.9694
+          ],
+          "ttfb_ms": [
+            7.1228,
+            7.0725,
+            6.9949,
+            9.5563,
+            7.8188
+          ],
+          "x_response_time_s": [
+            0.0049,
+            0.0049,
+            0.0049,
+            0.0061,
+            0.0055
+          ],
+          "wire_bytes": [
+            14338,
+            14338,
+            14338,
+            14338,
+            14338
+          ],
+          "content_encoding": [
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip"
+          ],
+          "vary": [
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.1746
+          ],
+          "json_parse_ms": [
+            0.2391
+          ],
+          "decoded_bytes": [
+            78429
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 78429,
+            "output_bytes": 14320,
+            "ms": {
+              "n": 5,
+              "p50": 1.5103,
+              "p95": 1.5359,
+              "min": 1.4941,
+              "max": 1.5359,
+              "mean": 1.5107,
+              "median": 1.5103,
+              "samples": [
+                1.5359,
+                1.5142,
+                1.5103,
+                1.4941,
+                1.4992
+              ]
+            }
+          },
+          "compressed": true,
+          "wire_bytes_unique": [
+            14338
+          ],
+          "vary_unique": [
+            "Accept-Encoding, Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 7.2538,
+            "p95": 9.7053,
+            "min": 7.137,
+            "max": 9.7053,
+            "mean": 7.8534,
+            "median": 7.2538,
+            "samples": [
+              7.2538,
+              7.2016,
+              7.137,
+              9.7053,
+              7.9694
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 7.1228,
+            "p95": 9.5563,
+            "min": 6.9949,
+            "max": 9.5563,
+            "mean": 7.7131,
+            "median": 7.1228,
+            "samples": [
+              7.1228,
+              7.0725,
+              6.9949,
+              9.5563,
+              7.8188
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.1746,
+            "p95": 0.1746,
+            "min": 0.1746,
+            "max": 0.1746,
+            "mean": 0.1746,
+            "median": 0.1746,
+            "samples": [
+              0.1746
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 0.2391,
+            "p95": 0.2391,
+            "min": 0.2391,
+            "max": 0.2391,
+            "mean": 0.2391,
+            "median": 0.2391,
+            "samples": [
+              0.2391
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 0.0049,
+            "p95": 0.0061,
+            "min": 0.0049,
+            "max": 0.0061,
+            "mean": 0.0053,
+            "median": 0.0049,
+            "samples": [
+              0.0049,
+              0.0049,
+              0.0049,
+              0.0061,
+              0.0055
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        },
+        "nic|identity": {
+          "client": "nic",
+          "peer_ip": "10.133.20.92",
+          "accept_encoding": "identity",
+          "url": "http://10.133.20.92:8832/api/v1/genomes?view=summary",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 78429,
+            "content_encoding": null,
+            "content_length": "78429",
+            "transfer_encoding": null,
+            "vary": "Accept-Encoding, Origin",
+            "x_response_time_s": "0.0052",
+            "ttfb_ms": 5.8328,
+            "wall_ms": 5.931
+          },
+          "wall_ms": [
+            5.7193,
+            6.0702,
+            6.0536,
+            6.2887,
+            6.7241
+          ],
+          "ttfb_ms": [
+            5.6212,
+            5.9722,
+            5.9563,
+            6.1789,
+            6.6181
+          ],
+          "x_response_time_s": [
+            0.0049,
+            0.0052,
+            0.0052,
+            0.0054,
+            0.0057
+          ],
+          "wire_bytes": [
+            78429,
+            78429,
+            78429,
+            78429,
+            78429
+          ],
+          "content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "vary": [
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.0
+          ],
+          "json_parse_ms": [
+            0.3749
+          ],
+          "decoded_bytes": [
+            78429
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 78429,
+            "output_bytes": 14320,
+            "ms": {
+              "n": 5,
+              "p50": 1.5168,
+              "p95": 1.5475,
+              "min": 1.5019,
+              "max": 1.5475,
+              "mean": 1.5187,
+              "median": 1.5168,
+              "samples": [
+                1.5475,
+                1.5168,
+                1.5181,
+                1.5019,
+                1.5094
+              ]
+            }
+          },
+          "compressed": false,
+          "wire_bytes_unique": [
+            78429
+          ],
+          "vary_unique": [
+            "Accept-Encoding, Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 6.0702,
+            "p95": 6.7241,
+            "min": 5.7193,
+            "max": 6.7241,
+            "mean": 6.1712,
+            "median": 6.0702,
+            "samples": [
+              5.7193,
+              6.0702,
+              6.0536,
+              6.2887,
+              6.7241
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 5.9722,
+            "p95": 6.6181,
+            "min": 5.6212,
+            "max": 6.6181,
+            "mean": 6.0693,
+            "median": 5.9722,
+            "samples": [
+              5.6212,
+              5.9722,
+              5.9563,
+              6.1789,
+              6.6181
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.0,
+            "p95": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "samples": [
+              0.0
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 0.3749,
+            "p95": 0.3749,
+            "min": 0.3749,
+            "max": 0.3749,
+            "mean": 0.3749,
+            "median": 0.3749,
+            "samples": [
+              0.3749
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 0.0052,
+            "p95": 0.0057,
+            "min": 0.0049,
+            "max": 0.0057,
+            "mean": 0.0053,
+            "median": 0.0052,
+            "samples": [
+              0.0049,
+              0.0052,
+              0.0052,
+              0.0054,
+              0.0057
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        }
+      },
+      "assertions": {
+        "loopback_gzip_NOT_compressed": {
+          "ok": true,
+          "observed_content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "wire_bytes": [
+            78429
+          ]
+        },
+        "nic_gzip_IS_compressed": {
+          "ok": true,
+          "observed_content_encoding": [
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip"
+          ],
+          "wire_bytes": [
+            14338
+          ]
+        },
+        "nic_gzip_vary_correct": {
+          "ok": true,
+          "observed_vary": [
+            "Accept-Encoding, Origin"
+          ]
+        },
+        "identity_not_compressed": {
+          "ok": true,
+          "observed_content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "wire_bytes_identical_identity_loopback_and_nic": {
+          "ok": true,
+          "loopback_bytes": [
+            78429
+          ],
+          "nic_identity_bytes": [
+            78429
+          ]
+        }
+      },
+      "all_assertions_ok": true,
+      "compression": {
+        "identity_bytes": 78429,
+        "gzip_bytes": 14338,
+        "ratio": 5.47,
+        "bytes_saved": 64091
+      }
+    },
+    "features": {
+      "label": "GET /api/v1/genomes/52f0663221e4…/features?limit=500",
+      "path": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?limit=500",
+      "cells": {
+        "loopback|gzip": {
+          "client": "loopback",
+          "peer_ip": "127.0.0.1",
+          "accept_encoding": "gzip",
+          "url": "http://127.0.0.1:8832/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?limit=500",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 172175,
+            "content_encoding": null,
+            "content_length": "172175",
+            "transfer_encoding": null,
+            "vary": "Origin",
+            "x_response_time_s": "14.4635",
+            "ttfb_ms": 14465.0546,
+            "wall_ms": 14465.6155
+          },
+          "wall_ms": [
+            14247.6486,
+            14358.2731,
+            14686.768,
+            14832.1918,
+            14713.0542
+          ],
+          "ttfb_ms": [
+            14247.311,
+            14357.9702,
+            14686.4883,
+            14831.929,
+            14712.7327
+          ],
+          "x_response_time_s": [
+            14.2455,
+            14.3563,
+            14.6851,
+            14.8306,
+            14.7112
+          ],
+          "wire_bytes": [
+            172175,
+            172175,
+            172175,
+            172175,
+            172175
+          ],
+          "content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "vary": [
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.0
+          ],
+          "json_parse_ms": [
+            1.197
+          ],
+          "decoded_bytes": [
+            172175
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 172175,
+            "output_bytes": 7548,
+            "ms": {
+              "n": 5,
+              "p50": 4.3325,
+              "p95": 4.3716,
+              "min": 4.3055,
+              "max": 4.3716,
+              "mean": 4.3315,
+              "median": 4.3325,
+              "samples": [
+                4.3716,
+                4.3325,
+                4.3377,
+                4.3055,
+                4.3102
+              ]
+            }
+          },
+          "compressed": false,
+          "wire_bytes_unique": [
+            172175
+          ],
+          "vary_unique": [
+            "Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 14686.768,
+            "p95": 14832.1918,
+            "min": 14247.6486,
+            "max": 14832.1918,
+            "mean": 14567.5871,
+            "median": 14686.768,
+            "samples": [
+              14247.6486,
+              14358.2731,
+              14686.768,
+              14832.1918,
+              14713.0542
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 14686.4883,
+            "p95": 14831.929,
+            "min": 14247.311,
+            "max": 14831.929,
+            "mean": 14567.2862,
+            "median": 14686.4883,
+            "samples": [
+              14247.311,
+              14357.9702,
+              14686.4883,
+              14831.929,
+              14712.7327
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.0,
+            "p95": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "samples": [
+              0.0
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 1.197,
+            "p95": 1.197,
+            "min": 1.197,
+            "max": 1.197,
+            "mean": 1.197,
+            "median": 1.197,
+            "samples": [
+              1.197
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 14.6851,
+            "p95": 14.8306,
+            "min": 14.2455,
+            "max": 14.8306,
+            "mean": 14.5657,
+            "median": 14.6851,
+            "samples": [
+              14.2455,
+              14.3563,
+              14.6851,
+              14.8306,
+              14.7112
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        },
+        "loopback|identity": {
+          "client": "loopback",
+          "peer_ip": "127.0.0.1",
+          "accept_encoding": "identity",
+          "url": "http://127.0.0.1:8832/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?limit=500",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 172175,
+            "content_encoding": null,
+            "content_length": "172175",
+            "transfer_encoding": null,
+            "vary": "Origin",
+            "x_response_time_s": "14.3755",
+            "ttfb_ms": 14377.2024,
+            "wall_ms": 14377.5366
+          },
+          "wall_ms": [
+            14378.6082,
+            14685.4344,
+            14756.4517,
+            14932.6868,
+            14681.8755
+          ],
+          "ttfb_ms": [
+            14378.3298,
+            14685.0242,
+            14756.1337,
+            14932.3733,
+            14681.448
+          ],
+          "x_response_time_s": [
+            14.3764,
+            14.6837,
+            14.7544,
+            14.9307,
+            14.6794
+          ],
+          "wire_bytes": [
+            172175,
+            172175,
+            172175,
+            172175,
+            172175
+          ],
+          "content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "vary": [
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.0
+          ],
+          "json_parse_ms": [
+            1.3327
+          ],
+          "decoded_bytes": [
+            172175
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 172175,
+            "output_bytes": 7548,
+            "ms": {
+              "n": 5,
+              "p50": 4.3413,
+              "p95": 4.3912,
+              "min": 4.3313,
+              "max": 4.3912,
+              "mean": 4.3494,
+              "median": 4.3413,
+              "samples": [
+                4.3912,
+                4.3413,
+                4.3408,
+                4.3423,
+                4.3313
+              ]
+            }
+          },
+          "compressed": false,
+          "wire_bytes_unique": [
+            172175
+          ],
+          "vary_unique": [
+            "Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 14685.4344,
+            "p95": 14932.6868,
+            "min": 14378.6082,
+            "max": 14932.6868,
+            "mean": 14687.0113,
+            "median": 14685.4344,
+            "samples": [
+              14378.6082,
+              14685.4344,
+              14756.4517,
+              14932.6868,
+              14681.8755
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 14685.0242,
+            "p95": 14932.3733,
+            "min": 14378.3298,
+            "max": 14932.3733,
+            "mean": 14686.6618,
+            "median": 14685.0242,
+            "samples": [
+              14378.3298,
+              14685.0242,
+              14756.1337,
+              14932.3733,
+              14681.448
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.0,
+            "p95": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "samples": [
+              0.0
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 1.3327,
+            "p95": 1.3327,
+            "min": 1.3327,
+            "max": 1.3327,
+            "mean": 1.3327,
+            "median": 1.3327,
+            "samples": [
+              1.3327
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 14.6837,
+            "p95": 14.9307,
+            "min": 14.3764,
+            "max": 14.9307,
+            "mean": 14.6849,
+            "median": 14.6837,
+            "samples": [
+              14.3764,
+              14.6837,
+              14.7544,
+              14.9307,
+              14.6794
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        },
+        "nic|gzip": {
+          "client": "nic",
+          "peer_ip": "10.133.20.92",
+          "accept_encoding": "gzip",
+          "url": "http://10.133.20.92:8832/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?limit=500",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 7566,
+            "content_encoding": "gzip",
+            "content_length": null,
+            "transfer_encoding": "chunked",
+            "vary": "Accept-Encoding, Origin",
+            "x_response_time_s": "14.3537",
+            "ttfb_ms": 14360.4443,
+            "wall_ms": 14360.6257
+          },
+          "wall_ms": [
+            14562.8294,
+            14947.7909,
+            14820.3217,
+            14860.8741,
+            14584.7872
+          ],
+          "ttfb_ms": [
+            14562.611,
+            14947.6233,
+            14820.0753,
+            14860.6927,
+            14584.5692
+          ],
+          "x_response_time_s": [
+            14.5565,
+            14.941,
+            14.8132,
+            14.8532,
+            14.5782
+          ],
+          "wire_bytes": [
+            7566,
+            7566,
+            7566,
+            7566,
+            7566
+          ],
+          "content_encoding": [
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip"
+          ],
+          "vary": [
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.3767
+          ],
+          "json_parse_ms": [
+            1.1705
+          ],
+          "decoded_bytes": [
+            172175
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 172175,
+            "output_bytes": 7548,
+            "ms": {
+              "n": 5,
+              "p50": 4.313,
+              "p95": 4.3776,
+              "min": 4.3091,
+              "max": 4.3776,
+              "mean": 4.3289,
+              "median": 4.313,
+              "samples": [
+                4.3776,
+                4.3335,
+                4.313,
+                4.3114,
+                4.3091
+              ]
+            }
+          },
+          "compressed": true,
+          "wire_bytes_unique": [
+            7566
+          ],
+          "vary_unique": [
+            "Accept-Encoding, Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 14820.3217,
+            "p95": 14947.7909,
+            "min": 14562.8294,
+            "max": 14947.7909,
+            "mean": 14755.3207,
+            "median": 14820.3217,
+            "samples": [
+              14562.8294,
+              14947.7909,
+              14820.3217,
+              14860.8741,
+              14584.7872
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 14820.0753,
+            "p95": 14947.6233,
+            "min": 14562.611,
+            "max": 14947.6233,
+            "mean": 14755.1143,
+            "median": 14820.0753,
+            "samples": [
+              14562.611,
+              14947.6233,
+              14820.0753,
+              14860.6927,
+              14584.5692
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.3767,
+            "p95": 0.3767,
+            "min": 0.3767,
+            "max": 0.3767,
+            "mean": 0.3767,
+            "median": 0.3767,
+            "samples": [
+              0.3767
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 1.1705,
+            "p95": 1.1705,
+            "min": 1.1705,
+            "max": 1.1705,
+            "mean": 1.1705,
+            "median": 1.1705,
+            "samples": [
+              1.1705
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 14.8132,
+            "p95": 14.941,
+            "min": 14.5565,
+            "max": 14.941,
+            "mean": 14.7484,
+            "median": 14.8132,
+            "samples": [
+              14.5565,
+              14.941,
+              14.8132,
+              14.8532,
+              14.5782
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        },
+        "nic|identity": {
+          "client": "nic",
+          "peer_ip": "10.133.20.92",
+          "accept_encoding": "identity",
+          "url": "http://10.133.20.92:8832/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?limit=500",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 172175,
+            "content_encoding": null,
+            "content_length": "172175",
+            "transfer_encoding": null,
+            "vary": "Accept-Encoding, Origin",
+            "x_response_time_s": "14.9334",
+            "ttfb_ms": 14935.1729,
+            "wall_ms": 14935.4252
+          },
+          "wall_ms": [
+            14696.3904,
+            15582.6237,
+            15646.2165,
+            14951.7681,
+            14715.1235
+          ],
+          "ttfb_ms": [
+            14696.1612,
+            15582.3666,
+            15645.9948,
+            14951.5025,
+            14714.905
+          ],
+          "x_response_time_s": [
+            14.6946,
+            15.5803,
+            15.6438,
+            14.9497,
+            14.7131
+          ],
+          "wire_bytes": [
+            172175,
+            172175,
+            172175,
+            172175,
+            172175
+          ],
+          "content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "vary": [
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.0
+          ],
+          "json_parse_ms": [
+            1.2418
+          ],
+          "decoded_bytes": [
+            172175
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 172175,
+            "output_bytes": 7548,
+            "ms": {
+              "n": 5,
+              "p50": 4.3328,
+              "p95": 4.4093,
+              "min": 4.331,
+              "max": 4.4093,
+              "mean": 4.3505,
+              "median": 4.3328,
+              "samples": [
+                4.4093,
+                4.3472,
+                4.3321,
+                4.3328,
+                4.331
+              ]
+            }
+          },
+          "compressed": false,
+          "wire_bytes_unique": [
+            172175
+          ],
+          "vary_unique": [
+            "Accept-Encoding, Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 14951.7681,
+            "p95": 15646.2165,
+            "min": 14696.3904,
+            "max": 15646.2165,
+            "mean": 15118.4244,
+            "median": 14951.7681,
+            "samples": [
+              14696.3904,
+              15582.6237,
+              15646.2165,
+              14951.7681,
+              14715.1235
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 14951.5025,
+            "p95": 15645.9948,
+            "min": 14696.1612,
+            "max": 15645.9948,
+            "mean": 15118.186,
+            "median": 14951.5025,
+            "samples": [
+              14696.1612,
+              15582.3666,
+              15645.9948,
+              14951.5025,
+              14714.905
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.0,
+            "p95": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "samples": [
+              0.0
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 1.2418,
+            "p95": 1.2418,
+            "min": 1.2418,
+            "max": 1.2418,
+            "mean": 1.2418,
+            "median": 1.2418,
+            "samples": [
+              1.2418
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 14.9497,
+            "p95": 15.6438,
+            "min": 14.6946,
+            "max": 15.6438,
+            "mean": 15.1163,
+            "median": 14.9497,
+            "samples": [
+              14.6946,
+              15.5803,
+              15.6438,
+              14.9497,
+              14.7131
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        }
+      },
+      "assertions": {
+        "loopback_gzip_NOT_compressed": {
+          "ok": true,
+          "observed_content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "wire_bytes": [
+            172175
+          ]
+        },
+        "nic_gzip_IS_compressed": {
+          "ok": true,
+          "observed_content_encoding": [
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip"
+          ],
+          "wire_bytes": [
+            7566
+          ]
+        },
+        "nic_gzip_vary_correct": {
+          "ok": true,
+          "observed_vary": [
+            "Accept-Encoding, Origin"
+          ]
+        },
+        "identity_not_compressed": {
+          "ok": true,
+          "observed_content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "wire_bytes_identical_identity_loopback_and_nic": {
+          "ok": true,
+          "loopback_bytes": [
+            172175
+          ],
+          "nic_identity_bytes": [
+            172175
+          ]
+        }
+      },
+      "all_assertions_ok": true,
+      "compression": {
+        "identity_bytes": 172175,
+        "gzip_bytes": 7566,
+        "ratio": 22.756,
+        "bytes_saved": 164609
+      }
+    },
+    "region": {
+      "label": "GET /api/v1/genomes/52f0663221e4…/region?seqid=chr1&position=1000000&upstream=1000000&downstream=1000000",
+      "path": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=1000000&upstream=1000000&downstream=1000000",
+      "cells": {
+        "loopback|gzip": {
+          "client": "loopback",
+          "peer_ip": "127.0.0.1",
+          "accept_encoding": "gzip",
+          "url": "http://127.0.0.1:8832/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=1000000&upstream=1000000&downstream=1000000",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 2000278,
+            "content_encoding": null,
+            "content_length": "2000278",
+            "transfer_encoding": null,
+            "vary": "Origin",
+            "x_response_time_s": "0.0283",
+            "ttfb_ms": 29.3822,
+            "wall_ms": 31.0976
+          },
+          "wall_ms": [
+            25.4211,
+            24.5276,
+            24.9561,
+            24.9241,
+            27.8096
+          ],
+          "ttfb_ms": [
+            24.1952,
+            23.1656,
+            23.5313,
+            23.4932,
+            26.1035
+          ],
+          "x_response_time_s": [
+            0.0234,
+            0.0224,
+            0.0227,
+            0.0227,
+            0.0245
+          ],
+          "wire_bytes": [
+            2000278,
+            2000278,
+            2000278,
+            2000278,
+            2000278
+          ],
+          "content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "vary": [
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.0
+          ],
+          "json_parse_ms": [
+            3.8234
+          ],
+          "decoded_bytes": [
+            2000278
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 2000278,
+            "output_bytes": 512864,
+            "ms": {
+              "n": 5,
+              "p50": 1465.8386,
+              "p95": 1470.4937,
+              "min": 1464.0111,
+              "max": 1470.4937,
+              "mean": 1466.4793,
+              "median": 1465.8386,
+              "samples": [
+                1470.4937,
+                1466.9182,
+                1465.1349,
+                1464.0111,
+                1465.8386
+              ]
+            }
+          },
+          "compressed": false,
+          "wire_bytes_unique": [
+            2000278
+          ],
+          "vary_unique": [
+            "Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 24.9561,
+            "p95": 27.8096,
+            "min": 24.5276,
+            "max": 27.8096,
+            "mean": 25.5277,
+            "median": 24.9561,
+            "samples": [
+              25.4211,
+              24.5276,
+              24.9561,
+              24.9241,
+              27.8096
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 23.5313,
+            "p95": 26.1035,
+            "min": 23.1656,
+            "max": 26.1035,
+            "mean": 24.0978,
+            "median": 23.5313,
+            "samples": [
+              24.1952,
+              23.1656,
+              23.5313,
+              23.4932,
+              26.1035
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.0,
+            "p95": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "samples": [
+              0.0
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 3.8234,
+            "p95": 3.8234,
+            "min": 3.8234,
+            "max": 3.8234,
+            "mean": 3.8234,
+            "median": 3.8234,
+            "samples": [
+              3.8234
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 0.0227,
+            "p95": 0.0245,
+            "min": 0.0224,
+            "max": 0.0245,
+            "mean": 0.0231,
+            "median": 0.0227,
+            "samples": [
+              0.0234,
+              0.0224,
+              0.0227,
+              0.0227,
+              0.0245
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        },
+        "loopback|identity": {
+          "client": "loopback",
+          "peer_ip": "127.0.0.1",
+          "accept_encoding": "identity",
+          "url": "http://127.0.0.1:8832/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=1000000&upstream=1000000&downstream=1000000",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 2000278,
+            "content_encoding": null,
+            "content_length": "2000278",
+            "transfer_encoding": null,
+            "vary": "Origin",
+            "x_response_time_s": "0.0225",
+            "ttfb_ms": 23.2144,
+            "wall_ms": 24.6873
+          },
+          "wall_ms": [
+            26.5606,
+            24.4141,
+            25.8988,
+            24.4538,
+            27.3679
+          ],
+          "ttfb_ms": [
+            25.0912,
+            23.1238,
+            24.5256,
+            23.0498,
+            25.5802
+          ],
+          "x_response_time_s": [
+            0.0241,
+            0.0223,
+            0.0234,
+            0.0223,
+            0.0237
+          ],
+          "wire_bytes": [
+            2000278,
+            2000278,
+            2000278,
+            2000278,
+            2000278
+          ],
+          "content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "vary": [
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin",
+            "Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.0
+          ],
+          "json_parse_ms": [
+            2.8809
+          ],
+          "decoded_bytes": [
+            2000278
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 2000278,
+            "output_bytes": 512864,
+            "ms": {
+              "n": 5,
+              "p50": 1468.1417,
+              "p95": 1473.6515,
+              "min": 1466.6832,
+              "max": 1473.6515,
+              "mean": 1468.9609,
+              "median": 1468.1417,
+              "samples": [
+                1473.6515,
+                1468.3201,
+                1468.0081,
+                1468.1417,
+                1466.6832
+              ]
+            }
+          },
+          "compressed": false,
+          "wire_bytes_unique": [
+            2000278
+          ],
+          "vary_unique": [
+            "Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 25.8988,
+            "p95": 27.3679,
+            "min": 24.4141,
+            "max": 27.3679,
+            "mean": 25.739,
+            "median": 25.8988,
+            "samples": [
+              26.5606,
+              24.4141,
+              25.8988,
+              24.4538,
+              27.3679
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 24.5256,
+            "p95": 25.5802,
+            "min": 23.0498,
+            "max": 25.5802,
+            "mean": 24.2741,
+            "median": 24.5256,
+            "samples": [
+              25.0912,
+              23.1238,
+              24.5256,
+              23.0498,
+              25.5802
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.0,
+            "p95": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "samples": [
+              0.0
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 2.8809,
+            "p95": 2.8809,
+            "min": 2.8809,
+            "max": 2.8809,
+            "mean": 2.8809,
+            "median": 2.8809,
+            "samples": [
+              2.8809
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 0.0234,
+            "p95": 0.0241,
+            "min": 0.0223,
+            "max": 0.0241,
+            "mean": 0.0232,
+            "median": 0.0234,
+            "samples": [
+              0.0241,
+              0.0223,
+              0.0234,
+              0.0223,
+              0.0237
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        },
+        "nic|gzip": {
+          "client": "nic",
+          "peer_ip": "10.133.20.92",
+          "accept_encoding": "gzip",
+          "url": "http://10.133.20.92:8832/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=1000000&upstream=1000000&downstream=1000000",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 512882,
+            "content_encoding": "gzip",
+            "content_length": null,
+            "transfer_encoding": "chunked",
+            "vary": "Accept-Encoding, Origin",
+            "x_response_time_s": "0.0227",
+            "ttfb_ms": 1510.4614,
+            "wall_ms": 1511.0332
+          },
+          "wall_ms": [
+            1497.3991,
+            1498.2175,
+            1500.4118,
+            1495.4492,
+            1500.3431
+          ],
+          "ttfb_ms": [
+            1496.9217,
+            1497.7878,
+            1499.9447,
+            1495.0402,
+            1499.7392
+          ],
+          "x_response_time_s": [
+            0.0223,
+            0.0224,
+            0.0225,
+            0.0228,
+            0.023
+          ],
+          "wire_bytes": [
+            512882,
+            512882,
+            512882,
+            512882,
+            512882
+          ],
+          "content_encoding": [
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip"
+          ],
+          "vary": [
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            6.8178
+          ],
+          "json_parse_ms": [
+            4.7609
+          ],
+          "decoded_bytes": [
+            2000278
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 2000278,
+            "output_bytes": 512864,
+            "ms": {
+              "n": 5,
+              "p50": 1471.5266,
+              "p95": 1493.0937,
+              "min": 1468.3894,
+              "max": 1493.0937,
+              "mean": 1475.3006,
+              "median": 1471.5266,
+              "samples": [
+                1473.1292,
+                1470.3643,
+                1493.0937,
+                1471.5266,
+                1468.3894
+              ]
+            }
+          },
+          "compressed": true,
+          "wire_bytes_unique": [
+            512882
+          ],
+          "vary_unique": [
+            "Accept-Encoding, Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 1498.2175,
+            "p95": 1500.4118,
+            "min": 1495.4492,
+            "max": 1500.4118,
+            "mean": 1498.3641,
+            "median": 1498.2175,
+            "samples": [
+              1497.3991,
+              1498.2175,
+              1500.4118,
+              1495.4492,
+              1500.3431
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 1497.7878,
+            "p95": 1499.9447,
+            "min": 1495.0402,
+            "max": 1499.9447,
+            "mean": 1497.8867,
+            "median": 1497.7878,
+            "samples": [
+              1496.9217,
+              1497.7878,
+              1499.9447,
+              1495.0402,
+              1499.7392
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 6.8178,
+            "p95": 6.8178,
+            "min": 6.8178,
+            "max": 6.8178,
+            "mean": 6.8178,
+            "median": 6.8178,
+            "samples": [
+              6.8178
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 4.7609,
+            "p95": 4.7609,
+            "min": 4.7609,
+            "max": 4.7609,
+            "mean": 4.7609,
+            "median": 4.7609,
+            "samples": [
+              4.7609
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 0.0225,
+            "p95": 0.023,
+            "min": 0.0223,
+            "max": 0.023,
+            "mean": 0.0226,
+            "median": 0.0225,
+            "samples": [
+              0.0223,
+              0.0224,
+              0.0225,
+              0.0228,
+              0.023
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        },
+        "nic|identity": {
+          "client": "nic",
+          "peer_ip": "10.133.20.92",
+          "accept_encoding": "identity",
+          "url": "http://10.133.20.92:8832/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=1000000&upstream=1000000&downstream=1000000",
+          "warmup": {
+            "status": 200,
+            "wire_bytes": 2000278,
+            "content_encoding": null,
+            "content_length": "2000278",
+            "transfer_encoding": null,
+            "vary": "Accept-Encoding, Origin",
+            "x_response_time_s": "0.0228",
+            "ttfb_ms": 23.7771,
+            "wall_ms": 25.3417
+          },
+          "wall_ms": [
+            24.9007,
+            26.0242,
+            24.7913,
+            25.5526,
+            25.3647
+          ],
+          "ttfb_ms": [
+            23.5718,
+            24.6497,
+            23.4608,
+            24.1743,
+            23.0739
+          ],
+          "x_response_time_s": [
+            0.0227,
+            0.0235,
+            0.0225,
+            0.0232,
+            0.0222
+          ],
+          "wire_bytes": [
+            2000278,
+            2000278,
+            2000278,
+            2000278,
+            2000278
+          ],
+          "content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "vary": [
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin",
+            "Accept-Encoding, Origin"
+          ],
+          "status": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "decompress_ms": [
+            0.0
+          ],
+          "json_parse_ms": [
+            4.7037
+          ],
+          "decoded_bytes": [
+            2000278
+          ],
+          "zlib_ref": {
+            "level": 9,
+            "n": 5,
+            "input_bytes": 2000278,
+            "output_bytes": 512864,
+            "ms": {
+              "n": 5,
+              "p50": 1466.6177,
+              "p95": 1472.2579,
+              "min": 1465.6985,
+              "max": 1472.2579,
+              "mean": 1467.6027,
+              "median": 1466.6177,
+              "samples": [
+                1472.2579,
+                1467.0705,
+                1466.3688,
+                1466.6177,
+                1465.6985
+              ]
+            }
+          },
+          "compressed": false,
+          "wire_bytes_unique": [
+            2000278
+          ],
+          "vary_unique": [
+            "Accept-Encoding, Origin"
+          ],
+          "wall_ms_stats": {
+            "n": 5,
+            "p50": 25.3647,
+            "p95": 26.0242,
+            "min": 24.7913,
+            "max": 26.0242,
+            "mean": 25.3267,
+            "median": 25.3647,
+            "samples": [
+              24.9007,
+              26.0242,
+              24.7913,
+              25.5526,
+              25.3647
+            ]
+          },
+          "ttfb_ms_stats": {
+            "n": 5,
+            "p50": 23.5718,
+            "p95": 24.6497,
+            "min": 23.0739,
+            "max": 24.6497,
+            "mean": 23.7861,
+            "median": 23.5718,
+            "samples": [
+              23.5718,
+              24.6497,
+              23.4608,
+              24.1743,
+              23.0739
+            ]
+          },
+          "decompress_ms_stats": {
+            "n": 1,
+            "p50": 0.0,
+            "p95": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "samples": [
+              0.0
+            ]
+          },
+          "json_parse_ms_stats": {
+            "n": 1,
+            "p50": 4.7037,
+            "p95": 4.7037,
+            "min": 4.7037,
+            "max": 4.7037,
+            "mean": 4.7037,
+            "median": 4.7037,
+            "samples": [
+              4.7037
+            ]
+          },
+          "x_response_time_s_stats": {
+            "n": 5,
+            "p50": 0.0227,
+            "p95": 0.0235,
+            "min": 0.0222,
+            "max": 0.0235,
+            "mean": 0.0228,
+            "median": 0.0227,
+            "samples": [
+              0.0227,
+              0.0235,
+              0.0225,
+              0.0232,
+              0.0222
+            ]
+          },
+          "status_counts": {
+            "200": 5
+          }
+        }
+      },
+      "assertions": {
+        "loopback_gzip_NOT_compressed": {
+          "ok": true,
+          "observed_content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "wire_bytes": [
+            2000278
+          ]
+        },
+        "nic_gzip_IS_compressed": {
+          "ok": true,
+          "observed_content_encoding": [
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip",
+            "gzip"
+          ],
+          "wire_bytes": [
+            512882
+          ]
+        },
+        "nic_gzip_vary_correct": {
+          "ok": true,
+          "observed_vary": [
+            "Accept-Encoding, Origin"
+          ]
+        },
+        "identity_not_compressed": {
+          "ok": true,
+          "observed_content_encoding": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "wire_bytes_identical_identity_loopback_and_nic": {
+          "ok": true,
+          "loopback_bytes": [
+            2000278
+          ],
+          "nic_identity_bytes": [
+            2000278
+          ]
+        }
+      },
+      "all_assertions_ok": true,
+      "compression": {
+        "identity_bytes": 2000278,
+        "gzip_bytes": 512882,
+        "ratio": 3.9,
+        "bytes_saved": 1487396
+      }
+    }
+  },
+  "port_residue": {
+    "port_8832_loopback_listening": false,
+    "port_8832_lan_listening": false
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "source": "stage1-keyprobes.json",
+  "total_probes": 81,
+  "escape_probes": 73,
+  "escape_probes_trusted_only": true,
+  "by_sequence": {
+    "A": {
+      "probes": 24,
+      "onTrigger": 24,
+      "onSearchInput": 0,
+      "onBody": 0,
+      "other": 0,
+      "listboxStillOpen": 0,
+      "triggerExpandedAfter": 0,
+      "microtask": {
+        "onTrigger": 24,
+        "onBody": 0,
+        "other": 0
+      },
+      "settle0": {
+        "onTrigger": 24,
+        "onBody": 0
+      },
+      "stateBeforeEscape": {
+        "{\"onTrigger\": true, \"onSearchInput\": false, \"isBody\": false, \"listboxOpen\": false, \"triggerExpanded\": \"false\", \"triggerDisabled\": false}": 24
+      },
+      "rate_onTrigger": 1.0
+    },
+    "B": {
+      "probes": 24,
+      "onTrigger": 24,
+      "onSearchInput": 0,
+      "onBody": 0,
+      "other": 0,
+      "listboxStillOpen": 0,
+      "triggerExpandedAfter": 0,
+      "microtask": {
+        "onTrigger": 0,
+        "onBody": 0,
+        "other": 24
+      },
+      "settle0": {
+        "onTrigger": 24,
+        "onBody": 0
+      },
+      "stateBeforeEscape": {
+        "{\"onTrigger\": false, \"onSearchInput\": true, \"isBody\": false, \"listboxOpen\": true, \"triggerExpanded\": \"true\", \"triggerDisabled\": false}": 24
+      },
+      "rate_onTrigger": 1.0
+    },
+    "C": {
+      "probes": 16,
+      "onTrigger": 16,
+      "onSearchInput": 0,
+      "onBody": 0,
+      "other": 0,
+      "listboxStillOpen": 0,
+      "triggerExpandedAfter": 0,
+      "microtask": {
+        "onTrigger": 0,
+        "onBody": 0,
+        "other": 16
+      },
+      "settle0": {
+        "onTrigger": 16,
+        "onBody": 0
+      },
+      "stateBeforeEscape": {
+        "{\"onTrigger\": false, \"onSearchInput\": true, \"isBody\": false, \"listboxOpen\": true, \"triggerExpanded\": \"true\", \"triggerDisabled\": false}": 16
+      },
+      "rate_onTrigger": 1.0
+    },
+    "D": {
+      "probes": 8,
+      "onTrigger": 8,
+      "onSearchInput": 0,
+      "onBody": 0,
+      "other": 0,
+      "listboxStillOpen": 0,
+      "triggerExpandedAfter": 0,
+      "microtask": {
+        "onTrigger": 0,
+        "onBody": 0,
+        "other": 8
+      },
+      "settle0": {
+        "onTrigger": 8,
+        "onBody": 0
+      },
+      "stateBeforeEscape": {
+        "{\"onTrigger\": false, \"onSearchInput\": true, \"isBody\": false, \"listboxOpen\": true, \"triggerExpanded\": \"true\", \"triggerDisabled\": false}": 8
+      },
+      "rate_onTrigger": 1.0
+    },
+    "unlabelled": {
+      "probes": 1,
+      "onTrigger": 1,
+      "onSearchInput": 0,
+      "onBody": 0,
+      "other": 0,
+      "listboxStillOpen": 0,
+      "triggerExpandedAfter": 0,
+      "microtask": {
+        "onTrigger": 0,
+        "onBody": 0,
+        "other": 1
+      },
+      "settle0": {
+        "onTrigger": 1,
+        "onBody": 0
+      },
+      "stateBeforeEscape": {
+        "{\"onTrigger\": false, \"onSearchInput\": true, \"isBody\": false, \"listboxOpen\": true, \"triggerExpanded\": \"true\", \"triggerDisabled\": false}": 1
+      },
+      "rate_onTrigger": 1.0
+    }
+  },
+  "non_trigger_landings": [],
+  "trigger_before_escape": {},
+  "notes": [
+    "sequence C posted 16 probes for 8 trials (two Escapes each)"
+  ]
+}

@@ -1,0 +1,30 @@
+=== systemd version ===
+bash: 行 4: systemd: 未找到命令
+
+=== systemd-run --user --pipe actually shows child output ===
+Running as unit: run-p9-i33460663.service
+CHILD_STDOUT_VISIBLE
+          Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+               Service runtime: 9ms
+             CPU time consumed: 8ms
+
+=== IOReadBandwidthMax with --pipe (see real manager response) ===
+Invalid syntax for IOReadBandwidthMax= value: '20M'
+
+=== does the manager know IOReadBandwidthMax at all? ===
+Failed to connect to user scope bus via local transport: 没有可用的数据
+
+=== systemctl --user set-property (needs delegated cgroup fs) ===
+Failed to connect to user scope bus via local transport: 没有可用的数据
+
+=== where is our own cgroup dir, and is it writable? ===
+cg=/user.slice/user-1001.slice/user@1001.service/app.slice/dsh-subprocess-1267032-c217be5a60a5.scope
+drwxr-xr-x 2 T25ronglin T 0 Oct 18 21:04 /sys/fs/cgroup/user.slice/user-1001.slice/user@1001.service/app.slice/dsh-subprocess-1267032-c217be5a60a5.scope
+ls: cannot access '/sys/fs/cgroup/user.slice/user-1001.slice/user@1001.service/app.slice/dsh-subprocess-1267032-c217be5a60a5.scope/io.max': No such file or directory
+IO_MAX_WRITE_FAIL OSError [Errno 30] Read-only file system: '/sys/fs/cgroup/user.slice/user-1001.slice/user@1001.service/app.slice/dsh-subprocess-1267032-c217be5a60a5.scope/io.max' /sys/fs/cgroup/user.slice/user-1001.slice/user@1001.service/app.slice/dsh-subprocess-1267032-c217be5a60a5.scope
+
+=== parent chain writability ===
+/sys/fs/cgroup -> NOT_WRITABLE [Errno 30] Read-only file system: '/sys/fs/cgroup/probe_w'
+/sys/fs/cgroup/user.slice -> NOT_WRITABLE [Errno 30] Read-only file system: '/sys/fs/cgroup/user.slice/probe_w'
+/sys/fs/cgroup/user.slice/user-1001.slice -> NOT_WRITABLE [Errno 30] Read-only file system: '/sys/fs/cgroup/user.slice/user-1001.slice/probe_w'

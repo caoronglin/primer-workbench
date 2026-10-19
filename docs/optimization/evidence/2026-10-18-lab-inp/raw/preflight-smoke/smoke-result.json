@@ -1,0 +1,138 @@
+{
+ "generated_at": "2026-10-19 19:57:45 CST",
+ "generator": "analyze_inp.py",
+ "algorithm": {
+  "step_1": "keep Event Timing entries with interactionId > 0 (trusted input only)",
+  "step_2": "one interaction per interactionId, latency = max entry duration",
+  "step_3": "windows: new window when idle time between adjacent interactions > 4000 ms",
+  "step_4": "window value = longest interaction in the window",
+  "step_5": "INP ~= P98 of window values, nearest-rank (rank = ceil(0.98*n), 1-based)",
+  "cross_check": "web-vitals v5 InteractionManager: min(len(ten longest)-1, floor(n/50)) index"
+ },
+ "environment": {
+  "generated_at": "2026-10-19T19:55:45+08:00",
+  "head_commit": "b353a1966545977ad3889cb19b272f3a3b0bb920",
+  "head_subject": "docs(browser): finalize keyboard/INP evidence with 5/5 filter rounds",
+  "host": "HPC20D509",
+  "kernel": "Linux 7.0.0-38-generic",
+  "cpu_model": "AMD EPYC 7763 64-Core Processor",
+  "cpu_count": 256,
+  "mem_total_kB": 1051887600,
+  "python": "3.14.8",
+  "websockets": "17.1",
+  "chrome_binary": "/mnt/data02/T25ronglin/.agent-browser/browsers/chrome-154.0.8037.92/chrome",
+  "data_dir": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data",
+  "data_dir_resolved": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data",
+  "backend_port": 8830,
+  "web_assets_newest_mtime": "1792313685.8538560380"
+ },
+ "scenarios": [
+  {
+   "scenario": "smoke",
+   "throttle": null,
+   "interaction_phase_wall_s": 5.7,
+   "entries": {
+    "raw_event_entries": 129,
+    "trusted_entries_interactionId_gt_0": 35,
+    "dropped_entries_without_interaction_id": 94,
+    "longtasks": 0,
+    "longtask_max_ms": null
+   },
+   "interactions": {
+    "count": 13,
+    "duration_ms": {
+     "n": 13,
+     "min": 16,
+     "p50": 16,
+     "p95": 32,
+     "max": 32,
+     "mean": 20.3,
+     "stdev": 5.1,
+     "non_multiple_of_8ms": 0
+    },
+    "first_start_ms": 2476.7,
+    "last_start_ms": 7845.7,
+    "active_span_s": 5.4,
+    "mean_gap_ms": 447.4
+   },
+   "windows_idle_gap_rule": {
+    "rule": "new window when idle time (prev end -> next start) > 4000 ms",
+    "count": 1,
+    "values_ms": [
+     32
+    ],
+    "interactions_per_window": [
+     13
+    ],
+    "p98_nearest_rank_ms": 32,
+    "p50_nearest_rank_ms": 32,
+    "p95_nearest_rank_ms": 32,
+    "max_ms": 32,
+    "details": [
+     {
+      "i": 0,
+      "firstStart": 2476.7,
+      "lastStart": 7845.7,
+      "nInteractions": 13,
+      "value_ms": 32
+     }
+    ]
+   },
+   "windows_start_to_start_rule": {
+    "note": "cross-check only; treats 4 s as start-to-start distance",
+    "count": 1,
+    "p98_nearest_rank_ms": 32,
+    "max_ms": 32
+   },
+   "single_burst_reference": {
+    "note": "what the number would be with no idle gap at all (one window)",
+    "p98_nearest_rank_ms": 32,
+    "max_ms": 32
+   },
+   "upstream_web_vitals_v5_formula": {
+    "nInteractions": 13,
+    "value": 32,
+    "index_used": 0,
+    "tenLongest": [
+     32,
+     24,
+     24,
+     24,
+     24,
+     24,
+     16,
+     16,
+     16,
+     16
+    ]
+   },
+   "rounds": {
+    "total": 7,
+    "valid": 6,
+    "invalid": 1,
+    "invalid_reasons": [
+     {
+      "i": 5,
+      "kind": "feature-page-size",
+      "why": "no committed state change"
+     }
+    ],
+    "kinds": [
+     "annotation-type-filter",
+     "context-help-open-close",
+     "context-window-size",
+     "context-zoom",
+     "feature-page-size"
+    ]
+   },
+   "verdict": {
+    "p98_of_windows_ms": 32,
+    "n_windows": 1,
+    "n_interactions": 13,
+    "constitutes_inp": false,
+    "why": "p98 over 1 window value(s) from 13 trusted interactions; web-vitals needs >= 50 interactions AND more than one window, otherwise the percentile collapses onto the worst interaction of the run",
+    "how_to_read": "lab single-page value, NOT a field INP: durationThreshold=16 hides every interaction faster than 16 ms, Chromium quantises durations to 8 ms, and trusted clicks are driven from CDP so the wall clock of the driver is an upper bound, not the interaction itself"
+   }
+  }
+ ]
+}

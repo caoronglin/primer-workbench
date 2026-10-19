@@ -1,0 +1,11 @@
+{
+  "connections": 37,
+  "up_bytes": 9346,
+  "up_chunks": 36,
+  "down_bytes": 13115923,
+  "down_chunks": 227,
+  "delay_s_total": 31.56,
+  "mode": "chunk",
+  "delay_s": 0.12,
+  "chunk_bytes": 65536
+}

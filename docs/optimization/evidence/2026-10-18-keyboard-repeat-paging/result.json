@@ -1,0 +1,692 @@
+{
+  "title": "键盘重复/分页证据（Escape 焦点、Home/End、Shift+Tab、TE/重复序列分页）",
+  "date": "2026-10-19",
+  "baseline_commit": "b353a19",
+  "dataset": {
+    "genome_id": "52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+    "genome_name": "mazie_b73_v5_gnome",
+    "data_dir": ".tool-tmp/real-check/data",
+    "backend_port": 8833,
+    "annotation": "Zm-B73-REFERENCE-NAM-5.0 (gff3.gz) + TE/重复序列 Zm-B73-REFERENCE-NAM-5.0.TE.gff3.gz"
+  },
+  "method": {
+    "browser": "agent-browser via .tool-tmp/ab.sh, session kbd3, one Bash call per stage",
+    "input_trust": "every click and key in stage1/2/3 is a TRUSTED CDP input; option rows and 提取区域 are synthetic and labelled as such",
+    "probe": "bootstrap.js samples document.activeElement + aria-expanded + listbox presence at capture phase, microtask, rAF, setTimeout 0 and setTimeout 150 ms for every trusted keydown",
+    "raw": [
+      "raw/stage1-keyprobes.json",
+      "raw/final-stage2.json",
+      "raw/final-stage3.json",
+      "raw/stage3a4-chr1.json .. raw/stage3a4-chr10.json",
+      "events-stage*.ndjson"
+    ]
+  },
+  "stage1_escape": {
+    "trustworthy_probes": 73,
+    "on_trigger_after_escape": 73,
+    "rate_on_trigger": 1.0,
+    "on_body": 0,
+    "on_search_input": 0,
+    "other": 0,
+    "non_trigger_landings": [],
+    "by_sequence": {
+      "A": {
+        "probes": 24,
+        "onTrigger": 24,
+        "onSearchInput": 0,
+        "onBody": 0,
+        "other": 0,
+        "listboxStillOpen": 0,
+        "triggerExpandedAfter": 0,
+        "microtask": {
+          "onTrigger": 24,
+          "onBody": 0,
+          "other": 0
+        },
+        "settle0": {
+          "onTrigger": 24,
+          "onBody": 0
+        },
+        "rate_onTrigger": 1.0
+      },
+      "B": {
+        "probes": 24,
+        "onTrigger": 24,
+        "onSearchInput": 0,
+        "onBody": 0,
+        "other": 0,
+        "listboxStillOpen": 0,
+        "triggerExpandedAfter": 0,
+        "microtask": {
+          "onTrigger": 0,
+          "onBody": 0,
+          "other": 24
+        },
+        "settle0": {
+          "onTrigger": 24,
+          "onBody": 0
+        },
+        "rate_onTrigger": 1.0
+      },
+      "C": {
+        "probes": 16,
+        "onTrigger": 16,
+        "onSearchInput": 0,
+        "onBody": 0,
+        "other": 0,
+        "listboxStillOpen": 0,
+        "triggerExpandedAfter": 0,
+        "microtask": {
+          "onTrigger": 0,
+          "onBody": 0,
+          "other": 16
+        },
+        "settle0": {
+          "onTrigger": 16,
+          "onBody": 0
+        },
+        "rate_onTrigger": 1.0
+      },
+      "D": {
+        "probes": 8,
+        "onTrigger": 8,
+        "onSearchInput": 0,
+        "onBody": 0,
+        "other": 0,
+        "listboxStillOpen": 0,
+        "triggerExpandedAfter": 0,
+        "microtask": {
+          "onTrigger": 0,
+          "onBody": 0,
+          "other": 8
+        },
+        "settle0": {
+          "onTrigger": 8,
+          "onBody": 0
+        },
+        "rate_onTrigger": 1.0
+      },
+      "unlabelled": {
+        "probes": 1,
+        "onTrigger": 1,
+        "onSearchInput": 0,
+        "onBody": 0,
+        "other": 0,
+        "listboxStillOpen": 0,
+        "triggerExpandedAfter": 0,
+        "microtask": {
+          "onTrigger": 0,
+          "onBody": 0,
+          "other": 1
+        },
+        "settle0": {
+          "onTrigger": 1,
+          "onBody": 0
+        },
+        "rate_onTrigger": 1.0
+      }
+    },
+    "state_before_escape": {
+      "A": {
+        "{\"onTrigger\": true, \"onSearchInput\": false, \"isBody\": false, \"listboxOpen\": false, \"triggerExpanded\": \"false\", \"triggerDisabled\": false}": 24
+      },
+      "B": {
+        "{\"onTrigger\": false, \"onSearchInput\": true, \"isBody\": false, \"listboxOpen\": true, \"triggerExpanded\": \"true\", \"triggerDisabled\": false}": 24
+      },
+      "C": {
+        "{\"onTrigger\": false, \"onSearchInput\": true, \"isBody\": false, \"listboxOpen\": true, \"triggerExpanded\": \"true\", \"triggerDisabled\": false}": 16
+      },
+      "D": {
+        "{\"onTrigger\": false, \"onSearchInput\": true, \"isBody\": false, \"listboxOpen\": true, \"triggerExpanded\": \"true\", \"triggerDisabled\": false}": 8
+      },
+      "unlabelled": {
+        "{\"onTrigger\": false, \"onSearchInput\": true, \"isBody\": false, \"listboxOpen\": true, \"triggerExpanded\": \"true\", \"triggerDisabled\": false}": 1
+      }
+    },
+    "verdict": "stable",
+    "verdict_zh": "稳定（非产品 bug）：73 次可信 Escape 全部把焦点交回注释类型触发器，0 次落到 BODY/其它元素；第 50 轮 120 次 Tab 观察到的 1 次 BODY 落点在本 harness 下未复现"
+  },
+  "stage2_keys": {
+    "searchable_combobox": "注释类型（8 个选项 > 5 -> searchable）",
+    "non_searchable_comboboxes": [
+      "图谱窗口（3 个选项）",
+      "参考模板（3 个选项）"
+    ],
+    "closed_state_home_end_pageup_pagedown": {
+      "Home": {
+        "presses": 3,
+        "expanded_unchanged": 3,
+        "focus_unchanged_on_trigger": 3,
+        "scroll_unchanged": 3,
+        "listbox_opened": 0
+      },
+      "End": {
+        "presses": 3,
+        "expanded_unchanged": 3,
+        "focus_unchanged_on_trigger": 3,
+        "scroll_unchanged": 3,
+        "listbox_opened": 0
+      },
+      "PageUp": {
+        "presses": 3,
+        "expanded_unchanged": 3,
+        "focus_unchanged_on_trigger": 3,
+        "scroll_unchanged": 3,
+        "listbox_opened": 0
+      },
+      "PageDown": {
+        "presses": 3,
+        "expanded_unchanged": 3,
+        "focus_unchanged_on_trigger": 3,
+        "scroll_unchanged": 3,
+        "listbox_opened": 0
+      }
+    },
+    "open_state_searchable": {
+      "Home": [
+        {
+          "activeBefore": "INPUT",
+          "activeAfter": "INPUT",
+          "focusIsSearchInput": true,
+          "searchActiveDescendantBefore": ":r1p:-option-0",
+          "searchActiveDescendantAfter": ":r1p:-option-0",
+          "virtualActiveMoved": false,
+          "expanded": "true"
+        },
+        {
+          "activeBefore": "INPUT",
+          "activeAfter": "INPUT",
+          "focusIsSearchInput": true,
+          "searchActiveDescendantBefore": ":r1p:-option-2",
+          "searchActiveDescendantAfter": ":r1p:-option-2",
+          "virtualActiveMoved": false,
+          "expanded": "true"
+        }
+      ],
+      "End": [
+        {
+          "activeBefore": "INPUT",
+          "activeAfter": "INPUT",
+          "focusIsSearchInput": true,
+          "searchActiveDescendantBefore": ":r1p:-option-0",
+          "searchActiveDescendantAfter": ":r1p:-option-0",
+          "virtualActiveMoved": false,
+          "expanded": "true"
+        },
+        {
+          "activeBefore": "INPUT",
+          "activeAfter": "INPUT",
+          "focusIsSearchInput": true,
+          "searchActiveDescendantBefore": ":r1p:-option-2",
+          "searchActiveDescendantAfter": ":r1p:-option-2",
+          "virtualActiveMoved": false,
+          "expanded": "true"
+        }
+      ],
+      "ArrowDown": [
+        {
+          "activeBefore": "INPUT",
+          "activeAfter": "INPUT",
+          "focusIsSearchInput": true,
+          "searchActiveDescendantBefore": ":r1p:-option-0",
+          "searchActiveDescendantAfter": ":r1p:-option-1",
+          "virtualActiveMoved": true,
+          "expanded": "true"
+        },
+        {
+          "activeBefore": "INPUT",
+          "activeAfter": "INPUT",
+          "focusIsSearchInput": true,
+          "searchActiveDescendantBefore": ":r1p:-option-1",
+          "searchActiveDescendantAfter": ":r1p:-option-2",
+          "virtualActiveMoved": true,
+          "expanded": "true"
+        }
+      ]
+    },
+    "open_state_non_searchable": [
+      {
+        "key": "ArrowDown",
+        "focusStaysOnTrigger": true,
+        "ariaActivedescendantBefore": ":r1m:-option-0",
+        "ariaActivedescendantAfter": ":r1m:-option-1",
+        "virtualActiveMoved": true,
+        "activeOptionLabel": "20 kb"
+      },
+      {
+        "key": "Home",
+        "focusStaysOnTrigger": true,
+        "ariaActivedescendantBefore": ":r1m:-option-1",
+        "ariaActivedescendantAfter": ":r1m:-option-0",
+        "virtualActiveMoved": true,
+        "activeOptionLabel": "10 kb"
+      },
+      {
+        "key": "End",
+        "focusStaysOnTrigger": true,
+        "ariaActivedescendantBefore": ":r1m:-option-0",
+        "ariaActivedescendantAfter": ":r1m:-option-2",
+        "virtualActiveMoved": true,
+        "activeOptionLabel": "50 kb"
+      },
+      {
+        "key": "ArrowDown",
+        "focusStaysOnTrigger": true,
+        "ariaActivedescendantBefore": ":r1m:-option-2",
+        "ariaActivedescendantAfter": ":r1m:-option-2",
+        "virtualActiveMoved": false,
+        "activeOptionLabel": "50 kb"
+      },
+      {
+        "key": "Home",
+        "focusStaysOnTrigger": true,
+        "ariaActivedescendantBefore": ":r1m:-option-2",
+        "ariaActivedescendantAfter": ":r1m:-option-0",
+        "virtualActiveMoved": true,
+        "activeOptionLabel": "10 kb"
+      }
+    ],
+    "home_end_effective_moves": {
+      "non_searchable_open": 3,
+      "searchable_open": 0,
+      "arrowdown_searchable_open": 2
+    },
+    "shift_tab_reverse_reachable": true,
+    "shift_tab_presses_to_reach": 54,
+    "shift_tab_modifier_verified": true,
+    "forward_tab_presses_to_reach": 64,
+    "verdict_closed": "as_implemented",
+    "verdict_open_searchable": "gap_not_apg_violation",
+    "verdict_open_non_searchable": "works",
+    "verdict_zh": "关闭状态下 Home/End/PageUp/PageDown 对 searchable 与非 searchable 一律无效（源码里 handleTriggerKeyDown 只在 open && !searchable 时处理 Home/End；APG 对折叠态 Home/End 为可选）；打开状态下非 searchable 由虚拟焦点实现 Home/End（实测生效），searchable 的焦点在 search input，其 handleSearchKeyDown 未实现 Home/End，因此 searchable 下拉没有任何跳到首/末项的方式——属组件内部不一致的可用性缺口，不是 APG 违规"
+  },
+  "stage3_paging": {
+    "densest_window": {
+      "seqid": "chr1",
+      "repeat_total_in_50kb": 305,
+      "center": 137250000,
+      "ui_label_1based_closed": "chr1:137,225,001-137,275,000",
+      "by_type": {
+        "centromeric_repeat": 299,
+        "Gypsy_LTR_retrotransposon": 3,
+        "repeat_region": 1,
+        "long_terminal_repeat": 1,
+        "target_site_duplication": 1
+      },
+      "requests": 115,
+      "source": "stage3a4-chr1.json"
+    },
+    "per_chromosome_best": [
+      {
+        "seqid": "chr1",
+        "repeat_total_in_50kb": 305,
+        "center": 137250000,
+        "ui_label_1based_closed": "chr1:137,225,001-137,275,000",
+        "by_type": {
+          "centromeric_repeat": 299,
+          "Gypsy_LTR_retrotransposon": 3,
+          "repeat_region": 1,
+          "long_terminal_repeat": 1,
+          "target_site_duplication": 1
+        },
+        "requests": 115,
+        "source": "stage3a4-chr1.json"
+      },
+      {
+        "seqid": "chr10",
+        "repeat_total_in_50kb": 285,
+        "center": 52450000,
+        "ui_label_1based_closed": "chr10:52,425,001-52,475,000",
+        "by_type": {
+          "centromeric_repeat": 279,
+          "target_site_duplication": 2,
+          "long_terminal_repeat": 2,
+          "repeat_region": 1,
+          "Gypsy_LTR_retrotransposon": 1
+        },
+        "requests": 115,
+        "source": "stage3a4-chr10.json"
+      },
+      {
+        "seqid": "chr5",
+        "repeat_total_in_50kb": 283,
+        "center": 202450000,
+        "ui_label_1based_closed": "chr5:202,425,001-202,475,000",
+        "by_type": {
+          "knob": 281,
+          "Tc1_Mariner_TIR_transposon": 2
+        },
+        "requests": 115,
+        "source": "stage3a4-chr5.json"
+      },
+      {
+        "seqid": "chr6",
+        "repeat_total_in_50kb": 281,
+        "center": 4700000,
+        "ui_label_1based_closed": "chr6:4,675,001-4,725,000",
+        "by_type": {
+          "knob": 281
+        },
+        "requests": 105,
+        "source": "stage3a4-chr6.json"
+      },
+      {
+        "seqid": "chr7",
+        "repeat_total_in_50kb": 277,
+        "center": 57900000,
+        "ui_label_1based_closed": "chr7:57,875,001-57,925,000",
+        "by_type": {
+          "centromeric_repeat": 271,
+          "target_site_duplication": 2,
+          "long_terminal_repeat": 2,
+          "repeat_region": 1,
+          "LTR_retrotransposon": 1
+        },
+        "requests": 115,
+        "source": "stage3a4-chr7.json"
+      },
+      {
+        "seqid": "chr4",
+        "repeat_total_in_50kb": 162,
+        "center": 232650000,
+        "ui_label_1based_closed": "chr4:232,625,001-232,675,000",
+        "by_type": {
+          "knob": 152,
+          "Gypsy_LTR_retrotransposon": 4,
+          "target_site_duplication": 2,
+          "long_terminal_repeat": 2,
+          "repeat_region": 1,
+          "CACTA_TIR_transposon": 1
+        },
+        "requests": 115,
+        "source": "stage3a4-chr4.json"
+      },
+      {
+        "seqid": "chr8",
+        "repeat_total_in_50kb": 112,
+        "center": 167500000,
+        "ui_label_1based_closed": "chr8:167,475,001-167,525,000",
+        "by_type": {
+          "LTR_retrotransposon": 67,
+          "Gypsy_LTR_retrotransposon": 18,
+          "Copia_LTR_retrotransposon": 14,
+          "long_terminal_repeat": 3,
+          "CACTA_TIR_transposon": 3,
+          "repeat_region": 2,
+          "target_site_duplication": 2,
+          "hAT_TIR_transposon": 2,
+          "helitron": 1
+        },
+        "requests": 115,
+        "source": "stage3a4-chr8.json"
+      },
+      {
+        "seqid": "chr3",
+        "repeat_total_in_50kb": 97,
+        "center": 179750000,
+        "ui_label_1based_closed": "chr3:179,725,001-179,775,000",
+        "by_type": {
+          "Gypsy_LTR_retrotransposon": 39,
+          "LTR_retrotransposon": 25,
+          "Copia_LTR_retrotransposon": 15,
+          "CACTA_TIR_transposon": 11,
+          "Tc1_Mariner_TIR_transposon": 3,
+          "hAT_TIR_transposon": 2,
+          "Mutator_TIR_transposon": 1,
+          "PIF_Harbinger_TIR_transposon": 1
+        },
+        "requests": 115,
+        "source": "stage3a4-chr3.json"
+      },
+      {
+        "seqid": "chr9",
+        "repeat_total_in_50kb": 79,
+        "center": 117500000,
+        "ui_label_1based_closed": "chr9:117,475,001-117,525,000",
+        "by_type": {
+          "Gypsy_LTR_retrotransposon": 19,
+          "LTR_retrotransposon": 16,
+          "CACTA_TIR_transposon": 10,
+          "Copia_LTR_retrotransposon": 8,
+          "PIF_Harbinger_TIR_transposon": 7,
+          "Tc1_Mariner_TIR_transposon": 5,
+          "helitron": 4,
+          "long_terminal_repeat": 3,
+          "hAT_TIR_transposon": 3,
+          "repeat_region": 2,
+          "target_site_duplication": 2
+        },
+        "requests": 115,
+        "source": "stage3a4-chr9.json"
+      },
+      {
+        "seqid": "chr2",
+        "repeat_total_in_50kb": 77,
+        "center": 87000000,
+        "ui_label_1based_closed": "chr2:86,975,001-87,025,000",
+        "by_type": {
+          "LTR_retrotransposon": 46,
+          "Gypsy_LTR_retrotransposon": 22,
+          "Copia_LTR_retrotransposon": 4,
+          "repeat_region": 1,
+          "long_terminal_repeat": 1,
+          "target_site_duplication": 1,
+          "PIF_Harbinger_TIR_transposon": 1,
+          "helitron": 1
+        },
+        "requests": 115,
+        "source": "stage3a4-chr2.json"
+      }
+    ],
+    "scan": "5 Mb coarse -> 250 kb refine -> 50 kb fine, chr1..chr10, track=repeat, page_size=1, ranked on `total`",
+    "default_page_size": "500 条",
+    "default_summary": "TE / 重复序列：第 1 / 1 页 · 本页 305 条 · 窗口共 305 条",
+    "default_pages": 1,
+    "paging_reachable_at_default_page_size": false,
+    "paging_reachable_at_page_size_100": true,
+    "page_size_100_transitions": [
+      {
+        "action": "next-page-at-size-100",
+        "from": "TE / 重复序列：第 1 / 4 页 · 本页 100 条 · 窗口共 305 条",
+        "to": "TE / 重复序列：第 2 / 4 页 · 本页 100 条 · 窗口共 305 条",
+        "idsChanged": true,
+        "idsShared": 0,
+        "bothSignals": true,
+        "activeAfter": "BUTTON 下一页 TE / 重复序列 下一页 TE / 重复序列"
+      },
+      {
+        "action": "back-to-page-1-at-size-100",
+        "from": "TE / 重复序列：第 2 / 4 页 · 本页 100 条 · 窗口共 305 条",
+        "to": "TE / 重复序列：第 1 / 4 页 · 本页 100 条 · 窗口共 305 条",
+        "idsChanged": true,
+        "idsShared": 0,
+        "bothSignals": true,
+        "activeAfter": "BODY ⋯V3.9.0D509引物设计平"
+      }
+    ],
+    "consistency": [
+      {
+        "action": "next-page-default-page-size",
+        "state": "after-next-default-page-size",
+        "summary": {
+          "page": null,
+          "pages": null,
+          "loaded": 305,
+          "total": 305,
+          "raw": "TE / 重复序列：第 1 / 1 页 · 本页 305 条 · 窗口共 305 条"
+        },
+        "drawnRepeatFeatures": 305,
+        "drawnMatchesLoaded": true,
+        "duplicateIds": 0,
+        "emptyPage": false,
+        "activeElementAfter": "BODY ⋯V3.9.0D509引物设计平",
+        "activeElementBefore": "BODY ⋯V3.9.0D509引物设计平"
+      },
+      {
+        "action": "prev-page",
+        "state": "after-prev",
+        "summary": {
+          "page": null,
+          "pages": null,
+          "loaded": 305,
+          "total": 305,
+          "raw": "TE / 重复序列：第 1 / 1 页 · 本页 305 条 · 窗口共 305 条"
+        },
+        "drawnRepeatFeatures": 305,
+        "drawnMatchesLoaded": true,
+        "duplicateIds": 0,
+        "emptyPage": false,
+        "activeElementAfter": "BODY ⋯V3.9.0D509引物设计平",
+        "activeElementBefore": null
+      },
+      {
+        "action": "page-size-100",
+        "state": "after-page-size-100",
+        "summary": {
+          "page": null,
+          "pages": null,
+          "loaded": 100,
+          "total": 305,
+          "raw": "TE / 重复序列：第 1 / 4 页 · 本页 100 条 · 窗口共 305 条"
+        },
+        "drawnRepeatFeatures": 100,
+        "drawnMatchesLoaded": true,
+        "duplicateIds": 0,
+        "emptyPage": false,
+        "activeElementAfter": "BUTTON 每页条数 100 条",
+        "activeElementBefore": null
+      },
+      {
+        "action": "next-page-at-size-100",
+        "state": "after-next-at-100",
+        "summary": {
+          "page": null,
+          "pages": null,
+          "loaded": 100,
+          "total": 305,
+          "raw": "TE / 重复序列：第 2 / 4 页 · 本页 100 条 · 窗口共 305 条"
+        },
+        "drawnRepeatFeatures": 100,
+        "drawnMatchesLoaded": true,
+        "duplicateIds": 0,
+        "emptyPage": false,
+        "activeElementAfter": "BUTTON 下一页 TE / 重复序列 下一页 TE / 重复序列",
+        "activeElementBefore": "BUTTON 每页条数 100 条"
+      },
+      {
+        "action": "back-to-page-1-at-size-100",
+        "state": "after-back-at-100",
+        "summary": {
+          "page": null,
+          "pages": null,
+          "loaded": 100,
+          "total": 305,
+          "raw": "TE / 重复序列：第 1 / 4 页 · 本页 100 条 · 窗口共 305 条"
+        },
+        "drawnRepeatFeatures": 100,
+        "drawnMatchesLoaded": true,
+        "duplicateIds": 0,
+        "emptyPage": false,
+        "activeElementAfter": "BODY ⋯V3.9.0D509引物设计平",
+        "activeElementBefore": null
+      }
+    ],
+    "jump_to_page_control": false,
+    "focus_after_paging": [
+      {
+        "action": "next-page-default-page-size",
+        "state": "after-next-default-page-size",
+        "summary": {
+          "page": null,
+          "pages": null,
+          "loaded": 305,
+          "total": 305,
+          "raw": "TE / 重复序列：第 1 / 1 页 · 本页 305 条 · 窗口共 305 条"
+        },
+        "drawnRepeatFeatures": 305,
+        "drawnMatchesLoaded": true,
+        "duplicateIds": 0,
+        "emptyPage": false,
+        "activeElementAfter": "BODY ⋯V3.9.0D509引物设计平",
+        "activeElementBefore": "BODY ⋯V3.9.0D509引物设计平"
+      },
+      {
+        "action": "prev-page",
+        "state": "after-prev",
+        "summary": {
+          "page": null,
+          "pages": null,
+          "loaded": 305,
+          "total": 305,
+          "raw": "TE / 重复序列：第 1 / 1 页 · 本页 305 条 · 窗口共 305 条"
+        },
+        "drawnRepeatFeatures": 305,
+        "drawnMatchesLoaded": true,
+        "duplicateIds": 0,
+        "emptyPage": false,
+        "activeElementAfter": "BODY ⋯V3.9.0D509引物设计平",
+        "activeElementBefore": null
+      },
+      {
+        "action": "page-size-100",
+        "state": "after-page-size-100",
+        "summary": {
+          "page": null,
+          "pages": null,
+          "loaded": 100,
+          "total": 305,
+          "raw": "TE / 重复序列：第 1 / 4 页 · 本页 100 条 · 窗口共 305 条"
+        },
+        "drawnRepeatFeatures": 100,
+        "drawnMatchesLoaded": true,
+        "duplicateIds": 0,
+        "emptyPage": false,
+        "activeElementAfter": "BUTTON 每页条数 100 条",
+        "activeElementBefore": null
+      },
+      {
+        "action": "next-page-at-size-100",
+        "state": "after-next-at-100",
+        "summary": {
+          "page": null,
+          "pages": null,
+          "loaded": 100,
+          "total": 305,
+          "raw": "TE / 重复序列：第 2 / 4 页 · 本页 100 条 · 窗口共 305 条"
+        },
+        "drawnRepeatFeatures": 100,
+        "drawnMatchesLoaded": true,
+        "duplicateIds": 0,
+        "emptyPage": false,
+        "activeElementAfter": "BUTTON 下一页 TE / 重复序列 下一页 TE / 重复序列",
+        "activeElementBefore": "BUTTON 每页条数 100 条"
+      },
+      {
+        "action": "back-to-page-1-at-size-100",
+        "state": "after-back-at-100",
+        "summary": {
+          "page": null,
+          "pages": null,
+          "loaded": 100,
+          "total": 305,
+          "raw": "TE / 重复序列：第 1 / 4 页 · 本页 100 条 · 窗口共 305 条"
+        },
+        "drawnRepeatFeatures": 100,
+        "drawnMatchesLoaded": true,
+        "duplicateIds": 0,
+        "emptyPage": false,
+        "activeElementAfter": "BODY ⋯V3.9.0D509引物设计平",
+        "activeElementBefore": null
+      }
+    ],
+    "verdict": "works",
+    "verdict_zh": "在重复最密的 50 kb 窗口（chr1:137,225,001-137,275,000，305 条）上：默认每页 500 → 只有 1 页、翻页按钮 disabled（无变化）；改为每页 100 → 4 页，『下一页』把文案从第 1/4 页变成第 2/4 页且 100 个 data-feature-id 全部变化、0 个重叠（双证据），『上一页』可原路返回；每页条数与实际绘制条数在每个状态都相等，无空页、无重复 id；UI 没有跳页控件"
+  },
+  "limitations": [
+    "stage1 的 73 次 Escape 全部在同一个页面会话、同一模板窗口下完成；未覆盖 Escape 之后紧跟 Tab/点击其它控件的跨控件场景",
+    "stage1 未复现第 50 轮 120-Tab 测试里那 1 次落到 BODY 的落点；无法排除它需要该测试特有的前置状态",
+    "stage2 的正向 Tab 走查（64 次）在 stage2-run2 完成，stage2-run4 复用其结论并跳过（run4 的 events.ndjson 里 phase1/phase4 记为 skipWalks）",
+    "stage3a 只扫了 chr1..chr10 的 10 条主染色体（685 条 seqid 中的 10 条），scaffold 未扫",
+    "stage3 的坐标抽取按钮用合成 click（2026-10-18 已观测到可信 click 可能杀死 renderer），已在代码与证据中标注"
+  ]
+}

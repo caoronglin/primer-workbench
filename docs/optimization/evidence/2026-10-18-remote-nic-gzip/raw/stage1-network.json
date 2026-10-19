@@ -1,0 +1,353 @@
+{
+  "stage": "stage1-network",
+  "generated_at": "2026-10-19T19:52:03+0800",
+  "host": {
+    "hostname": "HPC20D509",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "nproc": 256,
+    "kernel": "7.0.0-38-generic",
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+    "python": "3.14.8",
+    "ip_br_addr": "lo               UNKNOWN        127.0.0.1/8 ::1/128 \neno8303          UP             10.133.20.92/22 fe80::b14a:f675:6a75:1665/64 \neno8403          DOWN           \ntailscale0       UNKNOWN        100.77.182.76/32 fd7a:115c:a1e0::32:8c31/128 fe80::d082:c322:29f8:7e3f/64",
+    "ip_route": "default via 10.133.20.1 dev eno8303 proto static metric 100 \n10.133.20.0/22 dev eno8303 proto kernel scope link src 10.133.20.92 metric 100",
+    "proxy_env": {
+      "HTTP_PROXY": "http://127.0.0.1:10808",
+      "HTTPS_PROXY": "http://127.0.0.1:10808",
+      "ALL_PROXY": "http://127.0.0.1:10808",
+      "NO_PROXY": "localhost,127.0.0.1,::1,api.minimax.cn,10.0.0.0/8,100.64.0.0/10,[::1]"
+    }
+  },
+  "versions": {
+    "httpx": "0.28.1",
+    "starlette": "1.7.0",
+    "fastapi": "0.141.1",
+    "uvicorn": "0.54.0"
+  },
+  "dataset": {
+    "data_dir": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data",
+    "uploads_dir": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data/uploads",
+    "uploads_is_symlink": true,
+    "uploads_target": "/mnt/data02/T25ronglin/code/primer/primer-data/uploads",
+    "candidate_genome_dirs": [
+      {
+        "name": "52",
+        "resolved": "/mnt/data02/T25ronglin/code/primer/primer-data/uploads/52"
+      },
+      {
+        "name": "79",
+        "resolved": "/mnt/data02/T25ronglin/code/primer/primer-data/uploads/79"
+      },
+      {
+        "name": "dd",
+        "resolved": "/mnt/data02/T25ronglin/code/primer/primer-data/uploads/dd"
+      },
+      {
+        "name": "fd",
+        "resolved": "/mnt/data02/T25ronglin/code/primer/primer-data/uploads/fd"
+      }
+    ]
+  },
+  "nic_inventory": {
+    "command": "ip -br -4 addr",
+    "non_loopback_ipv4": [
+      {
+        "ip": "10.133.20.92",
+        "iface": "eno8303",
+        "state": "UP",
+        "cidr": "10.133.20.92/22"
+      },
+      {
+        "ip": "100.77.182.76",
+        "iface": "tailscale0",
+        "state": "UNKNOWN",
+        "cidr": "100.77.182.76/32"
+      }
+    ],
+    "bind_tests": [
+      {
+        "ip": "10.133.20.92",
+        "port": 0,
+        "bind_ok": true,
+        "bound_to": [
+          "10.133.20.92",
+          39861
+        ]
+      },
+      {
+        "ip": "100.77.182.76",
+        "port": 0,
+        "bind_ok": true,
+        "bound_to": [
+          "100.77.182.76",
+          42273
+        ]
+      }
+    ]
+  },
+  "selected": {
+    "ip": "10.133.20.92",
+    "iface": "eno8303"
+  },
+  "nic_only_bind": {
+    "bind_host": "10.133.20.92",
+    "port": 8834,
+    "health_on_nic_ip": {
+      "ok": true,
+      "url": "http://10.133.20.92:8834/api/v1/health",
+      "attempts": {
+        "status": 200,
+        "body": "{\"status\":\"ok\",\"service\":\"primer-web\"}"
+      },
+      "body": {
+        "status": "ok",
+        "service": "primer-web"
+      }
+    },
+    "health_on_loopback_same_port": {
+      "ok": false,
+      "note": "expected: binding a single non-loopback address leaves 127.0.0.1 unbound",
+      "port_listening_on_loopback": false
+    }
+  },
+  "backend": {
+    "cmd": [
+      ".venv/bin/python",
+      "-m",
+      "primer3.web",
+      "--no-browser",
+      "--host",
+      "0.0.0.0",
+      "--port",
+      "8832"
+    ],
+    "env": {
+      "PRIMER_DATA_DIR": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data",
+      "PRIMER_OPEN_BROWSER": "false"
+    },
+    "log": "/mnt/data02/T25ronglin/code/primer/docs/optimization/evidence/2026-10-18-remote-nic-gzip/backend.log",
+    "health_loopback": {
+      "ok": true,
+      "url": "http://127.0.0.1:8832/api/v1/health",
+      "attempts": {
+        "status": 200,
+        "body": "{\"status\":\"ok\",\"service\":\"primer-web\"}"
+      },
+      "body": {
+        "status": "ok",
+        "service": "primer-web"
+      }
+    },
+    "health_nic": {
+      "ok": true,
+      "url": "http://10.133.20.92:8832/api/v1/health",
+      "attempts": {
+        "status": 200,
+        "body": "{\"status\":\"ok\",\"service\":\"primer-web\"}"
+      },
+      "body": {
+        "status": "ok",
+        "service": "primer-web"
+      }
+    }
+  },
+  "ss_listen": "State  Recv-Q Send-Q                        Local Address:Port  Peer Address:Port\nLISTEN 0      128                               127.0.0.1:44323      0.0.0.0:*   \nLISTEN 0      128                               127.0.0.1:44322      0.0.0.0:*   \nLISTEN 0      5                                 127.0.0.1:44321      0.0.0.0:*   \nLISTEN 0      200                               127.0.0.1:55433      0.0.0.0:*   \nLISTEN 0      200                               127.0.0.1:55432      0.0.0.0:*   \nLISTEN 0      4096                          127.0.0.53%lo:53         0.0.0.0:*   \nLISTEN 0      5                                 127.0.0.1:61209      0.0.0.0:*   \nLISTEN 0      128                               127.0.0.1:6012       0.0.0.0:*   \nLISTEN 0      4096               100.77.182.76%tailscale0:49924      0.0.0.0:*   \nLISTEN 0      5                                 127.0.0.1:4330       0.0.0.0:*   \nLISTEN 0      256                               127.0.0.1:53         0.0.0.0:*   \nLISTEN 0      511                               127.0.0.1:3080       0.0.0.0:*   \nLISTEN 0      4096                             127.0.0.54:53         0.0.0.0:*   \nLISTEN 0      511                               127.0.0.1:9230       0.0.0.0:*   \nLISTEN 0      4096                              127.0.0.1:10812      0.0.0.0:*   \nLISTEN 0      1024                                0.0.0.0:15888      0.0.0.0:*   \nLISTEN 0      2048                                0.0.0.0:8832       0.0.0.0:*   \nLISTEN 0      1024                                0.0.0.0:11012      0.0.0.0:*   \nLISTEN 0      1024                                0.0.0.0:11011      0.0.0.0:*   \nLISTEN 0      1024                                0.0.0.0:11010      0.0.0.0:*   \nLISTEN 0      4096                                0.0.0.0:22         0.0.0.0:*   \nLISTEN 0      50                                  0.0.0.0:445        0.0.0.0:*   \nLISTEN 0      511                                 0.0.0.0:3081       0.0.0.0:*   \nLISTEN 0      4096   [fd7a:115c:a1e0::32:8c31]%tailscale0:49041         [::]:*   \nLISTEN 0      128                                   [::1]:6012          [::]:*   \nLISTEN 0      5                                     [::1]:4330          [::]:*   \nLISTEN 0      256                                   [::1]:53            [::]:*   \nLISTEN 0      128                                   [::1]:44322         [::]:*   \nLISTEN 0      128                                   [::1]:44323         [::]:*   \nLISTEN 0      5                                     [::1]:44321         [::]:*   \nLISTEN 0      4096                                      *:10808            *:*   \nLISTEN 0      1024                                   [::]:11012         [::]:*   \nLISTEN 0      1024                                   [::]:11011         [::]:*   \nLISTEN 0      1024                                   [::]:11010         [::]:*   \nLISTEN 0      4096                                   [::]:22            [::]:*   \nLISTEN 0      50                                     [::]:445           [::]:*   \n",
+  "rtt": {
+    "note": "Both targets are the SAME backend process on the SAME host. The LAN number is an intra-host RTT (kernel loopback over the NIC IP), NOT a cross-host RTT.",
+    "n": 30,
+    "http_health": {
+      "loopback_127_0_0_1": {
+        "url": "http://127.0.0.1:8832/api/v1/health",
+        "status_counts": {
+          "200": 30
+        },
+        "ms": {
+          "n": 30,
+          "p50": 1.0387,
+          "p95": 4.5247,
+          "min": 0.9629,
+          "max": 6.6513,
+          "mean": 1.3593,
+          "median": 1.0448,
+          "samples": [
+            1.285,
+            1.2066,
+            1.1133,
+            1.0987,
+            1.0847,
+            1.1796,
+            1.0387,
+            6.6513,
+            1.2156,
+            1.0723,
+            1.0133,
+            1.028,
+            1.0693,
+            1.0145,
+            0.9856,
+            0.9737,
+            1.0594,
+            0.9885,
+            1.0264,
+            1.0509,
+            0.9798,
+            0.9696,
+            0.9629,
+            1.027,
+            1.0636,
+            4.5247,
+            0.9965,
+            1.0752,
+            1.0174,
+            1.0064
+          ]
+        }
+      },
+      "lan_10_133_20_92": {
+        "url": "http://10.133.20.92:8832/api/v1/health",
+        "status_counts": {
+          "200": 30
+        },
+        "ms": {
+          "n": 30,
+          "p50": 1.0938,
+          "p95": 1.2979,
+          "min": 1.0769,
+          "max": 1.3229,
+          "mean": 1.1146,
+          "median": 1.0939,
+          "samples": [
+            1.1435,
+            1.1202,
+            1.1088,
+            1.0985,
+            1.0934,
+            1.0947,
+            1.095,
+            1.0967,
+            1.0931,
+            1.0929,
+            1.0898,
+            1.0938,
+            1.0817,
+            1.0883,
+            1.0828,
+            1.0802,
+            1.0886,
+            1.0944,
+            1.0918,
+            1.2288,
+            1.2979,
+            1.1236,
+            1.0921,
+            1.1103,
+            1.0769,
+            1.0941,
+            1.0885,
+            1.0946,
+            1.3229,
+            1.0786
+          ]
+        }
+      }
+    },
+    "tcp_connect": {
+      "loopback_127_0_0_1": {
+        "host": "127.0.0.1",
+        "port": 8832,
+        "errors": 0,
+        "ms": {
+          "n": 30,
+          "p50": 0.0341,
+          "p95": 0.0542,
+          "min": 0.0327,
+          "max": 0.056,
+          "mean": 0.0373,
+          "median": 0.0344,
+          "samples": [
+            0.056,
+            0.0406,
+            0.04,
+            0.0359,
+            0.0465,
+            0.0339,
+            0.0336,
+            0.0501,
+            0.0382,
+            0.0339,
+            0.0347,
+            0.035,
+            0.0542,
+            0.0336,
+            0.0366,
+            0.0341,
+            0.0336,
+            0.0347,
+            0.0331,
+            0.0327,
+            0.0335,
+            0.0341,
+            0.0335,
+            0.0335,
+            0.0393,
+            0.0341,
+            0.0376,
+            0.0355,
+            0.0328,
+            0.0335
+          ]
+        }
+      },
+      "lan": {
+        "host": "10.133.20.92",
+        "port": 8832,
+        "errors": 0,
+        "ms": {
+          "n": 30,
+          "p50": 0.0356,
+          "p95": 0.0449,
+          "min": 0.0337,
+          "max": 0.0472,
+          "mean": 0.0373,
+          "median": 0.0357,
+          "samples": [
+            0.0436,
+            0.0362,
+            0.0364,
+            0.0358,
+            0.0438,
+            0.0356,
+            0.0349,
+            0.0344,
+            0.0449,
+            0.0353,
+            0.0367,
+            0.0472,
+            0.0366,
+            0.0356,
+            0.0344,
+            0.036,
+            0.0352,
+            0.0392,
+            0.0337,
+            0.034,
+            0.0432,
+            0.0356,
+            0.0397,
+            0.0362,
+            0.0406,
+            0.0351,
+            0.0349,
+            0.0355,
+            0.0351,
+            0.0343
+          ]
+        }
+      }
+    }
+  },
+  "port_residue": {
+    "port_8832_loopback_listening": false,
+    "port_8832_lan_listening": false,
+    "port_8834_loopback_listening": false
+  }
+}

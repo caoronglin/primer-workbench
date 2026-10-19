@@ -1,0 +1,5346 @@
+{
+  "kind": "final-stage2",
+  "atMs": 108198,
+  "at": "2026-10-19T13:01:27.082Z",
+  "url": "http://127.0.0.1:8833/#/primer-design",
+  "phase": "phase4-reverseTab:FAILED",
+  "stage": "stage2",
+  "title": "Home/End/PageUp/PageDown + Shift+Tab reverse reachability, searchable vs non-searchable",
+  "startedAt": "2026-10-19T12:59:54.615Z",
+  "pageUrl": "http://127.0.0.1:8833/#/primer-design",
+  "phases": {
+    "targets": {
+      "typeTrigger": {
+        "present": true,
+        "options": null,
+        "searchable": null,
+        "text": "全部"
+      },
+      "windowTrigger": {
+        "present": true,
+        "text": "10 kb"
+      },
+      "templateTrigger": {
+        "present": true,
+        "text": "mazie_b73_v5_gnome"
+      }
+    },
+    "forwardTabWalk": {
+      "error": "skipWalks",
+      "stack": "Error: skipWalks |     at <anonymous>:125:30"
+    },
+    "closedTypeTrigger": [
+      {
+        "key": "Home",
+        "rep": 1,
+        "before": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0
+        },
+        "after": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0,
+          "listboxOpen": false
+        },
+        "probe": {
+          "key": "Home",
+          "shiftKey": false,
+          "probeId": 2,
+          "defaultPreventedAtCapture": false,
+          "targetBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+          "selectionBefore": null,
+          "selectionAfter": null,
+          "listboxBefore": false,
+          "listboxAfter": false,
+          "comboboxesBefore": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "comboboxesAfter": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "scrollBefore": 0,
+          "scrollAfter": 0
+        }
+      },
+      {
+        "key": "Home",
+        "rep": 2,
+        "before": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0
+        },
+        "after": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0,
+          "listboxOpen": false
+        },
+        "probe": {
+          "key": "Home",
+          "shiftKey": false,
+          "probeId": 3,
+          "defaultPreventedAtCapture": false,
+          "targetBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+          "selectionBefore": null,
+          "selectionAfter": null,
+          "listboxBefore": false,
+          "listboxAfter": false,
+          "comboboxesBefore": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "comboboxesAfter": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "scrollBefore": 0,
+          "scrollAfter": 0
+        }
+      },
+      {
+        "key": "Home",
+        "rep": 3,
+        "before": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0
+        },
+        "after": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0,
+          "listboxOpen": false
+        },
+        "probe": {
+          "key": "Home",
+          "shiftKey": false,
+          "probeId": 4,
+          "defaultPreventedAtCapture": false,
+          "targetBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+          "selectionBefore": null,
+          "selectionAfter": null,
+          "listboxBefore": false,
+          "listboxAfter": false,
+          "comboboxesBefore": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "comboboxesAfter": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "scrollBefore": 0,
+          "scrollAfter": 0
+        }
+      },
+      {
+        "key": "End",
+        "rep": 1,
+        "before": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0
+        },
+        "after": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0,
+          "listboxOpen": false
+        },
+        "probe": {
+          "key": "End",
+          "shiftKey": false,
+          "probeId": 5,
+          "defaultPreventedAtCapture": false,
+          "targetBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+          "selectionBefore": null,
+          "selectionAfter": null,
+          "listboxBefore": false,
+          "listboxAfter": false,
+          "comboboxesBefore": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "comboboxesAfter": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "scrollBefore": 0,
+          "scrollAfter": 0
+        }
+      },
+      {
+        "key": "End",
+        "rep": 2,
+        "before": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0
+        },
+        "after": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0,
+          "listboxOpen": false
+        },
+        "probe": {
+          "key": "End",
+          "shiftKey": false,
+          "probeId": 6,
+          "defaultPreventedAtCapture": false,
+          "targetBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+          "selectionBefore": null,
+          "selectionAfter": null,
+          "listboxBefore": false,
+          "listboxAfter": false,
+          "comboboxesBefore": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "comboboxesAfter": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "scrollBefore": 0,
+          "scrollAfter": 0
+        }
+      },
+      {
+        "key": "End",
+        "rep": 3,
+        "before": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0
+        },
+        "after": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0,
+          "listboxOpen": false
+        },
+        "probe": {
+          "key": "End",
+          "shiftKey": false,
+          "probeId": 7,
+          "defaultPreventedAtCapture": false,
+          "targetBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+          "selectionBefore": null,
+          "selectionAfter": null,
+          "listboxBefore": false,
+          "listboxAfter": false,
+          "comboboxesBefore": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "comboboxesAfter": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "scrollBefore": 0,
+          "scrollAfter": 0
+        }
+      },
+      {
+        "key": "PageUp",
+        "rep": 1,
+        "before": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0
+        },
+        "after": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0,
+          "listboxOpen": false
+        },
+        "probe": {
+          "key": "PageUp",
+          "shiftKey": false,
+          "probeId": 8,
+          "defaultPreventedAtCapture": false,
+          "targetBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+          "selectionBefore": null,
+          "selectionAfter": null,
+          "listboxBefore": false,
+          "listboxAfter": false,
+          "comboboxesBefore": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "comboboxesAfter": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "scrollBefore": 0,
+          "scrollAfter": 0
+        }
+      },
+      {
+        "key": "PageUp",
+        "rep": 2,
+        "before": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0
+        },
+        "after": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0,
+          "listboxOpen": false
+        },
+        "probe": {
+          "key": "PageUp",
+          "shiftKey": false,
+          "probeId": 9,
+          "defaultPreventedAtCapture": false,
+          "targetBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+          "selectionBefore": null,
+          "selectionAfter": null,
+          "listboxBefore": false,
+          "listboxAfter": false,
+          "comboboxesBefore": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "comboboxesAfter": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "scrollBefore": 0,
+          "scrollAfter": 0
+        }
+      },
+      {
+        "key": "PageUp",
+        "rep": 3,
+        "before": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0
+        },
+        "after": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0,
+          "listboxOpen": false
+        },
+        "probe": {
+          "key": "PageUp",
+          "shiftKey": false,
+          "probeId": 10,
+          "defaultPreventedAtCapture": false,
+          "targetBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+          "selectionBefore": null,
+          "selectionAfter": null,
+          "listboxBefore": false,
+          "listboxAfter": false,
+          "comboboxesBefore": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "comboboxesAfter": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "scrollBefore": 0,
+          "scrollAfter": 0
+        }
+      },
+      {
+        "key": "PageDown",
+        "rep": 1,
+        "before": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0
+        },
+        "after": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0,
+          "listboxOpen": false
+        },
+        "probe": {
+          "key": "PageDown",
+          "shiftKey": false,
+          "probeId": 11,
+          "defaultPreventedAtCapture": false,
+          "targetBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+          "selectionBefore": null,
+          "selectionAfter": null,
+          "listboxBefore": false,
+          "listboxAfter": false,
+          "comboboxesBefore": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "comboboxesAfter": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "scrollBefore": 0,
+          "scrollAfter": 0
+        }
+      },
+      {
+        "key": "PageDown",
+        "rep": 2,
+        "before": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0
+        },
+        "after": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0,
+          "listboxOpen": false
+        },
+        "probe": {
+          "key": "PageDown",
+          "shiftKey": false,
+          "probeId": 12,
+          "defaultPreventedAtCapture": false,
+          "targetBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+          "selectionBefore": null,
+          "selectionAfter": null,
+          "listboxBefore": false,
+          "listboxAfter": false,
+          "comboboxesBefore": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "comboboxesAfter": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "scrollBefore": 0,
+          "scrollAfter": 0
+        }
+      },
+      {
+        "key": "PageDown",
+        "rep": 3,
+        "before": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0
+        },
+        "after": {
+          "active": "BUTTON role=combobox aria-label=注释类型 全部",
+          "expanded": "false",
+          "value": "",
+          "scrollY": 0,
+          "listboxOpen": false
+        },
+        "probe": {
+          "key": "PageDown",
+          "shiftKey": false,
+          "probeId": 13,
+          "defaultPreventedAtCapture": false,
+          "targetBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeBefore": "BUTTON role=combobox aria-label=注释类型 全部",
+          "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+          "selectionBefore": null,
+          "selectionAfter": null,
+          "listboxBefore": false,
+          "listboxAfter": false,
+          "comboboxesBefore": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "comboboxesAfter": [
+            {
+              "ariaLabel": "参考模板",
+              "testid": null,
+              "id": "reference-genome",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "mazie_b73_v5_gnome"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "coordinate-seqid",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": null,
+              "text": "chr1"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-task-mode",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pick_pcr_primers",
+              "text": "PCR 引物对"
+            },
+            {
+              "ariaLabel": null,
+              "testid": null,
+              "id": "design-primer-type",
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "pair",
+              "text": "正反向引物对"
+            },
+            {
+              "ariaLabel": "图谱窗口",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "10000",
+              "text": "10 kb"
+            },
+            {
+              "ariaLabel": "每页条数",
+              "testid": "feature-page-size",
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "500",
+              "text": "500 条"
+            },
+            {
+              "ariaLabel": "注释类型",
+              "testid": null,
+              "id": null,
+              "expanded": "false",
+              "disabled": false,
+              "activeDescendant": null,
+              "value": "",
+              "text": "全部"
+            }
+          ],
+          "scrollBefore": 0,
+          "scrollAfter": 0
+        }
+      }
+    ],
+    "openTypeTrigger": {
+      "openState": {
+        "opened": true,
+        "active": "INPUT",
+        "activeIsSearchInput": true,
+        "searchInputPresent": true,
+        "optionCount": 8,
+        "triggerActiveDescendant": null,
+        "searchActiveDescendant": ":r1p:-option-0"
+      },
+      "rows": [
+        {
+          "key": "Home",
+          "rep": 1,
+          "before": {
+            "active": "INPUT",
+            "isSearchInput": true,
+            "selectionStart": 0,
+            "searchActiveDescendant": ":r1p:-option-0",
+            "triggerActiveDescendant": null,
+            "expanded": "true"
+          },
+          "after": {
+            "active": "INPUT",
+            "isSearchInput": true,
+            "selectionStart": 0,
+            "searchActiveDescendant": ":r1p:-option-0",
+            "triggerActiveDescendant": null,
+            "expanded": "true",
+            "listboxOpen": true,
+            "optionCount": 8
+          },
+          "probe": {
+            "key": "Home",
+            "shiftKey": false,
+            "probeId": 14,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "INPUT",
+            "activeBefore": "INPUT",
+            "activeAfter": "INPUT",
+            "selectionBefore": 0,
+            "selectionAfter": 0,
+            "listboxBefore": true,
+            "listboxAfter": true,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        },
+        {
+          "key": "End",
+          "rep": 2,
+          "before": {
+            "active": "INPUT",
+            "isSearchInput": true,
+            "selectionStart": 0,
+            "searchActiveDescendant": ":r1p:-option-0",
+            "triggerActiveDescendant": null,
+            "expanded": "true"
+          },
+          "after": {
+            "active": "INPUT",
+            "isSearchInput": true,
+            "selectionStart": 0,
+            "searchActiveDescendant": ":r1p:-option-0",
+            "triggerActiveDescendant": null,
+            "expanded": "true",
+            "listboxOpen": true,
+            "optionCount": 8
+          },
+          "probe": {
+            "key": "End",
+            "shiftKey": false,
+            "probeId": 15,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "INPUT",
+            "activeBefore": "INPUT",
+            "activeAfter": "INPUT",
+            "selectionBefore": 0,
+            "selectionAfter": 0,
+            "listboxBefore": true,
+            "listboxAfter": true,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        },
+        {
+          "key": "ArrowDown",
+          "rep": 3,
+          "before": {
+            "active": "INPUT",
+            "isSearchInput": true,
+            "selectionStart": 0,
+            "searchActiveDescendant": ":r1p:-option-0",
+            "triggerActiveDescendant": null,
+            "expanded": "true"
+          },
+          "after": {
+            "active": "INPUT",
+            "isSearchInput": true,
+            "selectionStart": 0,
+            "searchActiveDescendant": ":r1p:-option-1",
+            "triggerActiveDescendant": null,
+            "expanded": "true",
+            "listboxOpen": true,
+            "optionCount": 8
+          },
+          "probe": {
+            "key": "ArrowDown",
+            "shiftKey": false,
+            "probeId": 16,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "INPUT",
+            "activeBefore": "INPUT",
+            "activeAfter": "INPUT",
+            "selectionBefore": 0,
+            "selectionAfter": 0,
+            "listboxBefore": true,
+            "listboxAfter": true,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        },
+        {
+          "key": "ArrowDown",
+          "rep": 4,
+          "before": {
+            "active": "INPUT",
+            "isSearchInput": true,
+            "selectionStart": 0,
+            "searchActiveDescendant": ":r1p:-option-1",
+            "triggerActiveDescendant": null,
+            "expanded": "true"
+          },
+          "after": {
+            "active": "INPUT",
+            "isSearchInput": true,
+            "selectionStart": 0,
+            "searchActiveDescendant": ":r1p:-option-2",
+            "triggerActiveDescendant": null,
+            "expanded": "true",
+            "listboxOpen": true,
+            "optionCount": 8
+          },
+          "probe": {
+            "key": "ArrowDown",
+            "shiftKey": false,
+            "probeId": 17,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "INPUT",
+            "activeBefore": "INPUT",
+            "activeAfter": "INPUT",
+            "selectionBefore": 0,
+            "selectionAfter": 0,
+            "listboxBefore": true,
+            "listboxAfter": true,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        },
+        {
+          "key": "Home",
+          "rep": 5,
+          "before": {
+            "active": "INPUT",
+            "isSearchInput": true,
+            "selectionStart": 0,
+            "searchActiveDescendant": ":r1p:-option-2",
+            "triggerActiveDescendant": null,
+            "expanded": "true"
+          },
+          "after": {
+            "active": "INPUT",
+            "isSearchInput": true,
+            "selectionStart": 0,
+            "searchActiveDescendant": ":r1p:-option-2",
+            "triggerActiveDescendant": null,
+            "expanded": "true",
+            "listboxOpen": true,
+            "optionCount": 8
+          },
+          "probe": {
+            "key": "Home",
+            "shiftKey": false,
+            "probeId": 18,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "INPUT",
+            "activeBefore": "INPUT",
+            "activeAfter": "INPUT",
+            "selectionBefore": 0,
+            "selectionAfter": 0,
+            "listboxBefore": true,
+            "listboxAfter": true,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        },
+        {
+          "key": "End",
+          "rep": 6,
+          "before": {
+            "active": "INPUT",
+            "isSearchInput": true,
+            "selectionStart": 0,
+            "searchActiveDescendant": ":r1p:-option-2",
+            "triggerActiveDescendant": null,
+            "expanded": "true"
+          },
+          "after": {
+            "active": "INPUT",
+            "isSearchInput": true,
+            "selectionStart": 0,
+            "searchActiveDescendant": ":r1p:-option-2",
+            "triggerActiveDescendant": null,
+            "expanded": "true",
+            "listboxOpen": true,
+            "optionCount": 8
+          },
+          "probe": {
+            "key": "End",
+            "shiftKey": false,
+            "probeId": 19,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "INPUT",
+            "activeBefore": "INPUT",
+            "activeAfter": "INPUT",
+            "selectionBefore": 0,
+            "selectionAfter": 0,
+            "listboxBefore": true,
+            "listboxAfter": true,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        }
+      ],
+      "escapeWhileOpen": {
+        "key": "Escape",
+        "shiftKey": false,
+        "probeId": 20,
+        "defaultPreventedAtCapture": false,
+        "targetBefore": "INPUT",
+        "activeBefore": "INPUT",
+        "activeAfter": "BUTTON role=combobox aria-label=注释类型 全部",
+        "selectionBefore": 0,
+        "selectionAfter": null,
+        "listboxBefore": true,
+        "listboxAfter": false,
+        "comboboxesBefore": [
+          {
+            "ariaLabel": "参考模板",
+            "testid": null,
+            "id": "reference-genome",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": null,
+            "text": "mazie_b73_v5_gnome"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "coordinate-seqid",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": null,
+            "text": "chr1"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "design-task-mode",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "pick_pcr_primers",
+            "text": "PCR 引物对"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "design-primer-type",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "pair",
+            "text": "正反向引物对"
+          },
+          {
+            "ariaLabel": "图谱窗口",
+            "testid": null,
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "10000",
+            "text": "10 kb"
+          },
+          {
+            "ariaLabel": "每页条数",
+            "testid": "feature-page-size",
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "500",
+            "text": "500 条"
+          },
+          {
+            "ariaLabel": "注释类型",
+            "testid": null,
+            "id": null,
+            "expanded": "true",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "",
+            "text": "全部"
+          }
+        ],
+        "comboboxesAfter": [
+          {
+            "ariaLabel": "参考模板",
+            "testid": null,
+            "id": "reference-genome",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": null,
+            "text": "mazie_b73_v5_gnome"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "coordinate-seqid",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": null,
+            "text": "chr1"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "design-task-mode",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "pick_pcr_primers",
+            "text": "PCR 引物对"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "design-primer-type",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "pair",
+            "text": "正反向引物对"
+          },
+          {
+            "ariaLabel": "图谱窗口",
+            "testid": null,
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "10000",
+            "text": "10 kb"
+          },
+          {
+            "ariaLabel": "每页条数",
+            "testid": "feature-page-size",
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "500",
+            "text": "500 条"
+          },
+          {
+            "ariaLabel": "注释类型",
+            "testid": null,
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "",
+            "text": "全部"
+          }
+        ],
+        "scrollBefore": 0,
+        "scrollAfter": 0
+      },
+      "afterEscape": {
+        "active": "BUTTON role=combobox aria-label=注释类型 全部",
+        "expanded": "false"
+      }
+    },
+    "reverseTabWalk": {
+      "error": "skipWalks",
+      "stack": "Error: skipWalks |     at <anonymous>:267:30"
+    },
+    "nonSearchableWindow": {
+      "selector": "[role=\"combobox\"][aria-label=\"图谱窗口\"]",
+      "openInfo": {
+        "opened": true,
+        "optionCount": 3,
+        "searchableByRule": false,
+        "searchInputPresent": false,
+        "activeAfterOpen": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+        "activeIsTrigger": true
+      },
+      "escapeWhileOpen": {
+        "key": "Escape",
+        "shiftKey": false,
+        "probeId": 21,
+        "defaultPreventedAtCapture": false,
+        "targetBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+        "activeBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+        "activeAfter": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+        "selectionBefore": null,
+        "selectionAfter": null,
+        "listboxBefore": true,
+        "listboxAfter": false,
+        "comboboxesBefore": [
+          {
+            "ariaLabel": "参考模板",
+            "testid": null,
+            "id": "reference-genome",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": null,
+            "text": "mazie_b73_v5_gnome"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "coordinate-seqid",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": null,
+            "text": "chr1"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "design-task-mode",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "pick_pcr_primers",
+            "text": "PCR 引物对"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "design-primer-type",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "pair",
+            "text": "正反向引物对"
+          },
+          {
+            "ariaLabel": "图谱窗口",
+            "testid": null,
+            "id": null,
+            "expanded": "true",
+            "disabled": false,
+            "activeDescendant": ":r1m:-option-0",
+            "value": "10000",
+            "text": "10 kb"
+          },
+          {
+            "ariaLabel": "每页条数",
+            "testid": "feature-page-size",
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "500",
+            "text": "500 条"
+          },
+          {
+            "ariaLabel": "注释类型",
+            "testid": null,
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "",
+            "text": "全部"
+          }
+        ],
+        "comboboxesAfter": [
+          {
+            "ariaLabel": "参考模板",
+            "testid": null,
+            "id": "reference-genome",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": null,
+            "text": "mazie_b73_v5_gnome"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "coordinate-seqid",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": null,
+            "text": "chr1"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "design-task-mode",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "pick_pcr_primers",
+            "text": "PCR 引物对"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "design-primer-type",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "pair",
+            "text": "正反向引物对"
+          },
+          {
+            "ariaLabel": "图谱窗口",
+            "testid": null,
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "10000",
+            "text": "10 kb"
+          },
+          {
+            "ariaLabel": "每页条数",
+            "testid": "feature-page-size",
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "500",
+            "text": "500 条"
+          },
+          {
+            "ariaLabel": "注释类型",
+            "testid": null,
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "",
+            "text": "全部"
+          }
+        ],
+        "scrollBefore": 0,
+        "scrollAfter": 0
+      },
+      "focusAfterEscape": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+      "closedRows": [
+        {
+          "key": "Home",
+          "before": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "expanded": "false",
+            "activeDescendant": null,
+            "scrollY": 0
+          },
+          "after": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "expanded": "false",
+            "activeDescendant": null,
+            "scrollY": 0,
+            "listboxOpen": false
+          },
+          "probe": {
+            "key": "Home",
+            "shiftKey": false,
+            "probeId": 22,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeAfter": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "selectionBefore": null,
+            "selectionAfter": null,
+            "listboxBefore": false,
+            "listboxAfter": false,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        },
+        {
+          "key": "End",
+          "before": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "expanded": "false",
+            "activeDescendant": null,
+            "scrollY": 0
+          },
+          "after": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "expanded": "false",
+            "activeDescendant": null,
+            "scrollY": 0,
+            "listboxOpen": false
+          },
+          "probe": {
+            "key": "End",
+            "shiftKey": false,
+            "probeId": 23,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeAfter": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "selectionBefore": null,
+            "selectionAfter": null,
+            "listboxBefore": false,
+            "listboxAfter": false,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        },
+        {
+          "key": "PageUp",
+          "before": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "expanded": "false",
+            "activeDescendant": null,
+            "scrollY": 0
+          },
+          "after": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "expanded": "false",
+            "activeDescendant": null,
+            "scrollY": 0,
+            "listboxOpen": false
+          },
+          "probe": {
+            "key": "PageUp",
+            "shiftKey": false,
+            "probeId": 24,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeAfter": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "selectionBefore": null,
+            "selectionAfter": null,
+            "listboxBefore": false,
+            "listboxAfter": false,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        },
+        {
+          "key": "PageDown",
+          "before": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "expanded": "false",
+            "activeDescendant": null,
+            "scrollY": 0
+          },
+          "after": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "expanded": "false",
+            "activeDescendant": null,
+            "scrollY": 0,
+            "listboxOpen": false
+          },
+          "probe": {
+            "key": "PageDown",
+            "shiftKey": false,
+            "probeId": 25,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeAfter": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "selectionBefore": null,
+            "selectionAfter": null,
+            "listboxBefore": false,
+            "listboxAfter": false,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        }
+      ],
+      "openRows": [
+        {
+          "key": "ArrowDown",
+          "before": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeIsTrigger": true,
+            "activeDescendant": ":r1m:-option-0",
+            "expanded": "true"
+          },
+          "after": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeIsTrigger": true,
+            "activeDescendant": ":r1m:-option-1",
+            "expanded": "true",
+            "listboxOpen": true,
+            "optionCount": 3,
+            "activeOptionLabel": "20 kb"
+          },
+          "probe": {
+            "key": "ArrowDown",
+            "shiftKey": false,
+            "probeId": 26,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeAfter": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "selectionBefore": null,
+            "selectionAfter": null,
+            "listboxBefore": true,
+            "listboxAfter": true,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": ":r1m:-option-0",
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": ":r1m:-option-1",
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        },
+        {
+          "key": "Home",
+          "before": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeIsTrigger": true,
+            "activeDescendant": ":r1m:-option-1",
+            "expanded": "true"
+          },
+          "after": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeIsTrigger": true,
+            "activeDescendant": ":r1m:-option-0",
+            "expanded": "true",
+            "listboxOpen": true,
+            "optionCount": 3,
+            "activeOptionLabel": "10 kb"
+          },
+          "probe": {
+            "key": "Home",
+            "shiftKey": false,
+            "probeId": 27,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeAfter": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "selectionBefore": null,
+            "selectionAfter": null,
+            "listboxBefore": true,
+            "listboxAfter": true,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": ":r1m:-option-1",
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": ":r1m:-option-0",
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        },
+        {
+          "key": "End",
+          "before": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeIsTrigger": true,
+            "activeDescendant": ":r1m:-option-0",
+            "expanded": "true"
+          },
+          "after": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeIsTrigger": true,
+            "activeDescendant": ":r1m:-option-2",
+            "expanded": "true",
+            "listboxOpen": true,
+            "optionCount": 3,
+            "activeOptionLabel": "50 kb"
+          },
+          "probe": {
+            "key": "End",
+            "shiftKey": false,
+            "probeId": 28,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeAfter": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "selectionBefore": null,
+            "selectionAfter": null,
+            "listboxBefore": true,
+            "listboxAfter": true,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": ":r1m:-option-0",
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": ":r1m:-option-2",
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        },
+        {
+          "key": "ArrowDown",
+          "before": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeIsTrigger": true,
+            "activeDescendant": ":r1m:-option-2",
+            "expanded": "true"
+          },
+          "after": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeIsTrigger": true,
+            "activeDescendant": ":r1m:-option-2",
+            "expanded": "true",
+            "listboxOpen": true,
+            "optionCount": 3,
+            "activeOptionLabel": "50 kb"
+          },
+          "probe": {
+            "key": "ArrowDown",
+            "shiftKey": false,
+            "probeId": 29,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeAfter": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "selectionBefore": null,
+            "selectionAfter": null,
+            "listboxBefore": true,
+            "listboxAfter": true,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": ":r1m:-option-2",
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": ":r1m:-option-2",
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        },
+        {
+          "key": "Home",
+          "before": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeIsTrigger": true,
+            "activeDescendant": ":r1m:-option-2",
+            "expanded": "true"
+          },
+          "after": {
+            "active": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeIsTrigger": true,
+            "activeDescendant": ":r1m:-option-0",
+            "expanded": "true",
+            "listboxOpen": true,
+            "optionCount": 3,
+            "activeOptionLabel": "10 kb"
+          },
+          "probe": {
+            "key": "Home",
+            "shiftKey": false,
+            "probeId": 30,
+            "defaultPreventedAtCapture": false,
+            "targetBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "activeAfter": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+            "selectionBefore": null,
+            "selectionAfter": null,
+            "listboxBefore": true,
+            "listboxAfter": true,
+            "comboboxesBefore": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": ":r1m:-option-2",
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "comboboxesAfter": [
+              {
+                "ariaLabel": "参考模板",
+                "testid": null,
+                "id": "reference-genome",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "mazie_b73_v5_gnome"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "coordinate-seqid",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": null,
+                "text": "chr1"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-task-mode",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pick_pcr_primers",
+                "text": "PCR 引物对"
+              },
+              {
+                "ariaLabel": null,
+                "testid": null,
+                "id": "design-primer-type",
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "pair",
+                "text": "正反向引物对"
+              },
+              {
+                "ariaLabel": "图谱窗口",
+                "testid": null,
+                "id": null,
+                "expanded": "true",
+                "disabled": false,
+                "activeDescendant": ":r1m:-option-0",
+                "value": "10000",
+                "text": "10 kb"
+              },
+              {
+                "ariaLabel": "每页条数",
+                "testid": "feature-page-size",
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "500",
+                "text": "500 条"
+              },
+              {
+                "ariaLabel": "注释类型",
+                "testid": null,
+                "id": null,
+                "expanded": "false",
+                "disabled": false,
+                "activeDescendant": null,
+                "value": "",
+                "text": "全部"
+              }
+            ],
+            "scrollBefore": 0,
+            "scrollAfter": 0
+          }
+        }
+      ],
+      "escapeAfterOpenRows": {
+        "key": "Escape",
+        "shiftKey": false,
+        "probeId": 31,
+        "defaultPreventedAtCapture": false,
+        "targetBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+        "activeBefore": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+        "activeAfter": "BUTTON role=combobox aria-label=图谱窗口 10 kb",
+        "selectionBefore": null,
+        "selectionAfter": null,
+        "listboxBefore": true,
+        "listboxAfter": false,
+        "comboboxesBefore": [
+          {
+            "ariaLabel": "参考模板",
+            "testid": null,
+            "id": "reference-genome",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": null,
+            "text": "mazie_b73_v5_gnome"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "coordinate-seqid",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": null,
+            "text": "chr1"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "design-task-mode",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "pick_pcr_primers",
+            "text": "PCR 引物对"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "design-primer-type",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "pair",
+            "text": "正反向引物对"
+          },
+          {
+            "ariaLabel": "图谱窗口",
+            "testid": null,
+            "id": null,
+            "expanded": "true",
+            "disabled": false,
+            "activeDescendant": ":r1m:-option-0",
+            "value": "10000",
+            "text": "10 kb"
+          },
+          {
+            "ariaLabel": "每页条数",
+            "testid": "feature-page-size",
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "500",
+            "text": "500 条"
+          },
+          {
+            "ariaLabel": "注释类型",
+            "testid": null,
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "",
+            "text": "全部"
+          }
+        ],
+        "comboboxesAfter": [
+          {
+            "ariaLabel": "参考模板",
+            "testid": null,
+            "id": "reference-genome",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": null,
+            "text": "mazie_b73_v5_gnome"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "coordinate-seqid",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": null,
+            "text": "chr1"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "design-task-mode",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "pick_pcr_primers",
+            "text": "PCR 引物对"
+          },
+          {
+            "ariaLabel": null,
+            "testid": null,
+            "id": "design-primer-type",
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "pair",
+            "text": "正反向引物对"
+          },
+          {
+            "ariaLabel": "图谱窗口",
+            "testid": null,
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "10000",
+            "text": "10 kb"
+          },
+          {
+            "ariaLabel": "每页条数",
+            "testid": "feature-page-size",
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "500",
+            "text": "500 条"
+          },
+          {
+            "ariaLabel": "注释类型",
+            "testid": null,
+            "id": null,
+            "expanded": "false",
+            "disabled": false,
+            "activeDescendant": null,
+            "value": "",
+            "text": "全部"
+          }
+        ],
+        "scrollBefore": 0,
+        "scrollAfter": 0
+      }
+    },
+    "templateCombobox": {
+      "opened": true,
+      "optionCount": 3,
+      "searchableByRule": false,
+      "searchInputPresent": false,
+      "options": [
+        "Gmax_880_v6.0.fa",
+        "Ntabacumvar_NtaSR1v1.0.fa",
+        "mazie_b73_v5_gnome"
+      ],
+      "afterEscapeActive": "BUTTON #reference-genome role=combobox aria-label=参考模板 mazie_b73_v5_gnome"
+    }
+  },
+  "finishedAt": "2026-10-19T13:01:27.082Z",
+  "_collectorSeq": 133
+}

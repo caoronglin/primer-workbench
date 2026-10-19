@@ -1,0 +1,48 @@
+{
+  "control_file": ".tool-tmp/slowdisk/control/odirect-control.bin",
+  "control_size_bytes": 67108864,
+  "control_written_o_direct": true,
+  "control_mincore_never_read": {
+    "resident_pages": 0,
+    "total_pages": 16384,
+    "resident_fraction": 0.0
+  },
+  "control_mincore_after_one_page_touch": {
+    "resident_pages": 256,
+    "total_pages": 16384,
+    "resident_fraction": 0.0156
+  },
+  "fadvise_control_file": {
+    "file": ".tool-tmp/slowdisk/control/odirect-control.bin",
+    "before_touch": {
+      "resident_pages": 512,
+      "total_pages": 16384,
+      "resident_fraction": 0.0312
+    },
+    "after_touch": {
+      "resident_pages": 16384,
+      "total_pages": 16384,
+      "resident_fraction": 1.0
+    },
+    "after_fadvise_dontneed": {
+      "resident_pages": 16384,
+      "total_pages": 16384,
+      "resident_fraction": 1.0
+    }
+  },
+  "direct_reads": {
+    "primer-data/uploads/52/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/Zm-B73-REFERENCE-NAM-5.0.fa": {
+      "bytes_read": 2147483648,
+      "elapsed_s": 10.217,
+      "MBps": 210.2,
+      "ms_per_MB": 4.757
+    }
+  },
+  "buffered_reads_same_files": {
+    "primer-data/uploads/52/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/Zm-B73-REFERENCE-NAM-5.0.fa": {
+      "bytes_read": 2147483648,
+      "elapsed_s": 0.185,
+      "MBps": 11603.2
+    }
+  }
+}

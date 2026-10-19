@@ -1,0 +1,117 @@
+{
+  "stage": "stage4",
+  "generated_at": "2026-10-19T20:20:31+0800",
+  "samples_per_mode": 3,
+  "percentile_method": "nearest rank; P95 of 3 samples is the slowest sample",
+  "rows": [
+    {
+      "gene": "SYNPROBE03",
+      "mode": "single-pass",
+      "samples": 3,
+      "annotation_scans": 1,
+      "memory_path": "single_pass",
+      "elapsed_s_p50": 7.729,
+      "elapsed_s_min": 7.678,
+      "elapsed_s_max": 7.826,
+      "peak_rss_mb_p50": 364.5,
+      "peak_rss_mb_min": 362.2,
+      "peak_rss_mb_max": 368.6,
+      "rss_before_mb_p50": 111.3,
+      "peak_rss_delta_mb_p50": 253.2,
+      "fasta_sha256": [
+        "1d5bccf6658848cd6c9da70292b16c5847324049a18cf7fdd89fc210afb06cf9"
+      ]
+    },
+    {
+      "gene": "SYNPROBE03",
+      "mode": "default",
+      "samples": 3,
+      "annotation_scans": 2,
+      "memory_path": "two_pass",
+      "elapsed_s_p50": 13.472,
+      "elapsed_s_min": 13.238,
+      "elapsed_s_max": 13.509,
+      "peak_rss_mb_p50": 243.3,
+      "peak_rss_mb_min": 241.3,
+      "peak_rss_mb_max": 243.3,
+      "rss_before_mb_p50": 111.3,
+      "peak_rss_delta_mb_p50": 132.0,
+      "fasta_sha256": [
+        "1d5bccf6658848cd6c9da70292b16c5847324049a18cf7fdd89fc210afb06cf9"
+      ]
+    },
+    {
+      "gene": "SYNPROBE03",
+      "mode": "two-pass",
+      "samples": 3,
+      "annotation_scans": 2,
+      "memory_path": "two_pass",
+      "elapsed_s_p50": 13.256,
+      "elapsed_s_min": 13.247,
+      "elapsed_s_max": 13.293,
+      "peak_rss_mb_p50": 243.3,
+      "peak_rss_mb_min": 240.8,
+      "peak_rss_mb_max": 244.6,
+      "rss_before_mb_p50": 110.6,
+      "peak_rss_delta_mb_p50": 132.7,
+      "fasta_sha256": [
+        "1d5bccf6658848cd6c9da70292b16c5847324049a18cf7fdd89fc210afb06cf9"
+      ]
+    },
+    {
+      "gene": "SYNPROBE02",
+      "mode": "single-pass",
+      "samples": 3,
+      "annotation_scans": 1,
+      "memory_path": "single_pass",
+      "elapsed_s_p50": 7.876,
+      "elapsed_s_min": 7.795,
+      "elapsed_s_max": 7.919,
+      "peak_rss_mb_p50": 364.6,
+      "peak_rss_mb_min": 362.6,
+      "peak_rss_mb_max": 364.6,
+      "rss_before_mb_p50": 111.2,
+      "peak_rss_delta_mb_p50": 253.4,
+      "fasta_sha256": [
+        "07dc8994fdad3340997529b4853ceee992cdd00a1aa12c6ab44750c2724b8a5d"
+      ]
+    },
+    {
+      "gene": "SYNPROBE02",
+      "mode": "default",
+      "samples": 3,
+      "annotation_scans": 2,
+      "memory_path": "two_pass",
+      "elapsed_s_p50": 13.454,
+      "elapsed_s_min": 13.175,
+      "elapsed_s_max": 13.652,
+      "peak_rss_mb_p50": 245.1,
+      "peak_rss_mb_min": 243.2,
+      "peak_rss_mb_max": 247.2,
+      "rss_before_mb_p50": 111.2,
+      "peak_rss_delta_mb_p50": 133.9,
+      "fasta_sha256": [
+        "07dc8994fdad3340997529b4853ceee992cdd00a1aa12c6ab44750c2724b8a5d"
+      ]
+    },
+    {
+      "gene": "SYNPROBE02",
+      "mode": "two-pass",
+      "samples": 3,
+      "annotation_scans": 2,
+      "memory_path": "two_pass",
+      "elapsed_s_p50": 13.034,
+      "elapsed_s_min": 12.97,
+      "elapsed_s_max": 13.08,
+      "peak_rss_mb_p50": 240.9,
+      "peak_rss_mb_min": 239.3,
+      "peak_rss_mb_max": 245.2,
+      "rss_before_mb_p50": 111.2,
+      "peak_rss_delta_mb_p50": 129.7,
+      "fasta_sha256": [
+        "07dc8994fdad3340997529b4853ceee992cdd00a1aa12c6ab44750c2724b8a5d"
+      ]
+    }
+  ],
+  "elapsed_s": 222.0
+}
