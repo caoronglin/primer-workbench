@@ -34,7 +34,15 @@ def tcp_client(app):
                 assert thread.is_alive(), "HTTP server exited before startup"
                 time.sleep(0.01)
             assert server.started, "HTTP server never started"
-            with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=5) as client:
+            # trust_env=False keeps this loopback client independent of the
+            # host's proxy environment.  httpx parses the host's `no_proxy`
+            # entries as bypass URL patterns, and a bare IPv6 literal such as
+            # "[::1]" in that list is not a valid pattern (it is parsed as a
+            # port), which makes every sync httpx.Client fail to start.  A
+            # loopback test must never be proxied in the first place.
+            with httpx.Client(
+                base_url=f"http://127.0.0.1:{port}", timeout=5, trust_env=False
+            ) as client:
                 yield client
         finally:
             server.should_exit = True

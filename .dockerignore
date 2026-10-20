@@ -44,6 +44,10 @@ frontend/dist/
 frontend/.vite/
 frontend/*.log
 
+# pnpm store and operation locks (the image installs its own dependencies)
+.pnpm-store/
+pnpm-store-operation-locks/
+
 # Pre-built frontend assets (rebuilt fresh in node-builder stage)
 primer3/web_assets/
 

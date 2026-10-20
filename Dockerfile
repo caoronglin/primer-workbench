@@ -5,13 +5,18 @@ FROM node:22-alpine AS node-builder
 
 WORKDIR /app/frontend
 
+# pnpm is the only supported package manager (frontend/package.json pins
+# `packageManager`). It is installed explicitly so the image uses exactly the
+# pinned version instead of whatever the base image ships.
+RUN npm install -g pnpm@12.14.0
+
 # Install dependencies first (better layer caching)
-COPY frontend/package.json frontend/package-lock.json* ./
-RUN if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
 # Copy source and build
 COPY frontend/ ./
-RUN npm run build
+RUN pnpm run build
 
 
 # ==============================================================================

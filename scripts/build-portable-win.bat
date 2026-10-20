@@ -4,7 +4,8 @@ REM
 REM Prerequisites:
 REM   * Windows x64
 REM   * Python 3.14+ (from python.org, on PATH)
-REM   * Node.js 22+ and npm
+REM   * Node.js 22+ and pnpm (the only supported package manager; `corepack
+REM     enable` provisions the version pinned in frontend/package.json)
 REM   * Visual Studio Build Tools with the C++ workload
 REM   * GNU make from MSYS2 (CI supplies it with msys2/setup-msys2)
 REM
@@ -28,8 +29,9 @@ where node >nul 2>nul || (
   echo ERROR: Node.js was not found on PATH.
   exit /b 1
 )
-where npm >nul 2>nul || (
-  echo ERROR: npm was not found on PATH.
+where pnpm >nul 2>nul || (
+  echo ERROR: pnpm was not found on PATH.
+  echo        pnpm is the only supported package manager; run "corepack enable" first.
   exit /b 1
 )
 REM The CI build deliberately runs MSYS2 make separately: MSVC builds the
@@ -50,9 +52,9 @@ if errorlevel 1 goto :fail
 REM ---- 2. Build frontend -------------------------------------------------
 echo ==^> [2/8] Building frontend
 pushd frontend
-call npm ci --no-audit --no-fund
+call pnpm install --frozen-lockfile
 if errorlevel 1 goto :fail
-call npm run build
+call pnpm run build
 if errorlevel 1 goto :fail
 popd
 node scripts\sync-web-assets.mjs

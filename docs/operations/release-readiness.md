@@ -20,7 +20,7 @@ python -m pip install --upgrade "setuptools>=84.0.0" "wheel>=0.48.0"
 python scripts/prepare_tools.py
 python -m pip install -e ".[dev]"
 python -m pytest tests/ -q
-(cd frontend && npm ci && npm run lint && npm run test:run && npm run build)
+(cd frontend && pnpm install --frozen-lockfile && pnpm run lint && pnpm run test:run --pool=threads --maxWorkers=1 && pnpm run build)
 node scripts/sync-web-assets.mjs
 python -m build
 python scripts/verify-wheel.py "$(find dist -maxdepth 1 -name '*.whl' -print -quit)"

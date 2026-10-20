@@ -48,7 +48,7 @@ function walk(dir) {
 
 function measure() {
   if (!existsSync(DIST)) {
-    console.error(`ERROR: ${path.relative(ROOT, DIST)} does not exist. Run "npm run build" in frontend/ first.`)
+    console.error(`ERROR: ${path.relative(ROOT, DIST)} does not exist. Run "pnpm --dir frontend run build" first.`)
     process.exit(1)
   }
   const files = walk(DIST).sort()

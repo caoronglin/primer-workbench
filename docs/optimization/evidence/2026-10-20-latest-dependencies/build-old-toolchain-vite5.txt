@@ -1,0 +1,45 @@
+vite v5.4.21 building for production...
+transforming...
+✓ 1696 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                           1.72 kB │ gzip:  0.81 kB
+dist/assets/HarmonyOS-Sans-SC-Regular-Br47h-_g.woff2  4,279.31 kB
+dist/assets/HarmonyOS-Sans-SC-Medium-BscsGDlv.woff2   4,341.95 kB
+dist/assets/HarmonyOS-Sans-SC-Bold-D0oI-NeA.woff2     4,403.66 kB
+dist/assets/index-BCLmO-HS.css                           79.35 kB │ gzip: 14.00 kB
+dist/assets/label-DDseLOOS.js                             0.27 kB │ gzip:  0.23 kB
+dist/assets/textarea-Du4dFNYB.js                          0.50 kB │ gzip:  0.34 kB
+dist/assets/paging-focus-C13I6WQ7.js                      0.78 kB │ gzip:  0.41 kB
+dist/assets/regions-BgwFNaxr.js                           0.87 kB │ gzip:  0.45 kB
+dist/assets/ProgressBar-DDoV_xO0.js                       0.98 kB │ gzip:  0.48 kB
+dist/assets/badge-7oIIsZAn.js                             1.00 kB │ gzip:  0.46 kB
+dist/assets/StatusMessage-xh6RbEG2.js                     1.10 kB │ gzip:  0.58 kB
+dist/assets/card-boIBRTqH.js                              1.12 kB │ gzip:  0.47 kB
+dist/assets/useJobHistory-mq5vGStN.js                     1.62 kB │ gzip:  0.76 kB
+dist/assets/ConfirmDialog-CVtzrY2N.js                     1.63 kB │ gzip:  0.82 kB
+dist/assets/sequence-utils-AGK0DYC5.js                    1.69 kB │ gzip:  0.76 kB
+dist/assets/FormField-C6TkrRPa.js                         3.40 kB │ gzip:  1.52 kB
+dist/assets/client-CFn-6FZb.js                            4.18 kB │ gzip:  1.72 kB
+dist/assets/AlertDialog-rA-zWHdn.js                       4.35 kB │ gzip:  1.70 kB
+dist/assets/PresetsPage-Ca8_-O_-.js                       7.07 kB │ gzip:  2.51 kB
+dist/assets/select-Cl5rlj4X.js                            7.50 kB │ gzip:  2.95 kB
+dist/assets/CloningCheckPage-BCr1Kscr.js                  9.84 kB │ gzip:  3.18 kB
+dist/assets/SynthesisPage-B16ZOFLa.js                     9.92 kB │ gzip:  3.02 kB
+dist/assets/OutwardDesignPage-D75Co69s.js                10.75 kB │ gzip:  3.78 kB
+dist/assets/JobHistoryPage-d5qHU69W.js                   13.94 kB │ gzip:  4.45 kB
+dist/assets/ThermoPage-BMkSqfr-.js                       15.01 kB │ gzip:  4.90 kB
+dist/assets/hooks-B6swtBBZ.js                            15.57 kB │ gzip:  5.40 kB
+dist/assets/MethylationDesignPage-CwsFO5vx.js            20.19 kB │ gzip:  5.23 kB
+dist/assets/BatchPage-bHPZ8UJG.js                        23.50 kB │ gzip:  6.80 kB
+dist/assets/vendor-CJaGA_mE.js                           24.20 kB │ gzip:  8.46 kB
+dist/assets/UsagePage-DVVuXBua.js                        24.77 kB │ gzip: 11.13 kB
+dist/assets/QualityReviewPage-CBVnEbDq.js                27.61 kB │ gzip:  6.63 kB
+dist/assets/forms-CKMJVQxZ.js                            30.72 kB │ gzip: 11.16 kB
+dist/assets/SpecificityPage-C7m6ze2B.js                  35.19 kB │ gzip:  8.88 kB
+dist/assets/tanstack-BWgk-nTN.js                         41.32 kB │ gzip: 12.33 kB
+dist/assets/GenomeWorkspace-kxEalxEx.js                  42.59 kB │ gzip: 11.50 kB
+dist/assets/index-5JqhZ74_.js                           120.81 kB │ gzip: 46.54 kB
+dist/assets/react-vendor-vjBXsseJ.js                    169.31 kB │ gzip: 50.91 kB
+dist/assets/PrimerDesignPage-yVHDJnkc.js                185.01 kB │ gzip: 52.76 kB
+✓ built in 2.98s

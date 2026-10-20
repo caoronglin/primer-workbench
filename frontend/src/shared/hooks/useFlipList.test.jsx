@@ -9,10 +9,16 @@ function Fixture({ keys }) {
 }
 
 describe("useFlipList", () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
 
   it("skips Web Animations when reduced motion is preferred", () => {
-    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+    // jsdom has no `matchMedia`, and Vitest 5 no longer predefines one on the
+    // jsdom window, so the stub this test needs is installed here instead of
+    // being spied onto a property that does not exist.
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
     const animate = vi.fn(() => ({ cancel: vi.fn() }))
     Object.defineProperty(Element.prototype, "animate", { configurable: true, value: animate })
     let left = 0

@@ -1,0 +1,245 @@
+{
+  "note": "Frontend asset budget baseline. Code is gzip(-9); font and other static sizes are raw bytes. Rebaseline intentionally with: node scripts/check-frontend-budget.mjs --update; HEAD rebuilt separately on Node 24.12.0 on 2026-10-16; current uncommitted CDS code is excluded from this baseline.",
+  "baseline_commit": "0d7c117fa9952b169eb7941de79fa89668fddc0e",
+  "code_gzip_total_bytes": 282023,
+  "code_gzip_by_type": {
+    "javascript": 262472,
+    "css": 13791,
+    "html": 5760
+  },
+  "font_transferred_bytes": 13024924,
+  "font_count": 3,
+  "largest_font_bytes": 4403664,
+  "other_static_asset_bytes": 0,
+  "total_static_asset_bytes": 13969069,
+  "increment_limit_bytes": 15360,
+  "max_font_bytes": 14680064,
+  "max_single_font_bytes": 4718592,
+  "updated_at": "2026-10-16T02:15:17.743Z",
+  "tools": {
+    "node": "v24.12.0",
+    "vite": "5.4.21",
+    "vitest": "2.1.9"
+  },
+  "files": [
+    {
+      "path": "assets/AlertDialog-CROLDTDV.js",
+      "category": "code",
+      "raw_bytes": 4360,
+      "gzip_bytes": 1701
+    },
+    {
+      "path": "assets/BatchPage-DiL_roxx.js",
+      "category": "code",
+      "raw_bytes": 23471,
+      "gzip_bytes": 6793
+    },
+    {
+      "path": "assets/CloningCheckPage-D9YFOYS_.js",
+      "category": "code",
+      "raw_bytes": 9647,
+      "gzip_bytes": 3122
+    },
+    {
+      "path": "assets/ConfirmDialog-BZL0dM59.js",
+      "category": "code",
+      "raw_bytes": 1633,
+      "gzip_bytes": 822
+    },
+    {
+      "path": "assets/FormField-C3azBN6e.js",
+      "category": "code",
+      "raw_bytes": 589,
+      "gzip_bytes": 349
+    },
+    {
+      "path": "assets/GenomeWorkspace-DBd-_FoL.js",
+      "category": "code",
+      "raw_bytes": 35104,
+      "gzip_bytes": 9185
+    },
+    {
+      "path": "assets/HarmonyOS-Sans-SC-Bold-D0oI-NeA.woff2",
+      "category": "font",
+      "raw_bytes": 4403664
+    },
+    {
+      "path": "assets/HarmonyOS-Sans-SC-Medium-BscsGDlv.woff2",
+      "category": "font",
+      "raw_bytes": 4341948
+    },
+    {
+      "path": "assets/HarmonyOS-Sans-SC-Regular-Br47h-_g.woff2",
+      "category": "font",
+      "raw_bytes": 4279312
+    },
+    {
+      "path": "assets/JobHistoryPage-CAIvi34u.js",
+      "category": "code",
+      "raw_bytes": 13810,
+      "gzip_bytes": 4390
+    },
+    {
+      "path": "assets/MethylationDesignPage-DmBYAhbM.js",
+      "category": "code",
+      "raw_bytes": 20209,
+      "gzip_bytes": 5249
+    },
+    {
+      "path": "assets/PresetsPage-CwtO-Les.js",
+      "category": "code",
+      "raw_bytes": 7082,
+      "gzip_bytes": 2505
+    },
+    {
+      "path": "assets/PrimerDesignPage-DIkKmq3k.js",
+      "category": "code",
+      "raw_bytes": 186922,
+      "gzip_bytes": 52739
+    },
+    {
+      "path": "assets/QualityReviewPage-qzAJ9mtr.js",
+      "category": "code",
+      "raw_bytes": 27675,
+      "gzip_bytes": 6596
+    },
+    {
+      "path": "assets/SpecificityPage-UycfdWi4.js",
+      "category": "code",
+      "raw_bytes": 35452,
+      "gzip_bytes": 8895
+    },
+    {
+      "path": "assets/StatusMessage-IuRczbfN.js",
+      "category": "code",
+      "raw_bytes": 1097,
+      "gzip_bytes": 584
+    },
+    {
+      "path": "assets/SynthesisPage-BxZUhUUG.js",
+      "category": "code",
+      "raw_bytes": 9917,
+      "gzip_bytes": 3004
+    },
+    {
+      "path": "assets/ThermoPage-BAqYcPlQ.js",
+      "category": "code",
+      "raw_bytes": 15124,
+      "gzip_bytes": 4886
+    },
+    {
+      "path": "assets/UsagePage-DKfFMST4.js",
+      "category": "code",
+      "raw_bytes": 29641,
+      "gzip_bytes": 11417
+    },
+    {
+      "path": "assets/badge-D-5kcNGY.js",
+      "category": "code",
+      "raw_bytes": 1000,
+      "gzip_bytes": 463
+    },
+    {
+      "path": "assets/card-IqLgGhU_.js",
+      "category": "code",
+      "raw_bytes": 1118,
+      "gzip_bytes": 463
+    },
+    {
+      "path": "assets/client-BRkvj-ag.js",
+      "category": "code",
+      "raw_bytes": 3966,
+      "gzip_bytes": 1621
+    },
+    {
+      "path": "assets/forms-CTYO1o9l.js",
+      "category": "code",
+      "raw_bytes": 30710,
+      "gzip_bytes": 11168
+    },
+    {
+      "path": "assets/hooks-CXt2IyCV.js",
+      "category": "code",
+      "raw_bytes": 14767,
+      "gzip_bytes": 5024
+    },
+    {
+      "path": "assets/index-CL9hLcyy.css",
+      "category": "code",
+      "raw_bytes": 79120,
+      "gzip_bytes": 13791
+    },
+    {
+      "path": "assets/index-DVUUc4AO.js",
+      "category": "code",
+      "raw_bytes": 131864,
+      "gzip_bytes": 44352
+    },
+    {
+      "path": "assets/label-D9y6b5aI.js",
+      "category": "code",
+      "raw_bytes": 271,
+      "gzip_bytes": 227
+    },
+    {
+      "path": "assets/react-vendor-BK5rSY7U.js",
+      "category": "code",
+      "raw_bytes": 168976,
+      "gzip_bytes": 50591
+    },
+    {
+      "path": "assets/regions-BgwFNaxr.js",
+      "category": "code",
+      "raw_bytes": 875,
+      "gzip_bytes": 453
+    },
+    {
+      "path": "assets/select-CJYzgSGz.js",
+      "category": "code",
+      "raw_bytes": 7239,
+      "gzip_bytes": 2875
+    },
+    {
+      "path": "assets/sequence-utils-AGK0DYC5.js",
+      "category": "code",
+      "raw_bytes": 1689,
+      "gzip_bytes": 769
+    },
+    {
+      "path": "assets/tanstack-C1AH3hSg.js",
+      "category": "code",
+      "raw_bytes": 41323,
+      "gzip_bytes": 12285
+    },
+    {
+      "path": "assets/textarea-jUXymtHr.js",
+      "category": "code",
+      "raw_bytes": 502,
+      "gzip_bytes": 335
+    },
+    {
+      "path": "assets/useJobHistory-DOY-XCp9.js",
+      "category": "code",
+      "raw_bytes": 2473,
+      "gzip_bytes": 1115
+    },
+    {
+      "path": "assets/vendor-DYo8jxTH.js",
+      "category": "code",
+      "raw_bytes": 24195,
+      "gzip_bytes": 8494
+    },
+    {
+      "path": "index.html",
+      "category": "code",
+      "raw_bytes": 1591,
+      "gzip_bytes": 753
+    },
+    {
+      "path": "static/guide.html",
+      "category": "code",
+      "raw_bytes": 10733,
+      "gzip_bytes": 5007
+    }
+  ]
+}

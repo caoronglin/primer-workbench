@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Build a macOS portable .tar.gz bundle for the current host architecture.
-# Run this on macOS with Xcode Command Line Tools, Python 3.14+, Node 20+, and
-# npm installed. The result is native to the machine that builds it: this
-# script does not cross-compile between Intel and Apple Silicon.
+# Run this on macOS with Xcode Command Line Tools, Python 3.14+, Node 22+, and
+# pnpm installed (`corepack enable` provisions the version pinned in
+# frontend/package.json). The result is native to the machine that builds it:
+# this script does not cross-compile between Intel and Apple Silicon.
 #
 # Usage: bash scripts/build-portable-macos.sh
 set -euo pipefail
@@ -28,9 +29,10 @@ if ! command -v "$PYTHON" >/dev/null 2>&1; then
   echo "ERROR: Python interpreter not found: $PYTHON" >&2
   exit 1
 fi
-for command in npm node make; do
+for command in pnpm node make; do
   if ! command -v "$command" >/dev/null 2>&1; then
     echo "ERROR: required command not found: $command" >&2
+    echo "       pnpm is the only supported package manager; run 'corepack enable' first." >&2
     exit 1
   fi
 done
@@ -40,14 +42,18 @@ if [[ -n "${1:-}" ]]; then
   exit 2
 fi
 
-# Keep npm's cache in the checkout where a user-level cache is not writable.
-export npm_config_cache="${npm_config_cache:-${NPM_CONFIG_CACHE:-$ROOT/.npm-cache}}"
+# pnpm is the only supported package manager (frontend/package.json pins
+# `packageManager`). The shared helper keeps pnpm's store and runtime locks
+# inside the checkout when the user-level directories are read-only.
+# shellcheck source=scripts/pnpm-env.sh
+. "$ROOT/scripts/pnpm-env.sh"
+primer_pnpm_env "$ROOT"
 
 printf '==> [1/8] Preparing bundled BLAST+ tools (%s)\n' "$TRIPLE"
 "$PYTHON" scripts/prepare_tools.py --platform "$TRIPLE"
 
 printf '==> [2/8] Building frontend (%s)\n' "$TRIPLE"
-(cd frontend && npm ci --no-audit --no-fund && npm run build)
+(cd frontend && pnpm install --frozen-lockfile && pnpm run build)
 node scripts/sync-web-assets.mjs
 
 printf '==> [3/8] Installing PyInstaller\n'

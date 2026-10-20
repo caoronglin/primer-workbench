@@ -14,7 +14,7 @@ bash scripts/release-gate.sh
 
 ```bash
 # 1. Build the canonical frontend bundle
-(cd frontend && npm ci && npm run build)
+(cd frontend && pnpm install --frozen-lockfile && pnpm run build)
 node scripts/sync-web-assets.mjs
 
 # 2. Build the companion Primer3 binaries and native extensions for this interpreter
@@ -60,8 +60,11 @@ portable backend, and writes a SHA-256 checksum beside the archive. The Windows
 flow builds Primer3 command binaries under MSYS2 before invoking the batch
 script with the MSVC Python toolchain.
 
-> Run `npm ci`, `npm run lint`, and `npm run test:run` in a normal Node 20
-> environment before publishing a frontend-containing artifact.
+> Run `pnpm install --frozen-lockfile`, `pnpm run lint`, and
+> `pnpm run test:run --pool=threads --maxWorkers=1` in a normal Node 22/24
+> environment before publishing a frontend-containing artifact. pnpm is the
+> only supported JavaScript package manager in this repository; the version is
+> pinned by `frontend/package.json` (`packageManager`).
 
 Or directly:
 ```bash

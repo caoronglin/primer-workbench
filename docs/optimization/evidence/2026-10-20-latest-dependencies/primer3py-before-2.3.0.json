@@ -1,0 +1,501 @@
+{
+  "design": {
+    "check_primers": {
+      "PRIMER_INTERNAL": [],
+      "PRIMER_INTERNAL_NUM_RETURNED": 0,
+      "PRIMER_LEFT": [],
+      "PRIMER_LEFT_EXPLAIN": "considered 5, high any compl 5, ok 0",
+      "PRIMER_LEFT_NUM_RETURNED": 0,
+      "PRIMER_PAIR": [],
+      "PRIMER_PAIR_NUM_RETURNED": 0,
+      "PRIMER_RIGHT": [],
+      "PRIMER_RIGHT_NUM_RETURNED": 0
+    },
+    "forced_pair": {
+      "PRIMER_INTERNAL": [],
+      "PRIMER_INTERNAL_NUM_RETURNED": 0,
+      "PRIMER_LEFT": [
+        {
+          "COORDS": [
+            63,
+            21
+          ],
+          "END_STABILITY": 3.59,
+          "GC_PERCENT": 47.619047619,
+          "HAIRPIN_TH": 38.380197187,
+          "PENALTY": 2.347730722,
+          "SELF_ANY_TH": 28.382409954,
+          "SELF_END_TH": 21.855122738,
+          "SEQUENCE": "ATCGTAGCTAGCATCGATCGA",
+          "TM": 58.652269278
+        },
+        {
+          "COORDS": [
+            62,
+            22
+          ],
+          "END_STABILITY": 3.59,
+          "GC_PERCENT": 50.0,
+          "HAIRPIN_TH": 45.154097178,
+          "PENALTY": 2.348970629,
+          "SELF_ANY_TH": 34.933504329,
+          "SELF_END_TH": 21.855122738,
+          "SEQUENCE": "GATCGTAGCTAGCATCGATCGA",
+          "TM": 59.651029371
+        },
+        {
+          "COORDS": [
+            62,
+            21
+          ],
+          "END_STABILITY": 3.69,
+          "GC_PERCENT": 52.380952381,
+          "HAIRPIN_TH": 45.154097178,
+          "PENALTY": 2.69958219,
+          "SELF_ANY_TH": 34.933504329,
+          "SELF_END_TH": 22.618390489,
+          "SEQUENCE": "GATCGTAGCTAGCATCGATCG",
+          "TM": 58.30041781
+        }
+      ],
+      "PRIMER_LEFT_0": [
+        63,
+        21
+      ],
+      "PRIMER_LEFT_0_END_STABILITY": 3.59,
+      "PRIMER_LEFT_0_GC_PERCENT": 47.619047619,
+      "PRIMER_LEFT_0_HAIRPIN_TH": 38.380197187,
+      "PRIMER_LEFT_0_PENALTY": 2.347730722,
+      "PRIMER_LEFT_0_SELF_ANY_TH": 28.382409954,
+      "PRIMER_LEFT_0_SELF_END_TH": 21.855122738,
+      "PRIMER_LEFT_0_SEQUENCE": "ATCGTAGCTAGCATCGATCGA",
+      "PRIMER_LEFT_0_TM": 58.652269278,
+      "PRIMER_LEFT_1": [
+        62,
+        22
+      ],
+      "PRIMER_LEFT_1_END_STABILITY": 3.59,
+      "PRIMER_LEFT_1_GC_PERCENT": 50.0,
+      "PRIMER_LEFT_1_HAIRPIN_TH": 45.154097178,
+      "PRIMER_LEFT_1_PENALTY": 2.348970629,
+      "PRIMER_LEFT_1_SELF_ANY_TH": 34.933504329,
+      "PRIMER_LEFT_1_SELF_END_TH": 21.855122738,
+      "PRIMER_LEFT_1_SEQUENCE": "GATCGTAGCTAGCATCGATCGA",
+      "PRIMER_LEFT_1_TM": 59.651029371,
+      "PRIMER_LEFT_2": [
+        62,
+        21
+      ],
+      "PRIMER_LEFT_2_END_STABILITY": 3.69,
+      "PRIMER_LEFT_2_GC_PERCENT": 52.380952381,
+      "PRIMER_LEFT_2_HAIRPIN_TH": 45.154097178,
+      "PRIMER_LEFT_2_PENALTY": 2.69958219,
+      "PRIMER_LEFT_2_SELF_ANY_TH": 34.933504329,
+      "PRIMER_LEFT_2_SELF_END_TH": 22.618390489,
+      "PRIMER_LEFT_2_SEQUENCE": "GATCGTAGCTAGCATCGATCG",
+      "PRIMER_LEFT_2_TM": 58.30041781,
+      "PRIMER_LEFT_EXPLAIN": "considered 616, low tm 204, high tm 17, high any compl 127, high hairpin stability 138, ok 130",
+      "PRIMER_LEFT_NUM_RETURNED": 3,
+      "PRIMER_PAIR": [
+        {
+          "COMPL_ANY_TH": 41.865257495,
+          "COMPL_END_TH": 42.6476739,
+          "PENALTY": 7.111040674,
+          "PRODUCT_SIZE": 100,
+          "PRODUCT_TM": 82.959458809
+        },
+        {
+          "COMPL_ANY_TH": 44.469748696,
+          "COMPL_END_TH": 44.219608873,
+          "PENALTY": 7.112280581,
+          "PRODUCT_SIZE": 101,
+          "PRODUCT_TM": 83.221835047
+        },
+        {
+          "COMPL_ANY_TH": 44.469748696,
+          "COMPL_END_TH": 44.219608873,
+          "PENALTY": 7.462892142,
+          "PRODUCT_SIZE": 101,
+          "PRODUCT_TM": 83.221835047
+        }
+      ],
+      "PRIMER_PAIR_0_COMPL_ANY_TH": 41.865257495,
+      "PRIMER_PAIR_0_COMPL_END_TH": 42.6476739,
+      "PRIMER_PAIR_0_PENALTY": 7.111040674,
+      "PRIMER_PAIR_0_PRODUCT_SIZE": 100,
+      "PRIMER_PAIR_0_PRODUCT_TM": 82.959458809,
+      "PRIMER_PAIR_1_COMPL_ANY_TH": 44.469748696,
+      "PRIMER_PAIR_1_COMPL_END_TH": 44.219608873,
+      "PRIMER_PAIR_1_PENALTY": 7.112280581,
+      "PRIMER_PAIR_1_PRODUCT_SIZE": 101,
+      "PRIMER_PAIR_1_PRODUCT_TM": 83.221835047,
+      "PRIMER_PAIR_2_COMPL_ANY_TH": 44.469748696,
+      "PRIMER_PAIR_2_COMPL_END_TH": 44.219608873,
+      "PRIMER_PAIR_2_PENALTY": 7.462892142,
+      "PRIMER_PAIR_2_PRODUCT_SIZE": 101,
+      "PRIMER_PAIR_2_PRODUCT_TM": 83.221835047,
+      "PRIMER_PAIR_EXPLAIN": "considered 22241, unacceptable product size 22224, high any compl 14, ok 3",
+      "PRIMER_PAIR_NUM_RETURNED": 3,
+      "PRIMER_RIGHT": [
+        {
+          "COORDS": [
+            162,
+            23
+          ],
+          "END_STABILITY": 3.59,
+          "GC_PERCENT": 52.173913043,
+          "HAIRPIN_TH": 45.962649684,
+          "PENALTY": 4.763309952,
+          "SELF_ANY_TH": 37.75500884,
+          "SELF_END_TH": 23.446298573,
+          "SEQUENCE": "CGATGCTAGCTAGCTACGATCGA",
+          "TM": 61.763309952
+        },
+        {
+          "COORDS": [
+            162,
+            23
+          ],
+          "END_STABILITY": 3.59,
+          "GC_PERCENT": 52.173913043,
+          "HAIRPIN_TH": 45.962649684,
+          "PENALTY": 4.763309952,
+          "SELF_ANY_TH": 37.75500884,
+          "SELF_END_TH": 23.446298573,
+          "SEQUENCE": "CGATGCTAGCTAGCTACGATCGA",
+          "TM": 61.763309952
+        },
+        {
+          "COORDS": [
+            162,
+            23
+          ],
+          "END_STABILITY": 3.59,
+          "GC_PERCENT": 52.173913043,
+          "HAIRPIN_TH": 45.962649684,
+          "PENALTY": 4.763309952,
+          "SELF_ANY_TH": 37.75500884,
+          "SELF_END_TH": 23.446298573,
+          "SEQUENCE": "CGATGCTAGCTAGCTACGATCGA",
+          "TM": 61.763309952
+        }
+      ],
+      "PRIMER_RIGHT_0": [
+        162,
+        23
+      ],
+      "PRIMER_RIGHT_0_END_STABILITY": 3.59,
+      "PRIMER_RIGHT_0_GC_PERCENT": 52.173913043,
+      "PRIMER_RIGHT_0_HAIRPIN_TH": 45.962649684,
+      "PRIMER_RIGHT_0_PENALTY": 4.763309952,
+      "PRIMER_RIGHT_0_SELF_ANY_TH": 37.75500884,
+      "PRIMER_RIGHT_0_SELF_END_TH": 23.446298573,
+      "PRIMER_RIGHT_0_SEQUENCE": "CGATGCTAGCTAGCTACGATCGA",
+      "PRIMER_RIGHT_0_TM": 61.763309952,
+      "PRIMER_RIGHT_1": [
+        162,
+        23
+      ],
+      "PRIMER_RIGHT_1_END_STABILITY": 3.59,
+      "PRIMER_RIGHT_1_GC_PERCENT": 52.173913043,
+      "PRIMER_RIGHT_1_HAIRPIN_TH": 45.962649684,
+      "PRIMER_RIGHT_1_PENALTY": 4.763309952,
+      "PRIMER_RIGHT_1_SELF_ANY_TH": 37.75500884,
+      "PRIMER_RIGHT_1_SELF_END_TH": 23.446298573,
+      "PRIMER_RIGHT_1_SEQUENCE": "CGATGCTAGCTAGCTACGATCGA",
+      "PRIMER_RIGHT_1_TM": 61.763309952,
+      "PRIMER_RIGHT_2": [
+        162,
+        23
+      ],
+      "PRIMER_RIGHT_2_END_STABILITY": 3.59,
+      "PRIMER_RIGHT_2_GC_PERCENT": 52.173913043,
+      "PRIMER_RIGHT_2_HAIRPIN_TH": 45.962649684,
+      "PRIMER_RIGHT_2_PENALTY": 4.763309952,
+      "PRIMER_RIGHT_2_SELF_ANY_TH": 37.75500884,
+      "PRIMER_RIGHT_2_SELF_END_TH": 23.446298573,
+      "PRIMER_RIGHT_2_SEQUENCE": "CGATGCTAGCTAGCTACGATCGA",
+      "PRIMER_RIGHT_2_TM": 61.763309952,
+      "PRIMER_RIGHT_EXPLAIN": "considered 616, low tm 211, high tm 13, high any compl 132, high hairpin stability 101, ok 159",
+      "PRIMER_RIGHT_NUM_RETURNED": 3
+    },
+    "generic": {
+      "PRIMER_INTERNAL": [],
+      "PRIMER_INTERNAL_EXPLAIN": "considered 1655, low tm 1194, ok 461",
+      "PRIMER_INTERNAL_NUM_RETURNED": 0,
+      "PRIMER_LEFT": [],
+      "PRIMER_LEFT_EXPLAIN": "considered 5, high any compl 3, ok 2",
+      "PRIMER_LEFT_NUM_RETURNED": 0,
+      "PRIMER_PAIR": [],
+      "PRIMER_PAIR_EXPLAIN": "considered 786, unacceptable product size 786, ok 0",
+      "PRIMER_PAIR_NUM_RETURNED": 0,
+      "PRIMER_RIGHT": [],
+      "PRIMER_RIGHT_EXPLAIN": "considered 616, low tm 211, high tm 13, ok 392",
+      "PRIMER_RIGHT_NUM_RETURNED": 0,
+      "PRIMER_WARNING": "More than one position in template for input oligo TCGATCGATCGATCGTAGCT"
+    },
+    "pick_pcr_primers": {
+      "PRIMER_INTERNAL": [],
+      "PRIMER_INTERNAL_NUM_RETURNED": 0,
+      "PRIMER_LEFT": [
+        {
+          "COORDS": [
+            63,
+            21
+          ],
+          "END_STABILITY": 3.59,
+          "GC_PERCENT": 47.619047619,
+          "HAIRPIN_TH": 38.380197187,
+          "PENALTY": 2.347730722,
+          "SELF_ANY_TH": 28.382409954,
+          "SELF_END_TH": 21.855122738,
+          "SEQUENCE": "ATCGTAGCTAGCATCGATCGA",
+          "TM": 58.652269278
+        },
+        {
+          "COORDS": [
+            62,
+            22
+          ],
+          "END_STABILITY": 3.59,
+          "GC_PERCENT": 50.0,
+          "HAIRPIN_TH": 45.154097178,
+          "PENALTY": 2.348970629,
+          "SELF_ANY_TH": 34.933504329,
+          "SELF_END_TH": 21.855122738,
+          "SEQUENCE": "GATCGTAGCTAGCATCGATCGA",
+          "TM": 59.651029371
+        },
+        {
+          "COORDS": [
+            62,
+            21
+          ],
+          "END_STABILITY": 3.69,
+          "GC_PERCENT": 52.380952381,
+          "HAIRPIN_TH": 45.154097178,
+          "PENALTY": 2.69958219,
+          "SELF_ANY_TH": 34.933504329,
+          "SELF_END_TH": 22.618390489,
+          "SEQUENCE": "GATCGTAGCTAGCATCGATCG",
+          "TM": 58.30041781
+        }
+      ],
+      "PRIMER_LEFT_0": [
+        63,
+        21
+      ],
+      "PRIMER_LEFT_0_END_STABILITY": 3.59,
+      "PRIMER_LEFT_0_GC_PERCENT": 47.619047619,
+      "PRIMER_LEFT_0_HAIRPIN_TH": 38.380197187,
+      "PRIMER_LEFT_0_PENALTY": 2.347730722,
+      "PRIMER_LEFT_0_SELF_ANY_TH": 28.382409954,
+      "PRIMER_LEFT_0_SELF_END_TH": 21.855122738,
+      "PRIMER_LEFT_0_SEQUENCE": "ATCGTAGCTAGCATCGATCGA",
+      "PRIMER_LEFT_0_TM": 58.652269278,
+      "PRIMER_LEFT_1": [
+        62,
+        22
+      ],
+      "PRIMER_LEFT_1_END_STABILITY": 3.59,
+      "PRIMER_LEFT_1_GC_PERCENT": 50.0,
+      "PRIMER_LEFT_1_HAIRPIN_TH": 45.154097178,
+      "PRIMER_LEFT_1_PENALTY": 2.348970629,
+      "PRIMER_LEFT_1_SELF_ANY_TH": 34.933504329,
+      "PRIMER_LEFT_1_SELF_END_TH": 21.855122738,
+      "PRIMER_LEFT_1_SEQUENCE": "GATCGTAGCTAGCATCGATCGA",
+      "PRIMER_LEFT_1_TM": 59.651029371,
+      "PRIMER_LEFT_2": [
+        62,
+        21
+      ],
+      "PRIMER_LEFT_2_END_STABILITY": 3.69,
+      "PRIMER_LEFT_2_GC_PERCENT": 52.380952381,
+      "PRIMER_LEFT_2_HAIRPIN_TH": 45.154097178,
+      "PRIMER_LEFT_2_PENALTY": 2.69958219,
+      "PRIMER_LEFT_2_SELF_ANY_TH": 34.933504329,
+      "PRIMER_LEFT_2_SELF_END_TH": 22.618390489,
+      "PRIMER_LEFT_2_SEQUENCE": "GATCGTAGCTAGCATCGATCG",
+      "PRIMER_LEFT_2_TM": 58.30041781,
+      "PRIMER_LEFT_EXPLAIN": "considered 616, low tm 204, high tm 17, high any compl 127, high hairpin stability 138, ok 130",
+      "PRIMER_LEFT_NUM_RETURNED": 3,
+      "PRIMER_PAIR": [
+        {
+          "COMPL_ANY_TH": 41.865257495,
+          "COMPL_END_TH": 42.6476739,
+          "PENALTY": 7.111040674,
+          "PRODUCT_SIZE": 100,
+          "PRODUCT_TM": 82.959458809
+        },
+        {
+          "COMPL_ANY_TH": 44.469748696,
+          "COMPL_END_TH": 44.219608873,
+          "PENALTY": 7.112280581,
+          "PRODUCT_SIZE": 101,
+          "PRODUCT_TM": 83.221835047
+        },
+        {
+          "COMPL_ANY_TH": 44.469748696,
+          "COMPL_END_TH": 44.219608873,
+          "PENALTY": 7.462892142,
+          "PRODUCT_SIZE": 101,
+          "PRODUCT_TM": 83.221835047
+        }
+      ],
+      "PRIMER_PAIR_0_COMPL_ANY_TH": 41.865257495,
+      "PRIMER_PAIR_0_COMPL_END_TH": 42.6476739,
+      "PRIMER_PAIR_0_PENALTY": 7.111040674,
+      "PRIMER_PAIR_0_PRODUCT_SIZE": 100,
+      "PRIMER_PAIR_0_PRODUCT_TM": 82.959458809,
+      "PRIMER_PAIR_1_COMPL_ANY_TH": 44.469748696,
+      "PRIMER_PAIR_1_COMPL_END_TH": 44.219608873,
+      "PRIMER_PAIR_1_PENALTY": 7.112280581,
+      "PRIMER_PAIR_1_PRODUCT_SIZE": 101,
+      "PRIMER_PAIR_1_PRODUCT_TM": 83.221835047,
+      "PRIMER_PAIR_2_COMPL_ANY_TH": 44.469748696,
+      "PRIMER_PAIR_2_COMPL_END_TH": 44.219608873,
+      "PRIMER_PAIR_2_PENALTY": 7.462892142,
+      "PRIMER_PAIR_2_PRODUCT_SIZE": 101,
+      "PRIMER_PAIR_2_PRODUCT_TM": 83.221835047,
+      "PRIMER_PAIR_EXPLAIN": "considered 22241, unacceptable product size 22224, high any compl 14, ok 3",
+      "PRIMER_PAIR_NUM_RETURNED": 3,
+      "PRIMER_RIGHT": [
+        {
+          "COORDS": [
+            162,
+            23
+          ],
+          "END_STABILITY": 3.59,
+          "GC_PERCENT": 52.173913043,
+          "HAIRPIN_TH": 45.962649684,
+          "PENALTY": 4.763309952,
+          "SELF_ANY_TH": 37.75500884,
+          "SELF_END_TH": 23.446298573,
+          "SEQUENCE": "CGATGCTAGCTAGCTACGATCGA",
+          "TM": 61.763309952
+        },
+        {
+          "COORDS": [
+            162,
+            23
+          ],
+          "END_STABILITY": 3.59,
+          "GC_PERCENT": 52.173913043,
+          "HAIRPIN_TH": 45.962649684,
+          "PENALTY": 4.763309952,
+          "SELF_ANY_TH": 37.75500884,
+          "SELF_END_TH": 23.446298573,
+          "SEQUENCE": "CGATGCTAGCTAGCTACGATCGA",
+          "TM": 61.763309952
+        },
+        {
+          "COORDS": [
+            162,
+            23
+          ],
+          "END_STABILITY": 3.59,
+          "GC_PERCENT": 52.173913043,
+          "HAIRPIN_TH": 45.962649684,
+          "PENALTY": 4.763309952,
+          "SELF_ANY_TH": 37.75500884,
+          "SELF_END_TH": 23.446298573,
+          "SEQUENCE": "CGATGCTAGCTAGCTACGATCGA",
+          "TM": 61.763309952
+        }
+      ],
+      "PRIMER_RIGHT_0": [
+        162,
+        23
+      ],
+      "PRIMER_RIGHT_0_END_STABILITY": 3.59,
+      "PRIMER_RIGHT_0_GC_PERCENT": 52.173913043,
+      "PRIMER_RIGHT_0_HAIRPIN_TH": 45.962649684,
+      "PRIMER_RIGHT_0_PENALTY": 4.763309952,
+      "PRIMER_RIGHT_0_SELF_ANY_TH": 37.75500884,
+      "PRIMER_RIGHT_0_SELF_END_TH": 23.446298573,
+      "PRIMER_RIGHT_0_SEQUENCE": "CGATGCTAGCTAGCTACGATCGA",
+      "PRIMER_RIGHT_0_TM": 61.763309952,
+      "PRIMER_RIGHT_1": [
+        162,
+        23
+      ],
+      "PRIMER_RIGHT_1_END_STABILITY": 3.59,
+      "PRIMER_RIGHT_1_GC_PERCENT": 52.173913043,
+      "PRIMER_RIGHT_1_HAIRPIN_TH": 45.962649684,
+      "PRIMER_RIGHT_1_PENALTY": 4.763309952,
+      "PRIMER_RIGHT_1_SELF_ANY_TH": 37.75500884,
+      "PRIMER_RIGHT_1_SELF_END_TH": 23.446298573,
+      "PRIMER_RIGHT_1_SEQUENCE": "CGATGCTAGCTAGCTACGATCGA",
+      "PRIMER_RIGHT_1_TM": 61.763309952,
+      "PRIMER_RIGHT_2": [
+        162,
+        23
+      ],
+      "PRIMER_RIGHT_2_END_STABILITY": 3.59,
+      "PRIMER_RIGHT_2_GC_PERCENT": 52.173913043,
+      "PRIMER_RIGHT_2_HAIRPIN_TH": 45.962649684,
+      "PRIMER_RIGHT_2_PENALTY": 4.763309952,
+      "PRIMER_RIGHT_2_SELF_ANY_TH": 37.75500884,
+      "PRIMER_RIGHT_2_SELF_END_TH": 23.446298573,
+      "PRIMER_RIGHT_2_SEQUENCE": "CGATGCTAGCTAGCTACGATCGA",
+      "PRIMER_RIGHT_2_TM": 61.763309952,
+      "PRIMER_RIGHT_EXPLAIN": "considered 616, low tm 211, high tm 13, high any compl 132, high hairpin stability 101, ok 159",
+      "PRIMER_RIGHT_NUM_RETURNED": 3
+    }
+  },
+  "empty_seq_args": {
+    "raised": "ValueError: Error setting Primer3 global args and sequence args\nseq_args {seq_args}\n\nglobal_args {global_args}\n\n"
+  },
+  "non_ascii": {
+    "tm": -999999.9999
+  },
+  "primer3_version": "2.3.0",
+  "python": "3.14.8",
+  "short_oligo": {
+    "tm": -9.319696203
+  },
+  "thermo": {
+    "ACGTACGTACGTACGTACGT": {
+      "end_stability": "ThermoResult(structure_found=True, tm=-172.21, dg=806.19, dh=-5800.00, ds=-21.30)",
+      "hairpin": "ThermoResult(structure_found=True, tm=71.76, dg=-6530.90, dh=-64800.00, ds=-187.87)",
+      "heterodimer": "ThermoResult(structure_found=True, tm=15.39, dg=-2481.14, dh=-105200.00, ds=-331.19)",
+      "homodimer": "ThermoResult(structure_found=True, tm=60.49, dg=-21710.81, dh=-161200.00, ds=-449.75)",
+      "tm": 59.597489972
+    },
+    "ATTTATTTATTTATTTATTT": {
+      "end_stability": "ThermoResult(structure_found=True, tm=-187.01, dg=1006.76, dh=-4700.00, ds=-18.40)",
+      "hairpin": "ThermoResult(structure_found=False, tm=0.00, dg=0.00, dh=0.00, ds=0.00)",
+      "heterodimer": "ThermoResult(structure_found=False, tm=0.00, dg=0.00, dh=0.00, ds=0.00)",
+      "homodimer": "ThermoResult(structure_found=True, tm=-118.02, dg=-623.82, dh=-10600.00, ds=-32.17)",
+      "tm": 36.316744535
+    },
+    "GATTACAGATTACAGATTAC": {
+      "end_stability": "ThermoResult(structure_found=False, tm=0.00, dg=0.00, dh=0.00, ds=0.00)",
+      "hairpin": "ThermoResult(structure_found=False, tm=0.00, dg=0.00, dh=0.00, ds=0.00)",
+      "heterodimer": "ThermoResult(structure_found=True, tm=-87.93, dg=-289.31, dh=-16200.00, ds=-51.30)",
+      "homodimer": "ThermoResult(structure_found=True, tm=-73.96, dg=-1300.02, dh=-17800.00, ds=-53.20)",
+      "tm": 45.912880523
+    },
+    "GCGCGCGCGCGCGCGCGCGC": {
+      "end_stability": "ThermoResult(structure_found=False, tm=0.00, dg=0.00, dh=0.00, ds=0.00)",
+      "hairpin": "ThermoResult(structure_found=True, tm=91.72, dg=-11698.01, dh=-78000.00, ds=-213.77)",
+      "heterodimer": "ThermoResult(structure_found=True, tm=84.26, dg=-35908.20, dh=-193200.00, ds=-507.15)",
+      "homodimer": "ThermoResult(structure_found=True, tm=84.26, dg=-35908.20, dh=-193200.00, ds=-507.15)",
+      "tm": 83.405296266
+    }
+  },
+  "thread_safety": {
+    "matches_serial": true,
+    "payload": {
+      "PRIMER_INTERNAL": [],
+      "PRIMER_INTERNAL_NUM_RETURNED": 0,
+      "PRIMER_LEFT": [],
+      "PRIMER_LEFT_EXPLAIN": "considered 5, high any compl 5, ok 0",
+      "PRIMER_LEFT_NUM_RETURNED": 0,
+      "PRIMER_PAIR": [],
+      "PRIMER_PAIR_NUM_RETURNED": 0,
+      "PRIMER_RIGHT": [],
+      "PRIMER_RIGHT_NUM_RETURNED": 0
+    }
+  }
+}

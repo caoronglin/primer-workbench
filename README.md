@@ -296,11 +296,12 @@ The backend API is available at `http://127.0.0.1:8000`.
 ```bash
 cd frontend
 
-# Install dependencies
-npm install
+# Install dependencies (pnpm is the only supported package manager;
+# the version is pinned by package.json `packageManager`)
+pnpm install
 
 # Start dev server (proxies API requests to backend at :8000)
-npm run dev
+pnpm run dev
 ```
 
 The Vite dev server runs at `http://127.0.0.1:5173` with hot module replacement.
@@ -310,8 +311,8 @@ To build the frontend for production:
 
 ```bash
 cd frontend
-npm ci
-npm run build
+pnpm install --frozen-lockfile
+pnpm run build
 cd ..
 node scripts/sync-web-assets.mjs
 ```
@@ -328,9 +329,9 @@ python -m pytest tests/ -q
 
 # Frontend release test gate
 cd frontend
-npm ci
-npm run lint
-npm run test:run
+pnpm install --frozen-lockfile
+pnpm run lint
+pnpm run test:run
 ```
 
 ---
@@ -438,7 +439,7 @@ The application can be packaged as a standalone desktop executable using
 
 ```bash
 # Build the canonical frontend bundle and copy it into the Python package
-(cd frontend && npm ci && npm run build)
+(cd frontend && pnpm install --frozen-lockfile && pnpm run build)
 node scripts/sync-web-assets.mjs
 
 # Use the build-system versions required by pyproject.toml, then install the pinned release tool
@@ -456,7 +457,7 @@ pyinstaller packaging/primer-backend.spec --clean --noconfirm
 
 The resulting binary is placed in `dist/primer-backend/primer-backend`.
 Run its `--help` smoke check before publishing, and run frontend tests after
-installing frontend dependencies with `npm ci`. Platform-native portable
+installing frontend dependencies with `pnpm install --frozen-lockfile`. Platform-native portable
 carriers are built by `scripts/build-portable.sh` (Linux),
 `scripts/build-portable-macos.sh` (macOS), and
 `scripts\build-portable-win.bat` (Windows). Each first runs
@@ -540,8 +541,8 @@ match every historical Primer3Web v1 behavior.
 
 The `Dockerfile` uses a three-stage build:
 
-1. **node-builder** (`node:22-alpine`) — Installs npm dependencies and runs
-   `npm run build` to produce static assets in `primer3/web_assets/`.
+1. **node-builder** (`node:22-alpine`) — Installs pnpm dependencies and runs
+   `pnpm run build` to produce static assets in `primer3/web_assets/`.
 2. **python-builder** (`python:3.14-slim`) — Installs build-essential, builds
    libprimer3 from source via `make`, compiles Cython C extensions from
    pre-generated `.c` files using the repository `setup.py`, and pip-installs

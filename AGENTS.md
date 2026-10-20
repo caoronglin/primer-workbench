@@ -29,7 +29,10 @@ make -C primer3/src/libprimer3 clean all
 .venv/bin/python -c "import primer3.p3helpers, primer3.thermoanalysis"
 ```
 
-`frontend/node_modules` is required for any frontend check (`npm ci`).
+`frontend/node_modules` is required for any frontend check (`pnpm install`).
+pnpm is the only supported JavaScript package manager; the version is pinned by
+`frontend/package.json` (`packageManager`) and the lock file is
+`frontend/pnpm-lock.yaml`. There is no npm lock file in this repository.
 
 ## Gate commands (same as CI)
 
@@ -39,11 +42,12 @@ make -C primer3/src/libprimer3 clean all
 .venv/bin/python -m ruff check primer3 tests
 
 # Frontend
+. . scripts/pnpm-env.sh && primer_pnpm_env "$PWD"
 cd frontend
-npm ci
-npm run lint
-npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true
-npm run build
+pnpm install --frozen-lockfile
+pnpm run lint
+pnpm run test:run --pool=threads --maxWorkers=1
+pnpm run build
 cd ..
 node scripts/sync-web-assets.mjs
 git diff --exit-code -- primer3/web_assets

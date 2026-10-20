@@ -1,0 +1,102 @@
+{
+  "checks": [
+    {
+      "name": "bundle_identity",
+      "status": "pass",
+      "served_index_sha256": "10253dcc68d9009b69af704fde7e59f69209caf2df2c56bbbd322298c3bb7458",
+      "committed_index_sha256": "10253dcc68d9009b69af704fde7e59f69209caf2df2c56bbbd322298c3bb7458",
+      "assets_dir": "/mnt/data02/T25ronglin/code/primer/primer3/web_assets"
+    },
+    {
+      "name": "app_boot",
+      "status": "pass",
+      "detail": {
+        "hasSequenceField": true,
+        "buttonCount": 15,
+        "scripts": 1
+      }
+    },
+    {
+      "name": "design_flow",
+      "status": "pass",
+      "detail": {
+        "steps": [
+          "submitted"
+        ],
+        "seqLen": 600,
+        "valueAfterSet": 600,
+        "submitLabel": "设计引物",
+        "buttonDisabled": false,
+        "result": {
+          "pager": "0 / 0",
+          "textLength": 2713,
+          "head": "选择参考基因组和染色体坐标后显示基因组上下文 设计结果 找到 100 对引物 排序依据 加权评分（高到低） 下载结果 长度 600 bp GC 含量 53.0% N / 非法 0 / 0 #1 待特异性验证 241 bp 设计评分: 98.5 多因素评分: 99.4 候选排名 #1 Penalty 1.46 正向引物 (LEFT) 289..308 · 20nt · Tm 59.6 °C · GC"
+        },
+        "api": [
+          {
+            "url": "/api/v1/design",
+            "status": 200,
+            "pair_count": 100,
+            "error": null,
+            "metrics": {
+              "sequence_length": 600,
+              "gc_content": 53,
+              "invalid_characters": 0,
+              "n_count": 0,
+              "engine": "bindings"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "selection_flow",
+      "status": "pass",
+      "detail": {
+        "triggerFound": true,
+        "optionCount": 3,
+        "optionLabels": [
+          "Gmax_880_v6.0.fa",
+          "Ntabacumvar_NtaSR1v1.0.fa",
+          "mazie_b73_v5_gnome"
+        ],
+        "selected": true,
+        "valueAfter": "Gmax_880_v6.0.fa"
+      }
+    },
+    {
+      "name": "pagination_flow",
+      "status": "pass",
+      "detail": {
+        "nextFound": true,
+        "nextDisabledBefore": false,
+        "pagerBefore": "‹ 1 / 10 ›",
+        "pagerAfter": "‹ 2 / 10 ›",
+        "pageChanged": true,
+        "prevFound": true,
+        "pagerBack": "‹ 1 / 10 ›",
+        "backRestored": true
+      }
+    },
+    {
+      "name": "cloning_entry",
+      "status": "pass",
+      "detail": {
+        "hash": "#/cloning",
+        "rendered": {
+          "head": "⋯ V3.9.0 D509引物设计平台 载入序列 克隆检查（虚拟酶切） 按选定的酶集合在内存中模拟限制性酶切，报告识别位点、上下链切点与片段长度。不运行任何实验，也不预测甲基化、star 活性或缓冲液条件。 0-based · [start",
+          "cards": 3
+        }
+      }
+    }
+  ],
+  "ok": true,
+  "connection": {
+    "how": "http-discovery:http://127.0.0.1:37369/json/list",
+    "url": "ws://127.0.0.1:37369/devtools/page/D2CD9159977C72AA38089BBF14D378C1",
+    "attached": false
+  },
+  "summary": {
+    "pass": 6
+  }
+}

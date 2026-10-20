@@ -142,8 +142,14 @@ describe("GenomeWorkspace asynchronous complete", () => {
     // "server is working" state rather than the idle drop zone.
     await waitFor(() => expect(screen.getByText(STRINGS["genome.finalizing"].en)).toBeTruthy())
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBeNull()
-    // The job id is persisted so a refresh can resume polling it.
-    expect(JSON.parse(window.localStorage.getItem("primer3-genome-index-progress-v1")).jobId).toBe(JOB_ID)
+    // The job id is persisted so a refresh can resume polling it.  The write
+    // happens in a passive effect, so under a loaded machine the effect can be
+    // scheduled after the visible state has already been rendered; waiting for
+    // the persisted value keeps the assertion on the same contract (the stored
+    // job id must be this job) without depending on effect scheduling order.
+    await waitFor(() =>
+      expect(JSON.parse(window.localStorage.getItem("primer3-genome-index-progress-v1")).jobId).toBe(JOB_ID),
+    )
   })
 
   it("moves to the indexing stage when the job reports it", async () => {

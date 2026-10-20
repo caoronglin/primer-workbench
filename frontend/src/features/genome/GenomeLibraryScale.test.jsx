@@ -81,7 +81,12 @@ describe("library scale", () => {
     // The last page holds the remainder, and the pager is disabled there
     // rather than letting the user walk past the end.
     expect(next.disabled).toBe(true)
-  })
+    // Walking 200 pages of a 10,000-row library costs ~3.9 s on an idle
+    // machine, which is already 78% of Vitest's 5 s default timeout; under the
+    // parallel full-suite load it crossed that line and failed as a timeout.
+    // The assertions above are unchanged, only the budget for this expensive
+    // case is declared.
+  }, 30_000)
 
   it("filters without a refetch and without losing the page cap", () => {
     const genomes = buildLibrary(1_000)

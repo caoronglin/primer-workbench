@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - Python 3.14+；3.14 / 正式 3.15 已通过本地全量；3.14 发布门禁保留，另设 Python 3.15 CI（远端待验）。当前实测状态见迁移记录。
-- Node.js 22 LTS（CI）或 24 LTS（本轮本地验证：24.12.0）及 npm。`frontend/package.json` 的 engines 明确此范围；在 frontend 运行 `nvm use` 可读取 `.nvmrc` 的 24.12.0。当前 Vitest 2/jsdom 25 工具链不支持把 Node 26 的测试结果当作门禁；Node 26 已复现 localStorage/流行为差异（Node 26 默认暴露的实验性全局 `localStorage` 会遮蔽 jsdom 的实现）。若本机只有 Node 26，可用 `NODE_OPTIONS=--no-experimental-webstorage npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true` 运行本地检查（2026-10-17 在 Node 26.10.0 实测 82 files / 599 tests 通过，与 Node 24.12.0 结果一致）；正式门禁仍以 Node 22/24 为准，不得用 Node 26 结果替代。
+- Node.js：`frontend/package.json` 的 engines 要求 `^22.22.2 || ^24.15.0 || >=26.0.0`；`frontend/.nvmrc` 固定为 24.22.0（当前 24 LTS）。包管理器只有 pnpm：`packageManager` 固定 `pnpm@12.14.0`，engines 要求 `>=12.14.0 <13`，锁文件为 `frontend/pnpm-lock.yaml`（仓库内没有 npm 锁文件）。当前测试工具链为 Vitest 5 + jsdom 30：先前「Node 26 的实验性 `localStorage` 遮蔽 jsdom 实现」的问题已随工具链升级消失，Node 26.10.0 上无需 `NODE_OPTIONS=--no-experimental-webstorage` 即可跑通全量（2026-10-20 实测 87 files / 637 tests 通过）。注意 pnpm 12 的参数转发：`pnpm run test:run -- --pool=threads` 里的 `--` 会被原样传给脚本，其后的参数变成位置参数而被 vitest 忽略，门禁一律写成 `pnpm run test:run --pool=threads --maxWorkers=1`。
 - C compiler (gcc/clang) if building C extensions from source
 
 依赖升级与 3.15 验证见 [迁移记录](../optimization/2026-10-17-python315-dependency-migration.md)。使用 3.15 时需安装完整更新的依赖，并重新编译两个原生扩展；不要复用 3.14 的 `.so`/`.pyd`。
@@ -68,8 +68,8 @@ The API will be available at http://127.0.0.1:8000 with:
 
 ```bash
 cd frontend
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 The Vite dev server runs at http://127.0.0.1:5173 and proxies `/api` requests to port 8000 automatically.
@@ -83,7 +83,7 @@ Run backend in one terminal, frontend dev server in another:
 python -m primer3.web --reload --no-browser
 
 # Terminal 2
-cd frontend && npm run dev
+cd frontend && pnpm run dev
 ```
 
 Open http://127.0.0.1:5173 for hot-reloaded frontend dev.
@@ -95,10 +95,10 @@ Open http://127.0.0.1:5173 for hot-reloaded frontend dev.
 python -m pytest tests/ -v
 
 # Frontend tests
-cd frontend && npm run test:run
+cd frontend && pnpm run test:run --pool=threads --maxWorkers=1
 
 # Frontend type checking/lint
-cd frontend && npm run lint
+cd frontend && pnpm run lint
 ```
 
 ### Native extension build
@@ -112,8 +112,8 @@ contract tests are intentionally excluded by the project pytest marker.
 
 ```bash
 cd frontend
-npm ci
-npm run build
+pnpm install --frozen-lockfile
+pnpm run build
 cd ..
 node scripts/sync-web-assets.mjs
 ```

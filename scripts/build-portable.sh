@@ -13,9 +13,12 @@ cd "$ROOT"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 PYINSTALLER_VERSION="${PYINSTALLER_VERSION:-6.22.3}"
 
-# Keep npm's cache inside the checkout when the user-level cache is read-only
-# (for example in a sandboxed build); `.npm-cache/` is ignored by Git.
-export npm_config_cache="${npm_config_cache:-${NPM_CONFIG_CACHE:-$ROOT/.npm-cache}}"
+# pnpm is the only supported package manager (frontend/package.json pins
+# `packageManager`). The shared helper keeps pnpm's store and runtime locks
+# inside the checkout when the user-level directories are read-only.
+# shellcheck source=scripts/pnpm-env.sh
+. "$ROOT/scripts/pnpm-env.sh"
+primer_pnpm_env "$ROOT"
 
 # The portable launcher opens a browser itself when a graphical session exists.
 # Keep the old flag harmless for callers while avoiding a second browser launch.
@@ -32,7 +35,7 @@ echo "==> [1/8] Preparing bundled BLAST+ tools"
 
 # ---- 2. Build frontend -------------------------------------------------
 echo "==> [2/8] Building frontend"
-(cd frontend && npm ci --no-audit --no-fund && npm run build) 2>&1 | tail -8
+(cd frontend && pnpm install --frozen-lockfile && pnpm run build) 2>&1 | tail -8
 node scripts/sync-web-assets.mjs
 
 # ---- 3. Build Primer3 binaries and C extensions from source ------------

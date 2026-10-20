@@ -23,7 +23,15 @@ export default [
     rules: {
       ...js.configs.recommended.rules,
       "react/jsx-uses-vars": "error",
-      ...reactHooks.configs.recommended.rules,
+      // eslint-plugin-react-hooks 7 replaced its two-rule recommended set with
+      // the full React Compiler rule set (static-components, refs,
+      // set-state-in-effect, purity, …). The Workbench does not use the React
+      // Compiler, and the previous gate only ever ran rules-of-hooks and
+      // exhaustive-deps, so those two are named explicitly here with the
+      // severities they had before. The compiler rules stay off until a
+      // separate design and validation round asks for them.
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "warn",
       ...jsxA11y.flatConfigs.recommended.rules,
     },
   },
