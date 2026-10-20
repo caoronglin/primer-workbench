@@ -1152,3 +1152,13 @@ BUG/性能加固轮；Docker/跨平台项继续关闭。工作树仍未提交、
 - **仍开放**：可宣称的 INP（需 ≥50 交互 + ≥50 窗口）、真实慢盘、跨主机/广域网测量、
   searchable combobox 的 Home/End 一致性修复、翻页按钮 disabled 时焦点掉 BODY、跳页控件（产品决策）、gzip 按载荷设阈值（产品决策）。
 - 完整验证记录：[第 51 轮](docs/optimization/2026-10-18-round51-coldcache-nicgzip-largecds-inp.md)。
+
+## 74. 2026-10-20 第 52 轮（本轮范围验证完成）：键盘/分页修复、长序列与 CE Design 评估
+
+- Home/End 搜索框光标边界跳转、注释/repeat/模板库分页焦点转移已实施；637 tests / 87 files、lint、build、资源同步与预算通过。Node 26 全量需 `NODE_OPTIONS=--no-experimental-webstorage`；默认环境失败记录保留。
+- 异步焦点所有权先复现 3 失败、修复后通过：用户移开焦点后不得抢回。新构建 Chrome 7 项 trusted 验收通过，含 searchable/非 searchable Home/End、Escape、305 条 repeat 的 4 页 Enter 往返和两端 disabled 焦点转移；其他浏览器/屏幕阅读器未验证。
+- 正常/限速各 80 有效轮，观察交互 ID 153/155，各 80 个自定义 4 秒窗口；窗口 P98 56/224 ms。**纠正 §73 及更早口径：INP 没有 50 窗口要求，窗口最大值 P98 不是标准 INP。** 错误 `constitutes_inp=true` 已撤回并复算；标准 collector 采集仍开放。
+- [慢盘与跨主机交接](docs/optimization/2026-10-20-round52-slow-disk-cross-host-handoff.md)：换环境，不再本机重试；不提供未经验证的设备命令或假 CLI 参数。
+- [CE Design 评估](docs/optimization/2026-10-20-round52-single-enzyme-ce-design-evaluation.md)：官方单酶流程是载体线性化 + 同源重组引物。现有 digest 已支持单酶；新设计需同源臂/切口/junction 契约和独立科学验证，仅评估、不实施。
+- 验证、回滚单位与后续范围：[第 52 轮记录](docs/optimization/2026-10-20-round52-accessibility-inp-progress.md)。本轮交付止于两项修复、长序列跑法/口径纠正、环境交接和功能评估；标准 INP、新硬件测量、新克隆实现仍非已验证事实。完成最终校验后关闭本轮目标；仅本地提交，不推送/发布。
+- 追加指定子代理路由 `mm/minimax-3.1f` 被会话拒绝（not allowed）；未派遣、未使用替代模型，不冒充独立审查。

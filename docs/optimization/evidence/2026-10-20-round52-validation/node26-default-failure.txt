@@ -1,0 +1,2692 @@
+
+> primer-web@3.9.0 test:run
+> vitest run --pool=threads --poolOptions.threads.singleThread=true
+
+
+ RUN  v2.1.9 /mnt/data02/T25ronglin/code/primer/frontend
+
+ ✓ src/features/primer-design/PrimerDesignPage.test.jsx (21 tests) 17ms
+ ✓ src/features/primer-design/specificityRanking.test.js (14 tests) 8ms
+ ✓ src/features/primer-design/primerViewModel.test.js (19 tests) 5ms
+ ✓ src/shared/lib/regions.test.js (26 tests) 4ms
+ ✓ src/features/primer-design/regionConsistency.review.test.js (10 tests) 3ms
+ ✓ src/features/primer-design/screeningSummary.test.js (7 tests) 2ms
+ ✓ src/features/primer-design/structureAnchors.test.js (3 tests) 11ms
+ ✓ src/features/primer-design/geneStructure.test.js (5 tests) 2ms
+ ✓ src/shared/lib/decorativeIndicators.test.js (1 test) 6ms
+ ✓ src/shared/lib/accentPalette.test.js (2 tests) 7ms
+ ✓ src/shared/lib/upload-utils.test.js (3 tests) 1ms
+ ✓ src/shared/api/jobPolling.test.js (3 tests) 1ms
+ ✓ src/features/results/resultsEvidence.test.js (2 tests) 1ms
+ ✓ src/shared/lib/sequence-utils.test.js (3 tests) 1ms
+(node:16) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/features/primer-design/GenomeContextPanel.test.jsx (29 tests | 1 failed) 951ms
+   × PrimerDesignPage hands the context panel a real scope > releases a pinned feature when the annotation under the window is re-published 7ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+stdout | src/shared/components/layout/HeaderCompressed.review.test.jsx
+[Header-D] BGZF fixture source: /mnt/data02/T25ronglin/.miniforge3/envs/opencode/bin/bgzip
+
+ ✓ src/shared/components/layout/HeaderCompressed.review.test.jsx (27 tests) 2024ms
+   ✓ Header compressed sequence upload > aborts when a BGZF payload decompresses beyond the cap 896ms
+   ✓ Header compressed sequence upload > aborts when a plain gzip payload decompresses beyond the cap 778ms
+ ❯ src/shared/api/uploadRetry.review.test.jsx (13 tests | 5 failed) 1007ms
+   ✓ uploadGenomeInChunks retry and cleanup policy > keeps staged chunks and reports a retryable failure when a chunk keeps failing 378ms
+   ✓ uploadGenomeInChunks retry and cleanup policy > does not promise a free retry, because a new upload allocates a new id 377ms
+   × GenomeWorkspace upload stage wiring > surfaces an indeterminate validating/indexing stage instead of looking stuck 28ms
+     → Cannot read properties of undefined (reading 'clear')
+   × GenomeWorkspace upload stage wiring > tracks the 202 finalize job and adopts the genome id its result reports 34ms
+     → Cannot read properties of undefined (reading 'getItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × GenomeWorkspace upload stage wiring > reports a failed finalize job with readable copy and keeps the staged upload 22ms
+     → Cannot read properties of undefined (reading 'clear')
+   × GenomeWorkspace upload stage wiring > adopts the genome of a recovered 200 without tracking any job 20ms
+     → Cannot read properties of undefined (reading 'getItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × GenomeWorkspace upload stage wiring > keeps the retry hint visible while a chunk is being retried 12ms
+     → Cannot read properties of undefined (reading 'clear')
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-6) t() replacement-string expansion > KNOWN DEFECT: $& in a variable value expands to the matched placeholder literal
+V7 i18n $& output: Selected a{name}b (1 KB)
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-6) t() replacement-string expansion > KNOWN DEFECT: $` leaks the text preceding the match
+V7 i18n $` output: Selected xSelected y (1 KB)
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > R5-8 incomplete_pair BLAST badge (fixed) > labels an incomplete pair as incomplete evidence, never as a confirmed off-target
+R5-8 badge class: inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium tracking-wide transition-colors border-transparent bg-[color-mix(in_srgb,var(--warn)_15%,transparent)] text-[color:var(--warn)]
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-9) export URL base > getExportUrl ignores window.__PRIMER_API_BASE__
+V7 export url: /api/v1/exports/job-1?format=csv
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-9) export URL base > downloadExport navigates to that same base-less URL
+V7 download href: http://localhost:3000/api/v1/exports/job-abcdefgh?format=csv
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > V7-extra-1 QualityReviewPage dntp_conc engine default > auto-analysis leaves dntp_conc to the backend/engine default
+V7-extra quality payload dntp: undefined | mv/dv: 50 1.5
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > V7-extra-1 QualityReviewPage dntp_conc engine default > submits an explicit dntp_conc when the user provides one
+V7-extra explicit dntp payload: 0.25
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-10) Thermo export anchor lifetime > KNOWN DEFECT: clicks an anchor that is not in the document, then revokes synchronously
+V7 thermo anchor: {"inDocument":false,"href":"blob:thermo"} | revoke calls: 1
+
+ ❯ src/features/primer-design/frontendEvidence.review.test.jsx (15 tests | 3 failed) 255ms
+   × KNOWN DEFECT (R5-7) useTheme never registers the system listener > a cold mount consults matchMedia but registers no listener, so a system flip is ignored 1ms
+     → Cannot read properties of undefined (reading 'clear')
+   × KNOWN DEFECT (R5-7) useTheme never registers the system listener > an explicit stored theme outranks the system preference and attaches no listener 0ms
+     → Cannot read properties of undefined (reading 'clear')
+   × KNOWN DEFECT (R5-7) useTheme never registers the system listener > control: with the persistence write blocked, the same mount effect does register the listener 0ms
+     → Cannot read properties of undefined (reading 'clear')
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-10) Thermo export anchor lifetime > contrast: the real ResultsPanel client export appends the anchor before clicking
+R5-10 contrast: ResultsPanel anchor in document: true
+
+ ❯ src/features/synthesis/SynthesisPage.test.jsx (17 tests | 17 failed) 7ms
+   × synthesis page > announces synthesis_infeasible as a real error alert 1ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > announces synthesis_timeout as a real error alert 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > announces cancellation as a warning rather than neutral information 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > cannot run with an empty sequence 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > refuses to run a protein whose seed is not a number 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > sends the protein, the seed and the declared constraints 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > shows the report the independent recheck produced 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > publishes the score with what it is not 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > does not claim success when the recheck found the protein changed 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > reports a failed job instead of an empty result 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > a CDS carries no seed, because nothing is back-translated 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > names an infeasible run instead of a bare failure 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > says a timeout produced no sequence, rather than showing one 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > an unexpected failure without a code still gets a usable message 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > a finished report offers to save the result, and says so once saved 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > will not submit an empty template name 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × synthesis page > offers no save action when the run did not finish 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+ ✓ src/features/results/ResultsPanel.test.jsx (23 tests) 396ms
+ ✓ src/shared/api/hooks.test.jsx (25 tests) 356ms
+ ❯ src/features/primer-design/coordinateOffset.review.test.jsx (6 tests | 6 failed) 5ms
+   × V7 R5-2 coordinate_offset lifecycle > keeps the loaded extraction offset when only the position field changes 2ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × V7 R5-2 coordinate_offset lifecycle > submits the loaded coordinate_offset together with coordinate_seqid 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × V7 R5-2 coordinate_offset lifecycle > custom-range extraction keeps the fresh offset after the interval is re-keyed 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × V7 R5-2 coordinate_offset lifecycle > drops the offset only when the sequence itself is replaced 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × V7 R5-12 custom interval aria-describedby > does not reference a mounted-out error node while the interval is valid 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × V7 R5-12 custom interval aria-describedby > references the error node once the interval is invalid (and only then) 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+ ✓ src/features/primer-design/FeatureTypeFilter.integration.test.jsx (6 tests) 2040ms
+   ✓ re-requests with the existing type parameter and returns to page 1 699ms
+   ✓ refetches the feature page under a new identity after the annotation is re-published 373ms
+ ✓ src/components/ui/searchable-select.test.jsx (11 tests) 111ms
+ ✓ src/features/primer-design/AnnotationSelection.integration.test.jsx (5 tests) 201ms
+ ✓ src/features/primer-design/FeaturePagination.integration.test.jsx (6 tests) 771ms
+   ✓ pages a dense window with server-derived counts and reaches the last page 657ms
+stdout | src/features/primer-design/designPayload.review.test.jsx > V7 R5-1 NumberRangeInput keeps slot positions > pair: clearing min only empties min; max stays in its slot ('-27')
+V7 pair emit: "-27"
+V7 pair re-read: ["","27"]
+
+stdout | src/features/primer-design/designPayload.review.test.jsx > V7 R5-1 NumberRangeInput keeps slot positions > triple: clearing min emits '-20-27' and opt/max keep their slots
+V7 triple emit: "-20-27"
+V7 triple re-read (min/opt/max): ["","20","27"]
+
+stdout | src/features/primer-design/designPayload.review.test.jsx > V7 R5-5 Thermo dntp_conc follows the engine default > omits dntp_conc from the payload so the backend contract decides
+V7 thermo payload chem: undefined 50 1.5
+
+stdout | src/features/primer-design/designPayload.review.test.jsx > V7 R5-5 Thermo dntp_conc follows the engine default > renders the advanced-form dntp input empty (= engine default)
+V7 rendered dntp input value: ""
+
+ ❯ src/features/primer-design/designPayload.review.test.jsx (9 tests | 9 failed) 76ms
+   × V7 R5-1 NumberRangeInput keeps slot positions > pair: clearing min only empties min; max stays in its slot ('-27') 4ms
+     → Cannot read properties of undefined (reading 'clear')
+   × V7 R5-1 NumberRangeInput keeps slot positions > pair: clearing max only empties max ('18-') 1ms
+     → Cannot read properties of undefined (reading 'clear')
+   × V7 R5-1 NumberRangeInput keeps slot positions > triple: clearing min emits '-20-27' and opt/max keep their slots 2ms
+     → Cannot read properties of undefined (reading 'clear')
+   × V7 R5-1 NumberRangeInput keeps slot positions > triple: clearing opt emits '18--27' (max must not become opt) 2ms
+     → Cannot read properties of undefined (reading 'clear')
+   × V7 R5-1 NumberRangeInput keeps slot positions > end-to-end: the real design payload defaults only the cleared slot 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × H1 async complete updates the selected reference genome > selects the genome id from the completed finalize job result 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × V7 R5-5 Thermo dntp_conc follows the engine default > omits dntp_conc from the payload so the backend contract decides 31ms
+     → Cannot read properties of undefined (reading 'clear')
+   × V7 R5-5 Thermo dntp_conc follows the engine default > renders the advanced-form dntp input empty (= engine default) 8ms
+     → Cannot read properties of undefined (reading 'clear')
+   × V7 R5-5 Thermo dntp_conc follows the engine default > still submits an explicit dntp_conc when the user opts into legacy conditions 25ms
+     → Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/primer-design/coordinateConsistency.review.test.jsx (5 tests | 5 failed) 3ms
+   × F15 V11-ND-1: refresh / remount keeps the coordinate claim self-consistent > restores the extracted segment's offset when the same template comes back from IndexedDB 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × F15 V11-ND-1: refresh / remount keeps the coordinate claim self-consistent > drops the chromosome claim when the restored template is not the extracted segment 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × F15 V11-ND-2: switching the reference genome releases the coordinate claim > releases the previous genome's offset instead of mislabelling the new genome 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × F15 V11-ND-3: offset and interval describe the same segment > submits start/end/position derived from the loaded segment, not from the edited form 0ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × F15 V11-ND-3: offset and interval describe the same segment > does not claim chromosome coordinates before any segment is loaded 0ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+stdout | src/features/primer-design/SequenceFilePick.review.test.jsx
+[F2] BGZF fixture source: /mnt/data02/T25ronglin/.miniforge3/envs/opencode/bin/bgzip
+
+ ❯ src/features/primer-design/SequenceFilePick.review.test.jsx (7 tests | 7 failed) 164ms
+   × G4: compressed files never become mojibake in a plain sequence picker > Primer Design reads a real gzip .fa file into the sequence box 39ms
+     → Cannot read properties of undefined (reading 'clear')
+   × G4: compressed files never become mojibake in a plain sequence picker > Primer Design reads a real BGZF .fa file into the sequence box 48ms
+     → Cannot read properties of undefined (reading 'clear')
+   × G4: compressed files never become mojibake in a plain sequence picker > Sequence Prep decompresses a real gzip file before uploading it 18ms
+     → Cannot read properties of undefined (reading 'clear')
+   × G4: compressed files never become mojibake in a plain sequence picker > Sequence Prep decompresses a real BGZF file before uploading it 31ms
+     → Cannot read properties of undefined (reading 'clear')
+   × G5: accept and validation share one extension list > Sequence Prep derives accept from the shared text-sequence extensions 4ms
+     → Cannot read properties of undefined (reading 'clear')
+   × G5: accept and validation share one extension list > Primer Design plain picker derives accept from the same list 21ms
+     → Cannot read properties of undefined (reading 'clear')
+   × G5: accept and validation share one extension list > Genome Workspace copy names every plain FASTA extension it accepts 4ms
+     → Cannot read properties of undefined (reading 'clear')
+stdout | src/features/results/QualityReviewPage.review.test.jsx > V3-9 > renders the raw quality.overclamped key
+V3-9 raw-key occurrences: 2 | dead default: true
+
+stdout | src/features/results/QualityReviewPage.review.test.jsx > V3-10 > clicks a detached anchor and revokes immediately
+V3-10 anchor attached at click: [ false ] | revoke count: 1
+
+stdout | src/features/results/QualityReviewPage.review.test.jsx > V3-6 > KNOWN DEFECT (V3-6): the end_stability metric card ignores the backend score and paints a hardcoded 50%
+V3-6 CARD: 3' end stabilityGoodL: — / R: —50%Shown as positive disruption energy; Primer3Plus screening cutoff is 9 kcal/mol. | warning: true
+
+stdout | src/features/results/QualityReviewPage.review.test.jsx > HONESTY end_stability presentation > never paints an unknown end-stability risk with the success colour
+HONESTY unknown-risk class: font-mono font-semibold text-muted-foreground
+
+stdout | src/features/results/QualityReviewPage.review.test.jsx > HONESTY end_stability presentation > localizes the unknown quality label instead of printing the raw token
+HONESTY unknown label card: 3' end stabilityUnknownL: — / R: —50%Shown as positive disruption energy; Primer3Plus screening cutoff is 9 kcal/mol.
+
+stdout | src/features/results/QualityReviewPage.review.test.jsx > V3-5 > all-clear recommendation renders destructive icon
+V3-5 LI: No computational risk flags were detected; confirm specificity and wet-lab validation before final use. | svg class: lucide lucide-circle-x mt-0.5 h-4 w-4 shrink-0 text-destructive
+
+ ✓ src/features/results/QualityReviewPage.review.test.jsx (9 tests) 204ms
+stdout | src/features/primer-design/DenseModelPerformance.test.jsx > dense gene models > the retained pre-index baseline grows quadratically, not linearly
+
+P2 dense model lookup 125:0.3ms 250:0.4ms 500:1.8ms 1000:7.2ms 2000:27.2ms
+
+P2 lookup exponent ~ 1.91 (1 = linear, 2 = quadratic)
+
+stdout | src/features/primer-design/DenseModelPerformance.test.jsx > dense gene models > extrapolates the retained pre-index baseline, not current production
+
+P2 dense projection: 500^2 in 1.7ms, 1000^2 in 6.8ms, 2000^2 in 23.5ms; projected 10^5 x 10^5 lookup ~ 59 s
+
+stdout | src/features/primer-design/DenseModelPerformance.test.jsx > dense gene models > mounts and pages a window the panel actually survives
+
+P2 dense mount: 40x12 models, first paint 386ms, svg descendants 5897
+
+stdout | src/features/primer-design/DenseModelPerformance.test.jsx > dense gene models > a re-mount is not dramatically cheaper, because the cost is recomputation
+
+P2 mount samples (ms): 366 375 360 406 380; warm P50 380ms
+
+ ✓ src/features/primer-design/DenseModelPerformance.test.jsx (4 tests) 2490ms
+   ✓ dense gene models > mounts and pages a window the panel actually survives 427ms
+   ✓ dense gene models > a re-mount is not dramatically cheaper, because the cost is recomputation 1989ms
+ ✓ src/features/primer-design/PageSize.integration.test.jsx (4 tests) 2590ms
+   ✓ re-requests both tracks at the chosen size and resets to the first page 692ms
+   ✓ returns to page 1 when the size changes from a later page 1166ms
+   ✓ offers only sizes the service accepts and shows the current one 559ms
+ ✓ src/app/App.test.jsx (17 tests) 576ms
+ ❯ src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx (6 tests | 5 failed) 1089ms
+   × GenomeWorkspace asynchronous complete > keeps the server-processing stage after the 202 instead of going idle 18ms
+     → Cannot read properties of undefined (reading 'getItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × GenomeWorkspace asynchronous complete > moves to the indexing stage when the job reports it 25ms
+     → Cannot read properties of undefined (reading 'clear')
+   × GenomeWorkspace asynchronous complete > reads the genome id from the completed job result and activates it 1010ms
+     → Cannot read properties of undefined (reading 'getItem')
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mlang[39m=[32m"en"[39m
+[36m>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"p-6"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-4 flex items-center justify-between"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-xl font-semibold"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33mclass[39m=[32m"lucide lucide-dna h-5 w-5 text-primary"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m10 16 1.5 1.5"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m14 8-1.5-1.5"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m16.5 10.5 1 1"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m17 6-2.891-2.891"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M2 15c6.667-6 13.333 0 20-6"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m20 9 .891.891"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M3.109 14.109 4 15"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m6.5 12.5 1 1"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m7 18 2.891 2.891"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M9 22c1.798-1.998 2.518-3.995 2.807-5.993"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mTemplate Library[0m
+          [36m</h1>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"grid gap-4 lg:grid-cols-[minmax(0,440px)_1fr]"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"min-w-0 space-y-4"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"rounded-md border border-border bg-surface text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.05)]"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex flex-col space-y-1 p-5 pb-3"[39m
+              [36m>[39m
+                [36m<h3[39m
+                  [33mclass[39m=[32m"font-semibold tracking-tight text-foreground text-base"[39m
+                [36m>[39m
+                  [0mInstalled templates[0m
+                [36m</h3>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"p-5 pt-0 space-y-3"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex flex-wrap gap-2"[39m
+                [36m>[39m
+                  [36m<input[39m
+                    [33maria-label[39m=[32m"Search template name or ID"[39m
+                    [33mclass[39m=[32m"flex h-9 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 file:border-0 file:bg-transparent file:text-sm file:font-medium min-w-0 flex-1"[39m
+                    [33mplaceholder[39m=[32m"Search template name or ID"[39m
+                    [33mtype[39m=[32m"text"[39m
+                    [33mvalue[39m=[32m""[39m
+                  [36m/>[39m
+                  [36m<select[39m
+                    [33maria-label[39m=[32m"Template source"[39m
+                    [33mclass[39m=[32m"h-9 rounded-md border bg-background px-2 text-sm text-foreground"[39m
+                  [36m>[39m
+                    [36m<option[39m
+                      [33mvalue[39m=[32m"all"[39m
+                    [36m>[39m
+                      [0mAll sources[0m
+                    [36m</option>[39m
+                    [36m<option[39m
+                      [33mvalue[39m=[32m"upload"[39m
+                    [36m>[39m
+                      [0mLocal upload[0m
+                    [36m</option>[39m
+                    [36m<option[39m
+                      [33mvalue[39m=[32m"reference"[39m
+                    [36m>[39m
+                      [0mBundled reference[0m
+                    [36m</option>[39m
+                  [36m</select>[39m
+                [36m</div>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"text-xs text-muted-foreground"[39m
+                [36m>[39m
+                  [0mSwitch templates after the current upload or installation finishes.[0m
+                [36m</p>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"text-xs text-muted-foreground"[39m
+                  [33mrole[39m=[32m"status"[39m
+                [36m>[39m
+                  [0mShowing 0 · 0 matches · 0 installed[0m
+                [36m</p>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+                [36m>[39m
+                  [0mNo installed templates. Upload FASTA or install a reference resource.[0m
+                [36m</p>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"max-h-80 space-y-1 overflow-y-auto"[39m
+                [36m/>[39m
+              [36m</div>[39m
+              [36m<dialog[39m
+                [33maria-describedby[39m=[32m"confirm-dialog-description"[39m
+                [33maria-labelledby[39m=[32m"confirm-dialog-title"[39m
+                [33mclass[39m=[32m"fixed left-1/2 top-1/2 m-0 max-h-[calc(100dvh-2rem)] w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-lg border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-slate-950/25"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"space-y-4 p-5"[39m
+                [36m>[39m
+                  [36m<div[39m
+                    [33mclass[39m=[32m"flex items-start gap-3"[39m
+                  [36m>[39m
+                    [36m<span[39m
+                      [33mclass[39...
+     → Cannot read properties of undefined (reading 'clear')
+   × GenomeWorkspace asynchronous complete > shows localised copy for a failed finalize job 18ms
+     → Cannot read properties of undefined (reading 'getItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × GenomeWorkspace asynchronous complete > keeps an unmapped backend error verbatim rather than hiding it 17ms
+     → Cannot read properties of undefined (reading 'clear')
+ ✓ src/features/primer-design/RepeatPagination.integration.test.jsx (3 tests) 429ms
+stdout | src/features/primer-design/GenomeContextPanel.review.test.jsx > V3-1 > clamps a partially-outside pair and silently drops a fully-outside pair
+V3-1 rows rendered: 1 labels: [ 'Primer pair #1' ]
+V3-1 first amplicon line x1/x2: 190 209.8186
+
+ ✓ src/features/primer-design/GenomeContextPanel.review.test.jsx (14 tests) 417ms
+ ✓ src/features/specificity/SpecificityPage.test.jsx (8 tests) 212ms
+ ✓ src/features/primer-design/AnnotationSnapshot.integration.test.jsx (7 tests) 131ms
+ ❯ src/features/cloning/CloningCheckPage.test.jsx (10 tests | 10 failed) 1112ms
+   × cloning check page > sends the pasted sequence, topology and chosen enzymes 14ms
+     → Cannot read properties of undefined (reading 'clear')
+   × cloning check page > keeps the run button disabled until there is something to digest 6ms
+     → Cannot read properties of undefined (reading 'clear')
+   × cloning check page > adds an enzyme to the request when its row is ticked 16ms
+     → Cannot read properties of undefined (reading 'clear')
+   × cloning check page > narrows the catalogue by enzyme name and by recognition site 18ms
+     → Cannot read properties of undefined (reading 'clear')
+   × cloning check page > reports confirmed cuts, both strand boundaries and the fragment lengths 5ms
+     → Cannot read properties of undefined (reading 'clear')
+   × cloning check page > states that overhang is signed, so a 5' bottom cut can be negative 20ms
+     → Cannot read properties of undefined (reading 'clear')
+   × cloning check page > labels a Type IIS enzyme as capability-only instead of showing cuts 11ms
+     → Cannot read properties of undefined (reading 'clear')
+   × cloning check page > shows the unavailable state when the enzyme library is missing 6ms
+     → Cannot read properties of undefined (reading 'clear')
+   × cloning check page > warns when the template carries non-ACGT bases 6ms
+     → Cannot read properties of undefined (reading 'clear')
+   × cloning check page > has no axe violations on the default page 1008ms
+     → Unable to find an element by: [data-testid="cloning-enzyme-list"]
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto flex w-full max-w-5xl flex-col gap-4 p-4"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"rounded-md border border-border bg-surface text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.05)]"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col space-y-1 p-5"[39m
+        [36m>[39m
+          [36m<h3[39m
+            [33mclass[39m=[32m"font-semibold tracking-tight text-foreground flex items-center gap-2 text-base"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-scissors h-4 w-4"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<circle[39m
+                [33mcx[39m=[32m"6"[39m
+                [33mcy[39m=[32m"6"[39m
+                [33mr[39m=[32m"3"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M8.12 8.12 12 12"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M20 4 8.12 15.88"[39m
+              [36m/>[39m
+              [36m<circle[39m
+                [33mcx[39m=[32m"6"[39m
+                [33mcy[39m=[32m"18"[39m
+                [33mr[39m=[32m"3"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M14.8 14.8 20 20"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mCloning Check (Virtual Digest)[0m
+          [36m</h3>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"p-5 pt-0 space-y-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+          [36m>[39m
+            [0mSimulates restriction digestion in memory for the selected enzymes and reports recognition sites, both strand cuts and fragment lengths. Nothing is run in the lab, and methylation, star activity and buffer conditions are not predicted.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex items-center gap-1 text-xs text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0-based · [start, end)[0m
+            [36m</span>[39m
+            [36m<button[39m
+              [33maria-expanded[39m=[32m"false"[39m
+              [33maria-label[39m=[32m"Show help: Region coordinates"[39m
+              [33mclass[39m=[32m"inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-circle-help h-4 w-4"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"12"[39m
+                  [33mcy[39m=[32m"12"[39m
+                  [33mr[39m=[32m"10"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M12 17h.01"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"grid gap-1.5"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"flex items-center gap-1"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"text-sm font-medium text-foreground"[39m
+                [33mfor[39m=[32m"cloning-source"[39m
+              [36m>[39m
+                [0mSequence source[0m
+              [36m</label>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"relative min-w-0"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-controls[39m=[32m":rm9:"[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-haspopup[39m=[32m"listbox"[39m
+                [33mclass[39m=[32m"select-control h-10 w-full rounded-lg border border-border bg-surface py-2 pl-3 pr-9 text-sm shadow-xs outline-none transition-[background-color,border-color,box-shadow] duration-150 ease-out cursor-pointer hover:border-primary/45 hover:bg-primary/[0.035] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:ring-destructive/25 disabled:cursor-not-allowed disabled:border-border disabled:bg-muted/55 disabled:text-muted-foreground disabled:opacity-100 flex items-center justify-between gap-2 text-left"[39m
+                [33mdata-select-value[39m=[32m"pasted"[39m
+                [33mid[39m=[32m"cloning-source"[39m
+                [33mrole[39m=[32m"combobox"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"min-w-0 flex-1 truncate"[39m
+                [36m>[39m
+                  [0mPasted sequence[0m
+                [36m</span>[39m
+              [36m</button>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"grid gap-1.5"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"flex items-center gap-1"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"text-sm font-medium text-foreground"[39m
+                [33mfor[39m=[32m"cloning-sequence"...
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mlang[39m=[32m"en"[39m
+[36m>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mx-auto flex w-full max-w-5xl flex-col gap-4 p-4"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"rounded-md border border-border bg-surface text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.05)]"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex flex-col space-y-1 p-5"[39m
+          [36m>[39m
+            [36m<h3[39m
+              [33mclass[39m=[32m"font-semibold tracking-tight text-foreground flex items-center gap-2 text-base"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-scissors h-4 w-4"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"6"[39m
+                  [33mcy[39m=[32m"6"[39m
+                  [33mr[39m=[32m"3"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M8.12 8.12 12 12"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M20 4 8.12 15.88"[39m
+                [36m/>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"6"[39m
+                  [33mcy[39m=[32m"18"[39m
+                  [33mr[39m=[32m"3"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M14.8 14.8 20 20"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+              [0mCloning Check (Virtual Digest)[0m
+            [36m</h3>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"p-5 pt-0 space-y-3"[39m
+          [36m>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+            [36m>[39m
+              [0mSimulates restriction digestion in memory for the selected enzymes and reports recognition sites, both strand cuts and fragment lengths. Nothing is run in the lab, and methylation, star activity and buffer conditions are not predicted.[0m
+            [36m</p>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"flex items-center gap-1 text-xs text-muted-foreground"[39m
+            [36m>[39m
+              [36m<span>[39m
+                [0m0-based · [start, end)[0m
+              [36m</span>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"Show help: Region coordinates"[39m
+                [33mclass[39m=[32m"inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-circle-help h-4 w-4"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 17h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"grid gap-1.5"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-1"[39m
+              [36m>[39m
+                [36m<label[39m
+                  [33mclass[39m=[32m"text-sm font-medium text-foreground"[39m
+                  [33mfor[39m=[32m"cloning-source"[39m
+                [36m>[39m
+                  [0mSequence source[0m
+                [36m</label>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"relative min-w-0"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-controls[39m=[32m":rm9:"[39m
+                  [33maria-expanded[39m=[32m"false"[39m
+                  [33maria-haspopup[39m=[32m"listbox"[39m
+                  [33mclass[39m=[32m"select-control h-10 w-full rounded-lg border border-border bg-surface py-2 pl-3 pr-9 text-sm shadow-xs outline-none transition-[background-color,border-color,box-shadow] duration-150 ease-out cursor-pointer hover:border-primary/45 hover:bg-primary/[0.035] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:ring-destructive/25 disabled:cursor-not-allowed disabled:border-border disabled:bg-muted/55 disabled:text-muted-foreground disabled:opacity-100 flex items-center justify-between gap-2 text-left"[39m
+                  [33mdata-select-value[39m=[32m"pasted"[39m
+                  [33mid[39m=[32m"cloning-source"[39m
+                  [33mrole[39m=[32m"combobox"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"min-w-0 flex-1 truncate"[39m
+                  [36m>[39m
+                    [0mPasted sequence[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<div[39m
+            ...
+     → Cannot read properties of undefined (reading 'clear')
+ ✓ src/features/genome/GenomeWorkspace.test.jsx (7 tests) 129ms
+ ❯ src/features/genome/BgzfAccept.review.test.jsx (6 tests | 6 failed) 5ms
+   × BGZF is accepted by every biological upload picker > Genome Workspace FASTA picker offers .gz, .bgz and .bgzf 2ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × BGZF is accepted by every biological upload picker > Genome Workspace annotation and repeat pickers offer .gz, .bgz and .bgzf 1ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × BGZF is accepted by every biological upload picker > Primer Design reference picker offers .gz, .bgz and .bgzf 1ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × BGZF is accepted by every biological upload picker > Batch CSV/Excel picker never advertises BGZF 1ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × BGZF copy and labelling > distinguishes BGZF from gzip and plain FASTA without leaking raw keys 1ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × BGZF copy and labelling > defines both zh and en for the new BGZF label and format hints 1ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+ ✓ src/features/genome/GeneCdsExtractor.test.jsx (9 tests) 135ms
+ ✓ src/features/outward/OutwardDesignPage.test.jsx (9 tests) 176ms
+ ✓ src/features/genome/GenomeLibraryPanel.test.jsx (12 tests) 1850ms
+   ✓ installed template library > paginates all installed entries without silently hiding the remainder 365ms
+   ✓ installed template library > filters by source, including legacy demo resources 329ms
+   ✓ installed template library > has no axe violations for filtering, selection, and pagination 326ms
+ ✓ src/components/ui/tabs.test.jsx (7 tests) 30ms
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > keeps a comma inside sequence_name in a single quoted column
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > doubles embedded quotes and wraps the field
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > quotes a newline so the record stays one logical row
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > neutralizes a leading = formula prefix
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > neutralizes a leading + formula prefix
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > neutralizes a leading - formula prefix
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > neutralizes a leading @ formula prefix
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > uses the tab separator for TSV and leaves commas unquoted
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > quotes a tab and neutralizes its formula prefix in TSV
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+ ✓ src/features/results/ResultsPanel.review.test.jsx (9 tests) 235ms
+ ✓ src/shared/hooks/useJobEvents.test.jsx (9 tests) 7ms
+ ❯ src/features/batch/BatchRangeParams.review.test.jsx (6 tests | 6 failed) 5ms
+   × batch region payloads > converts start-end and forwards every target and excluded region 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × batch region payloads > blocks ambiguous included constraints: 100-250;300-400 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × batch region payloads > blocks ambiguous included constraints: 100-250;bad 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × W2 #11 batch range params keep their slot positions > clearing product-size min submits [80, 400], not [400, 400] 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × W2 #11 batch range params keep their slot positions > clearing primer-size min submits 18/20/27, not 20/27/27 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × W2 #11 batch range params keep their slot positions > clearing primer-gc min submits 30/70, not 70/70 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+ ✓ src/features/genome/GenomeLibraryPanel.nameConflict.test.jsx (8 tests) 83ms
+ ❯ src/features/methylation/MethylationDesignPage.review.test.jsx (4 tests | 4 failed) 3ms
+   × W2 #11 methylation range slots keep their position > clearing primer-size min submits 18/20/27, not the old opt as min 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × W2 #11 methylation range slots keep their position > clearing primer-tm opt keeps tm max in the max slot (56/60/64) 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × W2 #11 methylation range slots keep their position > clearing product-size min keeps the pair in place ([80, 400]) 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × W2 #11 methylation range slots keep their position > clearing primer-gc max falls back to the gc default, not the gc min 1ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+stdout | src/features/specificity/SpecificityWarnings.review.test.jsx > BLAST top-level warnings reach the user > renders the single-strand search warning returned by the backend
+BLAST warning rendered: strand='plus' restricts blastn to a single strand, so no complete forward-plus/reverse-minus product can be assembled: amplicons stays empty and the pair is reported incomplete_pair. Use strand='both' for primer-pair specificity.
+
+ ✓ src/features/specificity/SpecificityWarnings.review.test.jsx (4 tests) 81ms
+ ✓ src/features/primer-design/GenomeContextPanel.density.test.jsx (5 tests) 44ms
+ ✓ src/features/genome/gridColumnShrink.test.jsx (3 tests) 55ms
+ ✓ src/shared/components/forms/NumberRangeInput.negative.review.test.jsx (8 tests) 28ms
+ ❯ src/features/genome/GenomeWorkspaceResourceRecovery.test.jsx (4 tests | 4 failed) 2ms
+   × reference install recovery > records the job id so a refresh can pick the install back up 1ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × reference install recovery > resumes polling a job that was already running when the page loaded 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × reference install recovery > adopts the installed genome after a refresh, not just without one 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+   × reference install recovery > clears the record once the job delivers, so a finished install is not re-claimed 0ms
+     → Cannot read properties of undefined (reading 'clear')
+     → Cannot read properties of undefined (reading 'clear')
+ ✓ src/shared/hooks/usePersistentSequence.test.jsx (7 tests) 265ms
+ ❯ src/features/genome/GenomeWorkspaceLibraryPagination.test.jsx (4 tests | 4 failed) 1ms
+   × genome library server pagination > asks the API for one page and only renders that page 0ms
+     → Cannot read properties of undefined (reading 'clear')
+   × genome library server pagination > requests the next page instead of slicing the full list 0ms
+     → Cannot read properties of undefined (reading 'clear')
+   × genome library server pagination > debounces the search text into the API request and resets to page one 0ms
+     → Cannot read properties of undefined (reading 'clear')
+   × genome library server pagination > sends the source filter to the API 0ms
+     → Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/primer-design/SummaryListShape.integration.test.jsx (1 test | 1 failed) 72ms
+   × summary-shaped genome list > selects a template and renders its chromosome options 72ms
+     → Cannot read properties of undefined (reading 'clear')
+ ✓ src/shared/components/layout/Sidebar.hierarchy.test.jsx (7 tests) 82ms
+ ✓ src/features/genome/GenomeLibraryScale.test.jsx (8 tests) 5503ms
+   ✓ library scale > keeps every row of 1000 reachable through paging 554ms
+   ✓ library scale > keeps every row of 10000 reachable through paging 4772ms
+ ❯ src/features/genome/GenomeLibrary.integration.test.jsx (5 tests | 5 failed) 2ms
+   × genome library reachability > clears CDS input and results when a new supporting-file upload starts 1ms
+     → Cannot read properties of undefined (reading 'clear')
+   × genome library reachability > keeps the sixth template reachable with selected=false 0ms
+     → Cannot read properties of undefined (reading 'clear')
+   × genome library reachability > keeps the sixth template reachable with selected=true 0ms
+     → Cannot read properties of undefined (reading 'clear')
+   × genome library reachability > keeps reference installation reachable while viewing an indexed genome 0ms
+     → Cannot read properties of undefined (reading 'clear')
+   × genome library reachability > blocks selection and reference installation during an upload 0ms
+     → Cannot read properties of undefined (reading 'clear')
+ ✓ src/shared/api/annotationRevision.test.jsx (4 tests) 113ms
+ ❯ src/shared/components/layout/ColorPalette.test.jsx (3 tests | 3 failed) 1072ms
+   × header color palette > applies a preset, persists it and restores original CSS tokens 1018ms
+     → Cannot read properties of undefined (reading 'getItem')
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mdata-theme[39m=[32m"light"[39m
+  [33mlang[39m=[32m"en"[39m
+  [33mstyle[39m=[32m"--accent: #2563EB; --accent-soft: #E9EFFD; --accent-strong: #2562E9; --accent-foreground: #2562E9; --primary-foreground: #FFFFFF; --ring: rgba(37, 99, 235, 0.35);"[39m
+[36m>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div />[39m
+    [36m<div />[39m
+    [36m<div />[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"relative"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33maria-controls[39m=[32m":rut:"[39m
+          [33maria-expanded[39m=[32m"true"[39m
+          [33maria-label[39m=[32m"Color palette"[39m
+          [33mclass[39m=[32m"inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium select-none transition-[transform,background-color,border-color,color,box-shadow] duration-[120ms] ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] hover:bg-accent hover:text-accent-foreground h-9 w-9"[39m
+          [33mtitle[39m=[32m"Color palette"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33mclass[39m=[32m"lucide lucide-palette h-4 w-4"[39m
+            [33mfill[39m=[32m"none"[39m
+            [33mheight[39m=[32m"24"[39m
+            [33mstroke[39m=[32m"currentColor"[39m
+            [33mstroke-linecap[39m=[32m"round"[39m
+            [33mstroke-linejoin[39m=[32m"round"[39m
+            [33mstroke-width[39m=[32m"2"[39m
+            [33mviewBox[39m=[32m"0 0 24 24"[39m
+            [33mwidth[39m=[32m"24"[39m
+            [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+          [36m>[39m
+            [36m<circle[39m
+              [33mcx[39m=[32m"13.5"[39m
+              [33mcy[39m=[32m"6.5"[39m
+              [33mfill[39m=[32m"currentColor"[39m
+              [33mr[39m=[32m".5"[39m
+            [36m/>[39m
+            [36m<circle[39m
+              [33mcx[39m=[32m"17.5"[39m
+              [33mcy[39m=[32m"10.5"[39m
+              [33mfill[39m=[32m"currentColor"[39m
+              [33mr[39m=[32m".5"[39m
+            [36m/>[39m
+            [36m<circle[39m
+              [33mcx[39m=[32m"8.5"[39m
+              [33mcy[39m=[32m"7.5"[39m
+              [33mfill[39m=[32m"currentColor"[39m
+              [33mr[39m=[32m".5"[39m
+            [36m/>[39m
+            [36m<circle[39m
+              [33mcx[39m=[32m"6.5"[39m
+              [33mcy[39m=[32m"12.5"[39m
+              [33mfill[39m=[32m"currentColor"[39m
+              [33mr[39m=[32m".5"[39m
+            [36m/>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"[39m
+            [36m/>[39m
+          [36m</svg>[39m
+        [36m</button>[39m
+        [36m<section[39m
+          [33maria-label[39m=[32m"Color palette"[39m
+          [33mclass[39m=[32m"absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-1rem))] rounded-lg border border-border bg-card p-4 text-card-foreground shadow-lg"[39m
+          [33mid[39m=[32m":rut:"[39m
+          [33mrole[39m=[32m"dialog"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"mb-2 text-sm font-semibold"[39m
+          [36m>[39m
+            [0mAccent color[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-label[39m=[32m"Preset colors"[39m
+            [33mclass[39m=[32m"mb-3 grid grid-cols-6 gap-2"[39m
+            [33mrole[39m=[32m"group"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"Teal"[39m
+              [33maria-pressed[39m=[32m"false"[39m
+              [33mclass[39m=[32m"flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-white shadow-sm outline-offset-2 focus-visible:outline focus-visible:outline-primary"[39m
+              [33mstyle[39m=[32m"background-color: rgb(15, 118, 110);"[39m
+              [33mtitle[39m=[32m"Teal"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m/>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"Blue"[39m
+              [33maria-pressed[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-white shadow-sm outline-offset-2 focus-visible:outline focus-visible:outline-primary"[39m
+              [33mstyle[39m=[32m"background-color: rgb(37, 99, 235);"[39m
+              [33mtitle[39m=[32m"Blue"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-check h-4 w-4"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M20 6 9 17l-5-5"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</button>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"Indigo"[39m
+              [33maria-pressed[39m=[32m"false"[39m
+              [33mclass[39m=[32m"flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-white shadow-sm outline-offset-2 focus-visible:outline focus-visible:outline-primary"[39m
+              [33mstyle[39m=[32m"background-color: rgb(79, 70, 229);"[39m
+              [33mtitle[39m=[32m"Indigo"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m/>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"Violet"[39m
+              [33maria-pressed[39m=[32m"false"[39m
+              [33mclass[39m=[32m"flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-white shadow-sm outline-offset-2 focus-visible:outline focus-visible:outline-primary"[39m
+              [33mstyle[39m=[32m"background-color: rgb(124, 58, 237);"[39m
+              [33mtitle[39m=[32m"Violet"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m/>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"Rose"[39m
+              [33maria-pressed[39m=[32m"false"[39m
+              [33mclass[39m=[32m"flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-white shadow-sm outline-offset-2 focus-visible:outline focus-visible:outline-primary"[39m
+              [33mstyle[39m=[32m"background-color: rgb(190, 24, 93);"[39m
+              [33mtitle[39m=[32m"Rose"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m/>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"Amber"[39m
+              [33maria-pressed[39m=[32m"false"[39m
+              [33mclass[39m=[32m"flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-white shadow-sm outline-offset-2 focus-visible:outline focus-visible:outline-primary"[39m
+              [33mstyle[39m=[32m"background-color: rgb(180, 83, 9);"[39m
+              [33mtitle[39m=[32m"Amber"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m/>[39m
+          [36m</div>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"mb-1 block text-xs font-medium"[39m
+            [33mfor[39m=[32m":rus:"[39m
+          [36m>[39m
+            [0mCustom HEX color[0m
+          [36m</label>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex items-center gap-2"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33maria-label[39m=[32m"Pick accent color"[39m
+              [33mclass[39m=[32m"h-9 w-12 cursor-pointer rounded border border-border bg-transparent p-1"[39m
+              [33mtype[39m=[32m"color"[39m
+              [33mvalue[39m=[32m"#2563EB"[39m
+            [36m/>[39m
+            [36m<input[39m
+              [33maria-invalid[39m=[32m"false"[39m
+              [33mclass[39m=[32m"h-9 min-w-0 flex-1 rounded border border-border bg-background px-2 font-mono text-sm"[39m
+              [33mid[39m=[32m":rus:"[39m
+              [33mmaxlength[39m=[32m"7"[39m
+              [33mplaceholder[39m=[32m"#0F766E"[39m
+              [33mspellcheck[39m=[32m"false"[39m
+              [33mtype[39m=[32m"text"[39m
+              [33mvalue[39m=[32m"#2563EB"[39m
+            [36m/>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"mt-2 text-xs text-muted-foreground"[39m
+          [36m>[39m
+            [0mBrightness adjusts for legibility; status colors remain unchanged.[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"inline-flex items-center justify-center font-medium select-none transition-[transform,background-color,border-color,color,box-shadow] duration-[120ms] ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] border border-border bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-2.5 text-xs rounded mt-3 w-full gap-2"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33mclass[39m=[32m"lucide lucide-rotate-ccw h-3.5 w-3.5"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M3 3v5h5"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mRestore default accent[0m
+          [36m</button>[39m
+        [36m</section>[39m
+      [36m</div>[39m
+      [36m<span[39m
+        [33mdata-testid[39m=[32m"accent"[39m
+      [36m>[39m
+        [0m#2563EB[0m
+      [36m</span>[39m
+      [36m<span[39m
+        [33mdata-testid[39m=[32m"mode"[39m
+      [36m>[39m
+        [0mlight[0m
+      [36m</span>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"button"[39m
+      [36m>[39m
+        [0mSwitch mode[0m
+      [36m</button>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+     → Cannot read properties of undefined (reading 'clear')
+   × header color palette > loads a stored color and preserves custom HEX across dark-mode changes 0ms
+     → Cannot read properties of undefined (reading 'setItem')
+     → Cannot read properties of undefined (reading 'clear')
+   × header color palette > rejects incomplete HEX text and closes with Escape without hiding focus 54ms
+     → Cannot read properties of undefined (reading 'clear')
+ ✓ src/features/results/UsagePage.test.jsx (6 tests) 376ms
+ ✓ src/features/results/ResultsPanel.hitCount.review.test.jsx (5 tests) 22ms
+ ✓ src/shared/api/client.test.js (5 tests) 6ms
+ ✓ src/features/jobs/JobHistoryPage.test.jsx (5 tests) 4ms
+ ✓ src/components/ui/select.test.jsx (5 tests) 18ms
+ ✓ src/features/genome/GenomeLibraryPagination.test.jsx (5 tests) 242ms
+ ✓ src/features/genome/GenomeLibraryDelete.test.jsx (4 tests) 82ms
+ ✓ src/features/methylation/MethylationDesignPage.test.jsx (3 tests) 198ms
+ ✓ src/shared/components/layout/Header.test.jsx (4 tests) 28ms
+stdout | src/features/batch/BatchPage.review.test.jsx > W2-13 batch job status badge > renders completed with its own 完成 colour instead of the pending fallback
+W2-13 completed badge class: inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium tracking-wide transition-colors gap-1 border-transparent bg-emerald-100 text-emerald-800
+
+stdout | src/features/batch/BatchPage.review.test.jsx > W2-13 batch job status badge > renders failed with its own 失败 colour instead of the pending fallback
+W2-13 failed badge class: inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium tracking-wide transition-colors gap-1 border-transparent bg-red-100 text-red-800
+
+stdout | src/features/batch/BatchPage.review.test.jsx > W2-13 batch job status badge > renders cancelled with its own 已取消 colour instead of the pending fallback
+W2-13 cancelled badge class: inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium tracking-wide transition-colors gap-1 border-transparent bg-amber-100 text-amber-800
+
+ ✓ src/features/batch/BatchPage.review.test.jsx (3 tests) 148ms
+ ✓ src/shared/api/uploadConcurrency.test.jsx (2 tests) 59ms
+ ✓ src/features/batch/BatchPage.test.jsx (2 tests) 175ms
+ ✓ src/features/genome/LocalDataCatalogPanel.test.jsx (3 tests) 83ms
+ ✓ src/features/primer-design/PrimerDesignPage.a11y.test.jsx (1 test) 143ms
+ ✓ src/features/presets/PresetsPage.test.jsx (1 test) 37ms
+ ✓ src/features/thermo/ThermoPage.test.jsx (1 test) 44ms
+ ❯ src/shared/components/feedback/ContextHelp.test.jsx (1 test | 1 failed) 6ms
+   × remembers dismissal and still permits manual reopening 6ms
+     → Cannot read properties of undefined (reading 'getItem')
+     → Cannot read properties of undefined (reading 'clear')
+ ✓ src/features/results/UsagePage.review.test.jsx (2 tests) 26ms
+ ✓ src/shared/hooks/useFlipList.test.jsx (1 test) 2ms
+ ✓ src/shared/components/feedback/SoftwareStatus.test.jsx (2 tests) 4ms
+ ✓ src/shared/hooks/useDebouncedStorage.test.jsx (1 test) 3ms
+ ✓ src/features/primer-design/GenomeContextPanel.featureKind.test.jsx (12 tests) 1ms
+ ✓ src/test-utils/a11y.test.jsx (2 tests) 18ms
+ ✓ src/features/synthesis/synthesisTranslations.test.jsx (2 tests) 2ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 102 ⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/batch/BatchRangeParams.review.test.jsx > batch region payloads > converts start-end and forwards every target and excluded region
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ renderPage src/features/batch/BatchRangeParams.review.test.jsx:31:23
+     29|
+     30| function renderPage(draft) {
+     31|   window.localStorage.setItem(DRAFT_KEY, JSON.stringify({
+       |                       ^
+     32|     inputMode: "text",
+     33|     textInput: ">seq1\nACGTACGTACGTACGTACGT",
+ ❯ src/features/batch/BatchRangeParams.review.test.jsx:67:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/162]⎯
+
+ FAIL  src/features/batch/BatchRangeParams.review.test.jsx > batch region payloads > converts start-end and forwards every target and excluded region
+ FAIL  src/features/batch/BatchRangeParams.review.test.jsx > batch region payloads > blocks ambiguous included constraints: 100-250;300-400
+ FAIL  src/features/batch/BatchRangeParams.review.test.jsx > batch region payloads > blocks ambiguous included constraints: 100-250;bad
+ FAIL  src/features/batch/BatchRangeParams.review.test.jsx > W2 #11 batch range params keep their slot positions > clearing product-size min submits [80, 400], not [400, 400]
+ FAIL  src/features/batch/BatchRangeParams.review.test.jsx > W2 #11 batch range params keep their slot positions > clearing primer-size min submits 18/20/27, not 20/27/27
+ FAIL  src/features/batch/BatchRangeParams.review.test.jsx > W2 #11 batch range params keep their slot positions > clearing primer-gc min submits 30/70, not 70/70
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/batch/BatchRangeParams.review.test.jsx:61:23
+     59|   cleanup()
+     60|   vi.clearAllMocks()
+     61|   window.localStorage.clear()
+       |                       ^
+     62| })
+     63|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/162]⎯
+
+ FAIL  src/features/batch/BatchRangeParams.review.test.jsx > batch region payloads > blocks ambiguous included constraints: 100-250;300-400
+ FAIL  src/features/batch/BatchRangeParams.review.test.jsx > batch region payloads > blocks ambiguous included constraints: 100-250;bad
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ renderPage src/features/batch/BatchRangeParams.review.test.jsx:31:23
+     29|
+     30| function renderPage(draft) {
+     31|   window.localStorage.setItem(DRAFT_KEY, JSON.stringify({
+       |                       ^
+     32|     inputMode: "text",
+     33|     textInput: ">seq1\nACGTACGTACGTACGTACGT",
+ ❯ src/features/batch/BatchRangeParams.review.test.jsx:75:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/162]⎯
+
+ FAIL  src/features/batch/BatchRangeParams.review.test.jsx > W2 #11 batch range params keep their slot positions > clearing product-size min submits [80, 400], not [400, 400]
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ renderPage src/features/batch/BatchRangeParams.review.test.jsx:31:23
+     29|
+     30| function renderPage(draft) {
+     31|   window.localStorage.setItem(DRAFT_KEY, JSON.stringify({
+       |                       ^
+     32|     inputMode: "text",
+     33|     textInput: ">seq1\nACGTACGTACGTACGTACGT",
+ ❯ src/features/batch/BatchRangeParams.review.test.jsx:85:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/162]⎯
+
+ FAIL  src/features/batch/BatchRangeParams.review.test.jsx > W2 #11 batch range params keep their slot positions > clearing primer-size min submits 18/20/27, not 20/27/27
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ renderPage src/features/batch/BatchRangeParams.review.test.jsx:31:23
+     29|
+     30| function renderPage(draft) {
+     31|   window.localStorage.setItem(DRAFT_KEY, JSON.stringify({
+       |                       ^
+     32|     inputMode: "text",
+     33|     textInput: ">seq1\nACGTACGTACGTACGTACGT",
+ ❯ src/features/batch/BatchRangeParams.review.test.jsx:98:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/162]⎯
+
+ FAIL  src/features/batch/BatchRangeParams.review.test.jsx > W2 #11 batch range params keep their slot positions > clearing primer-gc min submits 30/70, not 70/70
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ renderPage src/features/batch/BatchRangeParams.review.test.jsx:31:23
+     29|
+     30| function renderPage(draft) {
+     31|   window.localStorage.setItem(DRAFT_KEY, JSON.stringify({
+       |                       ^
+     32|     inputMode: "text",
+     33|     textInput: ">seq1\nACGTACGTACGTACGTACGT",
+ ❯ src/features/batch/BatchRangeParams.review.test.jsx:119:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/162]⎯
+
+ FAIL  src/features/cloning/CloningCheckPage.test.jsx > cloning check page > sends the pasted sequence, topology and chosen enzymes
+ FAIL  src/features/cloning/CloningCheckPage.test.jsx > cloning check page > keeps the run button disabled until there is something to digest
+ FAIL  src/features/cloning/CloningCheckPage.test.jsx > cloning check page > adds an enzyme to the request when its row is ticked
+ FAIL  src/features/cloning/CloningCheckPage.test.jsx > cloning check page > narrows the catalogue by enzyme name and by recognition site
+ FAIL  src/features/cloning/CloningCheckPage.test.jsx > cloning check page > reports confirmed cuts, both strand boundaries and the fragment lengths
+ FAIL  src/features/cloning/CloningCheckPage.test.jsx > cloning check page > states that overhang is signed, so a 5' bottom cut can be negative
+ FAIL  src/features/cloning/CloningCheckPage.test.jsx > cloning check page > labels a Type IIS enzyme as capability-only instead of showing cuts
+ FAIL  src/features/cloning/CloningCheckPage.test.jsx > cloning check page > shows the unavailable state when the enzyme library is missing
+ FAIL  src/features/cloning/CloningCheckPage.test.jsx > cloning check page > warns when the template carries non-ACGT bases
+ FAIL  src/features/cloning/CloningCheckPage.test.jsx > cloning check page > has no axe violations on the default page
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/cloning/CloningCheckPage.test.jsx:101:25
+     99|     // The page persists its draft in localStorage; a leftover sequenc…
+    100|     // make the next test start with a runnable form.
+    101|     window.localStorage.clear()
+       |                         ^
+    102|     catalogue = CATALOGUE
+    103|     digestResult = null
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/162]⎯
+
+ FAIL  src/features/cloning/CloningCheckPage.test.jsx > cloning check page > has no axe violations on the default page
+TestingLibraryElementError: Unable to find an element by: [data-testid="cloning-enzyme-list"]
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto flex w-full max-w-5xl flex-col gap-4 p-4"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"rounded-md border border-border bg-surface text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.05)]"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex flex-col space-y-1 p-5"[39m
+        [36m>[39m
+          [36m<h3[39m
+            [33mclass[39m=[32m"font-semibold tracking-tight text-foreground flex items-center gap-2 text-base"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-scissors h-4 w-4"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<circle[39m
+                [33mcx[39m=[32m"6"[39m
+                [33mcy[39m=[32m"6"[39m
+                [33mr[39m=[32m"3"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M8.12 8.12 12 12"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M20 4 8.12 15.88"[39m
+              [36m/>[39m
+              [36m<circle[39m
+                [33mcx[39m=[32m"6"[39m
+                [33mcy[39m=[32m"18"[39m
+                [33mr[39m=[32m"3"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M14.8 14.8 20 20"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mCloning Check (Virtual Digest)[0m
+          [36m</h3>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"p-5 pt-0 space-y-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+          [36m>[39m
+            [0mSimulates restriction digestion in memory for the selected enzymes and reports recognition sites, both strand cuts and fragment lengths. Nothing is run in the lab, and methylation, star activity and buffer conditions are not predicted.[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex items-center gap-1 text-xs text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span>[39m
+              [0m0-based · [start, end)[0m
+            [36m</span>[39m
+            [36m<button[39m
+              [33maria-expanded[39m=[32m"false"[39m
+              [33maria-label[39m=[32m"Show help: Region coordinates"[39m
+              [33mclass[39m=[32m"inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-circle-help h-4 w-4"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"12"[39m
+                  [33mcy[39m=[32m"12"[39m
+                  [33mr[39m=[32m"10"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M12 17h.01"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"grid gap-1.5"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"flex items-center gap-1"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"text-sm font-medium text-foreground"[39m
+                [33mfor[39m=[32m"cloning-source"[39m
+              [36m>[39m
+                [0mSequence source[0m
+              [36m</label>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"relative min-w-0"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-controls[39m=[32m":rm9:"[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-haspopup[39m=[32m"listbox"[39m
+                [33mclass[39m=[32m"select-control h-10 w-full rounded-lg border border-border bg-surface py-2 pl-3 pr-9 text-sm shadow-xs outline-none transition-[background-color,border-color,box-shadow] duration-150 ease-out cursor-pointer hover:border-primary/45 hover:bg-primary/[0.035] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:ring-destructive/25 disabled:cursor-not-allowed disabled:border-border disabled:bg-muted/55 disabled:text-muted-foreground disabled:opacity-100 flex items-center justify-between gap-2 text-left"[39m
+                [33mdata-select-value[39m=[32m"pasted"[39m
+                [33mid[39m=[32m"cloning-source"[39m
+                [33mrole[39m=[32m"combobox"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"min-w-0 flex-1 truncate"[39m
+                [36m>[39m
+                  [0mPasted sequence[0m
+                [36m</span>[39m
+              [36m</button>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"grid gap-1.5"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"flex items-center gap-1"[39m
+            [36m>[39m
+              [36m<label[39m
+                [33mclass[39m=[32m"text-sm font-medium text-foreground"[39m
+                [33mfor[39m=[32m"cloning-sequence"...
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mlang[39m=[32m"en"[39m
+[36m>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mx-auto flex w-full max-w-5xl flex-col gap-4 p-4"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"rounded-md border border-border bg-surface text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.05)]"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex flex-col space-y-1 p-5"[39m
+          [36m>[39m
+            [36m<h3[39m
+              [33mclass[39m=[32m"font-semibold tracking-tight text-foreground flex items-center gap-2 text-base"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-scissors h-4 w-4"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"6"[39m
+                  [33mcy[39m=[32m"6"[39m
+                  [33mr[39m=[32m"3"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M8.12 8.12 12 12"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M20 4 8.12 15.88"[39m
+                [36m/>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"6"[39m
+                  [33mcy[39m=[32m"18"[39m
+                  [33mr[39m=[32m"3"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M14.8 14.8 20 20"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+              [0mCloning Check (Virtual Digest)[0m
+            [36m</h3>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"p-5 pt-0 space-y-3"[39m
+          [36m>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+            [36m>[39m
+              [0mSimulates restriction digestion in memory for the selected enzymes and reports recognition sites, both strand cuts and fragment lengths. Nothing is run in the lab, and methylation, star activity and buffer conditions are not predicted.[0m
+            [36m</p>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"flex items-center gap-1 text-xs text-muted-foreground"[39m
+            [36m>[39m
+              [36m<span>[39m
+                [0m0-based · [start, end)[0m
+              [36m</span>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"Show help: Region coordinates"[39m
+                [33mclass[39m=[32m"inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-circle-help h-4 w-4"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 17h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"grid gap-1.5"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex items-center gap-1"[39m
+              [36m>[39m
+                [36m<label[39m
+                  [33mclass[39m=[32m"text-sm font-medium text-foreground"[39m
+                  [33mfor[39m=[32m"cloning-source"[39m
+                [36m>[39m
+                  [0mSequence source[0m
+                [36m</label>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"relative min-w-0"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-controls[39m=[32m":rm9:"[39m
+                  [33maria-expanded[39m=[32m"false"[39m
+                  [33maria-haspopup[39m=[32m"listbox"[39m
+                  [33mclass[39m=[32m"select-control h-10 w-full rounded-lg border border-border bg-surface py-2 pl-3 pr-9 text-sm shadow-xs outline-none transition-[background-color,border-color,box-shadow] duration-150 ease-out cursor-pointer hover:border-primary/45 hover:bg-primary/[0.035] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:ring-destructive/25 disabled:cursor-not-allowed disabled:border-border disabled:bg-muted/55 disabled:text-muted-foreground disabled:opacity-100 flex items-center justify-between gap-2 text-left"[39m
+                  [33mdata-select-value[39m=[32m"pasted"[39m
+                  [33mid[39m=[32m"cloning-source"[39m
+                  [33mrole[39m=[32m"combobox"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"min-w-0 flex-1 truncate"[39m
+                  [36m>[39m
+                    [0mPasted sequence[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+            [36m<div[39m
+            ...
+ ❯ Proxy.waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ src/features/cloning/CloningCheckPage.test.jsx:193:11
+    191|   it("has no axe violations on the default page", async () => {
+    192|     const { container } = renderPage()
+    193|     await waitFor(() => expect(screen.getByTestId("cloning-enzyme-list…
+       |           ^
+    194|     const violations = await findA11yViolations(container)
+    195|     expect(violations).toEqual([])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/162]⎯
+
+ FAIL  src/features/methylation/MethylationDesignPage.review.test.jsx > W2 #11 methylation range slots keep their position > clearing primer-size min submits 18/20/27, not the old opt as min
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ renderPage src/features/methylation/MethylationDesignPage.review.test.jsx:31:23
+     29|
+     30| function renderPage(draft) {
+     31|   window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ sequence: SE…
+       |                       ^
+     32|   return render(
+     33|     <LanguageProvider initialLang="en">
+ ❯ src/features/methylation/MethylationDesignPage.review.test.jsx:58:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/162]⎯
+
+ FAIL  src/features/methylation/MethylationDesignPage.review.test.jsx > W2 #11 methylation range slots keep their position > clearing primer-size min submits 18/20/27, not the old opt as min
+ FAIL  src/features/methylation/MethylationDesignPage.review.test.jsx > W2 #11 methylation range slots keep their position > clearing primer-tm opt keeps tm max in the max slot (56/60/64)
+ FAIL  src/features/methylation/MethylationDesignPage.review.test.jsx > W2 #11 methylation range slots keep their position > clearing product-size min keeps the pair in place ([80, 400])
+ FAIL  src/features/methylation/MethylationDesignPage.review.test.jsx > W2 #11 methylation range slots keep their position > clearing primer-gc max falls back to the gc default, not the gc min
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/methylation/MethylationDesignPage.review.test.jsx:52:23
+     50|   cleanup()
+     51|   vi.clearAllMocks()
+     52|   window.localStorage.clear()
+       |                       ^
+     53| })
+     54|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/162]⎯
+
+ FAIL  src/features/methylation/MethylationDesignPage.review.test.jsx > W2 #11 methylation range slots keep their position > clearing primer-tm opt keeps tm max in the max slot (56/60/64)
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ renderPage src/features/methylation/MethylationDesignPage.review.test.jsx:31:23
+     29|
+     30| function renderPage(draft) {
+     31|   window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ sequence: SE…
+       |                       ^
+     32|   return render(
+     33|     <LanguageProvider initialLang="en">
+ ❯ src/features/methylation/MethylationDesignPage.review.test.jsx:81:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/162]⎯
+
+ FAIL  src/features/methylation/MethylationDesignPage.review.test.jsx > W2 #11 methylation range slots keep their position > clearing product-size min keeps the pair in place ([80, 400])
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ renderPage src/features/methylation/MethylationDesignPage.review.test.jsx:31:23
+     29|
+     30| function renderPage(draft) {
+     31|   window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ sequence: SE…
+       |                       ^
+     32|   return render(
+     33|     <LanguageProvider initialLang="en">
+ ❯ src/features/methylation/MethylationDesignPage.review.test.jsx:103:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/162]⎯
+
+ FAIL  src/features/methylation/MethylationDesignPage.review.test.jsx > W2 #11 methylation range slots keep their position > clearing primer-gc max falls back to the gc default, not the gc min
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ renderPage src/features/methylation/MethylationDesignPage.review.test.jsx:31:23
+     29|
+     30| function renderPage(draft) {
+     31|   window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ sequence: SE…
+       |                       ^
+     32|   return render(
+     33|     <LanguageProvider initialLang="en">
+ ❯ src/features/methylation/MethylationDesignPage.review.test.jsx:117:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/162]⎯
+
+ FAIL  src/features/primer-design/GenomeContextPanel.test.jsx > PrimerDesignPage hands the context panel a real scope > releases a pinned feature when the annotation under the window is re-published
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ src/features/primer-design/GenomeContextPanel.test.jsx:956:18
+    954|     // the workspace straight into a genome context — the same state a…
+    955|     // restores, without driving the form.
+    956|     localStorage.setItem(DRAFT_KEY, JSON.stringify({
+       |                  ^
+    957|       genome_id: GENOME.genome_id, coordinate_mode: true, coordinate_s…
+    958|     }))
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/162]⎯
+
+ FAIL  src/features/primer-design/GenomeContextPanel.test.jsx > PrimerDesignPage hands the context panel a real scope > releases a pinned feature when the annotation under the window is re-published
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/primer-design/GenomeContextPanel.test.jsx:949:18
+    947|     cleanup()
+    948|     vi.restoreAllMocks()
+    949|     localStorage.clear()
+       |                  ^
+    950|   })
+    951|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/162]⎯
+
+ FAIL  src/features/primer-design/SequenceFilePick.review.test.jsx > G4: compressed files never become mojibake in a plain sequence picker > Primer Design reads a real gzip .fa file into the sequence box
+ FAIL  src/features/primer-design/SequenceFilePick.review.test.jsx > G4: compressed files never become mojibake in a plain sequence picker > Primer Design reads a real BGZF .fa file into the sequence box
+ FAIL  src/features/primer-design/SequenceFilePick.review.test.jsx > G4: compressed files never become mojibake in a plain sequence picker > Sequence Prep decompresses a real gzip file before uploading it
+ FAIL  src/features/primer-design/SequenceFilePick.review.test.jsx > G4: compressed files never become mojibake in a plain sequence picker > Sequence Prep decompresses a real BGZF file before uploading it
+ FAIL  src/features/primer-design/SequenceFilePick.review.test.jsx > G5: accept and validation share one extension list > Sequence Prep derives accept from the shared text-sequence extensions
+ FAIL  src/features/primer-design/SequenceFilePick.review.test.jsx > G5: accept and validation share one extension list > Primer Design plain picker derives accept from the same list
+ FAIL  src/features/primer-design/SequenceFilePick.review.test.jsx > G5: accept and validation share one extension list > Genome Workspace copy names every plain FASTA extension it accepts
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/primer-design/SequenceFilePick.review.test.jsx:208:23
+    206|   vi.clearAllMocks()
+    207|   client.lastFile = null
+    208|   window.localStorage.clear()
+       |                       ^
+    209| })
+    210|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/162]⎯
+
+ FAIL  src/features/primer-design/SummaryListShape.integration.test.jsx > summary-shaped genome list > selects a template and renders its chromosome options
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/primer-design/SummaryListShape.integration.test.jsx:78:16
+     76| afterEach(() => {
+     77|   cleanup()
+     78|   localStorage.clear()
+       |                ^
+     79| })
+     80|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/162]⎯
+
+ FAIL  src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-1: refresh / remount keeps the coordinate claim self-consistent > restores the extracted segment's offset when the same template comes back from IndexedDB
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ seedDraft src/features/primer-design/coordinateConsistency.review.test.jsx:74:23
+     72|   // Mirrors the real draft: the active sequence is owned by IndexedDB
+     73|   // (`initialSequence`), never persisted into the design draft.
+     74|   window.localStorage.setItem("primer3-design-draft-v1", JSON.stringif…
+       |                       ^
+     75|     genome_id: "g1",
+     76|     coordinate_mode: true,
+ ❯ src/features/primer-design/coordinateConsistency.review.test.jsx:147:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/162]⎯
+
+ FAIL  src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-1: refresh / remount keeps the coordinate claim self-consistent > restores the extracted segment's offset when the same template comes back from IndexedDB
+ FAIL  src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-1: refresh / remount keeps the coordinate claim self-consistent > drops the chromosome claim when the restored template is not the extracted segment
+ FAIL  src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-2: switching the reference genome releases the coordinate claim > releases the previous genome's offset instead of mislabelling the new genome
+ FAIL  src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-3: offset and interval describe the same segment > submits start/end/position derived from the loaded segment, not from the edited form
+ FAIL  src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-3: offset and interval describe the same segment > does not claim chromosome coordinates before any segment is loaded
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/primer-design/coordinateConsistency.review.test.jsx:134:23
+    132|   vi.clearAllMocks()
+    133|   hk.panelProps.length = 0
+    134|   window.localStorage.clear()
+       |                       ^
+    135| })
+    136|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/162]⎯
+
+ FAIL  src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-1: refresh / remount keeps the coordinate claim self-consistent > drops the chromosome claim when the restored template is not the extracted segment
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ seedDraft src/features/primer-design/coordinateConsistency.review.test.jsx:74:23
+     72|   // Mirrors the real draft: the active sequence is owned by IndexedDB
+     73|   // (`initialSequence`), never persisted into the design draft.
+     74|   window.localStorage.setItem("primer3-design-draft-v1", JSON.stringif…
+       |                       ^
+     75|     genome_id: "g1",
+     76|     coordinate_mode: true,
+ ❯ src/features/primer-design/coordinateConsistency.review.test.jsx:173:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/162]⎯
+
+ FAIL  src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-2: switching the reference genome releases the coordinate claim > releases the previous genome's offset instead of mislabelling the new genome
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ seedDraft src/features/primer-design/coordinateConsistency.review.test.jsx:74:23
+     72|   // Mirrors the real draft: the active sequence is owned by IndexedDB
+     73|   // (`initialSequence`), never persisted into the design draft.
+     74|   window.localStorage.setItem("primer3-design-draft-v1", JSON.stringif…
+       |                       ^
+     75|     genome_id: "g1",
+     76|     coordinate_mode: true,
+ ❯ src/features/primer-design/coordinateConsistency.review.test.jsx:196:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/162]⎯
+
+ FAIL  src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-3: offset and interval describe the same segment > submits start/end/position derived from the loaded segment, not from the edited form
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ seedDraft src/features/primer-design/coordinateConsistency.review.test.jsx:74:23
+     72|   // Mirrors the real draft: the active sequence is owned by IndexedDB
+     73|   // (`initialSequence`), never persisted into the design draft.
+     74|   window.localStorage.setItem("primer3-design-draft-v1", JSON.stringif…
+       |                       ^
+     75|     genome_id: "g1",
+     76|     coordinate_mode: true,
+ ❯ src/features/primer-design/coordinateConsistency.review.test.jsx:218:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/162]⎯
+
+ FAIL  src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-3: offset and interval describe the same segment > does not claim chromosome coordinates before any segment is loaded
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ seedDraft src/features/primer-design/coordinateConsistency.review.test.jsx:74:23
+     72|   // Mirrors the real draft: the active sequence is owned by IndexedDB
+     73|   // (`initialSequence`), never persisted into the design draft.
+     74|   window.localStorage.setItem("primer3-design-draft-v1", JSON.stringif…
+       |                       ^
+     75|     genome_id: "g1",
+     76|     coordinate_mode: true,
+ ❯ src/features/primer-design/coordinateConsistency.review.test.jsx:239:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/162]⎯
+
+ FAIL  src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-2 coordinate_offset lifecycle > keeps the loaded extraction offset when only the position field changes
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ seedDraft src/features/primer-design/coordinateOffset.review.test.jsx:71:23
+     69|
+     70| function seedDraft(extra) {
+     71|   window.localStorage.setItem("primer3-design-draft-v1", JSON.stringif…
+       |                       ^
+     72|     genome_id: "g1",
+     73|     coordinate_mode: true,
+ ❯ src/features/primer-design/coordinateOffset.review.test.jsx:102:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/162]⎯
+
+ FAIL  src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-2 coordinate_offset lifecycle > keeps the loaded extraction offset when only the position field changes
+ FAIL  src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-2 coordinate_offset lifecycle > submits the loaded coordinate_offset together with coordinate_seqid
+ FAIL  src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-2 coordinate_offset lifecycle > custom-range extraction keeps the fresh offset after the interval is re-keyed
+ FAIL  src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-2 coordinate_offset lifecycle > drops the offset only when the sequence itself is replaced
+ FAIL  src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-12 custom interval aria-describedby > does not reference a mounted-out error node while the interval is valid
+ FAIL  src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-12 custom interval aria-describedby > references the error node once the interval is invalid (and only then)
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/primer-design/coordinateOffset.review.test.jsx:87:23
+     85|   vi.clearAllMocks()
+     86|   hk.panelProps.length = 0
+     87|   window.localStorage.clear()
+       |                       ^
+     88| })
+     89|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/162]⎯
+
+ FAIL  src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-2 coordinate_offset lifecycle > submits the loaded coordinate_offset together with coordinate_seqid
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ seedDraft src/features/primer-design/coordinateOffset.review.test.jsx:71:23
+     69|
+     70| function seedDraft(extra) {
+     71|   window.localStorage.setItem("primer3-design-draft-v1", JSON.stringif…
+       |                       ^
+     72|     genome_id: "g1",
+     73|     coordinate_mode: true,
+ ❯ src/features/primer-design/coordinateOffset.review.test.jsx:123:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/162]⎯
+
+ FAIL  src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-2 coordinate_offset lifecycle > custom-range extraction keeps the fresh offset after the interval is re-keyed
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ seedDraft src/features/primer-design/coordinateOffset.review.test.jsx:71:23
+     69|
+     70| function seedDraft(extra) {
+     71|   window.localStorage.setItem("primer3-design-draft-v1", JSON.stringif…
+       |                       ^
+     72|     genome_id: "g1",
+     73|     coordinate_mode: true,
+ ❯ src/features/primer-design/coordinateOffset.review.test.jsx:146:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/162]⎯
+
+ FAIL  src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-2 coordinate_offset lifecycle > drops the offset only when the sequence itself is replaced
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ seedDraft src/features/primer-design/coordinateOffset.review.test.jsx:71:23
+     69|
+     70| function seedDraft(extra) {
+     71|   window.localStorage.setItem("primer3-design-draft-v1", JSON.stringif…
+       |                       ^
+     72|     genome_id: "g1",
+     73|     coordinate_mode: true,
+ ❯ src/features/primer-design/coordinateOffset.review.test.jsx:163:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/162]⎯
+
+ FAIL  src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-12 custom interval aria-describedby > does not reference a mounted-out error node while the interval is valid
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ seedDraft src/features/primer-design/coordinateOffset.review.test.jsx:71:23
+     69|
+     70| function seedDraft(extra) {
+     71|   window.localStorage.setItem("primer3-design-draft-v1", JSON.stringif…
+       |                       ^
+     72|     genome_id: "g1",
+     73|     coordinate_mode: true,
+ ❯ src/features/primer-design/coordinateOffset.review.test.jsx:194:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/162]⎯
+
+ FAIL  src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-12 custom interval aria-describedby > references the error node once the interval is invalid (and only then)
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ seedDraft src/features/primer-design/coordinateOffset.review.test.jsx:71:23
+     69|
+     70| function seedDraft(extra) {
+     71|   window.localStorage.setItem("primer3-design-draft-v1", JSON.stringif…
+       |                       ^
+     72|     genome_id: "g1",
+     73|     coordinate_mode: true,
+ ❯ src/features/primer-design/coordinateOffset.review.test.jsx:207:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[30/162]⎯
+
+ FAIL  src/features/primer-design/designPayload.review.test.jsx > V7 R5-1 NumberRangeInput keeps slot positions > pair: clearing min only empties min; max stays in its slot ('-27')
+ FAIL  src/features/primer-design/designPayload.review.test.jsx > V7 R5-1 NumberRangeInput keeps slot positions > pair: clearing max only empties max ('18-')
+ FAIL  src/features/primer-design/designPayload.review.test.jsx > V7 R5-1 NumberRangeInput keeps slot positions > triple: clearing min emits '-20-27' and opt/max keep their slots
+ FAIL  src/features/primer-design/designPayload.review.test.jsx > V7 R5-1 NumberRangeInput keeps slot positions > triple: clearing opt emits '18--27' (max must not become opt)
+ FAIL  src/features/primer-design/designPayload.review.test.jsx > V7 R5-1 NumberRangeInput keeps slot positions > end-to-end: the real design payload defaults only the cleared slot
+ FAIL  src/features/primer-design/designPayload.review.test.jsx > H1 async complete updates the selected reference genome > selects the genome id from the completed finalize job result
+ FAIL  src/features/primer-design/designPayload.review.test.jsx > V7 R5-5 Thermo dntp_conc follows the engine default > omits dntp_conc from the payload so the backend contract decides
+ FAIL  src/features/primer-design/designPayload.review.test.jsx > V7 R5-5 Thermo dntp_conc follows the engine default > renders the advanced-form dntp input empty (= engine default)
+ FAIL  src/features/primer-design/designPayload.review.test.jsx > V7 R5-5 Thermo dntp_conc follows the engine default > still submits an explicit dntp_conc when the user opts into legacy conditions
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/primer-design/designPayload.review.test.jsx:76:23
+     74|   vi.clearAllMocks()
+     75|   hk.job.value = null
+     76|   window.localStorage.clear()
+       |                       ^
+     77| })
+     78|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[31/162]⎯
+
+ FAIL  src/features/primer-design/designPayload.review.test.jsx > V7 R5-1 NumberRangeInput keeps slot positions > end-to-end: the real design payload defaults only the cleared slot
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ src/features/primer-design/designPayload.review.test.jsx:134:25
+    132|
+    133|   it("end-to-end: the real design payload defaults only the cleared sl…
+    134|     window.localStorage.setItem("primer3-design-draft-v1", JSON.string…
+       |                         ^
+    135|       sequence: WINDOW,
+    136|       primer_size: "18-20-27",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[32/162]⎯
+
+ FAIL  src/features/primer-design/designPayload.review.test.jsx > H1 async complete updates the selected reference genome > selects the genome id from the completed finalize job result
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ src/features/primer-design/designPayload.review.test.jsx:161:25
+    159| describe("H1 async complete updates the selected reference genome", ()…
+    160|   it("selects the genome id from the completed finalize job result", a…
+    161|     window.localStorage.setItem("primer3-design-draft-v1", JSON.string…
+       |                         ^
+    162|     hk.uploadMutate.mockResolvedValue({
+    163|       job_id: "finalize-job-1",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[33/162]⎯
+
+ FAIL  src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-7) useTheme never registers the system listener > a cold mount consults matchMedia but registers no listener, so a system flip is ignored
+ FAIL  src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-7) useTheme never registers the system listener > an explicit stored theme outranks the system preference and attaches no listener
+ FAIL  src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-7) useTheme never registers the system listener > control: with the persistence write blocked, the same mount effect does register the listener
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/primer-design/frontendEvidence.review.test.jsx:140:42
+    138|   }
+    139|
+    140|   beforeEach(() => { window.localStorage.clear() })
+       |                                          ^
+    141|
+    142|   it("a cold mount consults matchMedia but registers no listener, so a…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[34/162]⎯
+
+ FAIL  src/features/genome/BgzfAccept.review.test.jsx > BGZF is accepted by every biological upload picker > Genome Workspace FASTA picker offers .gz, .bgz and .bgzf
+ FAIL  src/features/genome/BgzfAccept.review.test.jsx > BGZF is accepted by every biological upload picker > Genome Workspace annotation and repeat pickers offer .gz, .bgz and .bgzf
+ FAIL  src/features/genome/BgzfAccept.review.test.jsx > BGZF is accepted by every biological upload picker > Primer Design reference picker offers .gz, .bgz and .bgzf
+ FAIL  src/features/genome/BgzfAccept.review.test.jsx > BGZF is accepted by every biological upload picker > Batch CSV/Excel picker never advertises BGZF
+ FAIL  src/features/genome/BgzfAccept.review.test.jsx > BGZF copy and labelling > distinguishes BGZF from gzip and plain FASTA without leaking raw keys
+ FAIL  src/features/genome/BgzfAccept.review.test.jsx > BGZF copy and labelling > defines both zh and en for the new BGZF label and format hints
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/genome/BgzfAccept.review.test.jsx:87:23
+     85|   hk.genome = null
+     86|   hk.genomes = []
+     87|   window.localStorage.clear()
+       |                       ^
+     88| })
+     89|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[35/162]⎯
+
+ FAIL  src/features/genome/BgzfAccept.review.test.jsx > BGZF is accepted by every biological upload picker > Genome Workspace FASTA picker offers .gz, .bgz and .bgzf
+ FAIL  src/features/genome/BgzfAccept.review.test.jsx > BGZF is accepted by every biological upload picker > Genome Workspace annotation and repeat pickers offer .gz, .bgz and .bgzf
+ FAIL  src/features/genome/BgzfAccept.review.test.jsx > BGZF is accepted by every biological upload picker > Primer Design reference picker offers .gz, .bgz and .bgzf
+ FAIL  src/features/genome/BgzfAccept.review.test.jsx > BGZF is accepted by every biological upload picker > Batch CSV/Excel picker never advertises BGZF
+ FAIL  src/features/genome/BgzfAccept.review.test.jsx > BGZF copy and labelling > distinguishes BGZF from gzip and plain FASTA without leaking raw keys
+ FAIL  src/features/genome/BgzfAccept.review.test.jsx > BGZF copy and labelling > defines both zh and en for the new BGZF label and format hints
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/genome/BgzfAccept.review.test.jsx:93:23
+     91|   cleanup()
+     92|   vi.clearAllMocks()
+     93|   window.localStorage.clear()
+       |                       ^
+     94| })
+     95|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[36/162]⎯
+
+ FAIL  src/features/genome/GenomeLibrary.integration.test.jsx > genome library reachability > clears CDS input and results when a new supporting-file upload starts
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ setup src/features/genome/GenomeLibrary.integration.test.jsx:37:16
+     35|   state.uploading = uploading
+     36|   state.supportSubmittedAt = 0
+     37|   localStorage.clear()
+       |                ^
+     38|   if (selected) localStorage.setItem("primer3-current-genome", "g0")
+     39|   const client = new QueryClient({ defaultOptions: { queries: { retry:…
+ ❯ src/features/genome/GenomeLibrary.integration.test.jsx:48:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[37/162]⎯
+
+ FAIL  src/features/genome/GenomeLibrary.integration.test.jsx > genome library reachability > keeps the sixth template reachable with selected=false
+ FAIL  src/features/genome/GenomeLibrary.integration.test.jsx > genome library reachability > keeps the sixth template reachable with selected=true
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ setup src/features/genome/GenomeLibrary.integration.test.jsx:37:16
+     35|   state.uploading = uploading
+     36|   state.supportSubmittedAt = 0
+     37|   localStorage.clear()
+       |                ^
+     38|   if (selected) localStorage.setItem("primer3-current-genome", "g0")
+     39|   const client = new QueryClient({ defaultOptions: { queries: { retry:…
+ ❯ src/features/genome/GenomeLibrary.integration.test.jsx:56:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[38/162]⎯
+
+ FAIL  src/features/genome/GenomeLibrary.integration.test.jsx > genome library reachability > keeps reference installation reachable while viewing an indexed genome
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ setup src/features/genome/GenomeLibrary.integration.test.jsx:37:16
+     35|   state.uploading = uploading
+     36|   state.supportSubmittedAt = 0
+     37|   localStorage.clear()
+       |                ^
+     38|   if (selected) localStorage.setItem("primer3-current-genome", "g0")
+     39|   const client = new QueryClient({ defaultOptions: { queries: { retry:…
+ ❯ src/features/genome/GenomeLibrary.integration.test.jsx:65:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39/162]⎯
+
+ FAIL  src/features/genome/GenomeLibrary.integration.test.jsx > genome library reachability > blocks selection and reference installation during an upload
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ setup src/features/genome/GenomeLibrary.integration.test.jsx:37:16
+     35|   state.uploading = uploading
+     36|   state.supportSubmittedAt = 0
+     37|   localStorage.clear()
+       |                ^
+     38|   if (selected) localStorage.setItem("primer3-current-genome", "g0")
+     39|   const client = new QueryClient({ defaultOptions: { queries: { retry:…
+ ❯ src/features/genome/GenomeLibrary.integration.test.jsx:72:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[40/162]⎯
+
+ FAIL  src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx > GenomeWorkspace asynchronous complete > keeps the server-processing stage after the 202 instead of going idle
+TypeError: Cannot read properties of undefined (reading 'getItem')
+ ❯ src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx:146:43
+    144|     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow…
+    145|     // The job id is persisted so a refresh can resume polling it.
+    146|     expect(JSON.parse(window.localStorage.getItem("primer3-genome-inde…
+       |                                           ^
+    147|   })
+    148|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[41/162]⎯
+
+ FAIL  src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx > GenomeWorkspace asynchronous complete > keeps the server-processing stage after the 202 instead of going idle
+ FAIL  src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx > GenomeWorkspace asynchronous complete > moves to the indexing stage when the job reports it
+ FAIL  src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx > GenomeWorkspace asynchronous complete > reads the genome id from the completed job result and activates it
+ FAIL  src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx > GenomeWorkspace asynchronous complete > shows localised copy for a failed finalize job
+ FAIL  src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx > GenomeWorkspace asynchronous complete > keeps an unmapped backend error verbatim rather than hiding it
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx:134:25
+    132|     hk.job = null
+    133|     hk.genome = null
+    134|     window.localStorage.clear()
+       |                         ^
+    135|     vi.restoreAllMocks()
+    136|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[42/162]⎯
+
+ FAIL  src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx > GenomeWorkspace asynchronous complete > reads the genome id from the completed job result and activates it
+TypeError: Cannot read properties of undefined (reading 'getItem')
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mlang[39m=[32m"en"[39m
+[36m>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"p-6"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-4 flex items-center justify-between"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"flex items-center gap-2 text-xl font-semibold"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33mclass[39m=[32m"lucide lucide-dna h-5 w-5 text-primary"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m10 16 1.5 1.5"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m14 8-1.5-1.5"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m16.5 10.5 1 1"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m17 6-2.891-2.891"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M2 15c6.667-6 13.333 0 20-6"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m20 9 .891.891"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M3.109 14.109 4 15"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m6.5 12.5 1 1"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m7 18 2.891 2.891"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M9 22c1.798-1.998 2.518-3.995 2.807-5.993"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mTemplate Library[0m
+          [36m</h1>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"grid gap-4 lg:grid-cols-[minmax(0,440px)_1fr]"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"min-w-0 space-y-4"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"rounded-md border border-border bg-surface text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.05)]"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"flex flex-col space-y-1 p-5 pb-3"[39m
+              [36m>[39m
+                [36m<h3[39m
+                  [33mclass[39m=[32m"font-semibold tracking-tight text-foreground text-base"[39m
+                [36m>[39m
+                  [0mInstalled templates[0m
+                [36m</h3>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"p-5 pt-0 space-y-3"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex flex-wrap gap-2"[39m
+                [36m>[39m
+                  [36m<input[39m
+                    [33maria-label[39m=[32m"Search template name or ID"[39m
+                    [33mclass[39m=[32m"flex h-9 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 file:border-0 file:bg-transparent file:text-sm file:font-medium min-w-0 flex-1"[39m
+                    [33mplaceholder[39m=[32m"Search template name or ID"[39m
+                    [33mtype[39m=[32m"text"[39m
+                    [33mvalue[39m=[32m""[39m
+                  [36m/>[39m
+                  [36m<select[39m
+                    [33maria-label[39m=[32m"Template source"[39m
+                    [33mclass[39m=[32m"h-9 rounded-md border bg-background px-2 text-sm text-foreground"[39m
+                  [36m>[39m
+                    [36m<option[39m
+                      [33mvalue[39m=[32m"all"[39m
+                    [36m>[39m
+                      [0mAll sources[0m
+                    [36m</option>[39m
+                    [36m<option[39m
+                      [33mvalue[39m=[32m"upload"[39m
+                    [36m>[39m
+                      [0mLocal upload[0m
+                    [36m</option>[39m
+                    [36m<option[39m
+                      [33mvalue[39m=[32m"reference"[39m
+                    [36m>[39m
+                      [0mBundled reference[0m
+                    [36m</option>[39m
+                  [36m</select>[39m
+                [36m</div>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"text-xs text-muted-foreground"[39m
+                [36m>[39m
+                  [0mSwitch templates after the current upload or installation finishes.[0m
+                [36m</p>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"text-xs text-muted-foreground"[39m
+                  [33mrole[39m=[32m"status"[39m
+                [36m>[39m
+                  [0mShowing 0 · 0 matches · 0 installed[0m
+                [36m</p>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"text-sm text-muted-foreground"[39m
+                [36m>[39m
+                  [0mNo installed templates. Upload FASTA or install a reference resource.[0m
+                [36m</p>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"max-h-80 space-y-1 overflow-y-auto"[39m
+                [36m/>[39m
+              [36m</div>[39m
+              [36m<dialog[39m
+                [33maria-describedby[39m=[32m"confirm-dialog-description"[39m
+                [33maria-labelledby[39m=[32m"confirm-dialog-title"[39m
+                [33mclass[39m=[32m"fixed left-1/2 top-1/2 m-0 max-h-[calc(100dvh-2rem)] w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-lg border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-slate-950/25"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"space-y-4 p-5"[39m
+                [36m>[39m
+                  [36m<div[39m
+                    [33mclass[39m=[32m"flex items-start gap-3"[39m
+                  [36m>[39m
+                    [36m<span[39m
+                      [33mclass[39...
+ ❯ src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx:170:52
+    168|     // The published id is only in ``result.genome_id``; it becomes th…
+    169|     // reference and is persisted for the next visit.
+    170|     await waitFor(() => expect(window.localStorage.getItem("primer3-cu…
+       |                                                    ^
+    171|     // Polling stops: neither processing stage is on screen any more, …
+    172|     // progress record that pins the job id is cleared.
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[43/162]⎯
+
+ FAIL  src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx > GenomeWorkspace asynchronous complete > shows localised copy for a failed finalize job
+TypeError: Cannot read properties of undefined (reading 'getItem')
+ ❯ src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx:194:32
+    192|     await waitFor(() => expect(screen.getByText(expected)).toBeTruthy(…
+    193|     // No fabricated genome is adopted for a failed job.
+    194|     expect(window.localStorage.getItem("primer3-current-genome")).toBe…
+       |                                ^
+    195|   })
+    196|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[44/162]⎯
+
+ FAIL  src/features/genome/GenomeWorkspaceLibraryPagination.test.jsx > genome library server pagination > asks the API for one page and only renders that page
+ FAIL  src/features/genome/GenomeWorkspaceLibraryPagination.test.jsx > genome library server pagination > requests the next page instead of slicing the full list
+ FAIL  src/features/genome/GenomeWorkspaceLibraryPagination.test.jsx > genome library server pagination > debounces the search text into the API request and resets to page one
+ FAIL  src/features/genome/GenomeWorkspaceLibraryPagination.test.jsx > genome library server pagination > sends the source filter to the API
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/genome/GenomeWorkspaceLibraryPagination.test.jsx:63:16
+     61|     resource_id: index < 3 ? `resource-${index}` : undefined,
+     62|   }))
+     63|   localStorage.clear()
+       |                ^
+     64| })
+     65|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[45/162]⎯
+
+ FAIL  src/features/genome/GenomeWorkspaceResourceRecovery.test.jsx > reference install recovery > records the job id so a refresh can pick the install back up
+ FAIL  src/features/genome/GenomeWorkspaceResourceRecovery.test.jsx > reference install recovery > resumes polling a job that was already running when the page loaded
+ FAIL  src/features/genome/GenomeWorkspaceResourceRecovery.test.jsx > reference install recovery > adopts the installed genome after a refresh, not just without one
+ FAIL  src/features/genome/GenomeWorkspaceResourceRecovery.test.jsx > reference install recovery > clears the record once the job delivers, so a finished install is not re-claimed
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/genome/GenomeWorkspaceResourceRecovery.test.jsx:59:23
+     57|
+     58| beforeEach(() => {
+     59|   window.localStorage.clear()
+       |                       ^
+     60|   state.install.mockReset()
+     61|   state.job = undefined
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[46/162]⎯
+
+ FAIL  src/features/genome/GenomeWorkspaceResourceRecovery.test.jsx > reference install recovery > records the job id so a refresh can pick the install back up
+ FAIL  src/features/genome/GenomeWorkspaceResourceRecovery.test.jsx > reference install recovery > resumes polling a job that was already running when the page loaded
+ FAIL  src/features/genome/GenomeWorkspaceResourceRecovery.test.jsx > reference install recovery > adopts the installed genome after a refresh, not just without one
+ FAIL  src/features/genome/GenomeWorkspaceResourceRecovery.test.jsx > reference install recovery > clears the record once the job delivers, so a finished install is not re-claimed
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/genome/GenomeWorkspaceResourceRecovery.test.jsx:67:23
+     65| afterEach(() => {
+     66|   cleanup()
+     67|   window.localStorage.clear()
+       |                       ^
+     68| })
+     69|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[47/162]⎯
+
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > announces synthesis_infeasible as a real error alert
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > announces synthesis_timeout as a real error alert
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > announces cancellation as a warning rather than neutral information
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > cannot run with an empty sequence
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > refuses to run a protein whose seed is not a number
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > sends the protein, the seed and the declared constraints
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > shows the report the independent recheck produced
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > publishes the score with what it is not
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > does not claim success when the recheck found the protein changed
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > reports a failed job instead of an empty result
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > a CDS carries no seed, because nothing is back-translated
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > names an infeasible run instead of a bare failure
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > says a timeout produced no sequence, rather than showing one
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > an unexpected failure without a code still gets a usable message
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > a finished report offers to save the result, and says so once saved
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > will not submit an empty template name
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > offers no save action when the run did not finish
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/synthesis/SynthesisPage.test.jsx:122:23
+    120| beforeEach(() => {
+    121|   cleanup()
+    122|   window.localStorage.clear()
+       |                       ^
+    123|   optimize.mockReset()
+    124|   getJob.mockReset()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[48/162]⎯
+
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > announces synthesis_infeasible as a real error alert
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > announces synthesis_timeout as a real error alert
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > announces cancellation as a warning rather than neutral information
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > cannot run with an empty sequence
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > refuses to run a protein whose seed is not a number
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > sends the protein, the seed and the declared constraints
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > shows the report the independent recheck produced
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > publishes the score with what it is not
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > does not claim success when the recheck found the protein changed
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > reports a failed job instead of an empty result
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > a CDS carries no seed, because nothing is back-translated
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > names an infeasible run instead of a bare failure
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > says a timeout produced no sequence, rather than showing one
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > an unexpected failure without a code still gets a usable message
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > a finished report offers to save the result, and says so once saved
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > will not submit an empty template name
+ FAIL  src/features/synthesis/SynthesisPage.test.jsx > synthesis page > offers no save action when the run did not finish
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/features/synthesis/SynthesisPage.test.jsx:129:23
+    127|
+    128| afterEach(() => {
+    129|   window.localStorage.clear()
+       |                       ^
+    130| })
+    131|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[49/162]⎯
+
+ FAIL  src/shared/api/uploadRetry.review.test.jsx > GenomeWorkspace upload stage wiring > surfaces an indeterminate validating/indexing stage instead of looking stuck
+ FAIL  src/shared/api/uploadRetry.review.test.jsx > GenomeWorkspace upload stage wiring > tracks the 202 finalize job and adopts the genome id its result reports
+ FAIL  src/shared/api/uploadRetry.review.test.jsx > GenomeWorkspace upload stage wiring > reports a failed finalize job with readable copy and keeps the staged upload
+ FAIL  src/shared/api/uploadRetry.review.test.jsx > GenomeWorkspace upload stage wiring > adopts the genome of a recovered 200 without tracking any job
+ FAIL  src/shared/api/uploadRetry.review.test.jsx > GenomeWorkspace upload stage wiring > keeps the retry hint visible while a chunk is being retried
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/shared/api/uploadRetry.review.test.jsx:287:25
+    285|     hk.uploadMutation = null
+    286|     hk.indexJob = null
+    287|     window.localStorage.clear()
+       |                         ^
+    288|     vi.restoreAllMocks()
+    289|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[50/162]⎯
+
+ FAIL  src/shared/api/uploadRetry.review.test.jsx > GenomeWorkspace upload stage wiring > tracks the 202 finalize job and adopts the genome id its result reports
+TypeError: Cannot read properties of undefined (reading 'getItem')
+ ❯ src/shared/api/uploadRetry.review.test.jsx:342:32
+    340|
+    341|     await waitFor(() => expect(screen.getByText(STRINGS["genome.indexe…
+    342|     expect(window.localStorage.getItem("primer3-current-genome")).toBe…
+       |                                ^
+    343|     expect(screen.queryByText(STRINGS["genome.finalizing"].en)).toBeNu…
+    344|     expect(screen.queryByText(STRINGS["genome.indexing"].en)).toBeNull…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[51/162]⎯
+
+ FAIL  src/shared/api/uploadRetry.review.test.jsx > GenomeWorkspace upload stage wiring > adopts the genome of a recovered 200 without tracking any job
+TypeError: Cannot read properties of undefined (reading 'getItem')
+ ❯ src/shared/api/uploadRetry.review.test.jsx:391:32
+    389|
+    390|     await waitFor(() => expect(screen.getByText(STRINGS["genome.indexe…
+    391|     expect(window.localStorage.getItem("primer3-current-genome")).toBe…
+       |                                ^
+    392|     // No job to poll: the finalize stage must never appear.
+    393|     expect(screen.queryByText(STRINGS["genome.finalizing"].en)).toBeNu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[52/162]⎯
+
+ FAIL  src/shared/components/layout/ColorPalette.test.jsx > header color palette > applies a preset, persists it and restores original CSS tokens
+TypeError: Cannot read properties of undefined (reading 'getItem')
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mdata-theme[39m=[32m"light"[39m
+  [33mlang[39m=[32m"en"[39m
+  [33mstyle[39m=[32m"--accent: #2563EB; --accent-soft: #E9EFFD; --accent-strong: #2562E9; --accent-foreground: #2562E9; --primary-foreground: #FFFFFF; --ring: rgba(37, 99, 235, 0.35);"[39m
+[36m>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div />[39m
+    [36m<div />[39m
+    [36m<div />[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"relative"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33maria-controls[39m=[32m":rut:"[39m
+          [33maria-expanded[39m=[32m"true"[39m
+          [33maria-label[39m=[32m"Color palette"[39m
+          [33mclass[39m=[32m"inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium select-none transition-[transform,background-color,border-color,color,box-shadow] duration-[120ms] ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] hover:bg-accent hover:text-accent-foreground h-9 w-9"[39m
+          [33mtitle[39m=[32m"Color palette"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33mclass[39m=[32m"lucide lucide-palette h-4 w-4"[39m
+            [33mfill[39m=[32m"none"[39m
+            [33mheight[39m=[32m"24"[39m
+            [33mstroke[39m=[32m"currentColor"[39m
+            [33mstroke-linecap[39m=[32m"round"[39m
+            [33mstroke-linejoin[39m=[32m"round"[39m
+            [33mstroke-width[39m=[32m"2"[39m
+            [33mviewBox[39m=[32m"0 0 24 24"[39m
+            [33mwidth[39m=[32m"24"[39m
+            [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+          [36m>[39m
+            [36m<circle[39m
+              [33mcx[39m=[32m"13.5"[39m
+              [33mcy[39m=[32m"6.5"[39m
+              [33mfill[39m=[32m"currentColor"[39m
+              [33mr[39m=[32m".5"[39m
+            [36m/>[39m
+            [36m<circle[39m
+              [33mcx[39m=[32m"17.5"[39m
+              [33mcy[39m=[32m"10.5"[39m
+              [33mfill[39m=[32m"currentColor"[39m
+              [33mr[39m=[32m".5"[39m
+            [36m/>[39m
+            [36m<circle[39m
+              [33mcx[39m=[32m"8.5"[39m
+              [33mcy[39m=[32m"7.5"[39m
+              [33mfill[39m=[32m"currentColor"[39m
+              [33mr[39m=[32m".5"[39m
+            [36m/>[39m
+            [36m<circle[39m
+              [33mcx[39m=[32m"6.5"[39m
+              [33mcy[39m=[32m"12.5"[39m
+              [33mfill[39m=[32m"currentColor"[39m
+              [33mr[39m=[32m".5"[39m
+            [36m/>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"[39m
+            [36m/>[39m
+          [36m</svg>[39m
+        [36m</button>[39m
+        [36m<section[39m
+          [33maria-label[39m=[32m"Color palette"[39m
+          [33mclass[39m=[32m"absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-1rem))] rounded-lg border border-border bg-card p-4 text-card-foreground shadow-lg"[39m
+          [33mid[39m=[32m":rut:"[39m
+          [33mrole[39m=[32m"dialog"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"mb-2 text-sm font-semibold"[39m
+          [36m>[39m
+            [0mAccent color[0m
+          [36m</p>[39m
+          [36m<div[39m
+            [33maria-label[39m=[32m"Preset colors"[39m
+            [33mclass[39m=[32m"mb-3 grid grid-cols-6 gap-2"[39m
+            [33mrole[39m=[32m"group"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"Teal"[39m
+              [33maria-pressed[39m=[32m"false"[39m
+              [33mclass[39m=[32m"flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-white shadow-sm outline-offset-2 focus-visible:outline focus-visible:outline-primary"[39m
+              [33mstyle[39m=[32m"background-color: rgb(15, 118, 110);"[39m
+              [33mtitle[39m=[32m"Teal"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m/>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"Blue"[39m
+              [33maria-pressed[39m=[32m"true"[39m
+              [33mclass[39m=[32m"flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-white shadow-sm outline-offset-2 focus-visible:outline focus-visible:outline-primary"[39m
+              [33mstyle[39m=[32m"background-color: rgb(37, 99, 235);"[39m
+              [33mtitle[39m=[32m"Blue"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-check h-4 w-4"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M20 6 9 17l-5-5"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</button>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"Indigo"[39m
+              [33maria-pressed[39m=[32m"false"[39m
+              [33mclass[39m=[32m"flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-white shadow-sm outline-offset-2 focus-visible:outline focus-visible:outline-primary"[39m
+              [33mstyle[39m=[32m"background-color: rgb(79, 70, 229);"[39m
+              [33mtitle[39m=[32m"Indigo"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m/>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"Violet"[39m
+              [33maria-pressed[39m=[32m"false"[39m
+              [33mclass[39m=[32m"flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-white shadow-sm outline-offset-2 focus-visible:outline focus-visible:outline-primary"[39m
+              [33mstyle[39m=[32m"background-color: rgb(124, 58, 237);"[39m
+              [33mtitle[39m=[32m"Violet"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m/>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"Rose"[39m
+              [33maria-pressed[39m=[32m"false"[39m
+              [33mclass[39m=[32m"flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-white shadow-sm outline-offset-2 focus-visible:outline focus-visible:outline-primary"[39m
+              [33mstyle[39m=[32m"background-color: rgb(190, 24, 93);"[39m
+              [33mtitle[39m=[32m"Rose"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m/>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"Amber"[39m
+              [33maria-pressed[39m=[32m"false"[39m
+              [33mclass[39m=[32m"flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-white shadow-sm outline-offset-2 focus-visible:outline focus-visible:outline-primary"[39m
+              [33mstyle[39m=[32m"background-color: rgb(180, 83, 9);"[39m
+              [33mtitle[39m=[32m"Amber"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m/>[39m
+          [36m</div>[39m
+          [36m<label[39m
+            [33mclass[39m=[32m"mb-1 block text-xs font-medium"[39m
+            [33mfor[39m=[32m":rus:"[39m
+          [36m>[39m
+            [0mCustom HEX color[0m
+          [36m</label>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex items-center gap-2"[39m
+          [36m>[39m
+            [36m<input[39m
+              [33maria-label[39m=[32m"Pick accent color"[39m
+              [33mclass[39m=[32m"h-9 w-12 cursor-pointer rounded border border-border bg-transparent p-1"[39m
+              [33mtype[39m=[32m"color"[39m
+              [33mvalue[39m=[32m"#2563EB"[39m
+            [36m/>[39m
+            [36m<input[39m
+              [33maria-invalid[39m=[32m"false"[39m
+              [33mclass[39m=[32m"h-9 min-w-0 flex-1 rounded border border-border bg-background px-2 font-mono text-sm"[39m
+              [33mid[39m=[32m":rus:"[39m
+              [33mmaxlength[39m=[32m"7"[39m
+              [33mplaceholder[39m=[32m"#0F766E"[39m
+              [33mspellcheck[39m=[32m"false"[39m
+              [33mtype[39m=[32m"text"[39m
+              [33mvalue[39m=[32m"#2563EB"[39m
+            [36m/>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"mt-2 text-xs text-muted-foreground"[39m
+          [36m>[39m
+            [0mBrightness adjusts for legibility; status colors remain unchanged.[0m
+          [36m</p>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"inline-flex items-center justify-center font-medium select-none transition-[transform,background-color,border-color,color,box-shadow] duration-[120ms] ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] border border-border bg-transparent hover:bg-accent hover:text-accent-foreground h-8 px-2.5 text-xs rounded mt-3 w-full gap-2"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33mclass[39m=[32m"lucide lucide-rotate-ccw h-3.5 w-3.5"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M3 3v5h5"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mRestore default accent[0m
+          [36m</button>[39m
+        [36m</section>[39m
+      [36m</div>[39m
+      [36m<span[39m
+        [33mdata-testid[39m=[32m"accent"[39m
+      [36m>[39m
+        [0m#2563EB[0m
+      [36m</span>[39m
+      [36m<span[39m
+        [33mdata-testid[39m=[32m"mode"[39m
+      [36m>[39m
+        [0mlight[0m
+      [36m</span>[39m
+      [36m<button[39m
+        [33mtype[39m=[32m"button"[39m
+      [36m>[39m
+        [0mSwitch mode[0m
+      [36m</button>[39m
+    [36m</div>[39m
+  [36m</body>[39m
+[36m</html>[39m
+ ❯ src/shared/components/layout/ColorPalette.test.jsx:47:52
+     45|     fireEvent.click(screen.getByRole("button", { name: "Blue" }))
+     46|     expect(screen.getByTestId("accent").textContent).toBe("#2563EB")
+     47|     await waitFor(() => expect(window.localStorage.getItem(ACCENT_STOR…
+       |                                                    ^
+     48|     expect(document.documentElement.style.getPropertyValue("--accent")…
+     49|     fireEvent.click(screen.getByRole("button", { name: "Restore defaul…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[53/162]⎯
+
+ FAIL  src/shared/components/layout/ColorPalette.test.jsx > header color palette > applies a preset, persists it and restores original CSS tokens
+ FAIL  src/shared/components/layout/ColorPalette.test.jsx > header color palette > loads a stored color and preserves custom HEX across dark-mode changes
+ FAIL  src/shared/components/layout/ColorPalette.test.jsx > header color palette > rejects incomplete HEX text and closes with Escape without hiding focus
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/shared/components/layout/ColorPalette.test.jsx:34:23
+     32| afterEach(() => {
+     33|   cleanup()
+     34|   window.localStorage.clear()
+       |                       ^
+     35|   document.documentElement.classList.remove("dark")
+     36|   for (const token of ["--accent", "--accent-soft", "--accent-strong",…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[54/162]⎯
+
+ FAIL  src/shared/components/layout/ColorPalette.test.jsx > header color palette > loads a stored color and preserves custom HEX across dark-mode changes
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ src/shared/components/layout/ColorPalette.test.jsx:56:25
+     54|
+     55|   it("loads a stored color and preserves custom HEX across dark-mode c…
+     56|     window.localStorage.setItem(ACCENT_STORAGE_KEY, "#ab2367")
+       |                         ^
+     57|     mount("zh")
+     58|     expect(screen.getByTestId("accent").textContent).toBe("#AB2367")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[55/162]⎯
+
+ FAIL  src/shared/components/feedback/ContextHelp.test.jsx > remembers dismissal and still permits manual reopening
+TypeError: Cannot read properties of undefined (reading 'getItem')
+ ❯ src/shared/components/feedback/ContextHelp.test.jsx:11:120
+      9|   vi.stubGlobal("IntersectionObserver", class { constructor(callback) …
+     10|   const first = mount(); expect(screen.getByRole("dialog").textContent…
+     11|   fireEvent.keyDown(document, { key: "Escape" }); expect(screen.queryB…
+       |                                                                                                                        ^
+     12|   first.unmount(); mount(); expect(screen.queryByRole("dialog")).toBeN…
+     13|   fireEvent.click(screen.getByRole("button", { name: "Show help: Coord…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[56/162]⎯
+
+ FAIL  src/shared/components/feedback/ContextHelp.test.jsx > remembers dismissal and still permits manual reopening
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/shared/components/feedback/ContextHelp.test.jsx:6:66
+      4| import { LanguageProvider } from "@/shared/lib/i18n"
+      5| import ContextHelp from "./ContextHelp"
+      6| afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear…
+       |                                                                  ^
+      7| function mount() { return render(<LanguageProvider initialLang="en"><C…
+      8| it("remembers dismissal and still permits manual reopening", () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[57/162]⎯
+
+ Test Files  19 failed | 68 passed (87)
+      Tests  102 failed | 530 passed (632)
+   Start at  10:22:30
+   Duration  34.46s (transform 2.48s, setup 0ms, collect 3.88s, tests 29.39s, environment 332ms, prepare 134ms)

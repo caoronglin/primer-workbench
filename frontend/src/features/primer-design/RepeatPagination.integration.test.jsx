@@ -158,6 +158,30 @@ it("pages a dense TE window and reaches the last page without claiming a fixed 5
   expect(seen.filter((row) => row.track === "repeat").map((row) => row.page)).toEqual([1, 2, 3])
 })
 
+it("keeps focus in repeat paging at both disabled boundaries without moving annotation focus", async () => {
+  serve({
+    repeat: {
+      1: () => repeatPage({ page: 1, total: 501, items: [te("first", 200)] }),
+      2: () => repeatPage({ page: 2, total: 501, items: [te("last", 400)] }),
+    },
+    gene: { 1: () => genePage({ page: 1, total: 501, ids: ["g1"] }) },
+  })
+  mount()
+  await waitFor(() => expect(screen.getByTestId("repeat-page-summary").textContent).toContain("第 1 / 2 页"))
+  const next = screen.getByTestId("repeat-page-next")
+  next.focus()
+  await act(async () => { fireEvent.click(next) })
+  await waitFor(() => expect(screen.getByTestId("repeat-page-summary").textContent).toContain("第 2 / 2 页"))
+  const previous = screen.getByTestId("repeat-page-prev")
+  expect(next.disabled).toBe(true)
+  expect(document.activeElement).toBe(previous)
+  expect(document.activeElement).not.toBe(screen.getByRole("button", { name: "下一页注释" }))
+  await act(async () => { fireEvent.click(previous) })
+  await waitFor(() => expect(screen.getByTestId("repeat-page-summary").textContent).toContain("第 1 / 2 页"))
+  expect(previous.disabled).toBe(true)
+  expect(document.activeElement).toBe(next)
+})
+
 it("keeps a single-page TE window free of repeat paging controls", async () => {
   serve({ repeat: SINGLE_REPEAT, gene: { 1: () => genePage({ page: 1, total: 1, ids: ["g1"] }) } })
   const view = mount()

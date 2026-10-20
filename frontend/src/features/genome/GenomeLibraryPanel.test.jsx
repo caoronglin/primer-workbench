@@ -27,6 +27,55 @@ describe("installed template library", () => {
     fireEvent.click(screen.getByRole("button", { name: "Previous page" }))
     expect(screen.getByText("Page 2 of 3")).toBeTruthy()
   })
+  it("keeps the keyboard focus on the toolbar when a paging button turns disabled", () => {
+    // A disabled button cannot hold the focus: the browser drops it to
+    // <body> and the keyboard user has to tab back in from the top of the
+    // document. The sibling button takes the focus over instead.
+    render(fixture())
+    const next = screen.getByRole("button", { name: "Next page" })
+    next.focus()
+    expect(document.activeElement).toBe(next)
+    fireEvent.click(next)
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }))
+    // The last page disables "Next", so the focus moves to "Previous".
+    expect(screen.getByRole("button", { name: "Next page" }).disabled).toBe(true)
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Previous page" }))
+    expect(document.activeElement).not.toBe(document.body)
+  })
+  it("moves focus back to Next when Previous becomes disabled on the first page", () => {
+    render(fixture())
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }))
+    const previous = screen.getByRole("button", { name: "Previous page" })
+    previous.focus()
+    fireEvent.click(previous)
+    expect(previous.disabled).toBe(true)
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Next page" }))
+  })
+  it.each([false, true])("does not reclaim focus after the user leaves during a page request (blur=%s)", (blur) => {
+    const onPageChange = vi.fn()
+    const props = { serverPaged: true, total: 100, page: 0, onPageChange, genomes: genomes.slice(0, 50) }
+    const { rerender } = render(fixture(props))
+    const next = screen.getByRole("button", { name: "Next page" })
+    next.focus()
+    fireEvent.click(next)
+    expect(onPageChange).toHaveBeenCalledWith(1)
+    const search = screen.getByRole("textbox")
+    search.focus()
+    if (blur) search.blur()
+    const destination = document.activeElement
+    rerender(fixture({ ...props, page: 1, genomes: genomes.slice(50, 100) }))
+    expect(screen.getByRole("button", { name: "Next page" }).disabled).toBe(true)
+    expect(document.activeElement).toBe(destination)
+  })
+  it("does not claim focus for an unfocused programmatic page request", () => {
+    const props = { serverPaged: true, total: 100, page: 0, onPageChange: vi.fn(), genomes: genomes.slice(0, 50) }
+    const { rerender } = render(fixture(props))
+    const search = screen.getByRole("textbox")
+    search.focus()
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }))
+    rerender(fixture({ ...props, page: 1, genomes: genomes.slice(50, 100) }))
+    expect(document.activeElement).toBe(search)
+  })
   it("filters case-insensitive names and resets the page", () => {
     render(fixture())
     fireEvent.click(screen.getByRole("button", { name: "Next page" }))

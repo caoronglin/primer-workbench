@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import ConfirmDialog from "@/shared/components/feedback/ConfirmDialog"
 import { useI18n, useT } from "@/shared/lib/i18n"
+import { usePagingFocus } from "@/shared/lib/paging-focus"
 import { cn } from "@/lib/utils"
 
 const PAGE_SIZE = 50
@@ -94,6 +95,9 @@ export default function GenomeLibraryPanel({
     if (serverPaged) onPageChange?.(next)
     else setInternalPage(next)
   }
+  // A paging button that turns disabled cannot hold the focus, so the browser
+  // would drop it to <body>; the sibling button takes the focus over.
+  const libraryPaging = usePagingFocus(visiblePage)
 
   function confirmDelete() {
     if (!pendingDelete) return
@@ -182,9 +186,9 @@ export default function GenomeLibraryPanel({
             </div>
             {deleteError && <div role="alert" className="text-sm text-destructive">{deleteError}</div>}
             {pages > 1 && <div className="flex items-center justify-between gap-2">
-              <Button type="button" variant="outline" size="sm" disabled={visiblePage === 0} onClick={() => changePage(visiblePage - 1)}>{t("genome.libraryPrevious")}</Button>
+              <Button type="button" variant="outline" size="sm" ref={libraryPaging.prevRef} disabled={visiblePage === 0} onClick={() => { libraryPaging.press("prev"); changePage(visiblePage - 1) }}>{t("genome.libraryPrevious")}</Button>
               <span className="text-xs text-muted-foreground">{t("genome.libraryPage", { page: visiblePage + 1, pages })}</span>
-              <Button type="button" variant="outline" size="sm" disabled={visiblePage + 1 === pages} onClick={() => changePage(visiblePage + 1)}>{t("genome.libraryNext")}</Button>
+              <Button type="button" variant="outline" size="sm" ref={libraryPaging.nextRef} disabled={visiblePage + 1 === pages} onClick={() => { libraryPaging.press("next"); changePage(visiblePage + 1) }}>{t("genome.libraryNext")}</Button>
             </div>}
           </>}
       </CardContent>

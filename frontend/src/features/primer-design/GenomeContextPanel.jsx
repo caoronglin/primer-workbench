@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { useT } from "@/shared/lib/i18n"
+import { usePagingFocus } from "@/shared/lib/paging-focus"
 import { buildPrimerViewModel } from "@/features/primer-design/primerViewModel"
 import { packRows, segmentExonContent } from "@/features/primer-design/geneStructure"
 import { buildStructureAnchors } from "./structureAnchors"
@@ -632,6 +633,11 @@ export default memo(function GenomeContextPanel({
   const repeatPageCount = Math.max(repeatFeaturesTotalPages, lastRepeatPagesRef.current)
   const featureControlPage = Math.max(1, number(featuresRequestedPage, number(featuresPage, 1)))
   const repeatControlPage = Math.max(1, number(repeatFeaturesRequestedPage, number(repeatFeaturesPage, 1)))
+  // A paging button that turns disabled cannot hold the focus, so the browser
+  // would drop it to <body> and the keyboard user would lose the toolbar.
+  // The sibling button takes the focus over instead.
+  const featurePaging = usePagingFocus(featureControlPage)
+  const repeatPaging = usePagingFocus(repeatControlPage)
   // 2026-09-10 design: gene structure is always drawn — no track switch for
   // genes; repeated tracks were merged into one structure row per gene.
   const pinnedSourceRef = useRef(null)
@@ -1403,7 +1409,11 @@ export default memo(function GenomeContextPanel({
                   variant="outline"
                   size="sm"
                   className="h-7 px-2 text-[10px]"
-                  onClick={() => onFeaturesPageChange(featureControlPage - 1)}
+                  ref={featurePaging.prevRef}
+                  onClick={() => {
+                    featurePaging.press("prev")
+                    onFeaturesPageChange(featureControlPage - 1)
+                  }}
                   disabled={featureControlPage <= 1}
                   aria-label={t("design.contextFeaturePagePrev")}
                 >
@@ -1413,7 +1423,11 @@ export default memo(function GenomeContextPanel({
                   variant="outline"
                   size="sm"
                   className="h-7 px-2 text-[10px]"
-                  onClick={() => onFeaturesPageChange(featureControlPage + 1)}
+                  ref={featurePaging.nextRef}
+                  onClick={() => {
+                    featurePaging.press("next")
+                    onFeaturesPageChange(featureControlPage + 1)
+                  }}
                   disabled={featureControlPage >= featurePageCount}
                   aria-label={t("design.contextFeaturePageNext")}
                 >
@@ -1447,7 +1461,11 @@ export default memo(function GenomeContextPanel({
                   size="sm"
                   className="h-7 px-2 text-[10px]"
                   data-testid="repeat-page-prev"
-                  onClick={() => onRepeatFeaturesPageChange(repeatControlPage - 1)}
+                  ref={repeatPaging.prevRef}
+                  onClick={() => {
+                    repeatPaging.press("prev")
+                    onRepeatFeaturesPageChange(repeatControlPage - 1)
+                  }}
                   disabled={repeatControlPage <= 1}
                   aria-label={t("design.contextRepeatPagePrev")}
                 >
@@ -1458,7 +1476,11 @@ export default memo(function GenomeContextPanel({
                   size="sm"
                   className="h-7 px-2 text-[10px]"
                   data-testid="repeat-page-next"
-                  onClick={() => onRepeatFeaturesPageChange(repeatControlPage + 1)}
+                  ref={repeatPaging.nextRef}
+                  onClick={() => {
+                    repeatPaging.press("next")
+                    onRepeatFeaturesPageChange(repeatControlPage + 1)
+                  }}
                   disabled={repeatControlPage >= repeatPageCount}
                   aria-label={t("design.contextRepeatPageNext")}
                 >

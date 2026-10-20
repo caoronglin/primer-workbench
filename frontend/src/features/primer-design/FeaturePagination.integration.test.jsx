@@ -133,6 +133,31 @@ it("pages a dense window with server-derived counts and reaches the last page", 
   expect(seen).toEqual([1, 2, 3])
 })
 
+it("keeps the keyboard focus on the toolbar when a paging button turns disabled", async () => {
+  // A disabled button cannot hold the focus, so the browser drops it to
+  // <body> and a keyboard user has to tab back in from the top of the
+  // document. The sibling button takes the focus over instead.
+  pagesByNumber({
+    1: pageResponse({ page: 1, total: 501, primaryIds: ["p1-0"] }),
+    2: pageResponse({ page: 2, total: 501, primaryIds: ["p2-0"] }),
+  })
+  const view = mount(1)
+  view.track((next) => view.setPage(next))
+  await waitFor(() => expect(screen.getByTestId("feature-page-summary").textContent).toContain("第 1 / 2 页"))
+
+  const next = screen.getByRole("button", { name: "下一页注释" })
+  next.focus()
+  expect(document.activeElement).toBe(next)
+
+  await act(async () => { fireEvent.click(next) })
+  await waitFor(() => expect(screen.getByTestId("feature-page-summary").textContent).toContain("第 2 / 2 页"))
+
+  // The button that was pressed is now disabled, so it cannot keep the focus.
+  expect(screen.getByRole("button", { name: "下一页注释" }).disabled).toBe(true)
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "上一页注释" }))
+  expect(document.activeElement).not.toBe(document.body)
+})
+
 it("keeps a single-page window free of pagination controls and the partial note", async () => {
   pagesByNumber({ 1: pageResponse({ page: 1, total: 3, primaryIds: ["a", "b"], ancestorIds: ["gene-a"] }) })
   mount(1)

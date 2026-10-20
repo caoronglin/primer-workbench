@@ -1,0 +1,22 @@
+⚠ --args ignored: daemon already running. Use 'agent-browser close' first to restart with new options.
+{"checks": [{"label": "searchable End reaches last", "passed": true, "detail": true}, {"label": "searchable Home reaches first", "passed": true, "detail": true}, {"label": "Escape returns trigger focus", "passed": true, "detail": true}, {"label": "plain End reaches last", "passed": true, "detail": true}, {"label": "plain Home reaches first", "passed": true, "detail": true}], "ok": false, "connection": {"how": "http-discovery:http://127.0.0.1:39079/json/list", "url": "ws://127.0.0.1:39079/devtools/page/99A72F7053D7D827B53A1E8453053A99", "attached": false}, "setup": {"stage": "stage2-setup", "t0": 474, "appMounted": true, "templateOptionCount": 3, "templateMatched": "mazie_b73_v5_gnome", "templateOptions": ["Gmax_880_v6.0.fa", "Ntabacumvar_NtaSR1v1.0.fa", "mazie_b73_v5_gnome"], "switchFound": true, "coordinateControls": {"seqidTag": "BUTTON", "posTag": "INPUT"}, "seqidOptionCount": 685, "chr1Selected": "chr1", "position": "137250000", "extractFound": true, "extractDisabled": false, "ok": true, "extractWaitMs": 501, "seqLen": 1001, "features": 51, "typeComboboxPresent": true, "typeComboboxValue": "", "nativeSelectPresent": false, "featurePageSummary": "第 1 / 1 页 · 本页 1 条注释（另含 0 条祖先记录）· 窗口共 1 条", "repeatSummary": "TE / 重复序列：第 1 / 1 页 · 本页 50 条 · 窗口共 50 条", "t1": 2249}, "index_sha256": "8cb780507386f0019b1332fa5ac711876d4bbf7b49b4f18f088e729094c9e4a3", "scripts": ["", "http://127.0.0.1:8836/assets/index-5JqhZ74_.js"], "error": "AssertionError: ('[role=\"combobox\"][aria-label=\"每页条数\"]', None)"}
+Traceback (most recent call last):
+  File "/mnt/data02/T25ronglin/code/primer/docs/optimization/evidence/2026-10-20-round52-ui-browser/verify_ui.py", line 116, in <module>
+    asyncio.run(main())
+    ~~~~~~~~~~~^^^^^^^^
+  File "/mnt/data02/T25ronglin/.miniforge3/envs/opencode/lib/python3.14/asyncio/runners.py", line 205, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/mnt/data02/T25ronglin/.miniforge3/envs/opencode/lib/python3.14/asyncio/runners.py", line 128, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/mnt/data02/T25ronglin/.miniforge3/envs/opencode/lib/python3.14/asyncio/base_events.py", line 720, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/mnt/data02/T25ronglin/code/primer/docs/optimization/evidence/2026-10-20-round52-ui-browser/verify_ui.py", line 85, in main
+    await click('[role="combobox"][aria-label="每页条数"]')
+  File "/mnt/data02/T25ronglin/code/primer/docs/optimization/evidence/2026-10-20-round52-ui-browser/verify_ui.py", line 43, in click
+    assert point and point["hit"] and not point["disabled"], (selector, point)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('[role="combobox"][aria-label="每页条数"]', None)
+acceptance_exit=1 backend_cleaned=true

@@ -178,6 +178,22 @@ const SearchableSelect = React.forwardRef(({
     } else if (key === "ArrowUp") {
       event.preventDefault()
       moveActive(-1)
+    } else if (key === "Home" || key === "End") {
+      // The search field owns Home/End as text-editing keys, so the caret
+      // decides who gets them: inside the query they move the caret, and at
+      // the boundary the key is free to drive the list. That is the same jump
+      // to the first/last entry the non-searchable trigger already offers
+      // (see handleTriggerKeyDown), without repeated arrow-key navigation.
+      const input = event.currentTarget
+      const atStart = input.selectionStart === 0 && input.selectionEnd === 0
+      const atEnd = input.selectionStart === input.value.length
+        && input.selectionEnd === input.value.length
+      if (key === "Home" ? atStart : atEnd) {
+        event.preventDefault()
+        setActiveIndex(key === "Home"
+          ? (filteredOptions.length > 0 ? 0 : -1)
+          : filteredOptions.length - 1)
+      }
     } else if (key === "Enter") {
       event.preventDefault()
       if (activeOption) selectActive()

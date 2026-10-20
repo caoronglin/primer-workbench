@@ -1,0 +1,14 @@
+Frontend bundle budget
+  code gzip total: 292122 B (37 files)
+    JavaScript   : 272647 B gzip
+    CSS          : 13791 B gzip
+    HTML         : 5684 B gzip
+  font bytes     : 13024924 B (3 files; largest 4403664 B)
+  other static   : 2424 B
+  total static   : 14004097 B raw
+  build tools    : node v26.10.0, vite 5.4.21, vitest 2.1.9
+  code baseline  : 282023 B at 0d7c117fa9952b169eb7941de79fa89668fddc0e
+  increment      : +10099 B (limit 15360 B)
+  font limit     : 14680064 B (-1655140 B)
+  single font max: 4718592 B (-314928 B)
+Bundle budget OK.

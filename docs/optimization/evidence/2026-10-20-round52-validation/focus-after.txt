@@ -1,0 +1,21 @@
+
+> primer-web@3.9.0 test:run
+> vitest run --pool=threads --poolOptions.threads.singleThread=true src/features/genome/GenomeLibraryPanel.test.jsx src/features/primer-design/FeaturePagination.integration.test.jsx src/features/primer-design/RepeatPagination.integration.test.jsx
+
+
+ RUN  v2.1.9 /mnt/data02/T25ronglin/code/primer/frontend
+
+ ✓ src/features/primer-design/FeaturePagination.integration.test.jsx (6 tests) 1097ms
+   ✓ pages a dense window with server-derived counts and reaches the last page 958ms
+ ✓ src/features/primer-design/RepeatPagination.integration.test.jsx (4 tests) 543ms
+   ✓ pages a dense TE window and reaches the last page without claiming a fixed 500 323ms
+ ✓ src/features/genome/GenomeLibraryPanel.test.jsx (16 tests) 2863ms
+   ✓ installed template library > paginates all installed entries without silently hiding the remainder 412ms
+   ✓ installed template library > moves focus back to Next when Previous becomes disabled on the first page 330ms
+   ✓ installed template library > filters by source, including legacy demo resources 319ms
+   ✓ installed template library > has no axe violations for filtering, selection, and pagination 376ms
+
+ Test Files  3 passed (3)
+      Tests  26 passed (26)
+   Start at  14:25:03
+   Duration  6.13s (transform 692ms, setup 0ms, collect 1.04s, tests 4.50s, environment 305ms, prepare 61ms)

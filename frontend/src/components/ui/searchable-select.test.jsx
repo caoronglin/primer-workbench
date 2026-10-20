@@ -201,4 +201,116 @@ describe("SearchableSelect", () => {
     expect(trigger.getAttribute("aria-expanded")).toBe("false")
     expect(document.activeElement).toBe(trigger)
   })
+
+  it("jumps to the first and the last entry with Home and End in the search field", () => {
+    // Match the direct first/last jumps already offered by the plain picker.
+    render(
+      <SearchableSelect
+        id="home-end-search"
+        value=""
+        onValueChange={vi.fn()}
+        options={options}
+        placeholder="Pick"
+        searchPlaceholder="Search"
+      />,
+    )
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" })
+    const input = screen.getByRole("searchbox", { name: "Search" })
+
+    // The list opens on the first entry; walk into the middle first, so a
+    // jump to either end cannot be mistaken for "nothing happened".
+    fireEvent.keyDown(input, { key: "ArrowDown" })
+    expect(input.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: "chr2" }).id,
+    )
+
+    fireEvent.keyDown(input, { key: "End" })
+    expect(input.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: "scaf_21" }).id,
+    )
+
+    fireEvent.keyDown(input, { key: "Home" })
+    expect(input.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: "chr1" }).id,
+    )
+  })
+
+  it("keeps Home and End as text keys while the query is being edited", () => {
+    // Home/End are text-editing keys in a search field. The caret decides
+    // who gets them: inside the query they move the caret, at the boundary
+    // the key belongs to the list.
+    render(
+      <SearchableSelect
+        id="home-end-caret"
+        value=""
+        onValueChange={vi.fn()}
+        options={options}
+        placeholder="Pick"
+        searchPlaceholder="Search"
+      />,
+    )
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" })
+    const input = screen.getByRole("searchbox", { name: "Search" })
+    fireEvent.change(input, { target: { value: "chr" } })
+    fireEvent.keyDown(input, { key: "ArrowDown" })
+    const activeInTheMiddle = input.getAttribute("aria-activedescendant")
+    expect(activeInTheMiddle).toBe(screen.getByRole("option", { name: "chr2" }).id)
+
+    // The caret sits in the middle of the query: the key edits the text and
+    // the list does not move.
+    input.setSelectionRange(1, 1)
+    fireEvent.keyDown(input, { key: "Home" })
+    expect(input.getAttribute("aria-activedescendant")).toBe(activeInTheMiddle)
+
+    // Back at the start of the query the key belongs to the list again.
+    input.setSelectionRange(0, 0)
+    fireEvent.keyDown(input, { key: "Home" })
+    expect(input.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: "chr1" }).id,
+    )
+  })
+
+  it("jumps to the same entries in the searchable and the non-searchable dropdown", () => {
+    // One contract, two paths: the same keys reach the same entries whether
+    // the dropdown has a search field or not.
+    const open = (searchable) => {
+      const view = render(
+        <SearchableSelect
+          id={`parity-${searchable ? "search" : "plain"}`}
+          value=""
+          onValueChange={vi.fn()}
+          options={options}
+          searchable={searchable}
+          placeholder="Pick"
+          searchPlaceholder="Search"
+        />,
+      )
+      const trigger = screen.getByRole("combobox")
+      fireEvent.keyDown(trigger, { key: "ArrowDown" })
+      const target = searchable
+        ? screen.getByRole("searchbox", { name: "Search" })
+        : trigger
+      return { view, target }
+    }
+    // The listbox id is unique per instance, so the two paths are compared by
+    // the entry they land on, not by the generated id.
+    const activeLabel = (target) => {
+      const id = target.getAttribute("aria-activedescendant")
+      const option = id ? document.getElementById(id) : null
+      return option ? option.textContent.trim() : null
+    }
+
+    const search = open(true)
+    fireEvent.keyDown(search.target, { key: "End" })
+    const searchableEnd = activeLabel(search.target)
+    expect(searchableEnd).toBe("scaf_21")
+    search.view.unmount()
+
+    const plain = open(false)
+    fireEvent.keyDown(plain.target, { key: "End" })
+    expect(activeLabel(plain.target)).toBe(searchableEnd)
+
+    fireEvent.keyDown(plain.target, { key: "Home" })
+    expect(activeLabel(plain.target)).toBe("chr1")
+  })
 })
