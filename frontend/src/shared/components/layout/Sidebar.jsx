@@ -66,8 +66,9 @@ function NavButton({ item, label, active, collapsed, onNavigate, onHover, onLeav
 export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
   const { language } = useI18n()
   const otherLabel = language === "zh" ? "其他功能" : "Other"
-  // The rail is a list of what the user came here to do. Specialist tools
-  // stay reachable but stop competing with that list for the same column.
+  // The rail is a list of what the user came here to do. Every workspace
+  // belongs in that list; only the archived experimental page stays folded
+  // away, so it cannot compete with the real work for the same column.
   const primaryItems = NAV_ITEMS.filter((item) => !item.hidden && !item.group)
   const otherItems = NAV_ITEMS.filter((item) => item.group === "other" || (item.hidden && item.id === "methylation"))
   const otherHoldsActive = otherItems.some((item) => item.id === activeView)

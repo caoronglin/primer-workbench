@@ -1173,3 +1173,9 @@ BUG/性能加固轮；Docker/跨平台项继续关闭。工作树仍未提交、
 - **门禁（升级后实跑）**：后端 **1950 passed / 1 skipped / 34 deselected, exit 0（329.83 s）**、Ruff exit 0、`pip check` 无破损；前端 **87 files / 637 tests passed, exit 0**、lint/build 通过、预算 gzip **+0 B**、资源同步无差异；浏览器关键流程 **6/6 pass**（bundle SHA-256 一致、设计 100 对、模板选择、分页 1/10→2/10、克隆入口）。**第 52 轮绿色结果不再继承。**
 - **仍开放**：跨平台原生 ABI、pydantic-settings 2.16.1（项目 pip 镜像未同步，固定 2.16.0）、ESLint 10（待插件 peer 放开）、远端 CI 实跑、屏幕阅读器与跨浏览器矩阵。
 - 方案、验收、回滚与后续证据：[依赖迁移](docs/optimization/2026-10-20-latest-dependencies-migration.md)；证据目录：[evidence](docs/optimization/evidence/2026-10-20-latest-dependencies/)。
+
+## 76. 2026-10-20 设计页布局与 CDS 解析加速（本轮范围已完成）
+
+- 用户要求常规导航显示克隆检查/合成优化、优化截图布局并加速 CDS 提取；已实施导航提升、下拉真实按钮尺寸修复、统计卡片自适应及工具栏换行。
+- CDS 仅优化紧凑行 JSON 解码，保留 consumed-length 校验与现有回退/错误行为；不改转录本、坐标、phase、内存预算或科学判据，不新增缓存/依赖。
+- 四档浏览器下拉溢出 12→0px，GC/坐标横向裁切归零；B73 热缓存 n=5/臂 P50 5.015→4.240s（−15.45%）、完整结果/错误一致；后端 1955 passed、前端 638 tests / 87 files、lint/build/预算通过。应用已重启保持 0.0.0.0:8000；跨浏览器、冷盘及深色文字对比度仍非已验收项。详见[本轮记录](docs/optimization/2026-10-20-layout-cds.md)。

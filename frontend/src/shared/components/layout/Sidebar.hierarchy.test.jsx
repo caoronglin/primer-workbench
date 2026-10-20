@@ -34,19 +34,23 @@ describe("Sidebar information hierarchy", () => {
     expect(NAV_ITEMS.some((item) => item.id === "usage")).toBe(true)
   })
 
-  it("folds the three specialist features into one other-functions group", () => {
+  it("lists the workspaces in the primary list and folds only the archived page away", () => {
     renderSidebar()
 
     const group = screen.getByTestId("nav-other")
     expect(group).toBeTruthy()
-    // Collapsed by default: they are reachable, not advertised.
+    // Collapsed by default: the archived page is reachable, not advertised.
     expect(group.querySelector("details")?.open ?? false).toBe(false)
-    for (const label of ["克隆检查", "合成优化", "甲基化引物（实验）"]) {
-      expect(group.textContent).toContain(label)
-    }
-    // The primary workflow stays where it is.
+    expect(group.textContent).toContain("甲基化引物（实验）")
+    // The real workspaces are rows of the primary list, not entries of the
+    // folded section.
+    expect(group.textContent).not.toContain("克隆检查")
+    expect(group.textContent).not.toContain("合成优化")
+    // The primary workflow stays where it is, with the two workspaces beside it.
     expect(screen.getByText("引物设计（单）")).toBeTruthy()
     expect(screen.getByText("特异性检查")).toBeTruthy()
+    expect(screen.getByText("克隆检查")).toBeTruthy()
+    expect(screen.getByText("合成优化")).toBeTruthy()
   })
 
   it("names the feature on hover once the sidebar is collapsed", () => {

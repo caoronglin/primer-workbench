@@ -106,22 +106,24 @@ describe("app shell navigation accessibility", () => {
     expect(await findA11yViolations(container)).toEqual([])
   })
 
-  it("keeps the specialist tools in a collapsed other-functions section", async () => {
+  it("keeps the workspaces in the primary list and folds only the archived page away", async () => {
     const { container } = render(withLanguage("zh", <Sidebar activeView="primer-design" />))
 
-    // The primary list must not contain any of them...
+    // The primary list is the list of things the user came here to do, so the
+    // cloning check and the synthesis optimisation are part of it.
     const primaryList = container.querySelector("nav > ul")
-    for (const label of ["克隆检查", "合成优化", "甲基化引物（实验）"]) {
-      expect(primaryList?.textContent).not.toContain(label)
+    for (const label of ["克隆检查", "合成优化"]) {
+      expect(primaryList?.textContent).toContain(label)
     }
-    // ...but the section exposes them behind a collapsed <details>.
+    // The archived experimental page stays out of it...
+    expect(primaryList?.textContent).not.toContain("甲基化引物（实验）")
+    // ...behind a collapsed <details> that keeps its bookmark working.
     const other = container.querySelector('[data-testid="nav-other"]')
     expect(other).toBeTruthy()
     expect(other?.querySelector("details")?.hasAttribute("open")).toBe(false)
     expect(other?.textContent).toContain("其他功能")
-    for (const label of ["克隆检查", "合成优化", "甲基化引物（实验）"]) {
-      expect(other?.textContent).toContain(label)
-    }
+    expect(other?.textContent).toContain("甲基化引物（实验）")
+    expect(other?.textContent).not.toContain("克隆检查")
 
     fireEvent.click(screen.getByText("其他功能"))
     expect(container.querySelector('[data-testid="nav-other-group"]')?.hasAttribute("open")).toBe(true)

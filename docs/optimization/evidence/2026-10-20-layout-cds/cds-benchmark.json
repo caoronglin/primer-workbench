@@ -1,0 +1,178 @@
+{
+  "python": "3.14.8 | packaged by conda-forge | (main, Oct  7 2026, 00:23:19) [GCC 15.3.0]",
+  "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+  "cpu": "",
+  "baseline": "f0f89a0",
+  "mode": "warm OS cache, sequential alternating, same interpreter",
+  "manifest_sha256": "6319a2e56ef5b49fba15ab82ff3444310f8d2b65848ad6446e4d67a2133ea4fd",
+  "feature_count": 1143803,
+  "cds_count": 403367,
+  "source_sha256": "2b5f5ac864f92172919b7a8538d20c27d596f54bd87c19a2f456b1242b4b3c0f",
+  "summary": {
+    "baseline": {
+      "n": 5,
+      "p50_s": 5.014863875112496,
+      "p95_nearest_rank_s": 5.06217814295087
+    },
+    "optimized": {
+      "n": 5,
+      "p50_s": 4.240148436045274,
+      "p95_nearest_rank_s": 4.385513704037294
+    }
+  },
+  "samples": [
+    {
+      "iteration": 0,
+      "variant": "baseline",
+      "elapsed_s": 5.014863875112496,
+      "result": {
+        "payload_sha256": "3d2c91bf2894f2e08f66246bdbabc864a80c94c2b8434d7f1524c1d1a755c230",
+        "transcript": "Zm00001eb000010_T001",
+        "length": 1842,
+        "segments": 7
+      }
+    },
+    {
+      "iteration": 0,
+      "variant": "optimized",
+      "elapsed_s": 4.222573326085694,
+      "result": {
+        "payload_sha256": "3d2c91bf2894f2e08f66246bdbabc864a80c94c2b8434d7f1524c1d1a755c230",
+        "transcript": "Zm00001eb000010_T001",
+        "length": 1842,
+        "segments": 7
+      }
+    },
+    {
+      "iteration": 1,
+      "variant": "optimized",
+      "elapsed_s": 4.385513704037294,
+      "result": {
+        "payload_sha256": "3d2c91bf2894f2e08f66246bdbabc864a80c94c2b8434d7f1524c1d1a755c230",
+        "transcript": "Zm00001eb000010_T001",
+        "length": 1842,
+        "segments": 7
+      }
+    },
+    {
+      "iteration": 1,
+      "variant": "baseline",
+      "elapsed_s": 4.991261027986184,
+      "result": {
+        "payload_sha256": "3d2c91bf2894f2e08f66246bdbabc864a80c94c2b8434d7f1524c1d1a755c230",
+        "transcript": "Zm00001eb000010_T001",
+        "length": 1842,
+        "segments": 7
+      }
+    },
+    {
+      "iteration": 2,
+      "variant": "baseline",
+      "elapsed_s": 5.06217814295087,
+      "result": {
+        "payload_sha256": "3d2c91bf2894f2e08f66246bdbabc864a80c94c2b8434d7f1524c1d1a755c230",
+        "transcript": "Zm00001eb000010_T001",
+        "length": 1842,
+        "segments": 7
+      }
+    },
+    {
+      "iteration": 2,
+      "variant": "optimized",
+      "elapsed_s": 4.240148436045274,
+      "result": {
+        "payload_sha256": "3d2c91bf2894f2e08f66246bdbabc864a80c94c2b8434d7f1524c1d1a755c230",
+        "transcript": "Zm00001eb000010_T001",
+        "length": 1842,
+        "segments": 7
+      }
+    },
+    {
+      "iteration": 3,
+      "variant": "optimized",
+      "elapsed_s": 4.288229436962865,
+      "result": {
+        "payload_sha256": "3d2c91bf2894f2e08f66246bdbabc864a80c94c2b8434d7f1524c1d1a755c230",
+        "transcript": "Zm00001eb000010_T001",
+        "length": 1842,
+        "segments": 7
+      }
+    },
+    {
+      "iteration": 3,
+      "variant": "baseline",
+      "elapsed_s": 5.008026835974306,
+      "result": {
+        "payload_sha256": "3d2c91bf2894f2e08f66246bdbabc864a80c94c2b8434d7f1524c1d1a755c230",
+        "transcript": "Zm00001eb000010_T001",
+        "length": 1842,
+        "segments": 7
+      }
+    },
+    {
+      "iteration": 4,
+      "variant": "baseline",
+      "elapsed_s": 5.018967375042848,
+      "result": {
+        "payload_sha256": "3d2c91bf2894f2e08f66246bdbabc864a80c94c2b8434d7f1524c1d1a755c230",
+        "transcript": "Zm00001eb000010_T001",
+        "length": 1842,
+        "segments": 7
+      }
+    },
+    {
+      "iteration": 4,
+      "variant": "optimized",
+      "elapsed_s": 4.230189791996963,
+      "result": {
+        "payload_sha256": "3d2c91bf2894f2e08f66246bdbabc864a80c94c2b8434d7f1524c1d1a755c230",
+        "transcript": "Zm00001eb000010_T001",
+        "length": 1842,
+        "segments": 7
+      }
+    }
+  ],
+  "checks": [
+    {
+      "gene": "Zm00001eb100000",
+      "result": {
+        "payload_sha256": "3d4d94033073acfa101aba99164f451661da304213cff38850964b32b13202b1",
+        "transcript": "Zm00001eb100000_T001",
+        "length": 471,
+        "segments": 1
+      }
+    },
+    {
+      "gene": "Zm00001eb300000",
+      "result": {
+        "payload_sha256": "04337c8e7c7eb344f049852e565146d398928681641b90afda410147f113a994",
+        "transcript": "Zm00001eb300000_T001",
+        "length": 2826,
+        "segments": 7
+      }
+    },
+    {
+      "gene": "Zm00001eb500000",
+      "result": {
+        "error_type": "ValidationError",
+        "error": "未找到该 Gene ID 的 CDS。需要匹配的 GFF3/GTF CDS 注释；不会用连续基因组片段替代。"
+      }
+    },
+    {
+      "gene": "Zm00001eb700000",
+      "result": {
+        "error_type": "ValidationError",
+        "error": "未找到该 Gene ID 的 CDS。需要匹配的 GFF3/GTF CDS 注释；不会用连续基因组片段替代。"
+      }
+    },
+    {
+      "forced_two_pass": true,
+      "result": {
+        "payload_sha256": "3d2c91bf2894f2e08f66246bdbabc864a80c94c2b8434d7f1524c1d1a755c230",
+        "transcript": "Zm00001eb000010_T001",
+        "length": 1842,
+        "segments": 7
+      }
+    }
+  ]
+}

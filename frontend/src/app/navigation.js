@@ -20,6 +20,11 @@ import {
  * labelZh/En: display labels
  * icon:      lucide-react component
  * path:      URL hash (simple hash-based routing)
+ * priority:  emphasised in the rail (the workflows the app is built around)
+ * group:     "other" folds the entry into the collapsed section at the bottom
+ *            of the rail instead of the primary list
+ * hidden:    omitted from the main list (the archived methylation entry
+ *            remains in the collapsed section; routes stay reachable)
  */
 export const NAV_ITEMS = [
   {
@@ -87,7 +92,6 @@ export const NAV_ITEMS = [
     labelEn: "Cloning Check",
     icon: Scissors,
     path: "#/cloning",
-    group: "other",
   },
   {
     id: "synthesis",
@@ -95,7 +99,6 @@ export const NAV_ITEMS = [
     labelEn: "Synthesis",
     icon: FlaskConical,
     path: "#/synthesis",
-    group: "other",
   },
   {
     id: "jobs",

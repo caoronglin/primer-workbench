@@ -1,10 +1,41 @@
 """Whole-genome feature streaming prefers the line-oriented partitions."""
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
+
+import pytest
 
 from primer3.web.genome.feature_store import iter_feature_store, write_feature_store
 from primer3.web.services.genome_service import GenomeService
+
+
+@pytest.mark.parametrize("suffix", [' {}', ' garbage {}'])
+def test_compact_decoder_rejects_trailing_data_after_valid_object(tmp_path, suffix):
+    from primer3.web.genome.feature_store import _iter_compact_feature_lines, _NotCompactFormatError
+
+    path = tmp_path / "features.json"
+    path.write_text('{"features":[\n{"type":"gene"},\n{"type":"CDS"}' + suffix + '\n]}', encoding="utf-8")
+    stream = _iter_compact_feature_lines(path)
+    assert next(stream) == {"type": "gene"}
+    with pytest.raises(_NotCompactFormatError):
+        next(stream)
+
+
+@pytest.mark.parametrize("layout", ["compact", "pretty", "bare"])
+def test_stream_decoder_preserves_unicode_escapes_and_numeric_values(tmp_path, layout):
+    from primer3.web.genome.feature_store import iter_feature_json
+
+    rows = [{"type": "CDS", "attributes": {"ID": '基因\\"α', "Parent": "t1,t2"},
+             "start": 1, "end": 9, "score": 1.25e-12}, {"type": "gene", "start": 1, "end": 9}]
+    payload = rows if layout == "bare" else {"features": rows}
+    text = json.dumps(payload, ensure_ascii=True, indent=2)
+    if layout == "compact":
+        text = '{"features":[\n' + ',\n'.join(json.dumps(row) for row in rows) + '\n]}'
+    path = tmp_path / "features.json"
+    path.write_text(text, encoding="utf-8")
+    assert list(iter_feature_json(path)) == rows
+
 
 FEATURES = [
     {"feature_id": f"g-{i}", "seqid": "chr1" if i % 2 else "chr2", "type": "gene", "start": i * 10 + 1, "end": i * 10 + 5}

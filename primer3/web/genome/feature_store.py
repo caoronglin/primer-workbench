@@ -68,6 +68,9 @@ class _NotCompactFormatError(Exception):
 def _iter_compact_feature_lines(path: Path) -> Iterator[dict[str, Any]]:
     """Fast path for the compact ``{"features":[`` writer layout (one object per line)."""
     in_array = False
+    # Each record is already stripped. Reuse a local decoder and skip loads'
+    # dispatch and whitespace scans, but still reject trailing JSON/garbage.
+    decode = json.JSONDecoder().raw_decode
     with path.open("r", encoding="utf-8", errors="replace") as handle:
         for line in handle:
             stripped = line.strip()
@@ -90,7 +93,9 @@ def _iter_compact_feature_lines(path: Path) -> Iterator[dict[str, Any]]:
             if not (stripped.startswith("{") and stripped.endswith("}")):
                 raise _NotCompactFormatError
             try:
-                item = json.loads(stripped)
+                item, consumed = decode(stripped)
+                if consumed != len(stripped):
+                    raise _NotCompactFormatError
             except ValueError as exc:
                 raise _NotCompactFormatError from exc
             if not isinstance(item, dict):

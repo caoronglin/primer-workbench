@@ -1,0 +1,150 @@
+[
+  {
+    "viewport": 1742,
+    "pageOverflow": 0,
+    "controls": [
+      {
+        "label": "图谱窗口",
+        "height": 40,
+        "parentHeight": 40,
+        "overflow": 0,
+        "width": 104
+      },
+      {
+        "label": "每页条数",
+        "height": 40,
+        "parentHeight": 28,
+        "overflow": 12,
+        "width": 104
+      },
+      {
+        "label": "注释类型",
+        "height": 40,
+        "parentHeight": 28,
+        "overflow": 12,
+        "width": 152
+      }
+    ],
+    "stats": [
+      {
+        "text": "5,055 bp · GC 43.3%",
+        "missing": 0
+      },
+      {
+        "text": "chr4:1–5,055 · 靶标 55",
+        "missing": 0
+      }
+    ]
+  },
+  {
+    "viewport": 1280,
+    "pageOverflow": 0,
+    "controls": [
+      {
+        "label": "图谱窗口",
+        "height": 40,
+        "parentHeight": 40,
+        "overflow": 0,
+        "width": 104
+      },
+      {
+        "label": "每页条数",
+        "height": 40,
+        "parentHeight": 28,
+        "overflow": 12,
+        "width": 104
+      },
+      {
+        "label": "注释类型",
+        "height": 40,
+        "parentHeight": 28,
+        "overflow": 12,
+        "width": 152
+      }
+    ],
+    "stats": [
+      {
+        "text": "5,055 bp · GC 43.3%",
+        "missing": 48
+      },
+      {
+        "text": "chr4:1–5,055 · 靶标 55",
+        "missing": 69
+      }
+    ]
+  },
+  {
+    "viewport": 768,
+    "pageOverflow": 0,
+    "controls": [
+      {
+        "label": "图谱窗口",
+        "height": 40,
+        "parentHeight": 40,
+        "overflow": 0,
+        "width": 104
+      },
+      {
+        "label": "每页条数",
+        "height": 40,
+        "parentHeight": 28,
+        "overflow": 12,
+        "width": 104
+      },
+      {
+        "label": "注释类型",
+        "height": 40,
+        "parentHeight": 28,
+        "overflow": 12,
+        "width": 152
+      }
+    ],
+    "stats": [
+      {
+        "text": "5,055 bp · GC 43.3%",
+        "missing": 53
+      },
+      {
+        "text": "chr4:1–5,055 · 靶标 55",
+        "missing": 74
+      }
+    ]
+  },
+  {
+    "viewport": 390,
+    "pageOverflow": 0,
+    "controls": [
+      {
+        "label": "图谱窗口",
+        "height": 40,
+        "parentHeight": 40,
+        "overflow": 0,
+        "width": 104
+      },
+      {
+        "label": "每页条数",
+        "height": 40,
+        "parentHeight": 28,
+        "overflow": 12,
+        "width": 104
+      },
+      {
+        "label": "注释类型",
+        "height": 40,
+        "parentHeight": 28,
+        "overflow": 12,
+        "width": 152
+      }
+    ],
+    "stats": [
+      {
+        "text": "5,055 bp · GC 43.3%",
+        "missing": 0
+      },
+      {
+        "text": "chr4:1–5,055 · 靶标 55",
+        "missing": 0
+      }
+    ]
+  }
+]

@@ -524,7 +524,7 @@ function Stat({ label, value, tone = "text-foreground", title }) {
   return (
     <div className="rounded-lg border border-border/80 bg-background/80 px-3 py-2 shadow-xs" title={title || String(value)}>
       <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{label}</div>
-      <div className={"mt-1 truncate font-mono text-sm font-semibold tabular-nums " + tone}>{value}</div>
+      <div className={"mt-1 break-words font-mono text-sm font-semibold tabular-nums [overflow-wrap:anywhere] " + tone}>{value}</div>
     </div>
   )
 }
@@ -881,7 +881,8 @@ export default memo(function GenomeContextPanel({
     return (      <label className={marginClass + " inline-flex items-center gap-1 text-[10px] text-muted-foreground"}>
         <span className="whitespace-nowrap">{t("design.contextFeaturePageSize")}</span>
         <Select
-          className="h-7 w-[6.5rem] text-[10px]"
+          className="w-[6.5rem] shrink-0"
+          triggerClassName="h-8 text-xs"
           value={String(featuresPageSize)}
           data-testid="feature-page-size"
           aria-label={t("design.contextFeaturePageSize")}
@@ -1196,12 +1197,13 @@ export default memo(function GenomeContextPanel({
               </span>
             </CardTitle>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
             {typeof onContextWindowSizeChange === "function" && (
-              <label className="flex items-center gap-1 rounded-md border bg-background/70 px-1.5 py-1 text-[10px] text-muted-foreground">
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="whitespace-nowrap">{t("design.contextWindowSelect")}</span>
                 <Select
-                  className="w-[6.5rem]"
+                  className="w-[6.5rem] shrink-0"
+                  triggerClassName="h-8 text-xs"
                   value={String(contextWindowSize)}
                   onChange={(event) => {
                     const nextSize = Number(event.target.value)
@@ -1263,7 +1265,7 @@ export default memo(function GenomeContextPanel({
         </div>
       </CardHeader>
       <CardContent className="space-y-3 p-4" onClick={() => closePinnedInfo()}>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
           <Stat label={t("design.contextWindow")} value={formatNumber(length) + " bp · GC " + gc.toFixed(1) + "%"} />
           <Stat label={t("design.contextCoordinate")} value={context.seqid + ":" + formatNumber(contextStart + 1) + "–" + formatNumber(context.end) + " · " + t("design.contextTargetShort", { pos: formatNumber(context.position) })} tone="text-primary" />
           {focusAnnotation && <Stat label={t("design.contextActiveAnnotation")} value={focusAnnotationSummary} title={focusAnnotationName + " · " + formatSpan(focusAnnotationBounds.start, focusAnnotationBounds.end)} />}
@@ -1297,7 +1299,7 @@ export default memo(function GenomeContextPanel({
         {(featuresTotalPages > 0 || featurePageCount > 0 || featuresUnresolvedParentIds.length > 0) && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/80 bg-background/75 px-2 py-1.5 text-[10px] text-muted-foreground">
             {featuresTotalPages > 0 && (
-              <span data-testid="feature-page-summary">
+              <span className="basis-full leading-relaxed" data-testid="feature-page-summary">
                 {t("design.contextFeaturePageSummary", {
                   page: formatNumber(featuresPage),
                   pages: formatNumber(featuresTotalPages),
@@ -1352,7 +1354,8 @@ export default memo(function GenomeContextPanel({
               <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
                 <span className="whitespace-nowrap">{t("design.contextFeatureType")}</span>
                 <Select
-                  className="h-7 w-[9.5rem] text-[10px]"
+                  className="w-[9.5rem] shrink-0"
+                  triggerClassName="h-8 text-xs"
                   value={activeFeatureType}
                   aria-label={t("design.contextFeatureType")}
                   disabled={featureTypesLoading && !featureTypes}

@@ -11,6 +11,7 @@ const optionId = (listboxId, index) => `${listboxId}-option-${index}`
 
 const SearchableSelect = React.forwardRef(({
   className,
+  triggerClassName,
   id,
   value,
   onValueChange,
@@ -231,6 +232,7 @@ const SearchableSelect = React.forwardRef(({
         className={cn(
           selectTriggerClass(),
           "flex items-center justify-between gap-2 text-left",
+          triggerClassName,
         )}
       >
         <span className={cn("min-w-0 flex-1 truncate", !selected && "text-muted-foreground")}>{selected?.label || placeholder}</span>
