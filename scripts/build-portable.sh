@@ -108,41 +108,12 @@ Command-line options for the binary:
   ./primer-backend/primer-backend --port 9000 --open-browser
 EOF
 
-# Quick smoke test (release gate)
-echo "==> [7/8] Smoke test"
-rm -rf /tmp/primer-portable-smoke && mkdir -p /tmp/primer-portable-smoke
-cleanup() {
-  if [[ -n "${PID:-}" ]]; then
-    kill "$PID" 2>/dev/null || true
-    wait "$PID" 2>/dev/null || true
-    PID=""
-  fi
-}
-trap cleanup EXIT
-PRIMER_DATA_DIR=/tmp/primer-portable-smoke \
-  "$PORT/primer-backend/primer-backend" --port 18792 --no-browser &
-PID=$!
-SMOKE_OK=0
-for _ in $(seq 1 30); do
-  if curl -sf http://127.0.0.1:18792/api/v1/ready >/dev/null 2>&1; then
-    echo "    readiness OK: $(curl -s http://127.0.0.1:18792/api/v1/ready)"
-    curl -fsS http://127.0.0.1:18792/api/v1/health | grep -q '"status":"ok"'
-    curl -fsS http://127.0.0.1:18792/api/v1/engine | grep -q '"version"'
-    curl -fsS -X POST http://127.0.0.1:18792/api/v1/design \
-      -H 'content-type: application/json' \
-      --data '{"sequence":"ATGCGTACGATCGATCGTAGCGTACGTAGCTAGCGATCGTAGCTAGCTACGATCGATCGTAGCTAGCATCGATCGTAGCTAGC","num_return":1}' \
-      | grep -q '"pairs"'
-    SMOKE_OK=1
-    break
-  fi
-  sleep 1
-done
-cleanup
-trap - EXIT
-if [[ "$SMOKE_OK" -ne 1 ]]; then
-  echo "ERROR: portable backend failed readiness smoke test" >&2
-  exit 1
-fi
+# Real feature smoke: readiness alone misses lazy scientific package resources.
+# The harness owns its child PID and unique data directory (no shared /tmp wipe).
+echo "==> [7/8] Frozen feature smoke test"
+"$PYTHON_BIN" scripts/smoke-portable.py \
+  --binary "$PORT/primer-backend/primer-backend" \
+  --output "$ROOT/dist/portable/primer-workbench-linux-x86_64.smoke.json"
 
 # ---- 8. Tarball --------------------------------------------------------
 echo ""

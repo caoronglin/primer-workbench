@@ -115,26 +115,10 @@ copy /y packaging\icons\primer-workbench.ico "%PORT%\icon.ico" >nul || goto :fai
   echo Set PRIMER_DATA_DIR, PRIMER_PORT, or PRIMER_HOST before launch to override it.
 )
 
-REM ---- 7. Smoke test -----------------------------------------------------
-echo ==^> [7/8] Smoke-testing backend
-set "PRIMER_DATA_DIR=%TEMP%\primer-workbench-smoke"
-rmdir /s /q "%PRIMER_DATA_DIR%" 2>nul
-start "Primer3 portable smoke test" /b "%PORT%\primer-backend\primer-backend.exe" --no-browser --host 127.0.0.1 --port 18792
-set "SMOKE_OK="
-for /l %%I in (1,1,30) do (
-  powershell -NoProfile -Command "try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://127.0.0.1:18792/api/v1/ready; if ($r.StatusCode -eq 200) { exit 0 } } catch { exit 1 }" >nul 2>nul
-  if not errorlevel 1 (
-    set "SMOKE_OK=1"
-    goto :smoke_done
-  )
-  timeout /t 1 /nobreak >nul
-)
-:smoke_done
-taskkill /f /t /im primer-backend.exe >nul 2>nul
-if not defined SMOKE_OK (
-  echo ERROR: portable backend failed readiness smoke test.
-  goto :fail
-)
+REM ---- 7. Frozen feature smoke (owns only its own child PID) --------------
+echo ==^> [7/8] Smoke-testing real backend features
+%PYTHON% scripts\smoke-portable.py --binary "%PORT%\primer-backend\primer-backend.exe" --output "dist\portable\primer-workbench-windows-x86_64.smoke.json"
+if errorlevel 1 goto :fail
 
 REM ---- 8. ZIP + checksum -------------------------------------------------
 echo ==^> [8/8] Creating ZIP and checksum

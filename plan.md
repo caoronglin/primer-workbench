@@ -1174,6 +1174,12 @@ BUG/性能加固轮；Docker/跨平台项继续关闭。工作树仍未提交、
 - **仍开放**：跨平台原生 ABI、pydantic-settings 2.16.1（项目 pip 镜像未同步，固定 2.16.0）、ESLint 10（待插件 peer 放开）、远端 CI 实跑、屏幕阅读器与跨浏览器矩阵。
 - 方案、验收、回滚与后续证据：[依赖迁移](docs/optimization/2026-10-20-latest-dependencies-migration.md)；证据目录：[evidence](docs/optimization/evidence/2026-10-20-latest-dependencies/)。
 
+## 77. 2026-10-24 双远端同步与便携版（进行中）
+
+- 用户批准 main 普通推送到 CNB 与 GitHub，构建 Windows x64 + Linux x64 便携包；不改写版本 tag。
+- 首轮 Linux 冻结包健康正常但合成 HTTP 500；补齐 DnaChisel / python_codon_tables CSV 收集，真实冻结功能与 BLAST 冒烟已通过，正在完成解压产物复验、全量门禁、远端 CI 和交付。
+- 具体命令、回退单位与产物/未验证边界见[交付记录](docs/optimization/2026-10-24-portable-delivery.md)。
+
 ## 76. 2026-10-20 设计页布局与 CDS 解析加速（本轮范围已完成）
 
 - 用户要求常规导航显示克隆检查/合成优化、优化截图布局并加速 CDS 提取；已实施导航提升、下拉真实按钮尺寸修复、统计卡片自适应及工具栏换行。
