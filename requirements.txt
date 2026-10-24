@@ -1,9 +1,9 @@
 # primer3-py 2.3.0 is vendored in primer3/ with the Workbench thread-safety patch.
 # Keep it out of this external list to avoid shadowing the bundled module.
-fastapi==0.151.0
+fastapi==0.156.8
 uvicorn[standard]==0.54.0
 pydantic==2.14.1
-pydantic-settings==2.16.0
+pydantic-settings==2.16.1
 python-multipart==0.0.32
 httpx==0.28.1
 pandas==3.0.6
