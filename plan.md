@@ -1174,10 +1174,11 @@ BUG/性能加固轮；Docker/跨平台项继续关闭。工作树仍未提交、
 - **仍开放**：跨平台原生 ABI、pydantic-settings 2.16.1（项目 pip 镜像未同步，固定 2.16.0）、ESLint 10（待插件 peer 放开）、远端 CI 实跑、屏幕阅读器与跨浏览器矩阵。
 - 方案、验收、回滚与后续证据：[依赖迁移](docs/optimization/2026-10-20-latest-dependencies-migration.md)；证据目录：[evidence](docs/optimization/evidence/2026-10-20-latest-dependencies/)。
 
-## 77. 2026-10-24 双远端同步与便携版（进行中）
+## 77. 2026-10-24 双远端同步与便携版（部分交付，Windows 外部阻塞）
 
-- 用户批准 main 普通推送到 CNB 与 GitHub，构建 Windows x64 + Linux x64 便携包；不改写版本 tag。
-- 首轮 Linux 冻结包健康正常但合成 HTTP 500；补齐 DnaChisel / python_codon_tables CSV 收集，真实冻结功能与 BLAST 冒烟已通过，正在完成解压产物复验、全量门禁、远端 CI 和交付。
+- 用户批准 main 普通推送到 CNB 与 GitHub；修复提交 e5cb9d4 已成功推送并两端核验 SHA，不改写版本 tag。
+- 首轮 Linux 冻结包健康正常但合成 HTTP 500；已补齐引擎 CSV，解压修复包 10 项真实功能/原生工具通过，后端全量 1955 passed、新增 gate 相关回归另 27 passed；本机构建 glibc 2.43，不承诺 Ubuntu 22.04。
+- Windows x64 未交付：新 GitHub push 和 dispatch 均因账户付款/额度限制未启动 runner，产物为 0，需账户所有者恢复额度或提供原生 Windows 环境；不反复重试同一外部失败，不宣称 CI 构建完成。CNB 仅核验推送，远端 CI 未验证。
 - 具体命令、回退单位与产物/未验证边界见[交付记录](docs/optimization/2026-10-24-portable-delivery.md)。
 
 ## 76. 2026-10-20 设计页布局与 CDS 解析加速（本轮范围已完成）

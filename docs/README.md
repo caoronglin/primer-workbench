@@ -1,6 +1,6 @@
 # 文档索引
 
-> 2026-10-24（进行中）：[CNB / GitHub 同步与 Windows、Linux 便携版交付](optimization/2026-10-24-portable-delivery.md)。已复现并修补 frozen 合成引擎缺 CSV、健康检查仍通过的问题；新增真实功能与内置原生工具冒烟，远端推送及原生 Windows 候选包状态以该记录为准。
+> 2026-10-24（部分交付）：[CNB / GitHub 同步与 Windows、Linux 便携版交付](optimization/2026-10-24-portable-delivery.md)。优化/打包修复已普通推送到两端 main；补齐 frozen 合成引擎 CSV，Linux 本地包解压后 10 项真实功能/内置原生工具通过（glibc 2.43，非 Ubuntu 22.04 兼容承诺）；后端 1955 passed、新增 gate 回归另 27 passed。**Windows 尚未交付**：本次 GitHub push/dispatch 均因账户付款/额度限制未启动 runner，artifacts=0；CNB 只核验了远端提交，不宣称远端 CI 通过。
 
 > 2026-10-20（本轮范围已完成）：[设计页布局与 CDS 提取解析优化](optimization/2026-10-20-layout-cds.md)。克隆检查、合成优化提升为主导航；上下文下拉修复 12px 高度溢出，统计卡片随面板宽度排布、完整显示坐标/GC；CDS 紧凑注释解析复用局部解码器并校验消费长度，不改科学规则与数据格式。真实 B73 n=5/臂热缓存 P50 **5.015→4.240s（−15.45%）**，完整输出/错误一致；后端 **1955 passed**、前端 **638 tests / 87 files**、lint/build/预算通过，资源同步。跨浏览器/冷盘/深色对比度不在已验证结论中。
 

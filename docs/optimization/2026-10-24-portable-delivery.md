@@ -1,7 +1,7 @@
 # CNB / GitHub 同步与 Windows、Linux 便携版交付
 
 > 日期：2026-10-24
-> 状态：进行中
+> 状态：Linux 本地便携版与双远端推送已完成；Windows 原生包受 GitHub 账户计费限制阻塞
 > 基线提交：`d4979ad`，开始时 main 工作树干净
 
 ## 授权与范围
@@ -38,8 +38,13 @@ BLAST+ 与 Primer3 原生程序应随包验证；Bowtie/samtools/seqkit 是既�
 
 GitHub 最近一次 run `38023519525` 的 release-gate check `114129393787` 注解为：`The job was not started because recent account payments have failed or your spending limit needs to be increased.` 在本次新提交尝试后继续核实；旧失败只能说明风险，不代替本次结果。需要账户所有者恢复 Actions runner 额度，或提供真实 Windows x64 构建环境，才能产出并验证本轮 .exe。不能用旧版本 release 文件替代本轮优化包。
 
-## 待完成
+## 双远端结果与尚未交付的 Windows 包
 
-- 冻结依赖修复与回归；解压便携包在隔离数据目录运行并测健康/静态资源/设计/热力学/克隆/合成/导出/上传及内置 BLAST。
-- 推送双远端、核验 SHA 与流水线状态；收集 Windows/Linux 包和 SHA256。
-- 文档与交付清单记录实际成功、失败与未验证，附可复现命令，不把 CI 已提交/队列中当作构建完成。
+- 打包修复提交 **`e5cb9d4be4d441455aaa108f90e1c5e253aefd1e`** 已以 `git push cnb main:main`、`git push origin main:main` 普通推送，均 exit 0；随后两个 `git ls-remote ... refs/heads/main` 都返回同一完整 SHA。较早布局/CDS/依赖升级提交均包含在该祖先链内。未强推、未新建/改写 tag。
+- `gh workflow run build-desktop.yml --ref main --repo caoronglin/primer-workbench` exit 0 只表示成功提交请求。[main push run 40095318370](https://github.com/caoronglin/primer-workbench/actions/runs/40095318370) 与 [手工候选 run 40095321027](https://github.com/caoronglin/primer-workbench/actions/runs/40095321027) 均 **failure，runner 未启动**；当前两个 release gate check `120876198574`、`120876209042` 的原始注解同为 `The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings`。
+- 本次 dispatch artifacts API `total_count=0`，没有本轮 Windows .exe 或 Ubuntu 22.04 官方基线包；不是编译成功，也不是静态测试通过。CNB 仅确认推送与远端 SHA，**尚未查询 CNB 远端流水线/附件状态**，不能宣称其远端质量门禁通过。
+- Windows 后续动作：账户所有者恢复 GitHub Actions 计费/额度后 dispatch 当前 main；或者提供真实 Windows x64 runner。修复账户前不反复提交相同失败任务，不修改花费上限、不冒用旧版二进制、不把 Linux 包标作 Windows .exe。GitHub 候选产物仅保留 7 天，生成后应下载并重算摘要。
+
+## 回退与交付边界
+
+代码回退单位：`git revert e5cb9d4`（普通新提交，保留历史）；会撤销本轮打包资源与 gate 修复，不撤销先前 CDS/UI 优化。不删除应用数据；本地失败的首轮标准名称 tar 不是交付物，**只交付带 20261024 后缀且摘要为 dd4025…03ae 的修复包**。冻结包验证不代表全浏览器、冷盘或所有外部工具已验收；Windows 未交付，任务整体不能标记全完成。
