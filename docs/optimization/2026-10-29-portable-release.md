@@ -100,6 +100,16 @@ env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy -u ALL_PROXY -u al
 
 即：**推送落地属实，但 CNB 远端门禁是红的，且没有产出 Linux 候选包附件**。
 
+本轮推送 `12fd073` 后流水线再次触发并以同样方式失败，**三次连续推送结果一致**：
+
+| 提交 | main-verify | main-package-linux | commit 附件 |
+|---|---|---|---|
+| `e5cb9d4` | error [3m 21s] | error [2m 5s] | 无 |
+| `fd016b0` | error [2m 9s] | error [2m 7s] | 无 |
+| `12fd073`（本轮） | error [2m 8s] | error [2m 18s] | 无 |
+
+失败**可稳定复现**，不是偶发抖动。
+
 失败根因**本轮未能读出**：阶段日志接口返回 `HTTP 403 errcode 10023 Missing required scopes: repo-cnb-trigger:r`（构建历史需 `repo-cnb-history:r`），当前 token 作用域不足；本机亦无 docker/podman 可复现容器内行为。**未擅自扩大 token 作用域**（属账户权限决定）。可观察证据指向：两个流水线都以共享的「工具链」stage（`.install-toolchain-script`，`apt-get` + Node 22.23.3 + `npm i -g pnpm@12.14.0` + `pip install`）开头，且失败耗时几乎相同（约 2 分钟），与「早期工具链/网络步骤失败」相符——但这只是**假设**，不是已证实的根因。后续动作：授予上述两个只读 scope 后重跑一次流水线读阶段日志。
 
 ## 本轮门禁

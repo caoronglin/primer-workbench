@@ -1,20 +1,20 @@
 {
   "date": "2026-10-29",
-  "local_main": "fd016b0b25ecdfe691bc2ae3c21de5e015d77432",
+  "local_main": "12fd073724fc9707a5bc1b11af8432a71e7eb832",
   "remotes": {
     "cnb": {
       "url": "https://cnb.cool/crl-code/primer",
       "branch": "main",
-      "remote_sha": "fd016b0b25ecdfe691bc2ae3c21de5e015d77432",
+      "remote_sha": "12fd073724fc9707a5bc1b11af8432a71e7eb832",
       "verified_via": "git ls-remote cnb refs/heads/main",
-      "push": "no-op (already up-to-date)"
+      "push": "fd016b0..12fd073 main -> main (fast-forward, exit 0)"
     },
     "origin": {
       "url": "https://github.com/caoronglin/primer-workbench.git",
       "branch": "main",
-      "remote_sha": "fd016b0b25ecdfe691bc2ae3c21de5e015d77432",
+      "remote_sha": "12fd073724fc9707a5bc1b11af8432a71e7eb832",
       "verified_via": "git ls-remote origin main with per-command IP resolve (140.82.121.4)",
-      "push": "no-op (already up-to-date)"
+      "push": "fd016b0..12fd073 main -> main (fast-forward, exit 0)"
     }
   },
   "no_force_push": true,
@@ -56,9 +56,35 @@
       }
     ],
     "commit_assets_fd016b0": [],
-    "verdict": "push landed, but the CNB remote gate is RED and no candidate package was attached",
+    "verdict": "push landed (both remotes at 12fd073724fc9707a5bc1b11af8432a71e7eb832), but the CNB remote gate is RED and no candidate package was attached; the failure reproduces deterministically across three consecutive pushes",
     "root_cause": "not observable - stage logs require token scopes repo-cnb-trigger:r / repo-cnb-history:r (HTTP 403 errcode 10023); no container runtime on this host to reproduce",
-    "hypothesis": "both pipelines share the first 工具链 stage (.install-toolchain-script) and failed at the same elapsed time (~2m), which is consistent with an early toolchain/network failure in the python:3.14-slim container"
+    "hypothesis": "both pipelines share the first 工具链 stage (.install-toolchain-script) and failed at the same elapsed time (~2m), which is consistent with an early toolchain/network failure in the python:3.14-slim container",
+    "reproductions": [
+      {
+        "sha": "e5cb9d4",
+        "states": {
+          "main-verify": "error [3m 21s]",
+          "main-package-linux": "error [2m 5s]"
+        },
+        "assets": 0
+      },
+      {
+        "sha": "fd016b0",
+        "states": {
+          "main-verify": "error [2m 9s]",
+          "main-package-linux": "error [2m 7s]"
+        },
+        "assets": 0
+      },
+      {
+        "sha": "12fd073724fc9707a5bc1b11af8432a71e7eb832",
+        "states": {
+          "main-verify": "error [2m 8s]",
+          "main-package-linux": "error [2m 18s]"
+        },
+        "assets": 0
+      }
+    ]
   },
   "portable_deliverable": {
     "archive": "dist/portable/primer-workbench-linux-x86_64-20261024.tar.gz",
