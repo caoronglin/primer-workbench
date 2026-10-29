@@ -1,0 +1,11 @@
+{
+  "system": "Linux",
+  "machine": "x86_64",
+  "kernel": "7.0.0-38-generic",
+  "libc": [
+    "glibc",
+    "2.43"
+  ],
+  "python": "3.14.9",
+  "note": "build host == verification host; oldest supported distro NOT proven (glibc is the system one)"
+}
