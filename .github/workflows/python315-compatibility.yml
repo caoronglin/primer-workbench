@@ -36,7 +36,7 @@ jobs:
           python -c "import shutil; shutil.rmtree('primer_web.egg-info', ignore_errors=True)"
           python -m pip check
       - name: Provision Bowtie for the real-engine benchmark
-        uses: mamba-org/setup-micromamba@add3a49764cedee8ee24e82dfde87f5bc2914462 # v2
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
         with:
           environment-name: b1-bowtie
           create-args: >-
