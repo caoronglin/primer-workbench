@@ -63,7 +63,7 @@ def test_portable_workflow_has_candidate_and_tag_release_boundaries():
     assert "primer-workbench-windows-x86_64.zip.sha256" in workflow
     assert "primer-workbench-macos-x86_64.tar.gz.sha256" in workflow
     assert "softprops/action-gh-release@" in workflow
-    assert "# v3.0.2" in workflow
+    assert "# v3.0.3" in workflow
     assert "scripts/release-intent.py" in workflow
     assert "Evaluate explicit main release request" in workflow
     assert "Create annotated tag from fully verified main HEAD" in workflow
