@@ -30,3 +30,6 @@ Portable手动run [41406123828](https://github.com/caoronglin/primer-workbench/a
 压缩测试改为隔离的5条真实metadata fixture，避免依赖开发机残留数据；TTL用例从首请求前固定单调时钟，并显式递增等长重写的mtime（缓存契约仍是mtime_ns+size）；GitHub三个工作流的editable安装后仅删除生成的 `primer_web.egg-info` 中间产物，保持严格元数据测试。定向 `pytest tests/test_api_response_compression.py tests/test_genome_list_pagination.py tests/test_version_sync.py -q`：35 passed（exit 0）；定向Ruff和diff检查exit 0。首轮3压缩失败在空数据目录可复现，修后5项通过。全量仍以远端后续结果为准。
 
 新增client HTTP-date解析含服务端Date校时、过期归零和非法值处理；本地独立8边界断言通过（Node26.12.1），9个变动JS/JSX Babel语法解析通过。与任务退避一并送远端全量。
+
+
+2026-11-02 第二轮远端：提交3cc9a9d，Quality run [41412693608](https://github.com/caoronglin/primer-workbench/actions/runs/41412693608) 的backend/wheel/docker通过；Node26.13.0前端88files/663tests、lint/build/预算通过，仅编译资源对账失败。远端新产物已下载并逐文件对齐同步，本次资源提交后重跑最终门禁。真实浏览器视觉与其它任务入口退避仍未验收。

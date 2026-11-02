@@ -33,3 +33,6 @@
 ## 回滚单位
 
 上述共享 hook、两页接入与定向测试、单条 i18n 文案和本文作为一个功能单元回滚。不要回滚 lead 并行修改的 client、CI、Node、文档索引或构建资源。
+
+
+2026-11-02 第二轮远端：提交3cc9a9d，Quality run [41412693608](https://github.com/caoronglin/primer-workbench/actions/runs/41412693608) 的backend/wheel/docker通过；Node26.13.0前端88files/663tests、lint/build/预算通过，仅编译资源对账失败。远端新产物已下载并逐文件对齐同步，本次资源提交后重跑最终门禁。真实浏览器视觉与其它任务入口退避仍未验收。

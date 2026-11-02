@@ -1208,3 +1208,5 @@ BUG/性能加固轮；Docker/跨平台项继续关闭。工作树仍未提交、
 - §67剩余功能：批处理/外向引物提交429倒计时与退避已实现，HTTP-date解析加入服务端Date时钟校正；其它入口未接入。新功能测试待下一轮远端执行，不冒称完成验收。
 - 键盘Home/End和分页焦点以§74已完成状态为准；科学判据与新克隆设计不在本次改动中。
 - 当前证据：[Node与CI](docs/optimization/2026-11-02-node26-frontend-ci.md)、[任务退避](docs/optimization/2026-11-02-job-submit-retry-after.md)。最终状态待远端回归更新。
+
+第二轮3cc9a9d远端backend/wheel/docker通过，前端663tests/88files及lint/build/预算通过，当前仅资源对账待新产物提交后重跑。
