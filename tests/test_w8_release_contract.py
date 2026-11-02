@@ -19,7 +19,7 @@ def test_w8_python_distribution_includes_web_assets_and_runtime_config():
 def test_w8_dockerfile_declares_build_assets_nonroot_runtime_and_api_healthcheck():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
 
-    assert "FROM node:22-alpine AS node-builder" in dockerfile
+    assert "FROM node:26.13.0-alpine AS node-builder" in dockerfile
     for required in ("scripts/prepare_tools.py", "scripts/tool_archive.py", "scripts/tool_checksums.json"):
         assert required in dockerfile, required
     # pnpm is the only supported package manager: the image must install the

@@ -39,6 +39,8 @@ def test_portable_workflow_has_candidate_and_tag_release_boundaries():
     assert 'tags: ["v*.*.*"]' in workflow
     assert "Validate release tag and reviewed commit" in workflow
     assert "scripts/verify-release-ref.py" in workflow
+    assert "Fast API smoke and scientific ablation" in workflow
+    assert "tests/test_ci_gates.py" in workflow
     assert "fetch-depth: 0" in workflow
     assert "workflow_dispatch:" in workflow
     assert "windows-2022" in workflow
@@ -89,6 +91,8 @@ def test_quality_workflow_is_a_pr_gate_and_builds_companion_binaries():
     assert "pull_request:" in workflow
     assert 'branches: [main]' in workflow
     assert "Build Primer3 command-line binaries from source" in workflow
+    assert "Fast API smoke and scientific ablation" in workflow
+    assert "tests/test_ci_gates.py" in workflow
     assert "make -C primer3/src/libprimer3 clean all" in workflow
     assert "python -m pytest tests/ -q" in workflow
     assert "PR quality gate" in workflow
@@ -99,6 +103,7 @@ def test_quality_workflow_is_a_pr_gate_and_builds_companion_binaries():
     assert "git ls-remote origin" in workflow
     assert "test \"$ASSETS_SYNC\" = success || test \"$ASSETS_SYNC\" = skipped" in workflow
     assert "bash scripts/ci-docker-smoke.sh" in workflow
+    assert 'base + "/"' in Path("scripts/ci-docker-smoke.sh").read_text(encoding="utf-8")
     assert "test \"$DOCKER\" = success" in workflow
 
 

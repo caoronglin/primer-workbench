@@ -1200,3 +1200,14 @@ BUG/性能加固轮；Docker/跨平台项继续关闭。工作树仍未提交、
 - **门禁**：`pytest tests/test_packaging.py tests/test_portable_smoke.py -q` **27 passed** exit 0。后端全量、前端全量、lint/build/预算本轮**未重跑**（`fd016b0` 相对 `e5cb9d4` 仅 3 个 .md、+15/−9），沿用 10-24 已验证结论不冒称本轮实跑。
 - **交付物**：`dist/portable/primer-workbench-linux-x86_64-20261024.tar.gz`，408304823 B，SHA-256 `dd4025548c69477092920550b7e0f9f13b7678d68800cc8798f4225a34d003ae`，Linux x86_64 / glibc 2.43（仅声明当前宿主兼容）。同目录**无后缀**归档（`765f1a5c…`）是首轮失败构建，**不是交付物**。
 - **仍开放**：Windows x64 包（账户计费）、macOS 包、更老 Linux 发行版兼容、联网路径（在线 NCBI / Bowtie）、CNB 红流水线根因（需只读 scope）。详见[本轮交付记录](docs/optimization/2026-10-29-portable-release.md)与[证据目录](docs/optimization/evidence/2026-10-29-portable-reverification/)。
+
+
+## 79. 2026-11-02 Node 26 LTS 与剩余功能收口（最终产物待下载）
+
+- Node入口统一26.13.0 LTS，前端663tests/88files、lint/build/预算通过；44文件远端产物已下载同步，资源对账已绿。最新产品源码7e40119的最终回归正在执行。
+- §67剩余功能：批处理/外向引物提交429倒计时与退避、HTTP-date与服务端Date校时已实施并通过全量前端回归。其它任务入口退避未接入，不宣称全任务统一；真实浏览器/屏幕阅读器/跨浏览器仍开放。
+- 重命名元数据发布原子失效分页快照，防止同序ID列表重建后复用旧同名冲突计数；新增先失败后通过的定向测试。
+- Windows缓存步骤固定Bash；普通main执行release gate，手动/tag/发布意图才构三平台包；手动/push独立并发组，避免新推送替换显式等待任务。
+- 旧bfcc53f三平台均已构建并通过冻结冒烟，仅用于流水线验证；最终7e40119的候选包以run41425350708为准，不以旧包替代。
+- 键盘Home/End和分页焦点以§74已完成状态为准；科学判据与新克隆设计不在本次改动中。标准INP、慢盘/跨主机测量、CNB根因与其它任务入口仍开放。
+- 当前证据：[Node与CI](docs/optimization/2026-11-02-node26-frontend-ci.md)、[任务退避](docs/optimization/2026-11-02-job-submit-retry-after.md)。

@@ -155,6 +155,7 @@ const STRINGS = {
   "header.collapseSidebar": { zh: "收起导航栏", en: "Collapse sidebar" },
   "header.toggleTheme": { zh: "切换主题", en: "Toggle theme" },
   "nav.close": { zh: "关闭导航", en: "Close navigation" },
+  "nav.skipToContent": { zh: "跳转到主要内容", en: "Skip to main content" },
   "software.statusRail": { zh: "软件组件状态", en: "Software component status" },
 
   // Statuses
@@ -176,6 +177,7 @@ const STRINGS = {
   "status.waiting": { zh: "等待输入序列。", en: "Waiting for sequence input." },
 
   // Job history page
+  "jobs.retryAfter": { zh: "任务队列繁忙，请等待 {count} 秒后再次提交。", en: "The job queue is busy. Wait {count} seconds before submitting again." },
   "jobs.title": { zh: "任务历史", en: "Job History" },
   "jobs.description": { zh: "查看最近的设计、分析和批处理任务。", en: "Review recent design, analysis, and batch jobs." },
   "jobs.queueTitle": { zh: "任务队列", en: "Job queue" },

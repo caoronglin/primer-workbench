@@ -13,10 +13,12 @@ import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import { apiClient } from "@/shared/api/client"
 import { useGenomes, useGenome, useJob } from "@/shared/api/hooks"
 import { useCancelJob, isTerminalJobStatus } from "@/features/jobs/useJobHistory"
+import { useRetryAfter } from "@/shared/hooks/useRetryAfter"
 import { useT } from "@/shared/lib/i18n"
 
 export default function OutwardDesignPage({ initialSequence = "", onSequenceChange }) {
   const t = useT()
+  const retryAfter = useRetryAfter()
   const { register, control, handleSubmit, getValues, setValue } = useForm({ defaultValues: {
     source: "pasted", sequence: initialSequence, template_id: "", seqid: "", confirmed: false,
     operation: "delete", start: 0, end: 100, forward_window: 60, reverse_window: 60,
@@ -75,7 +77,7 @@ export default function OutwardDesignPage({ initialSequence = "", onSequenceChan
     return () => URL.revokeObjectURL(url)
   }, [fasta])
   async function run(values) {
-    if (running || submitting.current) return
+    if (running || submitting.current || retryAfter.isBlocked()) return
     const records = values.source === "pasted" ? parseFastaRecords(values.sequence) : []
     if (records.length > 1) { setInputError(t("outward.oneRecord")); return }
     if (values.operation === "delete") {
@@ -112,7 +114,10 @@ export default function OutwardDesignPage({ initialSequence = "", onSequenceChan
     try {
       const result = await mutation.mutateAsync({ payload, signal: current.signal })
       if (!current.signal.aborted) setJobId(result.job_id)
-    } catch { /* Mutation errors remain visible. */ }
+    } catch (error) {
+      retryAfter.deferRetry(error)
+      // Mutation errors remain visible.
+    }
     finally { submitting.current = false }
   }
   function changed() {
@@ -153,8 +158,9 @@ export default function OutwardDesignPage({ initialSequence = "", onSequenceChan
               {["forward_tail", "reverse_tail", "product_size_range"].map((name) => <FormField key={name} label={t(`outward.${name}`)} htmlFor={`outward-${name}`}><Input id={`outward-${name}`} maxLength={name === "product_size_range" ? 64 : 200} placeholder={name === "product_size_range" ? "400-600" : "ACGT…"} {...register(name)} /></FormField>)}
               <FormField label={t("outward.count")} htmlFor="outward-num_return">{numeric("num_return", 1, 10)}</FormField>
             </div></details>
-            <Button type="submit">{t("outward.run")}</Button>
+            <Button type="submit" disabled={retryAfter.remainingSeconds > 0}>{t("outward.run")}</Button>
           </fieldset>
+          {retryAfter.remainingSeconds > 0 && <p role="status" className="text-sm text-muted-foreground">{t("jobs.retryAfter", { count: retryAfter.remainingSeconds })}</p>}
           {running && <div className="flex items-center gap-3"><span role="status" className="text-sm">{t("outward.running")}</span>{jobId && <Button type="button" variant="outline" disabled={cancel.isPending} onClick={() => cancel.mutate(jobId)}>{t("cancel")}</Button>}</div>}
         </form></CardContent>
       </Card>
