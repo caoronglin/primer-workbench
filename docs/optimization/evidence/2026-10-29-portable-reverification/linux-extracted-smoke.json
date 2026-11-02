@@ -1,0 +1,127 @@
+{
+  "status": "passed",
+  "platform": "linux",
+  "checks": [
+    {
+      "name": "frozen_help",
+      "status": "passed"
+    },
+    {
+      "name": "ready_health_native_bindings",
+      "status": "passed"
+    },
+    {
+      "name": "embedded_web_assets",
+      "status": "passed",
+      "assets": [
+        "/assets/index-Q4S8wPMf.js",
+        "/assets/rolldown-runtime-WkwZ5CU-.js",
+        "/assets/forms-C9-ZouEJ.js",
+        "/assets/react-vendor--CyIQ4Ou.js",
+        "/assets/tanstack-BdMggNhI.js",
+        "/assets/vendor-DBVuN4oP.js",
+        "/assets/index-D7hwib0f.css"
+      ]
+    },
+    {
+      "name": "nonempty_design_and_thermo",
+      "status": "passed",
+      "pairs": 2
+    },
+    {
+      "name": "biopython_cloning",
+      "status": "passed",
+      "digest": {
+        "status": "completed",
+        "coordinate_system": "0-based-half-open",
+        "source": {
+          "source": "pasted",
+          "template_id": null,
+          "seqid": null
+        },
+        "topology": "linear",
+        "sequence_length": 14,
+        "ambiguous_bases": 0,
+        "engine": {
+          "name": "biopython-restriction",
+          "available": true,
+          "version": "1.88"
+        },
+        "enzymes": [
+          {
+            "name": "EcoRI",
+            "site": "GAATTC",
+            "elucidate": "G^AATT_C",
+            "overhang": -4,
+            "overhang_sequence": "AATT",
+            "site_length": 6,
+            "cuts_outside_site": false,
+            "cuts_both_strands_separately": false,
+            "capability": "supported",
+            "note": "Conventional Type II enzyme; cut coordinates are cross-checked against the library.",
+            "cut_count": 1,
+            "unique_site": true,
+            "cuts": [
+              {
+                "recognition_start": 4,
+                "recognition_end": 10,
+                "orientation": "forward",
+                "top_strand_cut": 5,
+                "bottom_strand_cut": 1,
+                "overhang_length": -4
+              }
+            ],
+            "fragments": [
+              {
+                "index": 0,
+                "start": 0,
+                "end": 5,
+                "length": 5,
+                "topology": "linear"
+              },
+              {
+                "index": 1,
+                "start": 5,
+                "end": 14,
+                "length": 9,
+                "topology": "linear"
+              }
+            ],
+            "messages": [],
+            "fragment_plan": {
+              "fragment_count": 2,
+              "lengths_sum": 14,
+              "state": "linear"
+            }
+          }
+        ],
+        "warnings": [
+          "fragment and cut coordinates are 0-based half-open offsets on the submitted sequence; bottom_strand_cut = top_strand_cut + overhang"
+        ]
+      }
+    },
+    {
+      "name": "synthesis_csv_tables_and_translation",
+      "status": "passed",
+      "table_sha256": "5086d4fdfd4ec441d9e0ce0cb08e313a8d0396b6c767c6af97ebd62a0f373e86"
+    },
+    {
+      "name": "xlsx_export",
+      "status": "passed",
+      "bytes": 5151
+    },
+    {
+      "name": "multipart_upload_index_region",
+      "status": "passed"
+    },
+    {
+      "name": "six_native_companions_load",
+      "status": "passed"
+    },
+    {
+      "name": "bundled_blast_offline_index_and_search",
+      "status": "passed"
+    }
+  ],
+  "binary": "primer-backend"
+}

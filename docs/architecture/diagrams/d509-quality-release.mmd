@@ -1,0 +1,23 @@
+flowchart TD
+  A["PR / 最新 commit"] --> B["backend: smoke + 消融"]
+  B --> C["pytest 全量 + 真实 Bowtie B1"]
+  A --> D["frontend lint / Vitest / build"]
+  A --> E["wheel / sdist"]
+  A --> F["真实 Docker SPA + API smoke"]
+  D --> G["静态资源同步 / 对照 HEAD"]
+  C --> H{"PR quality gate"}
+  E --> H
+  F --> H
+  G --> H
+  H -- "success" --> I["合并后 main 重新验收"]
+  I --> J{"存在受审查的新版本意图?"}
+  J -- "否" --> K["只构建候选 / 不发布"]
+  J -- "是且门禁通过" --> L["注释 tag + draft Release"]
+  L --> M["Linux / Windows / macOS 原生包与 SHA-256"]
+  M --> N{"6 个文件都存在并校验?"}
+  N -- "否" --> O["保持草稿 / 失败阻断"]
+  N -- "是" --> P["公开 GitHub Release"]
+  classDef gate fill:#E7F5F2,stroke:#0F766E,color:#16332F;
+  classDef warning fill:#FFF4E5,stroke:#B45309,color:#78420A;
+  class H,J,N gate;
+  class O warning;

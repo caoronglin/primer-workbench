@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import time
 from array import array
 from pathlib import Path
 
@@ -211,10 +212,14 @@ def test_plain_fasta_stale_index_is_rejected_then_reindexed(tmp_path):
     # A same-size, same-mtime in-place substitution must still be caught by the
     # content fingerprint (mtime is restored, as an attacker or `cp -p` would).
     before = fasta.stat()
+    # ctime is the cache invalidator while mtime is deliberately restored.
+    # Separate writes across filesystem ticks rather than relying on CPU speed.
+    time.sleep(0.02)
     fasta.write_bytes(payload.replace(b"ACGTACGT", b"TTTTTTTT", 1))
     os.utime(fasta, ns=(before.st_atime_ns, before.st_mtime_ns))
     assert fasta.stat().st_size == before.st_size
     assert fasta.stat().st_mtime_ns == before.st_mtime_ns
+    assert fasta.stat().st_ctime_ns != before.st_ctime_ns
     assert index_source_matches(loaded, fasta) is False
 
     # Re-indexing the current bytes yields a trusted index again.

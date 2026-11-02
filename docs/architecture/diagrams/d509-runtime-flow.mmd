@@ -1,0 +1,14 @@
+flowchart LR
+  A["React / Vite<br/>单设计 · 批量 · 模板库"] --> B["FastAPI<br/>/api/v1"]
+  B --> C["Primer3<br/>候选与热力学"]
+  B --> D["本地 JobExecutor<br/>有界队列 / 可取消"]
+  B --> E[("本地 FASTA / 索引 / 任务")]
+  D --> F["NCBI BLAST+<br/>全基因组权威证据"]
+  D --> G["Bowtie 1<br/>辅助命中"]
+  F --> H["结果证据<br/>pass / fail / not_screened"]
+  G -.-> H
+  C --> H
+  classDef core fill:#E7F5F2,stroke:#0F766E,color:#16332F;
+  classDef aux fill:#F2F5F8,stroke:#64748B,color:#17212B;
+  class F,H core;
+  class G,E aux;
