@@ -31,6 +31,7 @@ import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import { useSubmitBatch, useBatchJob, useGenomes, downloadExport } from "@/shared/api/hooks"
 import { isActiveJobStatus, normalizeJobStatus } from "@/features/jobs/useJobHistory"
 import { cn } from "@/lib/utils"
+import { useRetryAfter } from "@/shared/hooks/useRetryAfter"
 import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
 import { formatBytes, validateUploadFile } from "@/shared/lib/upload-utils"
 
@@ -175,6 +176,7 @@ function ResultRow({ row }) {
 
 export default function BatchPage() {
   const t = useT()
+  const retryAfter = useRetryAfter()
   const fileRef = useRef(null)
   const [batchDraft, setBatchDraft] = useDebouncedStorage("primer3-batch-draft-v1", { inputMode: "file", textInput: "", genomeId: "", taskMode: "pick_pcr_primers", primerType: "pair", numReturn: 3, primerSize: "18-20-27", primerTm: "56-60-64", primerGc: "30-70", productSize: "80-400", includedRegions: "", targetRegion: "", excludedRegions: "", autoOptimize: false, explainResults: false, boundaryProtection: false, screenSpecificity: false, specificityMaxMismatches: 0, preferTerminalGc: false })
   const [inputMode, setInputMode] = useState(() => batchDraft.inputMode || "file") // "file" | "text"
@@ -298,6 +300,7 @@ export default function BatchPage() {
   }
 
   async function handleSubmit() {
+    if (submitBatch.isPending || retryAfter.isBlocked()) return
     setSubmitError(null)
     setUploadNotice(null)
     const controller = inputMode === "file" ? new AbortController() : null
@@ -317,6 +320,7 @@ export default function BatchPage() {
       setUploadProgress(null)
       setJobId(res.job_id)
     } catch (err) {
+      retryAfter.deferRetry(err)
       if (err?.name === "AbortError") setUploadNotice(t("upload.cancelled"))
       else setSubmitError(err.message || String(err))
     } finally {
@@ -368,16 +372,16 @@ export default function BatchPage() {
   }
 
   function canSubmit() {
-    if (submitBatch.isPending) return false
+    if (submitBatch.isPending || retryAfter.remainingSeconds > 0) return false
     if (inputMode === "file") return !!file
     return parsedDesigns.length > 0
   }
 
   return (
-    <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,420px)_1fr]">
+    <div className="mx-auto grid w-full max-w-[1680px] min-w-0 gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)] xl:gap-5 xl:p-6">
       <AlertDialog open={Boolean(submitError)} title={t("status.error")} description={submitError || ""} onClose={() => setSubmitError(null)} />
       {/* Left: Input panel */}
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -539,6 +543,8 @@ export default function BatchPage() {
               )}
               {submitBatch.isPending ? t("batch.processing") : t("batch.run")}
             </Button>
+
+            {retryAfter.remainingSeconds > 0 && <p role="status" className="text-xs text-muted-foreground">{t("jobs.retryAfter", { count: retryAfter.remainingSeconds })}</p>}
 
             {submitBatch.isError && (
               <div className="rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-700">

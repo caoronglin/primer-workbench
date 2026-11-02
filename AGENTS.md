@@ -7,6 +7,15 @@ repository. Start with [plan.md](plan.md) for the current plan and
 
 ## Ground rules
 
+- **Simplicity is a release criterion:** prefer reuse, small reversible PRs, and
+  no extra framework/worker/database/page without measured necessity. Avoid
+  speculative abstractions and unnecessary configuration.
+- For feature work follow [lean PLAN](docs/roadmap/2026-10-09-PLAN.md) and
+  [audited gaps](docs/optimization/2026-10-09-code-audit-ci-gates.md).
+  For coding agents use the [short system prompt](docs/agents/primer-workbench-system-prompt.md).
+- PRs must keep fast API smoke/scientific ablation and real Docker UI smoke
+  passing; ablation mocks do **not** replace real BLAST/Bowtie scientific evidence.
+
 - Never overwrite uncommitted user changes; check `git status` before editing.
 - Do not change scientific criteria (Tm models, 3′ rules, scoring constants, defaults)
   as part of refactoring, UI, or performance work. That requires a separate design and

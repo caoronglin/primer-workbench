@@ -33,6 +33,11 @@ All errors follow problem+json style:
 - `PRIMER_JOB_IO_WORKERS` and `PRIMER_JOB_EXTERNAL_WORKERS` limit indexing/upload and Bowtie/BLAST lanes independently.
 
 
+> 2026-10-09 复核提示：本页为精选端点摘要，并非完整 OpenAPI 导出。
+> 已核对字段/错误/异步状态请参见 [runtime-contract.md](runtime-contract.md)，
+> 所有真实运行时 OpenAPI 路由以服务当下提供的 `/openapi.json` 与对应 Schema 为准。
+> 尤其当前 `screen_specificity=false` 未在单设计 API 禁止自动排队，已列 S0/P0 待修，不得按理想文档误述。
+
 ## v1 Endpoints
 
 ### Health & Engine

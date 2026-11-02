@@ -541,7 +541,7 @@ match every historical Primer3Web v1 behavior.
 
 The `Dockerfile` uses a three-stage build:
 
-1. **node-builder** (`node:22-alpine`) — Installs pnpm dependencies and runs
+1. **node-builder** (`node:26.13.0-alpine`) — Installs pnpm dependencies and runs
    `pnpm run build` to produce static assets in `primer3/web_assets/`.
 2. **python-builder** (`python:3.14-slim`) — Installs build-essential, builds
    libprimer3 from source via `make`, compiles Cython C extensions from

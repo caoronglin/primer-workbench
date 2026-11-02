@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - Python 3.14+；3.14 / 正式 3.15 已通过本地全量；3.14 发布门禁保留，另设 Python 3.15 CI（远端待验）。当前实测状态见迁移记录。
-- Node.js：`frontend/package.json` 的 engines 要求 `^22.22.2 || ^24.15.0 || >=26.0.0`；`frontend/.nvmrc` 固定为 24.22.0（当前 24 LTS）。包管理器只有 pnpm：`packageManager` 固定 `pnpm@12.14.0`，engines 要求 `>=12.14.0 <13`，锁文件为 `frontend/pnpm-lock.yaml`（仓库内没有 npm 锁文件）。当前测试工具链为 Vitest 5 + jsdom 30：先前「Node 26 的实验性 `localStorage` 遮蔽 jsdom 实现」的问题已随工具链升级消失，Node 26.10.0 上无需 `NODE_OPTIONS=--no-experimental-webstorage` 即可跑通全量（2026-10-20 实测 87 files / 637 tests 通过）。注意 pnpm 12 的参数转发：`pnpm run test:run -- --pool=threads` 里的 `--` 会被原样传给脚本，其后的参数变成位置参数而被 vitest 忽略，门禁一律写成 `pnpm run test:run --pool=threads --maxWorkers=1`。
+- Node.js：`frontend/package.json` 的 engines 要求 `^22.22.2 || ^24.15.0 || >=26.0.0`；`frontend/.nvmrc` 固定为 26.13.0（当前 Node 26 LTS，代号 Lithium）。包管理器只有 pnpm：`packageManager` 固定 `pnpm@12.14.0`，engines 要求 `>=12.14.0 <13`，锁文件为 `frontend/pnpm-lock.yaml`（仓库内没有 npm 锁文件）。当前测试工具链为 Vitest 5 + jsdom 30：先前「Node 26 的实验性 `localStorage` 遮蔽 jsdom 实现」的问题已随工具链升级消失，Node 26.13.0 作为当前目标运行时；Node 26.10.0 已实测无需 `NODE_OPTIONS=--no-experimental-webstorage` 即可跑通全量（87 files / 637 tests）。注意 pnpm 12 的参数转发：`pnpm run test:run -- --pool=threads` 里的 `--` 会被原样传给脚本，其后的参数变成位置参数而被 vitest 忽略，门禁一律写成 `pnpm run test:run --pool=threads --maxWorkers=1`。
 - C compiler (gcc/clang) if building C extensions from source
 
 依赖升级与 3.15 验证见 [迁移记录](../optimization/2026-10-17-python315-dependency-migration.md)。使用 3.15 时需安装完整更新的依赖，并重新编译两个原生扩展；不要复用 3.14 的 `.so`/`.pyd`。

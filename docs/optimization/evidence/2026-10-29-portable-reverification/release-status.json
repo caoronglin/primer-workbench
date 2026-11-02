@@ -1,0 +1,104 @@
+{
+  "date": "2026-10-29",
+  "local_main": "12fd073724fc9707a5bc1b11af8432a71e7eb832",
+  "remotes": {
+    "cnb": {
+      "url": "https://cnb.cool/crl-code/primer",
+      "branch": "main",
+      "remote_sha": "12fd073724fc9707a5bc1b11af8432a71e7eb832",
+      "verified_via": "git ls-remote cnb refs/heads/main",
+      "push": "fd016b0..12fd073 main -> main (fast-forward, exit 0)"
+    },
+    "origin": {
+      "url": "https://github.com/caoronglin/primer-workbench.git",
+      "branch": "main",
+      "remote_sha": "12fd073724fc9707a5bc1b11af8432a71e7eb832",
+      "verified_via": "git ls-remote origin main with per-command IP resolve (140.82.121.4)",
+      "push": "fd016b0..12fd073 main -> main (fast-forward, exit 0)"
+    }
+  },
+  "no_force_push": true,
+  "no_tag_created_or_modified": true,
+  "no_remote_ref_deleted": true,
+  "github_reachability": {
+    "dns_github_com": "20.205.243.166 (443 blackholed from this host)",
+    "working_route": "api.github.com 20.205.243.168:443 open; github.com via 140.82.121.4:443 open (cert CN=github.com, Sectigo DV, verified)",
+    "proxy": "127.0.0.1:10808 (xray) returns CONNECT 200 but its non-domestic outbound stalls; serves cnb.cool/gitee/aliyun only",
+    "verdict": "host-side transport blackhole on the DNS-selected GitHub edge IP; not a TLS/cert/git-config fault"
+  },
+  "github_actions": {
+    "workflow": "build-desktop.yml",
+    "runs_tried_this_session": [
+      40899242441
+    ],
+    "conclusion": "failure",
+    "runner_started": false,
+    "artifacts_total_count": 0,
+    "raw_annotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+    "last_success": {
+      "run": 37923061100,
+      "created_at": "2026-10-09T11:19:57Z",
+      "head_sha": "d68bf24558dc74781a713f87217354d68ef6c331"
+    },
+    "windows_x64": "NOT delivered - externally blocked before any runner is assigned"
+  },
+  "cnb_pipeline": {
+    "commit_statuses_fd016b0": [
+      {
+        "context": "cnb/push/pipeline-1(main-verify)",
+        "state": "error",
+        "description": "error [2m 9s]"
+      },
+      {
+        "context": "cnb/push/pipeline-2(main-package-linux)",
+        "state": "error",
+        "description": "error [2m 7s]"
+      }
+    ],
+    "commit_assets_fd016b0": [],
+    "verdict": "push landed (both remotes at 12fd073724fc9707a5bc1b11af8432a71e7eb832), but the CNB remote gate is RED and no candidate package was attached; the failure reproduces deterministically across three consecutive pushes",
+    "root_cause": "not observable - stage logs require token scopes repo-cnb-trigger:r / repo-cnb-history:r (HTTP 403 errcode 10023); no container runtime on this host to reproduce",
+    "hypothesis": "both pipelines share the first 工具链 stage (.install-toolchain-script) and failed at the same elapsed time (~2m), which is consistent with an early toolchain/network failure in the python:3.14-slim container",
+    "reproductions": [
+      {
+        "sha": "e5cb9d4",
+        "states": {
+          "main-verify": "error [3m 21s]",
+          "main-package-linux": "error [2m 5s]"
+        },
+        "assets": 0
+      },
+      {
+        "sha": "fd016b0",
+        "states": {
+          "main-verify": "error [2m 9s]",
+          "main-package-linux": "error [2m 7s]"
+        },
+        "assets": 0
+      },
+      {
+        "sha": "12fd073724fc9707a5bc1b11af8432a71e7eb832",
+        "states": {
+          "main-verify": "error [2m 8s]",
+          "main-package-linux": "error [2m 18s]"
+        },
+        "assets": 0
+      }
+    ]
+  },
+  "portable_deliverable": {
+    "archive": "dist/portable/primer-workbench-linux-x86_64-20261024.tar.gz",
+    "size_bytes": 408304823,
+    "sha256": "dd4025548c69477092920550b7e0f9f13b7678d68800cc8798f4225a34d003ae",
+    "sidecar_verified": "sha256sum -c -> OK (exit 0)",
+    "packaging_commit": "e5cb9d4be4d441455aaa108f90e1c21de5e253aefd1e",
+    "head_vs_packaging_commit_delta": "docs-only (git diff --name-only e5cb9d4..HEAD -- primer3 packaging scripts frontend tests => empty)",
+    "reverified_on": "2026-10-29",
+    "frozen_smoke": "10/10 passed (status=passed, exit 0)",
+    "platform": "linux-x86_64 (glibc 2.43 build host)"
+  },
+  "not_delivered": [
+    "windows-x86_64 portable package",
+    "macos-x86_64 portable package"
+  ]
+}
