@@ -18,7 +18,7 @@ jobs:
   backend-python315:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.15"
@@ -36,7 +36,7 @@ jobs:
           python -c "import shutil; shutil.rmtree('primer_web.egg-info', ignore_errors=True)"
           python -m pip check
       - name: Provision Bowtie for the real-engine benchmark
-        uses: mamba-org/setup-micromamba@add3a49764cedee8ee24e82dfde87f5bc2914462 # v2
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
         with:
           environment-name: b1-bowtie
           create-args: >-
