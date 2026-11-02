@@ -1,0 +1,33 @@
+{
+  "Zm00001eb000010": {
+    "ms": 8695.0,
+    "sha": "e4ece894cc0f9ff8bee6b3d923ddc65d43edf1a9678a7d0020b2cfd9dded3c4c",
+    "seq_len": 1842,
+    "tl": "Zm00001eb000010_T001",
+    "ok": true
+  },
+  "Zm00001eb100000": {
+    "ms": 8653.5,
+    "sha": "14619291c3259089ca40d34539ca1d881ac7c2723f83443bdbf4f5bfcca2e65a",
+    "seq_len": 471,
+    "tl": "Zm00001eb100000_T001",
+    "ok": true
+  },
+  "Zm00001eb300000": {
+    "ms": 8697.3,
+    "sha": "9858e32e47a3cee77d428f9cd4824dfec0d642ea4888cec72cb31a117a524b76",
+    "seq_len": 2826,
+    "tl": "Zm00001eb300000_T001",
+    "ok": true
+  },
+  "Zm00001eb500000": {
+    "ms": 8601.8,
+    "error": "ValidationError: 未找到该 Gene ID 的 CDS。需要匹配的 GFF3/GTF CDS 注释；不会用连续基因组片段替代。",
+    "ok": false
+  },
+  "Zm00001eb700000": {
+    "ms": 8544.7,
+    "error": "ValidationError: 未找到该 Gene ID 的 CDS。需要匹配的 GFF3/GTF CDS 注释；不会用连续基因组片段替代。",
+    "ok": false
+  }
+}

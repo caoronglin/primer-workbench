@@ -1,0 +1,10 @@
+=== probe start 2026-10-18T18:28:18+08:00 ===
+⚠ --args ignored: daemon already running. Use 'agent-browser close' first to restart with new options.
+"marked:提取区域"
+--- trusted click on 提取区域 ---
+⚠ --args ignored: daemon already running. Use 'agent-browser close' first to restart with new options.
+✓ Done
+--- liveness probe ---
+⚠ --args ignored: daemon already running. Use 'agent-browser close' first to restart with new options.
+"{\"href\":\"http://127.0.0.1:8824/#/primer-design\",\"title\":\"D509引物设计平台\",\"features\":29,\"seqLen\":0}"
+=== probe end 2026-10-18T18:28:29+08:00 ===

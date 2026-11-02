@@ -1,0 +1,9 @@
+{
+  "upload_http": 200,
+  "annotation_http": 200,
+  "cds_http": 202,
+  "selection": "longest_cds",
+  "transcript_id": "T1",
+  "sequence": "ATGAAATTTTAA",
+  "scope": "Linux frozen real HTTP; synthetic 2-transcript GFF3 fixture"
+}

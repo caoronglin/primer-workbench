@@ -1,0 +1,56 @@
+[
+  {
+    "path": "/",
+    "status": 200,
+    "bytes": 1744,
+    "sha256": "086829efd7adcf930294ede106c0d630dd4df011446c4410cf57ee1d28277a8b"
+  },
+  {
+    "path": "/static/brand-icon.svg",
+    "status": 200,
+    "bytes": 563,
+    "sha256": "63d87378674901c1d6a1a06a37e03f6b4d19c367f2072ae3f764d32f4966ff16"
+  },
+  {
+    "path": "/static/favicon.png",
+    "status": 200,
+    "bytes": 1861,
+    "sha256": "47269c8c63ec553b763593ab0a98a8aaa676e51d5890327c7063638e974eeeae"
+  },
+  {
+    "operation": "delete",
+    "start": 100,
+    "end": 200,
+    "pairs": 3,
+    "retained": 700,
+    "actual_products": [
+      625,
+      627,
+      630
+    ]
+  },
+  {
+    "operation": "delete",
+    "start": 700,
+    "end": 100,
+    "pairs": 3,
+    "retained": 600,
+    "actual_products": [
+      468,
+      417,
+      509
+    ]
+  },
+  {
+    "operation": "linearize",
+    "start": 10,
+    "end": null,
+    "pairs": 3,
+    "retained": 800,
+    "actual_products": [
+      721,
+      723,
+      717
+    ]
+  }
+]

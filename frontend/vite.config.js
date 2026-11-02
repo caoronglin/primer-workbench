@@ -2,9 +2,40 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { readFileSync } from 'node:fs'
-import path from 'path'
+import path from 'node:path'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+
+/**
+ * Vendor chunk assignment.
+ *
+ * Vite 8 builds with Rolldown, which removed the object form of
+ * `output.manualChunks` and deprecated the function form in favour of
+ * `output.codeSplitting.groups`. The group below keeps the previous chunk
+ * layout: the same `includes()` probes, in the same priority order, decide
+ * which vendor chunk a module lands in.
+ */
+function vendorChunkName(moduleId) {
+  if (!moduleId.includes('node_modules')) return null
+  if (
+    moduleId.includes('react/') ||
+    moduleId.includes('react-dom/') ||
+    moduleId.includes('scheduler/') ||
+    moduleId.includes('react-is/')
+  ) {
+    return 'react-vendor'
+  }
+  if (moduleId.includes('@tanstack/')) {
+    return 'tanstack'
+  }
+  if (moduleId.includes('react-hook-form') || moduleId.includes('zod')) {
+    return 'forms'
+  }
+  if (moduleId.includes('lucide-react')) {
+    return 'icons'
+  }
+  return 'vendor'
+}
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -14,7 +45,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   server: {
@@ -32,33 +63,20 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         // Put all hashed assets in assets/ subdirectory
         assetFileNames: 'assets/[name]-[hash][extname]',
         chunkFileNames: 'assets/[name]-[hash].js',
         entryFileNames: 'assets/[name]-[hash].js',
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (
-              id.includes('react/') ||
-              id.includes('react-dom/') ||
-              id.includes('scheduler/') ||
-              id.includes('react-is/')
-            ) {
-              return 'react-vendor'
-            }
-            if (id.includes('@tanstack/')) {
-              return 'tanstack'
-            }
-            if (id.includes('react-hook-form') || id.includes('zod')) {
-              return 'forms'
-            }
-            if (id.includes('lucide-react')) {
-              return 'icons'
-            }
-            return 'vendor'
-          }
+        codeSplitting: {
+          groups: [
+            {
+              name: vendorChunkName,
+              // A module the probe rejects stays out of every vendor group.
+              test: (moduleId) => moduleId.includes('node_modules'),
+            },
+          ],
         },
       },
     },

@@ -1,0 +1,2030 @@
+{
+ "scenario": "throttle-probe-throttled",
+ "started_at": 1792411190.0948863,
+ "throttle_request": {
+  "cpu_rate": 4.0,
+  "latency_ms": 50.0,
+  "mbps": 10.0,
+  "block_size": 4,
+  "block_gap_s": 0.0
+ },
+ "throttle": {
+  "after_throttle": {
+   "cpu": {
+    "ms": 46.7,
+    "x": true
+   },
+   "net": {
+    "ms": 55.1,
+    "status": 200
+   }
+  },
+  "baseline": {
+   "cpu": {
+    "ms": 10.8,
+    "x": true
+   },
+   "net": {
+    "ms": 1.8,
+    "status": 200
+   }
+  },
+  "applied": {
+   "cpu_rate": 4.0,
+   "latency_ms": 50.0,
+   "mbps": 10.0,
+   "downloadThroughput_Bps": 1310720.0
+  }
+ },
+ "interaction_phase_wall_s": 3.1,
+ "aborted_with_error": null,
+ "final_state": {
+  "listboxOpen": false,
+  "typeExpanded": "false",
+  "typeValue": "mRNA",
+  "typeText": "mRNA (10,967)",
+  "chip": "仅显示 mRNA",
+  "features": 4,
+  "seqLen": 1001,
+  "featurePageSummary": "第 1 / 1 页 · 本页 2 条注释（另含 1 条祖先记录）· 窗口共 2 条",
+  "repeatSummary": "TE / 重复序列：第 1 / 1 页 · 本页 4 条 · 窗口共 4 条",
+  "zoom": "1200",
+  "helpOpen": 0
+ },
+ "rounds": [
+  {
+   "i": 1,
+   "kind": "annotation-type-filter",
+   "target": "exon",
+   "pre_close": {
+    "forced": false,
+    "state": {
+     "listboxOpen": false,
+     "typeExpanded": "false",
+     "typeValue": "mRNA",
+     "typeText": "mRNA (10,967)",
+     "chip": "仅显示 mRNA",
+     "features": 4,
+     "seqLen": 1001,
+     "featurePageSummary": "第 1 / 1 页 · 本页 2 条注释（另含 1 条祖先记录）· 窗口共 2 条",
+     "repeatSummary": "TE / 重复序列：第 1 / 1 页 · 本页 4 条 · 窗口共 4 条",
+     "zoom": "1200",
+     "helpOpen": 0
+    }
+   },
+   "before": {
+    "typeValue": "mRNA",
+    "chip": "仅显示 mRNA",
+    "features": 4
+   },
+   "open": {
+    "ok": true
+   },
+   "optionCount": 8,
+   "tagged": {
+    "found": true,
+    "insideClip": true,
+    "label": "exon (68,813)"
+   },
+   "optionIndex": 1,
+   "pick": {
+    "ok": true,
+    "sel": "[role=\"option\"]",
+    "nth": 1,
+    "point": {
+     "x": 718.328125,
+     "y": 222.4921875,
+     "hit": true,
+     "rect": {
+      "top": 204.1,
+      "left": 653.3,
+      "w": 130,
+      "h": 36.8
+     },
+     "disabled": false,
+     "topTag": "SPAN#.min-w-0 truncate",
+     "text": "exon (68,813)"
+    },
+    "listboxClosedAfter": true
+   },
+   "after": {
+    "typeValue": "exon",
+    "chip": "仅显示 exon",
+    "features": 25
+   },
+   "committed": true,
+   "featureDelta": 21,
+   "valid": true,
+   "eventIndexBefore": 0,
+   "eventIndexAfter": 55,
+   "entryCount": 55,
+   "trustedEntryCount": 6,
+   "maxEntryDurationMs": 64,
+   "maxInteractionId": 3768
+  },
+  {
+   "i": 2,
+   "kind": "annotation-type-filter",
+   "target": "cds",
+   "pre_close": {
+    "forced": false,
+    "state": {
+     "listboxOpen": false,
+     "typeExpanded": "false",
+     "typeValue": "exon",
+     "typeText": "exon (68,813)",
+     "chip": "仅显示 exon",
+     "features": 25,
+     "seqLen": 1001,
+     "featurePageSummary": "第 1 / 1 页 · 本页 14 条注释（另含 3 条祖先记录）· 窗口共 14 条",
+     "repeatSummary": "TE / 重复序列：第 1 / 1 页 · 本页 4 条 · 窗口共 4 条",
+     "zoom": "1200",
+     "helpOpen": 0
+    }
+   },
+   "before": {
+    "typeValue": "exon",
+    "chip": "仅显示 exon",
+    "features": 25
+   },
+   "open": {
+    "ok": true
+   },
+   "optionCount": 8,
+   "tagged": {
+    "found": true,
+    "insideClip": true,
+    "label": "CDS (61,506)"
+   },
+   "optionIndex": 2,
+   "pick": {
+    "ok": true,
+    "sel": "[role=\"option\"]",
+    "nth": 2,
+    "point": {
+     "x": 718.328125,
+     "y": 259.2890625,
+     "hit": true,
+     "rect": {
+      "top": 240.9,
+      "left": 653.3,
+      "w": 130,
+      "h": 36.8
+     },
+     "disabled": false,
+     "topTag": "SPAN#.min-w-0 truncate",
+     "text": "CDS (61,506)"
+    },
+    "listboxClosedAfter": true
+   },
+   "after": {
+    "typeValue": "CDS",
+    "chip": "仅显示 CDS",
+    "features": 23
+   },
+   "committed": true,
+   "featureDelta": -2,
+   "valid": true,
+   "eventIndexBefore": 55,
+   "eventIndexAfter": 95,
+   "entryCount": 40,
+   "trustedEntryCount": 6,
+   "maxEntryDurationMs": 64,
+   "maxInteractionId": 3782
+  },
+  {
+   "i": 3,
+   "kind": "annotation-type-filter",
+   "target": "gene",
+   "pre_close": {
+    "forced": false,
+    "state": {
+     "listboxOpen": false,
+     "typeExpanded": "false",
+     "typeValue": "CDS",
+     "typeText": "CDS (61,506)",
+     "chip": "仅显示 CDS",
+     "features": 23,
+     "seqLen": 1001,
+     "featurePageSummary": "第 1 / 1 页 · 本页 12 条注释（另含 3 条祖先记录）· 窗口共 12 条",
+     "repeatSummary": "TE / 重复序列：第 1 / 1 页 · 本页 4 条 · 窗口共 4 条",
+     "zoom": "1200",
+     "helpOpen": 0
+    }
+   },
+   "before": {
+    "typeValue": "CDS",
+    "chip": "仅显示 CDS",
+    "features": 23
+   },
+   "open": {
+    "ok": true
+   },
+   "optionCount": 8,
+   "tagged": {
+    "found": true,
+    "insideClip": false,
+    "label": "gene (5,892)"
+   },
+   "optionIndex": 6,
+   "pick": {
+    "ok": true,
+    "sel": "[role=\"option\"]",
+    "nth": 6,
+    "point": {
+     "x": 718.328125,
+     "y": 312.4765625,
+     "hit": true,
+     "rect": {
+      "top": 294.1,
+      "left": 653.3,
+      "w": 130,
+      "h": 36.8
+     },
+     "disabled": false,
+     "topTag": "SPAN#.min-w-0 truncate",
+     "text": "gene (5,892)"
+    },
+    "listboxClosedAfter": true
+   },
+   "after": {
+    "typeValue": "gene",
+    "chip": "仅显示 gene",
+    "features": 4
+   },
+   "committed": true,
+   "featureDelta": -19,
+   "valid": true,
+   "eventIndexBefore": 95,
+   "eventIndexAfter": 128,
+   "entryCount": 33,
+   "trustedEntryCount": 6,
+   "maxEntryDurationMs": 48,
+   "maxInteractionId": 3796
+  },
+  {
+   "i": 4,
+   "kind": "annotation-type-filter",
+   "target": "mrna",
+   "pre_close": {
+    "forced": false,
+    "state": {
+     "listboxOpen": false,
+     "typeExpanded": "false",
+     "typeValue": "gene",
+     "typeText": "gene (5,892)",
+     "chip": "仅显示 gene",
+     "features": 4,
+     "seqLen": 1001,
+     "featurePageSummary": "第 1 / 1 页 · 本页 1 条注释（另含 0 条祖先记录）· 窗口共 1 条",
+     "repeatSummary": "TE / 重复序列：第 1 / 1 页 · 本页 4 条 · 窗口共 4 条",
+     "zoom": "1200",
+     "helpOpen": 0
+    }
+   },
+   "before": {
+    "typeValue": "gene",
+    "chip": "仅显示 gene",
+    "features": 4
+   },
+   "open": {
+    "ok": true
+   },
+   "optionCount": 8,
+   "tagged": {
+    "found": true,
+    "insideClip": true,
+    "label": "mRNA (10,967)"
+   },
+   "optionIndex": 5,
+   "pick": {
+    "ok": true,
+    "sel": "[role=\"option\"]",
+    "nth": 5,
+    "point": {
+     "x": 718.328125,
+     "y": 275.6796875,
+     "hit": true,
+     "rect": {
+      "top": 257.3,
+      "left": 653.3,
+      "w": 130,
+      "h": 36.8
+     },
+     "disabled": false,
+     "topTag": "SPAN#.min-w-0 truncate",
+     "text": "mRNA (10,967)"
+    },
+    "listboxClosedAfter": true
+   },
+   "after": {
+    "typeValue": "mRNA",
+    "chip": "仅显示 mRNA",
+    "features": 4
+   },
+   "committed": true,
+   "featureDelta": 0,
+   "valid": true,
+   "eventIndexBefore": 128,
+   "eventIndexAfter": 168,
+   "entryCount": 40,
+   "trustedEntryCount": 6,
+   "maxEntryDurationMs": 40,
+   "maxInteractionId": 3810
+  }
+ ],
+ "observer": {
+  "events": [
+   {
+    "name": "pointerout",
+    "startTime": 102205.2,
+    "duration": 16,
+    "processingStart": 102206.2,
+    "processingEnd": 102206.4,
+    "processingDelay": 1,
+    "interactionId": 0,
+    "target": "BUTTON"
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 102205.2,
+    "duration": 16,
+    "processingStart": 102206.4,
+    "processingEnd": 102206.4,
+    "processingDelay": 1.2,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 102205.2,
+    "duration": 16,
+    "processingStart": 102206.4,
+    "processingEnd": 102206.4,
+    "processingDelay": 1.2,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 102205.2,
+    "duration": 16,
+    "processingStart": 102206.4,
+    "processingEnd": 102206.4,
+    "processingDelay": 1.2,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102205.2,
+    "duration": 16,
+    "processingStart": 102206.4,
+    "processingEnd": 102206.4,
+    "processingDelay": 1.2,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102205.2,
+    "duration": 16,
+    "processingStart": 102206.4,
+    "processingEnd": 102206.4,
+    "processingDelay": 1.2,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseout",
+    "startTime": 102205.2,
+    "duration": 16,
+    "processingStart": 102206.4,
+    "processingEnd": 102207.1,
+    "processingDelay": 1.2,
+    "interactionId": 0,
+    "target": "BUTTON"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 102205.2,
+    "duration": 16,
+    "processingStart": 102207.1,
+    "processingEnd": 102207.1,
+    "processingDelay": 1.9,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerout",
+    "startTime": 102205.6,
+    "duration": 24,
+    "processingStart": 102216.3,
+    "processingEnd": 102216.8,
+    "processingDelay": 10.7,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 102205.6,
+    "duration": 24,
+    "processingStart": 102216.8,
+    "processingEnd": 102216.8,
+    "processingDelay": 11.2,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 102205.6,
+    "duration": 24,
+    "processingStart": 102216.8,
+    "processingEnd": 102217,
+    "processingDelay": 11.2,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102205.6,
+    "duration": 24,
+    "processingStart": 102217,
+    "processingEnd": 102217,
+    "processingDelay": 11.4,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102205.6,
+    "duration": 24,
+    "processingStart": 102217,
+    "processingEnd": 102217,
+    "processingDelay": 11.4,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102205.6,
+    "duration": 24,
+    "processingStart": 102217,
+    "processingEnd": 102217,
+    "processingDelay": 11.4,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102205.6,
+    "duration": 24,
+    "processingStart": 102217,
+    "processingEnd": 102217,
+    "processingDelay": 11.4,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseout",
+    "startTime": 102205.6,
+    "duration": 24,
+    "processingStart": 102217,
+    "processingEnd": 102217.2,
+    "processingDelay": 11.4,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 102205.6,
+    "duration": 24,
+    "processingStart": 102217.2,
+    "processingEnd": 102217.2,
+    "processingDelay": 11.6,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerdown",
+    "startTime": 102217.8,
+    "duration": 24,
+    "processingStart": 102220.2,
+    "processingEnd": 102220.4,
+    "processingDelay": 2.4,
+    "interactionId": 3761,
+    "target": "SPAN"
+   },
+   {
+    "name": "mousedown",
+    "startTime": 102217.8,
+    "duration": 24,
+    "processingStart": 102220.4,
+    "processingEnd": 102220.4,
+    "processingDelay": 2.6,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerup",
+    "startTime": 102223.3,
+    "duration": 24,
+    "processingStart": 102223.6,
+    "processingEnd": 102223.6,
+    "processingDelay": 0.3,
+    "interactionId": 3761,
+    "target": "SPAN"
+   },
+   {
+    "name": "mouseup",
+    "startTime": 102223.3,
+    "duration": 24,
+    "processingStart": 102223.6,
+    "processingEnd": 102223.6,
+    "processingDelay": 0.3,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "click",
+    "startTime": 102223.3,
+    "duration": 24,
+    "processingStart": 102224.1,
+    "processingEnd": 102232,
+    "processingDelay": 0.8,
+    "interactionId": 3761,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerout",
+    "startTime": 102503.9,
+    "duration": 16,
+    "processingStart": 102503.9,
+    "processingEnd": 102504.7,
+    "processingDelay": 0,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 102503.9,
+    "duration": 16,
+    "processingStart": 102504.7,
+    "processingEnd": 102504.7,
+    "processingDelay": 0.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 102503.9,
+    "duration": 16,
+    "processingStart": 102504.7,
+    "processingEnd": 102504.7,
+    "processingDelay": 0.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 102503.9,
+    "duration": 16,
+    "processingStart": 102504.7,
+    "processingEnd": 102504.7,
+    "processingDelay": 0.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102503.9,
+    "duration": 16,
+    "processingStart": 102504.7,
+    "processingEnd": 102504.7,
+    "processingDelay": 0.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102503.9,
+    "duration": 16,
+    "processingStart": 102504.7,
+    "processingEnd": 102504.7,
+    "processingDelay": 0.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102503.9,
+    "duration": 16,
+    "processingStart": 102504.7,
+    "processingEnd": 102504.7,
+    "processingDelay": 0.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseout",
+    "startTime": 102503.9,
+    "duration": 16,
+    "processingStart": 102504.7,
+    "processingEnd": 102505.2,
+    "processingDelay": 0.8,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 102503.9,
+    "duration": 16,
+    "processingStart": 102505.2,
+    "processingEnd": 102505.2,
+    "processingDelay": 1.3,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerout",
+    "startTime": 102504.5,
+    "duration": 24,
+    "processingStart": 102515.1,
+    "processingEnd": 102515.2,
+    "processingDelay": 10.6,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 102504.5,
+    "duration": 24,
+    "processingStart": 102515.2,
+    "processingEnd": 102515.2,
+    "processingDelay": 10.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 102504.5,
+    "duration": 24,
+    "processingStart": 102515.2,
+    "processingEnd": 102515.6,
+    "processingDelay": 10.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102504.5,
+    "duration": 24,
+    "processingStart": 102515.6,
+    "processingEnd": 102515.6,
+    "processingDelay": 11.1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102504.5,
+    "duration": 24,
+    "processingStart": 102515.6,
+    "processingEnd": 102515.6,
+    "processingDelay": 11.1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseout",
+    "startTime": 102504.5,
+    "duration": 24,
+    "processingStart": 102515.6,
+    "processingEnd": 102515.6,
+    "processingDelay": 11.1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseover",
+    "startTime": 102504.5,
+    "duration": 24,
+    "processingStart": 102515.7,
+    "processingEnd": 102515.7,
+    "processingDelay": 11.2,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerdown",
+    "startTime": 102516.4,
+    "duration": 64,
+    "processingStart": 102518.8,
+    "processingEnd": 102519.2,
+    "processingDelay": 2.4,
+    "interactionId": 3768,
+    "target": null
+   },
+   {
+    "name": "mousedown",
+    "startTime": 102516.4,
+    "duration": 64,
+    "processingStart": 102519.2,
+    "processingEnd": 102519.2,
+    "processingDelay": 2.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerup",
+    "startTime": 102523.9,
+    "duration": 56,
+    "processingStart": 102524.3,
+    "processingEnd": 102524.5,
+    "processingDelay": 0.4,
+    "interactionId": 3768,
+    "target": null
+   },
+   {
+    "name": "mouseup",
+    "startTime": 102523.9,
+    "duration": 56,
+    "processingStart": 102524.5,
+    "processingEnd": 102524.6,
+    "processingDelay": 0.6,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "click",
+    "startTime": 102523.9,
+    "duration": 56,
+    "processingStart": 102524.6,
+    "processingEnd": 102559.9,
+    "processingDelay": 0.7,
+    "interactionId": 3768,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 102523.9,
+    "duration": 56,
+    "processingStart": 102559.9,
+    "processingEnd": 102560,
+    "processingDelay": 36,
+    "interactionId": 0,
+    "target": "DIV"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 102523.9,
+    "duration": 56,
+    "processingStart": 102560,
+    "processingEnd": 102560,
+    "processingDelay": 36.1,
+    "interactionId": 0,
+    "target": "DIV"
+   },
+   {
+    "name": "pointerout",
+    "startTime": 102567.4,
+    "duration": 16,
+    "processingStart": 102568.2,
+    "processingEnd": 102568.4,
+    "processingDelay": 0.8,
+    "interactionId": 0,
+    "target": "DIV"
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 102567.4,
+    "duration": 16,
+    "processingStart": 102568.4,
+    "processingEnd": 102568.4,
+    "processingDelay": 1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 102567.4,
+    "duration": 16,
+    "processingStart": 102568.4,
+    "processingEnd": 102568.4,
+    "processingDelay": 1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 102567.4,
+    "duration": 16,
+    "processingStart": 102568.4,
+    "processingEnd": 102568.4,
+    "processingDelay": 1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 102567.4,
+    "duration": 16,
+    "processingStart": 102568.4,
+    "processingEnd": 102568.4,
+    "processingDelay": 1,
+    "interactionId": 0,
+    "target": "DIV"
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102567.4,
+    "duration": 16,
+    "processingStart": 102568.4,
+    "processingEnd": 102568.4,
+    "processingDelay": 1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102567.4,
+    "duration": 16,
+    "processingStart": 102568.4,
+    "processingEnd": 102568.4,
+    "processingDelay": 1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102567.4,
+    "duration": 16,
+    "processingStart": 102568.4,
+    "processingEnd": 102568.4,
+    "processingDelay": 1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseout",
+    "startTime": 102567.4,
+    "duration": 16,
+    "processingStart": 102568.4,
+    "processingEnd": 102568.4,
+    "processingDelay": 1,
+    "interactionId": 0,
+    "target": "DIV"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 102567.4,
+    "duration": 16,
+    "processingStart": 102568.4,
+    "processingEnd": 102568.4,
+    "processingDelay": 1,
+    "interactionId": 0,
+    "target": "DIV"
+   },
+   {
+    "name": "pointerout",
+    "startTime": 102996.3,
+    "duration": 16,
+    "processingStart": 102997.8,
+    "processingEnd": 102998,
+    "processingDelay": 1.5,
+    "interactionId": 0,
+    "target": "DIV"
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 102996.3,
+    "duration": 16,
+    "processingStart": 102998,
+    "processingEnd": 102998,
+    "processingDelay": 1.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 102996.3,
+    "duration": 16,
+    "processingStart": 102998,
+    "processingEnd": 102998,
+    "processingDelay": 1.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 102996.3,
+    "duration": 16,
+    "processingStart": 102998,
+    "processingEnd": 102998,
+    "processingDelay": 1.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 102996.3,
+    "duration": 16,
+    "processingStart": 102998,
+    "processingEnd": 102998,
+    "processingDelay": 1.7,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102996.3,
+    "duration": 16,
+    "processingStart": 102998,
+    "processingEnd": 102998,
+    "processingDelay": 1.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102996.3,
+    "duration": 16,
+    "processingStart": 102998,
+    "processingEnd": 102998,
+    "processingDelay": 1.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102996.3,
+    "duration": 16,
+    "processingStart": 102998,
+    "processingEnd": 102998,
+    "processingDelay": 1.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102996.3,
+    "duration": 16,
+    "processingStart": 102998,
+    "processingEnd": 102998,
+    "processingDelay": 1.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 102996.3,
+    "duration": 16,
+    "processingStart": 102998,
+    "processingEnd": 102998,
+    "processingDelay": 1.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseout",
+    "startTime": 102996.3,
+    "duration": 16,
+    "processingStart": 102998,
+    "processingEnd": 102998,
+    "processingDelay": 1.7,
+    "interactionId": 0,
+    "target": "DIV"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 102996.3,
+    "duration": 16,
+    "processingStart": 102998,
+    "processingEnd": 102998.1,
+    "processingDelay": 1.7,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerdown",
+    "startTime": 102999.3,
+    "duration": 24,
+    "processingStart": 103004.7,
+    "processingEnd": 103004.7,
+    "processingDelay": 5.4,
+    "interactionId": 3775,
+    "target": "SPAN"
+   },
+   {
+    "name": "mousedown",
+    "startTime": 102999.3,
+    "duration": 24,
+    "processingStart": 103004.7,
+    "processingEnd": 103004.7,
+    "processingDelay": 5.4,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerup",
+    "startTime": 103008.1,
+    "duration": 16,
+    "processingStart": 103008.4,
+    "processingEnd": 103008.4,
+    "processingDelay": 0.3,
+    "interactionId": 3775,
+    "target": "SPAN"
+   },
+   {
+    "name": "mouseup",
+    "startTime": 103008.1,
+    "duration": 16,
+    "processingStart": 103008.4,
+    "processingEnd": 103008.5,
+    "processingDelay": 0.3,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "click",
+    "startTime": 103008.1,
+    "duration": 16,
+    "processingStart": 103008.5,
+    "processingEnd": 103015.9,
+    "processingDelay": 0.4,
+    "interactionId": 3775,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerout",
+    "startTime": 103282.9,
+    "duration": 16,
+    "processingStart": 103282.9,
+    "processingEnd": 103283.7,
+    "processingDelay": 0,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 103282.9,
+    "duration": 16,
+    "processingStart": 103283.7,
+    "processingEnd": 103283.7,
+    "processingDelay": 0.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 103282.9,
+    "duration": 16,
+    "processingStart": 103283.7,
+    "processingEnd": 103283.7,
+    "processingDelay": 0.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 103282.9,
+    "duration": 16,
+    "processingStart": 103283.7,
+    "processingEnd": 103283.7,
+    "processingDelay": 0.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 103282.9,
+    "duration": 16,
+    "processingStart": 103284,
+    "processingEnd": 103284,
+    "processingDelay": 1.1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 103282.9,
+    "duration": 16,
+    "processingStart": 103284,
+    "processingEnd": 103284,
+    "processingDelay": 1.1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 103282.9,
+    "duration": 16,
+    "processingStart": 103284,
+    "processingEnd": 103284,
+    "processingDelay": 1.1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseout",
+    "startTime": 103282.9,
+    "duration": 16,
+    "processingStart": 103284,
+    "processingEnd": 103284.1,
+    "processingDelay": 1.1,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 103282.9,
+    "duration": 16,
+    "processingStart": 103284.1,
+    "processingEnd": 103284.2,
+    "processingDelay": 1.2,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerout",
+    "startTime": 103283.3,
+    "duration": 16,
+    "processingStart": 103296.1,
+    "processingEnd": 103296.8,
+    "processingDelay": 12.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 103283.3,
+    "duration": 16,
+    "processingStart": 103296.8,
+    "processingEnd": 103296.8,
+    "processingDelay": 13.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 103283.3,
+    "duration": 16,
+    "processingStart": 103296.8,
+    "processingEnd": 103296.8,
+    "processingDelay": 13.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 103283.3,
+    "duration": 16,
+    "processingStart": 103296.8,
+    "processingEnd": 103296.8,
+    "processingDelay": 13.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 103283.3,
+    "duration": 16,
+    "processingStart": 103296.8,
+    "processingEnd": 103296.8,
+    "processingDelay": 13.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseout",
+    "startTime": 103283.3,
+    "duration": 16,
+    "processingStart": 103296.8,
+    "processingEnd": 103296.9,
+    "processingDelay": 13.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseover",
+    "startTime": 103283.3,
+    "duration": 16,
+    "processingStart": 103296.9,
+    "processingEnd": 103296.9,
+    "processingDelay": 13.6,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerdown",
+    "startTime": 103297.8,
+    "duration": 64,
+    "processingStart": 103300.2,
+    "processingEnd": 103300.7,
+    "processingDelay": 2.4,
+    "interactionId": 3782,
+    "target": null
+   },
+   {
+    "name": "mousedown",
+    "startTime": 103297.8,
+    "duration": 64,
+    "processingStart": 103300.7,
+    "processingEnd": 103300.7,
+    "processingDelay": 2.9,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerup",
+    "startTime": 103305.5,
+    "duration": 56,
+    "processingStart": 103306.1,
+    "processingEnd": 103306.2,
+    "processingDelay": 0.6,
+    "interactionId": 3782,
+    "target": null
+   },
+   {
+    "name": "mouseup",
+    "startTime": 103305.5,
+    "duration": 56,
+    "processingStart": 103306.2,
+    "processingEnd": 103306.2,
+    "processingDelay": 0.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "click",
+    "startTime": 103305.5,
+    "duration": 56,
+    "processingStart": 103306.2,
+    "processingEnd": 103344,
+    "processingDelay": 0.7,
+    "interactionId": 3782,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 103305.5,
+    "duration": 56,
+    "processingStart": 103344,
+    "processingEnd": 103344.2,
+    "processingDelay": 38.5,
+    "interactionId": 0,
+    "target": "DIV"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 103305.5,
+    "duration": 56,
+    "processingStart": 103344.2,
+    "processingEnd": 103344.2,
+    "processingDelay": 38.7,
+    "interactionId": 0,
+    "target": "DIV"
+   },
+   {
+    "name": "pointerout",
+    "startTime": 103780.3,
+    "duration": 16,
+    "processingStart": 103781.6,
+    "processingEnd": 103781.8,
+    "processingDelay": 1.3,
+    "interactionId": 0,
+    "target": "BUTTON"
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 103780.3,
+    "duration": 16,
+    "processingStart": 103781.8,
+    "processingEnd": 103781.8,
+    "processingDelay": 1.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 103780.3,
+    "duration": 16,
+    "processingStart": 103781.8,
+    "processingEnd": 103781.8,
+    "processingDelay": 1.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 103780.3,
+    "duration": 16,
+    "processingStart": 103781.8,
+    "processingEnd": 103782.4,
+    "processingDelay": 1.5,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 103780.3,
+    "duration": 16,
+    "processingStart": 103782.4,
+    "processingEnd": 103782.4,
+    "processingDelay": 2.1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 103780.3,
+    "duration": 16,
+    "processingStart": 103782.4,
+    "processingEnd": 103782.4,
+    "processingDelay": 2.1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 103780.3,
+    "duration": 16,
+    "processingStart": 103782.4,
+    "processingEnd": 103782.4,
+    "processingDelay": 2.1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 103780.3,
+    "duration": 16,
+    "processingStart": 103782.4,
+    "processingEnd": 103782.4,
+    "processingDelay": 2.1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 103780.3,
+    "duration": 16,
+    "processingStart": 103782.4,
+    "processingEnd": 103782.4,
+    "processingDelay": 2.1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseout",
+    "startTime": 103780.3,
+    "duration": 16,
+    "processingStart": 103782.4,
+    "processingEnd": 103782.4,
+    "processingDelay": 2.1,
+    "interactionId": 0,
+    "target": "BUTTON"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 103780.3,
+    "duration": 16,
+    "processingStart": 103782.4,
+    "processingEnd": 103782.4,
+    "processingDelay": 2.1,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerdown",
+    "startTime": 103782.9,
+    "duration": 24,
+    "processingStart": 103788.5,
+    "processingEnd": 103788.7,
+    "processingDelay": 5.6,
+    "interactionId": 3789,
+    "target": "SPAN"
+   },
+   {
+    "name": "mousedown",
+    "startTime": 103782.9,
+    "duration": 24,
+    "processingStart": 103788.7,
+    "processingEnd": 103788.7,
+    "processingDelay": 5.8,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerup",
+    "startTime": 103791,
+    "duration": 16,
+    "processingStart": 103791.6,
+    "processingEnd": 103791.6,
+    "processingDelay": 0.6,
+    "interactionId": 3789,
+    "target": "SPAN"
+   },
+   {
+    "name": "mouseup",
+    "startTime": 103791,
+    "duration": 16,
+    "processingStart": 103791.7,
+    "processingEnd": 103791.9,
+    "processingDelay": 0.7,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "click",
+    "startTime": 103791,
+    "duration": 16,
+    "processingStart": 103791.9,
+    "processingEnd": 103798.4,
+    "processingDelay": 0.9,
+    "interactionId": 3789,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerout",
+    "startTime": 104066.1,
+    "duration": 16,
+    "processingStart": 104066.6,
+    "processingEnd": 104066.7,
+    "processingDelay": 0.5,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 104066.1,
+    "duration": 16,
+    "processingStart": 104066.7,
+    "processingEnd": 104066.7,
+    "processingDelay": 0.6,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 104066.1,
+    "duration": 16,
+    "processingStart": 104066.7,
+    "processingEnd": 104066.7,
+    "processingDelay": 0.6,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 104066.1,
+    "duration": 16,
+    "processingStart": 104066.7,
+    "processingEnd": 104066.7,
+    "processingDelay": 0.6,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104066.1,
+    "duration": 16,
+    "processingStart": 104066.7,
+    "processingEnd": 104066.7,
+    "processingDelay": 0.6,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104066.1,
+    "duration": 16,
+    "processingStart": 104066.7,
+    "processingEnd": 104066.7,
+    "processingDelay": 0.6,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104066.1,
+    "duration": 16,
+    "processingStart": 104066.7,
+    "processingEnd": 104066.7,
+    "processingDelay": 0.6,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104066.1,
+    "duration": 16,
+    "processingStart": 104066.7,
+    "processingEnd": 104066.7,
+    "processingDelay": 0.6,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseout",
+    "startTime": 104066.1,
+    "duration": 16,
+    "processingStart": 104066.7,
+    "processingEnd": 104067.5,
+    "processingDelay": 0.6,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 104066.1,
+    "duration": 16,
+    "processingStart": 104067.5,
+    "processingEnd": 104067.5,
+    "processingDelay": 1.4,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerdown",
+    "startTime": 104068.1,
+    "duration": 48,
+    "processingStart": 104075,
+    "processingEnd": 104075.1,
+    "processingDelay": 6.9,
+    "interactionId": 3796,
+    "target": null
+   },
+   {
+    "name": "mousedown",
+    "startTime": 104068.1,
+    "duration": 48,
+    "processingStart": 104075.1,
+    "processingEnd": 104075.7,
+    "processingDelay": 7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerup",
+    "startTime": 104080.1,
+    "duration": 40,
+    "processingStart": 104080.4,
+    "processingEnd": 104080.5,
+    "processingDelay": 0.3,
+    "interactionId": 3796,
+    "target": null
+   },
+   {
+    "name": "mouseup",
+    "startTime": 104080.1,
+    "duration": 40,
+    "processingStart": 104080.5,
+    "processingEnd": 104080.6,
+    "processingDelay": 0.4,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "click",
+    "startTime": 104080.1,
+    "duration": 40,
+    "processingStart": 104080.6,
+    "processingEnd": 104101,
+    "processingDelay": 0.5,
+    "interactionId": 3796,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 104080.1,
+    "duration": 40,
+    "processingStart": 104101,
+    "processingEnd": 104101,
+    "processingDelay": 20.9,
+    "interactionId": 0,
+    "target": "DIV"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 104080.1,
+    "duration": 40,
+    "processingStart": 104101,
+    "processingEnd": 104101,
+    "processingDelay": 20.9,
+    "interactionId": 0,
+    "target": "DIV"
+   },
+   {
+    "name": "pointerout",
+    "startTime": 104536.1,
+    "duration": 16,
+    "processingStart": 104537.7,
+    "processingEnd": 104538.5,
+    "processingDelay": 1.6,
+    "interactionId": 0,
+    "target": "图例"
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 104536.1,
+    "duration": 16,
+    "processingStart": 104538.5,
+    "processingEnd": 104538.5,
+    "processingDelay": 2.4,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 104536.1,
+    "duration": 16,
+    "processingStart": 104538.5,
+    "processingEnd": 104538.6,
+    "processingDelay": 2.4,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104536.1,
+    "duration": 16,
+    "processingStart": 104538.6,
+    "processingEnd": 104538.6,
+    "processingDelay": 2.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104536.1,
+    "duration": 16,
+    "processingStart": 104538.6,
+    "processingEnd": 104538.6,
+    "processingDelay": 2.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104536.1,
+    "duration": 16,
+    "processingStart": 104538.6,
+    "processingEnd": 104538.6,
+    "processingDelay": 2.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104536.1,
+    "duration": 16,
+    "processingStart": 104538.6,
+    "processingEnd": 104538.6,
+    "processingDelay": 2.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104536.1,
+    "duration": 16,
+    "processingStart": 104538.6,
+    "processingEnd": 104538.6,
+    "processingDelay": 2.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseout",
+    "startTime": 104536.1,
+    "duration": 16,
+    "processingStart": 104538.6,
+    "processingEnd": 104538.6,
+    "processingDelay": 2.5,
+    "interactionId": 0,
+    "target": "图例"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 104536.1,
+    "duration": 16,
+    "processingStart": 104538.6,
+    "processingEnd": 104538.7,
+    "processingDelay": 2.5,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerdown",
+    "startTime": 104539,
+    "duration": 24,
+    "processingStart": 104546,
+    "processingEnd": 104546.1,
+    "processingDelay": 7,
+    "interactionId": 3803,
+    "target": "SPAN"
+   },
+   {
+    "name": "mousedown",
+    "startTime": 104539,
+    "duration": 24,
+    "processingStart": 104546.1,
+    "processingEnd": 104546.1,
+    "processingDelay": 7.1,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerup",
+    "startTime": 104549.7,
+    "duration": 32,
+    "processingStart": 104552.5,
+    "processingEnd": 104552.5,
+    "processingDelay": 2.8,
+    "interactionId": 3803,
+    "target": "SPAN"
+   },
+   {
+    "name": "mouseup",
+    "startTime": 104549.7,
+    "duration": 32,
+    "processingStart": 104552.5,
+    "processingEnd": 104552.5,
+    "processingDelay": 2.8,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "click",
+    "startTime": 104549.7,
+    "duration": 32,
+    "processingStart": 104552.5,
+    "processingEnd": 104560.1,
+    "processingDelay": 2.8,
+    "interactionId": 3803,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerout",
+    "startTime": 104827.2,
+    "duration": 16,
+    "processingStart": 104827.3,
+    "processingEnd": 104827.7,
+    "processingDelay": 0.1,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 104827.2,
+    "duration": 16,
+    "processingStart": 104827.7,
+    "processingEnd": 104827.7,
+    "processingDelay": 0.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 104827.2,
+    "duration": 16,
+    "processingStart": 104827.7,
+    "processingEnd": 104827.7,
+    "processingDelay": 0.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 104827.2,
+    "duration": 16,
+    "processingStart": 104827.7,
+    "processingEnd": 104827.7,
+    "processingDelay": 0.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104827.2,
+    "duration": 16,
+    "processingStart": 104827.7,
+    "processingEnd": 104827.7,
+    "processingDelay": 0.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104827.2,
+    "duration": 16,
+    "processingStart": 104827.7,
+    "processingEnd": 104827.7,
+    "processingDelay": 0.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104827.2,
+    "duration": 16,
+    "processingStart": 104827.7,
+    "processingEnd": 104827.7,
+    "processingDelay": 0.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104827.2,
+    "duration": 16,
+    "processingStart": 104827.7,
+    "processingEnd": 104827.7,
+    "processingDelay": 0.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseout",
+    "startTime": 104827.2,
+    "duration": 16,
+    "processingStart": 104827.7,
+    "processingEnd": 104828,
+    "processingDelay": 0.5,
+    "interactionId": 0,
+    "target": "SPAN"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 104827.2,
+    "duration": 16,
+    "processingStart": 104828.2,
+    "processingEnd": 104828.2,
+    "processingDelay": 1,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerout",
+    "startTime": 104827.7,
+    "duration": 24,
+    "processingStart": 104844.3,
+    "processingEnd": 104844.4,
+    "processingDelay": 16.6,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 104827.7,
+    "duration": 24,
+    "processingStart": 104844.4,
+    "processingEnd": 104844.4,
+    "processingDelay": 16.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerleave",
+    "startTime": 104827.7,
+    "duration": 24,
+    "processingStart": 104844.4,
+    "processingEnd": 104844.4,
+    "processingDelay": 16.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 104827.7,
+    "duration": 24,
+    "processingStart": 104844.4,
+    "processingEnd": 104844.5,
+    "processingDelay": 16.7,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104827.7,
+    "duration": 24,
+    "processingStart": 104844.5,
+    "processingEnd": 104844.5,
+    "processingDelay": 16.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerenter",
+    "startTime": 104827.7,
+    "duration": 24,
+    "processingStart": 104844.5,
+    "processingEnd": 104844.5,
+    "processingDelay": 16.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseout",
+    "startTime": 104827.7,
+    "duration": 24,
+    "processingStart": 104844.5,
+    "processingEnd": 104844.9,
+    "processingDelay": 16.8,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "mouseover",
+    "startTime": 104827.7,
+    "duration": 24,
+    "processingStart": 104844.9,
+    "processingEnd": 104844.9,
+    "processingDelay": 17.2,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerdown",
+    "startTime": 104846,
+    "duration": 40,
+    "processingStart": 104846.9,
+    "processingEnd": 104846.9,
+    "processingDelay": 0.9,
+    "interactionId": 3810,
+    "target": null
+   },
+   {
+    "name": "mousedown",
+    "startTime": 104846,
+    "duration": 40,
+    "processingStart": 104846.9,
+    "processingEnd": 104846.9,
+    "processingDelay": 0.9,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "pointerup",
+    "startTime": 104852.2,
+    "duration": 32,
+    "processingStart": 104852.7,
+    "processingEnd": 104852.7,
+    "processingDelay": 0.5,
+    "interactionId": 3810,
+    "target": null
+   },
+   {
+    "name": "mouseup",
+    "startTime": 104852.2,
+    "duration": 32,
+    "processingStart": 104852.7,
+    "processingEnd": 104852.7,
+    "processingDelay": 0.5,
+    "interactionId": 0,
+    "target": null
+   },
+   {
+    "name": "click",
+    "startTime": 104852.2,
+    "duration": 32,
+    "processingStart": 104852.7,
+    "processingEnd": 104873.4,
+    "processingDelay": 0.5,
+    "interactionId": 3810,
+    "target": null
+   },
+   {
+    "name": "pointerover",
+    "startTime": 104852.2,
+    "duration": 32,
+    "processingStart": 104873.4,
+    "processingEnd": 104873.5,
+    "processingDelay": 21.2,
+    "interactionId": 0,
+    "target": "DIV"
+   },
+   {
+    "name": "mouseover",
+    "startTime": 104852.2,
+    "duration": 32,
+    "processingStart": 104873.5,
+    "processingEnd": 104874,
+    "processingDelay": 21.3,
+    "interactionId": 0,
+    "target": "DIV"
+   }
+  ],
+  "longtasks": [],
+  "eventsSupported": true,
+  "longtaskSupported": true,
+  "phaseEnd": 105303.6
+ },
+ "notes": [
+  "cdp target: {\"how\": \"http-discovery:http://127.0.0.1:40701/json/list\", \"url\": \"ws://127.0.0.1:40701/devtools/page/DEC84E1A11E208E382BB1DE980B19944\", \"attached\": false}",
+  "boot: {\"reinstalled\": false}",
+  "page_ready(type combobox + >=1 feature node): True",
+  "throttle probe: {\"after_throttle\": {\"cpu\": {\"ms\": 46.7, \"x\": true}, \"net\": {\"ms\": 55.1, \"status\": 200}}, \"baseline\": {\"cpu\": {\"ms\": 10.8, \"x\": true}, \"net\": {\"ms\": 1.8, \"status\": 200}}, \"applied\": {\"cpu_rate\": 4.0, \"latency_ms\": 50.0, \"mbps\": 10.0, \"downloadThroughput_Bps\": 1310720.0}}"
+ ]
+}

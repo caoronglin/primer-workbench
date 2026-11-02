@@ -7,7 +7,7 @@ browser — everything runs locally on your machine, no data leaves your compute
 > The supported release artifact is built from `frontend/dist` and copied into
 > `primer3/web_assets`; screenshots are intentionally not treated as a build input.
 >
-> **Security boundary:** v3.8.5 is a local-first, single-user application. Keep
+> **Security boundary:** v3.9.0 is a local-first, single-user application. Keep
 > it on `127.0.0.1`. A public or shared-network deployment requires an
 > authenticated TLS reverse proxy and request-rate/concurrency limits.
 
@@ -32,6 +32,9 @@ Architecture, FASTA indexer selection, and BLAST evidence boundaries are documen
   coordinates
 - **Batch Design** — Design primers for hundreds of sequences at once with
   progress tracking and Excel/CSV export
+- **Gene ID → CDS** — Extract the longest spliced CDS from the selected FASTA
+  and GFF3/GTF, or choose a transcript explicitly; reverse-complement minus
+  strands and copy/download FASTA with reference and annotation provenance
 - **Thermodynamic Analysis** — Hairpin, homodimer, heterodimer, and 3'-end
   stability calculations
 - **Sequence Tools** — Reverse complement, translation, ORF finding, promoter
@@ -164,6 +167,19 @@ primer
 The application starts on `http://127.0.0.1:8000` and opens your browser
 automatically.
 
+#### Optional extra: virtual cloning check
+
+The cloning check (virtual restriction digestion) uses Biopython's enzyme
+catalogue, which ships as the `cloning` extra:
+
+```bash
+pip install -e ".[cloning]"
+```
+
+It is also in `requirements.txt`, so the container and portable builds include
+it. Without it the app still runs: the cloning page reports the enzyme library
+as unavailable instead of showing an empty digestion.
+
 ### Option 2: Docker Compose
 
 ```bash
@@ -202,8 +218,10 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 | `PRIMER_WEB_PORT`        | `8000`             | Bind port for the CLI/uvicorn entries. The Docker image listens on a fixed internal `8000`; change the host mapping in `docker-compose.yml` instead |
 | `PRIMER_DATA_DIR`        | `./primer-data`    | Directory for uploads, jobs, and state     |
 | `PRIMER_LOCAL_DATA_ROOT` | (unset)            | Optional separate host directory for reference/template files; blank values use `PRIMER_DATA_DIR/local-data`, not the working directory |
-| `PRIMER_MAX_UPLOAD_SIZE` | `4294967296`       | Max storage upload size in bytes (4 GiB)  |
-| `PRIMER_MAX_PARSE_SIZE`  | `67108864`         | Max parser input in memory (64 MiB); must not exceed upload size |
+| `PRIMER_MAX_UPLOAD_SIZE` | `8589934592`       | Max storage upload size in bytes (8 GiB)  |
+| `PRIMER_MAX_PARSE_SIZE`  | `268435456`        | Max parser input in memory (256 MiB); must not exceed upload size |
+| `PRIMER_MAX_EXPANDED_SIZE` | `8589934592`     | Max bytes one compressed upload may decompress to (8 GiB); must not be smaller than the parse limit |
+| `PRIMER_MAX_COMPRESSION_RATIO` | `200`         | Max expanded/compressed byte ratio for one compressed upload |
 | `PRIMER_CHUNK_SIZE`      | `4194304`          | Chunk size in bytes for chunked uploads (4 MiB) |
 | `PRIMER_MAX_WORKERS`     | `4`                | Concurrent persisted-job workers            |
 | `PRIMER_JOB_QUEUE_SIZE`  | `32`               | Pending jobs admitted beyond active workers|
@@ -212,6 +230,9 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 | `PRIMER_JOB_PROGRESS_PERSIST_INTERVAL` | `0.25` | Minimum seconds between progress snapshots |
 | `PRIMER_CLEANUP_INTERVAL_SECONDS` | `3600` | Periodic retention sweep interval for abandoned uploads and window caches; `0` disables the periodic sweep (startup still sweeps) |
 | `PRIMER_BOWTIE_WINDOW_CACHE_LIMIT` | `64` | Newest cached 10 KB Bowtie window indexes kept per genome; `0` disables pruning |
+| `PRIMER_INDEX_CACHE_TTL_SECONDS` | `30` | In-process reuse of a validated FASTA index between coordinate reads (the one-time payload SHA fingerprint is cached separately). `0` disables the index-level cache |
+| `PRIMER_FEATURE_CACHE_MAX_MB` | `512` | Resident feature-partition cache budget in MiB for whole-partition reads. Coordinate-window queries use the persisted byte-offset `window_index/` instead and do not need the partition resident; `1024` also keeps large repeat partitions resident for full scans, `0` disables residency |
+| `PRIMER_GENE_CDS_MAX_IN_MEMORY_CDS_ROWS` | `500000` | CDS rows one Gene CDS extraction may hold in memory in a single pass. When the annotation store's published CDS row count (partition manifest `type_counts`, otherwise the complete type histogram) exceeds it, extraction re-scans: pass one keeps only gene/transcript rows, pass two collects only this gene's CDS rows, and the assembled FASTA is unchanged. `0` always uses the two-pass (minimum-memory) path; a store without published counts stays on the single pass |
 | `PRIMER_JOB_TTL_HOURS` | `168` | Terminal history retention period; `0` disables TTL pruning |
 | `PRIMER_UPLOAD_TTL_HOURS` | `72` | Retention period for abandoned upload sessions |
 | `PRIMER_JOB_HISTORY_MAX_RECORDS` | `500` | Maximum retained terminal records; `0` disables the cap |
@@ -225,7 +246,7 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 | `PRIMER_FASTA_INDEXER`   | `auto`             | `samtools` → `seqkit` → Python fallback   |
 | `PRIMER_SAMTOOLS_BIN`    | (auto-detect)      | Optional path to bundled/system `samtools` |
 | `PRIMER_SEQKIT_BIN`      | (auto-detect)      | Optional path to bundled/system `seqkit`   |
-| `PRIMER_BLASTN_BIN`      | (auto-detect)      | Optional path to `blastn` executable       |
+| `PRIMER_BLASTN_BIN`      | (auto-detect)      | Optional path to `blastn` executable. `PRIMER_BLAST_BIN` is still accepted as a legacy alias (the canonical name wins) |
 | `PRIMER_MAKEBLASTDB_BIN` | (auto-detect)      | Optional path to `makeblastdb` executable  |
 | `PRIMER_OPEN_BROWSER`    | `true`             | Open browser on startup (CLI entry)        |
 | `PRIMER_THERMO_CACHE_SIZE` | `10000`          | Thermodynamic calculation cache size. `PRIMER_THERMO_CACHE` is still accepted as a legacy alias |
@@ -239,7 +260,7 @@ file in the working directory. Copy `.env.example` to `.env` to get started:
 
 ### Prerequisites
 
-- Python 3.14+ (the release and Cython target)
+- Python 3.14+ (3.14 and 3.15 locally verified; 3.14 remains the release target)
 - Node.js 22+ (supported LTS)
 - C compiler (gcc/clang) if building Cython extensions from source
 - Bowtie 1 (`bowtie` and `bowtie-build`) for mismatch scoring; the UI continues without it and reports the unavailable status
@@ -275,11 +296,12 @@ The backend API is available at `http://127.0.0.1:8000`.
 ```bash
 cd frontend
 
-# Install dependencies
-npm install
+# Install dependencies (pnpm is the only supported package manager;
+# the version is pinned by package.json `packageManager`)
+pnpm install
 
 # Start dev server (proxies API requests to backend at :8000)
-npm run dev
+pnpm run dev
 ```
 
 The Vite dev server runs at `http://127.0.0.1:5173` with hot module replacement.
@@ -289,8 +311,8 @@ To build the frontend for production:
 
 ```bash
 cd frontend
-npm ci
-npm run build
+pnpm install --frozen-lockfile
+pnpm run build
 cd ..
 node scripts/sync-web-assets.mjs
 ```
@@ -307,9 +329,9 @@ python -m pytest tests/ -q
 
 # Frontend release test gate
 cd frontend
-npm ci
-npm run lint
-npm run test:run
+pnpm install --frozen-lockfile
+pnpm run lint
+pnpm run test:run
 ```
 
 ---
@@ -417,12 +439,12 @@ The application can be packaged as a standalone desktop executable using
 
 ```bash
 # Build the canonical frontend bundle and copy it into the Python package
-(cd frontend && npm ci && npm run build)
+(cd frontend && pnpm install --frozen-lockfile && pnpm run build)
 node scripts/sync-web-assets.mjs
 
 # Use the build-system versions required by pyproject.toml, then install the pinned release tool
 pip install --upgrade "setuptools>=84.0.0" "wheel>=0.48.0"
-pip install "pyinstaller==6.22.1"
+pip install "pyinstaller==6.22.3"
 
 # Fetch/validate the host-platform BLAST+ archive into bin/blast/.
 python scripts/prepare_tools.py
@@ -435,7 +457,7 @@ pyinstaller packaging/primer-backend.spec --clean --noconfirm
 
 The resulting binary is placed in `dist/primer-backend/primer-backend`.
 Run its `--help` smoke check before publishing, and run frontend tests after
-installing frontend dependencies with `npm ci`. Platform-native portable
+installing frontend dependencies with `pnpm install --frozen-lockfile`. Platform-native portable
 carriers are built by `scripts/build-portable.sh` (Linux),
 `scripts/build-portable-macos.sh` (macOS), and
 `scripts\build-portable-win.bat` (Windows). Each first runs
@@ -492,6 +514,8 @@ Key API endpoints (prefixed with `/api/v1`):
 | POST | `/batch/design` | Submit batch design job |
 | GET | `/batch/{id}` | Get batch job status/results |
 | GET | `/presets` | List presets |
+| GET | `/cloning/enzymes` | Enzyme catalogue with the cut notation this build can stand behind |
+| POST | `/cloning/digest` | Virtual restriction digestion (cloning check) |
 | GET | `/genome/resources` | List packaged FASTA/GFF3 reference manifests |
 | POST | `/genome/resources/{id}/install` | Install and index a bundled reference as a Host job |
 | POST | `/genomes` | Direct genome FASTA upload and indexing job |
@@ -517,8 +541,8 @@ match every historical Primer3Web v1 behavior.
 
 The `Dockerfile` uses a three-stage build:
 
-1. **node-builder** (`node:22-alpine`) — Installs npm dependencies and runs
-   `npm run build` to produce static assets in `primer3/web_assets/`.
+1. **node-builder** (`node:26.13.0-alpine`) — Installs pnpm dependencies and runs
+   `pnpm run build` to produce static assets in `primer3/web_assets/`.
 2. **python-builder** (`python:3.14-slim`) — Installs build-essential, builds
    libprimer3 from source via `make`, compiles Cython C extensions from
    pre-generated `.c` files using the repository `setup.py`, and pip-installs

@@ -1,0 +1,10 @@
+{
+ "stage": "stage1-cdp-check",
+ "generated_at": "2026-10-19 19:55:48 CST",
+ "websocket_connected": false,
+ "product": "Chrome/154.0.8037.92",
+ "protocolVersion": "1.3",
+ "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+ "ok": false,
+ "error": "CDPError: Runtime.evaluate: {'code': -32601, 'message': \"'Runtime.evaluate' wasn't found\"}"
+}

@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, cleanup } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen, cleanup, waitFor } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { apiClient } from "@/shared/api/client"
 import { LanguageProvider } from "@/shared/lib/i18n"
 import GenomeContextPanel, { serializeSvgForExport } from "./GenomeContextPanel"
+import PrimerDesignPage from "./PrimerDesignPage"
 import { findA11yViolations } from "@/test-utils/a11y"
 
 const context = {
@@ -55,7 +58,7 @@ describe("GenomeContextPanel", () => {
     )
 
     expect(screen.queryByText("mRNA status")).toBeNull()
-    expect(screen.queryByText("Gene annotation")).toBeNull()
+    expect(container.querySelector('[aria-label="gene-alpha"]')).toBeTruthy()
     expect(screen.queryByText(/Hover over a gene/)).toBeNull()
     expect(screen.queryByText(/10KB window/)).toBeNull()
     const titles = [...container.querySelectorAll("title")].map((node) => node.textContent)
@@ -328,9 +331,10 @@ describe("GenomeContextPanel", () => {
     )
 
     // 2026-09-10 design: one merged structure row per gene; only the
-    // priority transcript (source order) contributes parts.
-    expect(container.querySelector('[data-feature-id="tx2-cds"]')).toBeTruthy()
-    expect(container.querySelector('[data-feature-id="tx1-cds"]')).toBeNull()
+    // priority transcript (source order) contributes parts to the structure.
+    // (The non-priority tx1-cds still appears on its own custom track.)
+    expect(container.querySelector('[aria-label="tx2 structure"] [data-feature-id="tx2-cds"]')).toBeTruthy()
+    expect(container.querySelector('[aria-label="tx2 structure"] [data-feature-id="tx1-cds"]')).toBeNull()
     const titles = [...container.querySelectorAll("title")].map((node) => node.textContent)
     expect(titles).toContain("5′UTR 100-250")
     expect(titles).toContain("3′UTR 750-900")
@@ -371,12 +375,13 @@ describe("GenomeContextPanel", () => {
       </LanguageProvider>,
     )
 
-    const showRepeatButton = screen.getByText(/Show repeats/i)
-    expect(showRepeatButton).toBeTruthy()
-    fireEvent.click(showRepeatButton)
+    // The TE / repeat track is visible by default; no toggle click is needed.
+    expect(screen.getByText(/Hide repeats/i)).toBeTruthy()
 
     expect(screen.getAllByText("TE / repeat").length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByRole("status").textContent).toContain("more than 500 TE annotations")
+    // P2-f retired the "more than 500" claim: the repeat track pages now, so the
+    // notice states that records outside the current page are not on the map.
+    expect(screen.getByRole("status").textContent).toContain("TE / repeat annotations in this window are paged")
     const repeat = container.querySelector('[aria-label="TE / repeat: Gypsy42"]')
     expect(repeat?.getAttribute("tabindex")).toBe("0")
     expect(repeat?.getAttribute("role")).toBe("button")
@@ -411,9 +416,8 @@ describe("GenomeContextPanel", () => {
       </LanguageProvider>,
     )
 
-    const showRepeatButton = screen.getByText(/Show repeats/i)
-    expect(showRepeatButton).toBeTruthy()
-    fireEvent.click(showRepeatButton)
+    // The TE / repeat track is visible by default; no toggle click is needed.
+    expect(screen.getByText(/Hide repeats/i)).toBeTruthy()
 
     const repeatNodes = [...container.querySelectorAll('[data-feature-id^="dense-"]')]
     expect(repeatNodes).toHaveLength(55)
@@ -493,7 +497,7 @@ describe("GenomeContextPanel", () => {
     expect(onSelectPairId).toHaveBeenCalledWith(0)
   })
 
-  it("renders collapsible sections and lazy-mounts primer detail map", () => {
+  it("draws annotation tracks inside the map instead of separate columns", () => {
     const { container } = render(
       <LanguageProvider initialLang="en">
         <GenomeContextPanel
@@ -511,13 +515,13 @@ describe("GenomeContextPanel", () => {
     expect(container.querySelector('[data-primer-row="0"]')).toBeTruthy()
     expect(screen.queryByRole("list", { name: "Candidate summaries" })).toBeNull()
 
-    // The nearby-genes section is expanded by default; it still collapses.
-    const nearbySection = container.querySelector("#nearby-genes-section")
-    expect(nearbySection?.textContent).toContain("No annotation in the window.")
-    fireEvent.click(screen.getByRole("button", { name: "Nearby genes & transcripts" }))
+    // Annotation categories are no longer separate card columns above the
+    // map: the map is the single annotation surface.
+    expect(screen.getByTestId("genome-context-map")).toBeTruthy()
     expect(container.querySelector("#nearby-genes-section")).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: "Nearby genes & transcripts" }))
-    expect(container.querySelector("#nearby-genes-section")?.textContent).toContain("No annotation in the window.")
+    expect(container.querySelector("#repeat-details-section")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Nearby genes & transcripts" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Repeat risk|Repeat sequences/i })).toBeNull()
   })
 
   it("renders no selection when the selected ID is missing (T03: no first-item fallback)", () => {
@@ -632,7 +636,7 @@ describe("GenomeContextPanel", () => {
     expect(box).toBeTruthy()
   })
 
-  it("T05: 51st repeat list item opens a persistent detail and Esc restores focus", () => {
+  it("T05: dense repeat overlays beyond the focus bound still open persistent details", () => {
     const repeatFeatures = Array.from({ length: 55 }, (_, index) => ({
       feature_id: `dense-${index}`,
       annotation_track: "repeat",
@@ -647,14 +651,12 @@ describe("GenomeContextPanel", () => {
       </LanguageProvider>,
     )
 
-    // Expand the repeat detail section (independent of the track switch —
-    // the toggle reads "Repeat risk" while the track is hidden).
-    fireEvent.click(screen.getByRole("button", { name: /Repeat risk|Repeat sequences/i }))
-    const listButtons = container.querySelectorAll("#repeat-details-section button[type='button']")
-    const item51 = listButtons[50]
+    // The TE track is on by default, so the 51st overlay is reachable even
+    // though it is beyond the keyboard focus bound.
+    const item51 = container.querySelector('[data-feature-id="dense-50"]')
     expect(item51).toBeTruthy()
+    expect(item51.getAttribute("aria-hidden")).toBe("true")
 
-    // Click (also covers native Enter/Space which dispatch click)
     fireEvent.click(item51)
     const dialog = screen.getByRole("dialog")
     expect(dialog.textContent).toContain("TE-50")
@@ -663,13 +665,11 @@ describe("GenomeContextPanel", () => {
     // close handler on CardContent (B1/C04).
     expect(screen.getByRole("dialog")).toBeTruthy()
 
-    // Esc closes and restores focus to the originating list button.
     fireEvent.keyDown(dialog, { key: "Escape" })
     expect(screen.queryByRole("dialog")).toBeNull()
-    expect(document.activeElement).toBe(item51)
   })
 
-  it("T06: gene list details share the same event chain and internal clicks keep the dialog open", () => {
+  it("T06: pinned annotation details survive internal clicks and close on blank map click", () => {
     const { container } = render(
       <LanguageProvider initialLang="en">
         <GenomeContextPanel
@@ -682,10 +682,10 @@ describe("GenomeContextPanel", () => {
         />
       </LanguageProvider>,
     )
-    // The gene section is expanded by default, so the list is already mounted.
-    const geneButton = container.querySelector("#nearby-genes-section button[type='button']")
-    expect(geneButton).toBeTruthy()
-    fireEvent.click(geneButton)
+    // The gene track is drawn on the map, so its detail is reachable there.
+    const gene = container.querySelector('[aria-label="gene-alpha"]')
+    expect(gene).toBeTruthy()
+    fireEvent.click(gene)
     expect(screen.getByRole("dialog")).toBeTruthy()
 
     // Clicks inside the pinned dialog (text selection / copy area) do not
@@ -693,24 +693,20 @@ describe("GenomeContextPanel", () => {
     fireEvent.click(screen.getByRole("dialog"))
     expect(screen.getByRole("dialog")).toBeTruthy()
 
-    // A click on the blank card area closes the detail.
+    // A click on the blank map area closes the detail.
     fireEvent.click(container.querySelector("[data-testid='genome-context-map']"))
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
-  it("T07: repeat demand follows track visibility or detail list, not both-off", () => {
+  it("T07: repeat demand follows the panel coordinate and the legend reports honest empty state", () => {
     const onRepeatDemandChange = vi.fn()
-    const repeats = [
-      { feature_id: "te-a", annotation_track: "repeat", type: "repeat_region", start: 100, end: 200, attributes: { Name: "TE-A" } },
-      { feature_id: "te-b", annotation_track: "repeat", type: "repeat_region", start: 300, end: 380, attributes: { Name: "TE-B" } },
-    ]
-    const { container, rerender } = render(
+    const { rerender } = render(
       <LanguageProvider initialLang="en">
         <GenomeContextPanel
           context={context}
           coordinateMode
           coordinateOffset={0}
-          repeatFeatures={repeats}
+          repeatFeatures={[]}
           pairs={[pair]}
           selectedPairId={0}
           onRepeatDemandChange={onRepeatDemandChange}
@@ -718,23 +714,12 @@ describe("GenomeContextPanel", () => {
         />
       </LanguageProvider>,
     )
-    // Both closed → no detailed data needed.
-    expect(onRepeatDemandChange).toHaveBeenLastCalledWith(false)
-
-    // Opening the detail list creates demand without the track.
-    fireEvent.click(screen.getByRole("button", { name: /Repeat risk|Repeat sequences/i }))
+    // The TE track needs detailed data as soon as the panel has a coordinate;
+    // no track/detail toggle gates the request anymore.
     expect(onRepeatDemandChange).toHaveBeenLastCalledWith(true)
+
     // Honest state: "not loaded", never "no repeat risk" (H-A.8).
-    const sectionBody = container.querySelector("#repeat-details-section")
-    expect(sectionBody.textContent).toContain("not loaded")
-    fireEvent.click(screen.getByRole("button", { name: /Repeat risk|Repeat sequences/i }))
-
-    // The track switch alone also creates demand.
-    const trackToggle = screen.getByText(/Show repeats/i)
-    fireEvent.click(trackToggle)
-    expect(onRepeatDemandChange).toHaveBeenLastCalledWith(true)
-    fireEvent.click(screen.getByText(/Hide repeats/i))
-    expect(onRepeatDemandChange).toHaveBeenLastCalledWith(false)
+    expect(screen.getByText(/not loaded/i)).toBeTruthy()
 
     // After a fetch, an empty window may legitimately say "no repeats".
     rerender(
@@ -743,7 +728,7 @@ describe("GenomeContextPanel", () => {
           context={context}
           coordinateMode
           coordinateOffset={0}
-          repeatFeatures={repeats}
+          repeatFeatures={[]}
           pairs={[pair]}
           selectedPairId={0}
           onRepeatDemandChange={onRepeatDemandChange}
@@ -751,66 +736,64 @@ describe("GenomeContextPanel", () => {
         />
       </LanguageProvider>,
     )
-    fireEvent.click(screen.getByRole("button", { name: /Repeat risk|Repeat sequences/i }))
-    const arrivedBody = container.querySelector("#repeat-details-section")
-    expect(arrivedBody.textContent).not.toContain("not loaded")
+    expect(screen.queryByText(/not loaded/i)).toBeNull()
   })
 
-  it("T12: nearby list paginates over every transcript record, not only the first per gene", () => {
-    const features = [
-      { feature_id: "gene-multi", type: "gene", start: 100, end: 2000, attributes: { ID: "gene-multi" } },
-      ...Array.from({ length: 25 }, (_, i) => ({
-        feature_id: `tx-${String(i).padStart(2, "0")}`,
-        type: "mRNA",
-        start: 100 + i,
-        end: 2000,
-        attributes: { ID: `tx-${String(i).padStart(2, "0")}`, Parent: "gene-multi" },
-      })),
-    ]
+
+
+
+
+  it("draws a custom annotation category as its own track inside the map", () => {
     const { container } = render(
       <LanguageProvider initialLang="en">
-        <GenomeContextPanel context={context} coordinateMode coordinateOffset={0} features={features} pairs={[pair]} selectedPairId={0} />
-      </LanguageProvider>,
-    )
-    // The gene section is expanded by default; the transcript list is paged.
-    const section = container.querySelector("#nearby-genes-section")
-    // First page shows 20 of the 25 transcript records plus the count line.
-    expect(section.textContent).toContain("Loaded transcripts 20/25")
-    const firstPageIds = [...section.querySelectorAll("button[type='button']")].map((b) => b.textContent)
-    expect(firstPageIds.some((text) => text.includes("tx-00"))).toBe(true)
-    expect(firstPageIds.some((text) => text.includes("tx-24"))).toBe(false)
-
-    // Load more reveals the rest of the window records.
-    fireEvent.click(screen.getByRole("button", { name: "Load more transcripts" }))
-    expect(container.querySelector("#nearby-genes-section").textContent).toContain("25/25")
-    expect(container.querySelector("#nearby-genes-section").textContent).toContain("tx-24")
-  })
-
-  it("T12b: the default-expanded gene list is paged instead of rendering every gene", () => {
-    const features = Array.from({ length: 25 }, (_, i) => ({
-      feature_id: `gene-${String(i).padStart(2, "0")}`,
-      type: "gene",
-      start: 100 + i * 10,
-      end: 300 + i * 10,
-      attributes: { ID: `gene-${String(i).padStart(2, "0")}` },
-    }))
-    const { container } = render(
-      <LanguageProvider initialLang="en">
-        <GenomeContextPanel context={context} coordinateMode coordinateOffset={0} features={features} pairs={[pair]} selectedPairId={0} />
+        <GenomeContextPanel
+          context={context}
+          coordinateMode
+          coordinateOffset={0}
+          features={[
+            { feature_id: "gene-alpha", type: "gene", start: 100, end: 900, attributes: { ID: "gene-alpha" } },
+            { feature_id: "conservation-1", name: "phastCons", annotation_track: "conservation", type: "conservation_score", start: 200, end: 400, attributes: { ID: "conservation-1" } },
+          ]}
+          pairs={[pair]}
+          selectedPairId={0}
+        />
       </LanguageProvider>,
     )
 
-    // Expanded by default without a click, but bounded to the first page.
-    const section = container.querySelector("#nearby-genes-section")
-    expect(section).toBeTruthy()
-    expect(section.textContent).toContain("Loaded genes 20/25")
-    const labels = [...section.querySelectorAll("button[type='button']")].map((node) => node.textContent)
-    expect(labels.filter((text) => text.includes("gene-")).length).toBe(20)
-    expect(labels.some((text) => text.includes("gene-24"))).toBe(false)
+    // A non-gene/transcript/repeat category gets its own SVG track keyed by
+    // its annotation track, aligned to the shared genomic axis.
+    const track = container.querySelector('svg [role="group"][aria-label="conservation"]')
+    expect(track).toBeTruthy()
+    expect(track.textContent).toContain("conservation")
 
-    fireEvent.click(screen.getByRole("button", { name: "Load more genes" }))
-    expect(container.querySelector("#nearby-genes-section").textContent).toContain("25/25")
-    expect(container.querySelector("#nearby-genes-section").textContent).toContain("gene-24")
+    const feature = container.querySelector('[data-feature-id="conservation-1"]')
+    expect(feature).toBeTruthy()
+    expect(feature.querySelector("title").textContent).toContain("phastCons")
+    expect(feature.querySelector("title").textContent).toContain("200-400")
+
+    fireEvent.click(feature)
+    expect(screen.getByRole("dialog").textContent).toContain("phastCons")
+  })
+
+  it("gives a protein-family custom track a distinct tone", () => {
+    const { container } = render(
+      <LanguageProvider initialLang="en">
+        <GenomeContextPanel
+          context={context}
+          coordinateMode
+          coordinateOffset={0}
+          features={[
+            { feature_id: "protein-1", name: "polypeptide", annotation_track: "polypeptide", type: "polypeptide", start: 300, end: 600, attributes: { ID: "protein-1" } },
+          ]}
+          pairs={[]}
+        />
+      </LanguageProvider>,
+    )
+
+    const feature = container.querySelector('[data-feature-id="protein-1"]')
+    expect(feature).toBeTruthy()
+    expect(feature.querySelector("rect").getAttribute("class")).toContain("fill-warning/60")
+    expect(container.querySelector('svg [role="group"][aria-label="polypeptide"]')).toBeTruthy()
   })
 
   it("shows unresolved parent when parent ID cannot be resolved", () => {
@@ -849,5 +832,152 @@ describe("GenomeContextPanel", () => {
     )
     const violations = await findA11yViolations(container)
     expect(violations).toEqual([])
+  })
+})
+
+// The hovered / pinned feature detail is the one piece of the panel that
+// outlives the rows behind it: it holds a text snapshot taken when the feature
+// was clicked. Coordinates alone cannot say when that snapshot stops being
+// true — a second genome and a re-published annotation of the same genome both
+// serve the same window coordinates with different rows — so the scope the
+// panel is looking at has to be part of the identity, and the owner has to hand
+// it over. See the PrimerDesignPage call-chain test below for the wiring.
+describe("GenomeContextPanel detail scope", () => {
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  const gene = (id, name) => ({ feature_id: id, type: "gene", start: 500, end: 900, attributes: { ID: id, Name: name } })
+  const tree = (props) => (
+    <LanguageProvider initialLang="en">
+      <GenomeContextPanel context={context} coordinateMode coordinateOffset={0} pairs={[pair]} selectedPairId={0} {...props} />
+    </LanguageProvider>
+  )
+
+  it("releases the pinned detail when the scope genome changes at the same coordinate", () => {
+    const { container, rerender } = render(tree({ scopeKey: "gA|rev1", features: [gene("gene-alpha", "Alpha gene")] }))
+
+    fireEvent.click(container.querySelector('[aria-label="gene-alpha"]'))
+    expect(screen.getByRole("dialog")).toBeTruthy()
+
+    // Same window, same coordinates, different genome. The coordinates are not
+    // what moved, so a coordinate-only release rule leaves a text snapshot of
+    // the previous genome's annotation standing over the new one's map.
+    rerender(tree({ scopeKey: "gB|rev1", features: [gene("gene-beta", "Beta gene")] }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("releases the pinned detail when the annotation revision behind the scope changes", () => {
+    const { container, rerender } = render(tree({ scopeKey: "gA|rev1", features: [gene("gene-alpha", "Alpha gene")] }))
+
+    fireEvent.click(container.querySelector('[aria-label="gene-alpha"]'))
+    expect(screen.getByRole("dialog").textContent).toContain("Alpha gene")
+
+    // The window is untouched — the annotation store under it was republished,
+    // so the same coordinates now serve a different set of rows.
+    rerender(tree({ scopeKey: "gA|rev2", features: [gene("gene-beta", "Beta gene")] }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("keeps the pinned detail across a page flip inside the same scope", () => {
+    const { container, rerender } = render(tree({ scopeKey: "gA|rev1", features: [gene("gene-alpha", "Alpha gene")] }))
+
+    fireEvent.click(container.querySelector('[aria-label="gene-alpha"]'))
+    expect(screen.getByRole("dialog")).toBeTruthy()
+
+    // The other half of the rule: paging inside one scope replaces the rows but
+    // not the window they describe, so the pinned detail stays (T06 covers the
+    // internal-click case).
+    rerender(tree({ scopeKey: "gA|rev1", features: [gene("gene-gamma", "Gamma gene")] }))
+    expect(screen.getByRole("dialog").textContent).toContain("Alpha gene")
+  })
+
+  it("keeps the previous behaviour for a caller that owns no scope", () => {
+    const { container, rerender } = render(tree({ features: [gene("gene-alpha", "Alpha gene")] }))
+
+    fireEvent.click(container.querySelector('[aria-label="gene-alpha"]'))
+    expect(screen.getByRole("dialog")).toBeTruthy()
+
+    rerender(tree({ features: [gene("gene-beta", "Beta gene")] }))
+    expect(screen.getByRole("dialog").textContent).toContain("Alpha gene")
+  })
+})
+
+// Owner wiring. The tests above fix the panel's contract; this one fails unless
+// PrimerDesignPage actually keeps that contract alive, which no prop-level test
+// can see. So the real page, the real hooks and a real QueryClient run here and
+// only the transport (`apiClient.get`) is replaced — the annotation re-publish
+// is driven the way the app is driven: the catalog revision changes, and the
+// query that owns it is refetched.
+describe("PrimerDesignPage hands the context panel a real scope", () => {
+  const DRAFT_KEY = "primer3-design-draft-v1"
+  const GENOME = { genome_id: "gA", name: "ref-a.fa", indexed: true, seqids: ["chr1"], sequence_count: 1 }
+  const WINDOW = { seqid: "chr1", start: 0, end: 10000, length: 10000, sequence: "ACGT".repeat(2500), position: 5000, target_start: 4999 }
+  const annotationPage = (id, name) => ({
+    items: [{ feature_id: id, seqid: "chr1", type: "gene", start: 501, end: 900, attributes: { ID: id, Name: name } }],
+    total: 1, offset: 0, limit: 500, page: 1, page_size: 500, total_pages: 1, has_more: false,
+    annotation_context: { ancestors_included: 0, unresolved_parent_ids: [], complete: true },
+  })
+  const catalog = (revision) => ({
+    genome_id: GENOME.genome_id, genome_name: GENOME.name, track: "reference", seqid: "chr1",
+    annotation_revision: revision, types: [{ type: "gene", count: 1 }], total: 1,
+    available: true, rebuild_required: false, note: "",
+  })
+
+  let store
+
+  beforeEach(() => {
+    store = { revision: "gff:first" }
+    vi.spyOn(apiClient, "get").mockImplementation((url) => {
+      const { pathname } = new URL(url, "http://x")
+      if (pathname.endsWith("/region")) return Promise.resolve(WINDOW)
+      if (pathname.endsWith("/feature-types")) return Promise.resolve(catalog(store.revision))
+      if (pathname.endsWith("/features")) {
+        return Promise.resolve(store.revision === "gff:first"
+          ? annotationPage("g-alpha", "Alpha gene")
+          : annotationPage("g-beta", "Beta gene"))
+      }
+      if (pathname === "/api/v1/genomes") return Promise.resolve({ genomes: [GENOME] })
+      return Promise.resolve(GENOME)
+    })
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+    localStorage.clear()
+  })
+
+  it("releases a pinned feature when the annotation under the window is re-published", async () => {
+    // The page restores its design draft from localStorage, so seeding one puts
+    // the workspace straight into a genome context — the same state a refresh
+    // restores, without driving the form.
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      genome_id: GENOME.genome_id, coordinate_mode: true, coordinate_seqid: "chr1", coordinate_position: "5000",
+    }))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
+    const view = render(
+      <QueryClientProvider client={client}>
+        <LanguageProvider initialLang="en">
+          <PrimerDesignPage />
+        </LanguageProvider>
+      </QueryClientProvider>,
+    )
+
+    await waitFor(() => expect(view.container.querySelector('[aria-label="g-alpha"]')).toBeTruthy(), { timeout: 5000 })
+    await act(async () => { fireEvent.click(view.container.querySelector('[aria-label="g-alpha"]')) })
+    expect(screen.getByRole("dialog").textContent).toContain("Alpha gene")
+
+    // Re-publish the annotation: same genome, same window, same coordinates,
+    // a new catalog revision and therefore a different feature page. Nothing
+    // about the coordinates changed, so a release rule that only watches them
+    // leaves "Alpha gene" standing over the map that no longer holds it.
+    store.revision = "gff:second"
+    await act(async () => { await client.invalidateQueries({ queryKey: ["genomes", GENOME.genome_id, "feature-types"] }) })
+    await waitFor(() => expect(view.container.querySelector('[aria-label="g-beta"]')).toBeTruthy(), { timeout: 5000 })
+    expect(screen.queryByRole("dialog")).toBeNull()
+
+    client.clear()
   })
 })

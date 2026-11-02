@@ -15,6 +15,7 @@ import {
   useMemo,
   useState,
 } from "react"
+import { ACCENT_STORAGE_KEY, applyAccentPalette, normalizeAccentColor } from "@/shared/lib/accentPalette"
 
 const STORAGE_KEY = "primer3-theme"
 const ThemeContext = createContext({
@@ -22,6 +23,9 @@ const ThemeContext = createContext({
   resolvedTheme: "light",
   setTheme: () => {},
   toggleTheme: () => {},
+  accentColor: null,
+  setAccentColor: () => {},
+  resetAccentColor: () => {},
 })
 
 function getSystemTheme() {
@@ -40,6 +44,12 @@ function readStoredTheme() {
     /* ignore */
   }
   return getSystemTheme()
+}
+
+function readStoredAccentColor() {
+  if (typeof window === "undefined") return null
+  try { return normalizeAccentColor(window.localStorage.getItem(ACCENT_STORAGE_KEY)) }
+  catch { return null }
 }
 
 function applyThemeClass(theme) {
@@ -73,6 +83,7 @@ function updateMetaThemeColor(theme) {
 
 export function ThemeProvider({ children, defaultTheme }) {
   const [theme, setThemeState] = useState(() => defaultTheme || readStoredTheme())
+  const [accentColor, setAccentColorState] = useState(readStoredAccentColor)
 
   // Apply class + persist + sync meta
   useEffect(() => {
@@ -84,6 +95,17 @@ export function ThemeProvider({ children, defaultTheme }) {
       /* ignore */
     }
   }, [theme])
+
+  // Preserve status semantics while applying only branded accent tokens.
+  useEffect(() => {
+    applyAccentPalette(document.documentElement, accentColor, theme)
+    try {
+      if (accentColor) window.localStorage.setItem(ACCENT_STORAGE_KEY, accentColor)
+      else window.localStorage.removeItem(ACCENT_STORAGE_KEY)
+    } catch {
+      /* Persistent storage may be disabled; preview still works. */
+    }
+  }, [accentColor, theme])
 
   // React to system preference changes (only when user hasn't set an explicit value
   // that differs from the system theme at load time is already applied; we follow
@@ -119,9 +141,16 @@ export function ThemeProvider({ children, defaultTheme }) {
     setThemeState((prev) => (prev === "dark" ? "light" : "dark"))
   }, [])
 
+  const setAccentColor = useCallback((value) => {
+    const normalized = normalizeAccentColor(value)
+    if (normalized) setAccentColorState(normalized)
+  }, [])
+
+  const resetAccentColor = useCallback(() => setAccentColorState(null), [])
+
   const value = useMemo(
-    () => ({ theme, resolvedTheme: theme, setTheme, toggleTheme }),
-    [theme, setTheme, toggleTheme],
+    () => ({ theme, resolvedTheme: theme, setTheme, toggleTheme, accentColor, setAccentColor, resetAccentColor }),
+    [theme, setTheme, toggleTheme, accentColor, setAccentColor, resetAccentColor],
   )
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

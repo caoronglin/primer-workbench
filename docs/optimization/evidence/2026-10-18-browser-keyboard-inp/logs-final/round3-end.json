@@ -1,0 +1,11 @@
+{
+  "chip": "仅显示 gene",
+  "eventsAfter": 43,
+  "features": 4,
+  "focusIsTrigger": true,
+  "key": "gene",
+  "listboxOpen": false,
+  "repeatFeatureNodes": 4,
+  "triggerText": "gene (5,892)",
+  "value": "gene"
+}

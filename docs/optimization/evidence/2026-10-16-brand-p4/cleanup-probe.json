@@ -1,0 +1,9 @@
+{
+  "interval_seconds": 0.05,
+  "upload_ttl_hours": 1,
+  "expired_upload_removed": true,
+  "recent_upload_kept": true,
+  "cache_entries_remaining": 2,
+  "observed_seconds": 0.06033922299684491,
+  "scope": "accelerated cadence and aged fixtures; multi-day run remains open"
+}

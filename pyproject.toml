@@ -1,6 +1,6 @@
 [project]
 name = "primer-web"
-version = "3.8.5"
+version = "3.9.0"
 description = "Primer3 Web Workbench - local PCR/qPCR/cloning/sequencing/CDS/promoter primer design"
 readme = "README.md"
 license = "GPL-2.0-or-later"
@@ -8,13 +8,13 @@ license-files = ["primer3/src/libprimer3/LICENSE.txt"]
 requires-python = ">=3.14"
 
 dependencies = [
-    "fastapi>=0.141.1",
-    "uvicorn[standard]>=0.52.3",
-    "pydantic>=2.13.4",
-    "pydantic-settings>=2.15.0",
+    "fastapi>=0.151.0",
+    "uvicorn[standard]>=0.54.0",
+    "pydantic>=2.14.1",
+    "pydantic-settings>=2.16.0",
     "python-multipart>=0.0.32",
     "httpx>=0.28.1",
-    "pandas>=2.3.3",
+    "pandas>=3.0.6",
     "openpyxl>=3.1.5",
 ]
 
@@ -23,16 +23,32 @@ Homepage = "https://github.com/caoronglin/primer-workbench"
 Repository = "https://github.com/caoronglin/primer-workbench"
 
 [project.optional-dependencies]
+cloning = [
+    # 虚拟酶切与克隆检查的酶库。缺少它时端点返回 available:false，
+    # 而不是把空结果当成"没有位点"。
+    "biopython>=1.88",
+]
+synthesis = [
+    # 密码子/合成优化。缺少它时 /synthesis/optimize 在提交阶段就报
+    # unavailable，不会排一个注定失败的任务。求解时惰性导入，
+    # 普通引物设计路径不加载它。
+    "dnachisel>=3.2.16",
+    # 反向翻译走 numpy.random.randint，种子必须能真的控制基线。
+    "numpy>=2.5.4",
+    # 独立复核用 Biopython 重新翻译和重新找酶切位点，
+    # 不用求解器自己的说法当证据。
+    "biopython>=1.88",
+]
 dev = [
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
     "httpx>=0.28.1",
-    "ruff>=0.16.3",
-    "build>=1.5.0",
-    "pyinstaller==6.22.1",
+    "ruff>=0.17.1",
+    "build>=1.6.1",
+    "pyinstaller==6.22.3",
     # tests/test_packaging.py 需要解析 .cnb.yml，必须显式声明，
     # 否则在精简镜像（python:3.14-slim）里会以 ModuleNotFoundError 失败。
-    "pyyaml>=6.0.1",
+    "pyyaml>=6.0.3",
 ]
 
 [project.scripts]
@@ -40,7 +56,7 @@ primer = "primer3.web:main"
 primer-web = "primer3.web:main"
 
 [build-system]
-requires = ["setuptools>=84.0.0", "wheel>=0.48.0"]
+requires = ["setuptools>=84.2.0", "wheel>=0.48.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

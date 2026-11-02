@@ -116,6 +116,55 @@ def _thermo_to_dict(result: Any) -> dict[str, Any]:
         "tm_risk": _structure_risk(structure_found, tm),
         "dg_risk": _dg_risk(dg_kcal),
         "threshold_tm_c": THERMO_THRESHOLDS["max_structure_tm_c"],
+        # Explicit availability contract: a report that actually ran carries
+        # status "available". See _thermo_unavailable_report for the other side.
+        "status": "available",
+        "error": None,
+    }
+
+
+def _thermo_unavailable_report(operation: str, exc: Exception | None = None) -> dict[str, Any]:
+    """Return the explicit "evidence unavailable" thermodynamic report.
+
+    Semantics (this is the whole point of the helper):
+    * ``structure_found is None`` means "not determined"; ``False`` means
+      "measured, and no structure was found".  The old failure fallback used
+      ``structure_found=False``, which made a *failed* calculation
+      indistinguishable from a *successful* clean one once downstream code
+      re-derived ``risk``/``value`` from ``structure_found`` alone.
+    * ``status`` is ``"available"``, ``"unavailable"`` (the engine reports the
+      capability is missing) or ``"error"`` (an unexpected calculation
+      failure).  ``error`` carries a machine-readable reason, so callers never
+      have to infer the outcome from absent numbers.
+    * ``risk``/``tm_risk``/``dg_risk`` are ``"unknown"`` and must not be
+      consumed as ``"pass"``.
+    """
+    details = getattr(exc, "details", {}) or {}
+    if exc is None:
+        status = "unavailable"
+        code = f"{operation}_not_screened"
+        message = f"{operation.replace('_', ' ').capitalize()} was not evaluated."
+    elif details.get("capability") == "thermodynamics":
+        status = "unavailable"
+        code = str(details.get("reason", "thermodynamics_unavailable"))
+        message = getattr(exc, "message", str(exc))
+    else:
+        status = "error"
+        code = f"{operation}_calculation_failed"
+        message = f"{operation.replace('_', ' ').capitalize()} calculation failed."
+    return {
+        "structure_found": None,
+        "tm": None,
+        "dg": None,
+        "dg_kcal_per_mol": None,
+        "dh": None,
+        "ds": None,
+        "risk": "unknown",
+        "tm_risk": "unknown",
+        "dg_risk": "unknown",
+        "threshold_tm_c": THERMO_THRESHOLDS["max_structure_tm_c"],
+        "status": status,
+        "error": {"code": code, "message": message},
     }
 
 
@@ -218,18 +267,54 @@ def _empty_single(seq: str, params: dict[str, Any], warning: str, *, invalid: li
     }
 
 
+def _end_stability_available(report: dict[str, Any]) -> bool:
+    """Whether a 3' end-stability report carries usable engine evidence.
+
+    Reports produced before the availability contract existed have no
+    ``status`` key; they keep their previous meaning and count as available.
+    """
+    status = report.get("status")
+    return status is None or status == "available"
+
+
+def _aggregate_structure_found(*values: bool | None) -> bool | None:
+    """Combine per-side "structure found" evidence without inventing a value.
+
+    ``True`` dominates (one detected structure is enough to flag the pair),
+    then ``None`` (incomplete evidence), then ``False`` (every side measured
+    clean).  Folding ``None`` into ``False`` is exactly the dishonesty this
+    module avoids.
+    """
+    if any(value is True for value in values):
+        return True
+    if any(value is None for value in values):
+        return None
+    return False
+
+
 def _end_stability_value(report: dict[str, Any]) -> float | None:
-    dg = report.get("dg_kcal_per_mol")
-    if dg is None or not report.get("structure_found"):
-        return 0.0 if report.get("structure_found") is False else None
+    """Return the positive Primer3 end-disruption energy, or ``None``.
+
+    ``None`` means "not determined" (the measurement is unavailable/failed);
+    ``0.0`` is a *measured* result reporting no 3' end interaction.  A report
+    whose ``structure_found`` is ``None`` is unavailable and must never be
+    collapsed to the measured ``0.0``.
+    """
+    if not _end_stability_available(report):
+        return None
+    structure_found = report.get("structure_found")
+    if structure_found is None:
+        return None
+    if structure_found is False:
+        return 0.0
     # Primer3 reports duplex dG as a negative binding free energy. Its
     # PRIMER_MAX_END_STABILITY setting is the positive dG for disruption.
-    return round(abs(float(dg)), 3)
+    dg = _finite_number(report.get("dg_kcal_per_mol"))
+    return round(abs(dg), 3) if dg is not None else None
 
 
 def _end_stability_risk(report: dict[str, Any]) -> str:
-    if not report.get("structure_found"):
-        return "pass"
+    """Classify 3' end stability; unavailable evidence is never ``pass``."""
     value = _end_stability_value(report)
     if value is None:
         return "unknown"
@@ -303,14 +388,14 @@ class ThermoService:
             hairpin = _thermo_to_dict(runner.calc_hairpin(seq, **runner_params))
         except Exception as exc:
             logger.warning("calc_hairpin failed: %s", exc)
-            hairpin = {"structure_found": False, "tm": None, "dg_kcal_per_mol": None, "risk": "unknown", "dg_risk": "unknown"}
+            hairpin = _thermo_unavailable_report("hairpin", exc)
             warnings.append("Hairpin calculation was unavailable.")
 
         try:
             homodimer = _thermo_to_dict(runner.calc_homodimer(seq, **runner_params))
         except Exception as exc:
             logger.warning("calc_homodimer failed: %s", exc)
-            homodimer = {"structure_found": False, "tm": None, "dg_kcal_per_mol": None, "risk": "unknown", "dg_risk": "unknown"}
+            homodimer = _thermo_unavailable_report("homodimer", exc)
             warnings.append("Homodimer calculation was unavailable.")
 
         hairpin["severity"] = _structure_severity("hairpin", hairpin)
@@ -363,8 +448,11 @@ class ThermoService:
         rseq = _clean_sequence(right_seq)
         warnings = list(left.get("warnings", [])) + list(right.get("warnings", []))
 
-        heterodimer: dict[str, Any] = {"structure_found": False, "tm": None, "dg_kcal_per_mol": None, "risk": "unknown", "dg_risk": "unknown"}
-        if left.get("input_valid") and right.get("input_valid"):
+        valid_pair = bool(left.get("input_valid") and right.get("input_valid"))
+        # A pair that was never screened must not carry a determined "no
+        # structure" (False); the unavailable report keeps it tri-state.
+        heterodimer: dict[str, Any] = _thermo_unavailable_report("heterodimer")
+        if valid_pair:
             key = (lseq, rseq, self._params_key(**conditions))
             cached = self._get_pair_cached(key)
             if cached is not None:
@@ -377,6 +465,7 @@ class ThermoService:
                     heterodimer = _thermo_to_dict(runner.calc_heterodimer(lseq, rseq, **conditions))
                 except Exception as exc:
                     logger.warning("calc_heterodimer failed: %s", exc)
+                    heterodimer = _thermo_unavailable_report("heterodimer", exc)
                     warnings.append("Heterodimer calculation was unavailable.")
                 self._put_pair_cached(key, heterodimer)
 
@@ -423,21 +512,25 @@ class ThermoService:
                 primer_product_tm_difference_risk = "invalid_product"
                 warnings.append("Product sequence must contain at least four unambiguous A/C/G/T bases for Tm comparison.")
 
-        empty_end = {"structure_found": False, "tm": None, "dg_kcal_per_mol": None, "risk": "unknown", "dg_risk": "unknown"}
-        end_left = dict(empty_end)
-        end_right = dict(empty_end)
-        valid_pair = bool(left.get("input_valid") and right.get("input_valid"))
+        # Until a directional calculation succeeds, both reports explicitly
+        # record that the evidence is unavailable (structure_found=None)
+        # instead of claiming "no structure found". A failed calculation and a
+        # successful clean one must never render as the same adjudication.
+        end_left = _thermo_unavailable_report("end_stability_left")
+        end_right = _thermo_unavailable_report("end_stability_right")
         if valid_pair:
             runner = get_runner()
             try:
                 end_left = _thermo_to_dict(runner.calc_end_stability(lseq, rseq, **conditions))
             except Exception as exc:
                 logger.warning("calc_end_stability left failed: %s", exc)
+                end_left = _thermo_unavailable_report("end_stability_left", exc)
                 warnings.append("Left 3′ end stability calculation was unavailable.")
             try:
                 end_right = _thermo_to_dict(runner.calc_end_stability(rseq, lseq, **conditions))
             except Exception as exc:
                 logger.warning("calc_end_stability right failed: %s", exc)
+                end_right = _thermo_unavailable_report("end_stability_right", exc)
                 warnings.append("Right 3′ end stability calculation was unavailable.")
 
         end_left_dg = end_left.get("dg_kcal_per_mol") if valid_pair else None
@@ -495,12 +588,20 @@ class ThermoService:
             "end_stability_kcal_per_mol": end_value,
             "end_stability_left_kcal_per_mol": end_left_value,
             "end_stability_right_kcal_per_mol": end_right_value,
-            "end_stability_left_structure_found": end_left.get("structure_found", False) if valid_pair else None,
-            "end_stability_right_structure_found": end_right.get("structure_found", False) if valid_pair else None,
+            "end_stability_left_structure_found": end_left.get("structure_found"),
+            "end_stability_right_structure_found": end_right.get("structure_found"),
             "end_stability_left_risk": end_left_risk,
             "end_stability_right_risk": end_right_risk,
-            "end_stability_structure_found": bool(end_left.get("structure_found") or end_right.get("structure_found")) if valid_pair else None,
+            "end_stability_structure_found": _aggregate_structure_found(
+                end_left.get("structure_found"), end_right.get("structure_found")
+            ) if valid_pair else None,
             "end_stability_risk": end_risk,
+            # Explicit availability so consumers can tell "failed" apart from
+            # "screened and clean" without inferring it from missing numbers.
+            "end_stability_left_status": end_left.get("status"),
+            "end_stability_right_status": end_right.get("status"),
+            "end_stability_left_error": end_left.get("error"),
+            "end_stability_right_error": end_right.get("error"),
             "end_stability": end_left,
             "end_stability_left_report": end_left,
             "end_stability_right_report": end_right,

@@ -1,0 +1,10 @@
+{
+  "checked_files": 202,
+  "mismatches": [],
+  "scope": "version-controlled primer3/tests Python files plus the two authorized new CDS files",
+  "excluded_ignored_legacy_files": [
+    "primer3/web_legacy.py",
+    "tests/test_web.py"
+  ],
+  "legacy_note": "git archive omits these ignored historical files; they are preserved in the original workspace; the default release selector excludes legacy tests"
+}

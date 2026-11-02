@@ -1,0 +1,62 @@
+=== A4: loop device nodes ===
+ls: cannot access '/dev/loop*': No such file or directory
+exit=0
+--- /sys/block loop devices ---
+/sys/block/loop0
+/sys/block/loop1
+/sys/block/loop10
+/sys/block/loop11
+/sys/block/loop12
+/sys/block/loop13
+/sys/block/loop14
+/sys/block/loop15
+/sys/block/loop16
+/sys/block/loop17
+/sys/block/loop2
+/sys/block/loop3
+/sys/block/loop4
+/sys/block/loop5
+/sys/block/loop6
+/sys/block/loop7
+/sys/block/loop8
+/sys/block/loop9
+
+=== A4: losetup -f (find free loop) ===
+/dev/loop1 (lost)
+exit=0
+
+=== A4: losetup -a (attached) ===
+/dev/loop17 (lost): []: (/var/lib/snapd/snaps/canonical-livepatch_418.snap)
+/dev/loop8 (lost): []: (/var/lib/snapd/snaps/firefox_9036.snap)
+/dev/loop15 (lost): []: (/var/lib/snapd/snaps/snapd_28254.snap)
+/dev/loop6 (lost): []: (/var/lib/snapd/snaps/core24_2124.snap)
+/dev/loop13 (lost): []: (/var/lib/snapd/snaps/mesa-2404_1165.snap)
+/dev/loop4 (lost): []: (/var/lib/snapd/snaps/core22_2955.snap)
+/dev/loop11 (lost): []: (/var/lib/snapd/snaps/gtk-common-themes_1535.snap)
+/dev/loop2 (lost): []: (/var/lib/snapd/snaps/canonical-livepatch_414.snap)
+/dev/loop0 (lost): []: (/var/lib/snapd/snaps/bare_5.snap)
+/dev/loop9 (lost): []: (/var/lib/snapd/snaps/gnome-46-2404_164.snap)
+exit=0
+
+=== A4: losetup attach attempt on a real backing file ===
+dd_exit=0
+losetup: .tool-tmp/slowdisk-loop.img：设置回环设备失败: 没有那个文件或目录
+losetup: device node /dev/loop1 (7:1) is lost. You may use mknod(1) to recover it.
+losetup_attach_exit=0
+
+=== A4: modprobe fuse / loop ===
+exit=0
+exit=0
+
+=== A4: mknod attempt for /dev/fuse (needs CAP_MKNOD) ===
+mknod: Operation not permitted (os error 1)
+mknod_tmp_exit=$
+mknod: Operation not permitted (os error 1)
+mknod_cwd_exit=255
+
+=== A1b: direct drop_caches write attempt (no sudo) ===
+--w------- 1 nobody nogroup 0 Oct 18 21:03 /proc/sys/vm/drop_caches
+DROP_CACHES_WRITE_FAIL PermissionError [Errno 13] Permission denied: '/proc/sys/vm/drop_caches'
+
+=== A1c: /proc/sys/vm/drop_caches read value ===
+cat: /proc/sys/vm/drop_caches: Permission denied

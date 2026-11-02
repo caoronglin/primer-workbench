@@ -1,0 +1,15 @@
+import json
+import random
+import sys
+
+lazy import primer3.p3helpers
+lazy import primer3.thermoanalysis
+before = 'primer3.thermoanalysis' in sys.modules
+import primer3
+rng = random.Random(7)
+sequence = ''.join(rng.choice('ACGT') for _ in range(800))
+result = primer3.bindings.design_primers({'SEQUENCE_TEMPLATE': sequence,'SEQUENCE_PRIMER_PAIR_OK_REGION_LIST': [[0,100,650,150]]}, {'PRIMER_PRODUCT_SIZE_RANGE': [[60,800]], 'PRIMER_NUM_RETURN': 3})
+for left,right in zip(result['PRIMER_LEFT'],result['PRIMER_RIGHT']):
+    a,n=left['COORDS'];b,m=right['COORDS']
+    assert 0 <= a and a+n <=100 and 650 <= b-m+1 and b+1 <=800
+print(json.dumps({'python': sys.version,'lazy_before_access':before,'loaded_after_access':'primer3.thermoanalysis' in sys.modules,'tm':primer3.calc_tm('ACGTACGTACGTACGTACGT'),'pair_count':len(result['PRIMER_LEFT']),'scope':'isolated native probe only; runtime dependency/full gate not passed'},indent=2))

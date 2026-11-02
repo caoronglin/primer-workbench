@@ -1,0 +1,11 @@
+{
+  "chip": "仅显示 mRNA",
+  "eventsAfter": 53,
+  "features": 4,
+  "focusIsTrigger": true,
+  "key": "mRNA",
+  "listboxOpen": false,
+  "repeatFeatureNodes": 4,
+  "triggerText": "mRNA (10,967)",
+  "value": "mRNA"
+}

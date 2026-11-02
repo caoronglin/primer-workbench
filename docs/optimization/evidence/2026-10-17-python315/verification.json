@@ -1,0 +1,37 @@
+{
+  "machine": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+  "python315_source_sha256": "ba4bed1ba346b916890b76d9e320451420aa69f6408997d33c66482eeae3d575",
+  "source_sha256": {
+    "requirements.txt": "3b03e8c4c4bbe433fe3a90a15648bf7ad4e9b3a9664a6507651c1d0085eb9a42",
+    "pyproject.toml": "f95c534afc184f2a057313b69c20c58393a28108234c371fab06ea20bf8135d8",
+    "setup.py": "2fd1c0697a75e4068519f91437afb23842a3ddb3a82c0a7a838aa9eb73fb9153",
+    "primer3/p3helpers.c": "0b53e11db0bd128b2e01322c28f947f8891b5fa89baf28784223f6a263c89bbc",
+    "primer3/thermoanalysis.c": "828ad8fec922e20e0dc80e0cb20db29ba5fe969ac24d17770c3ff1816831e521"
+  },
+  "frozen_binary_sha256": "133d9b385eca2c99a15d7f6bcf1c9c6b859ac21145a67418fac894732f5d4931",
+  "exit_codes": {
+    "candidate_install": 0,
+    "formal_dependency_install": 0,
+    "native_build": 0,
+    "full314": 0,
+    "focused_rc": 0,
+    "parity": 0,
+    "ruff": 0,
+    "build_wheel_sdist": 0,
+    "verify_wheel": 0,
+    "verify_sdist": 0,
+    "package_content": 0,
+    "wheel_smoke": 0,
+    "freeze": 0,
+    "frozen_help": 0,
+    "frozen_http": 0,
+    "frozen_cds": 0,
+    "dependency_check": 0,
+    "yaml_parse": 0,
+    "full315": 0,
+    "ruff_final": 0,
+    "git_diff_check": 0,
+    "shell_syntax": 0,
+    "version_sync": 0
+  }
+}

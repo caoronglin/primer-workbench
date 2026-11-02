@@ -1,0 +1,34 @@
+{
+  "dataset": "primer-data B73 v5 (real, read-only)",
+  "transport": "uvicorn HTTP on 127.0.0.1:8818 (independent server process)",
+  "sequential": {
+    "submit_status": 202,
+    "job_status": "completed",
+    "sequence_length": 1842,
+    "fasta_lines": 26,
+    "sse_events": [
+      {"event": "status", "status": "running", "progress_percent": 5},
+      {"event": "progress", "percent": 100, "stage": "completed"},
+      {"event": "progress", "percent": 100, "stage": "completed"},
+      {"event": "completed", "status": "completed"}
+    ],
+    "keepalive_comments": 4
+  },
+  "concurrent": {
+    "jobs": 2,
+    "submitted_simultaneously": true,
+    "both_completed": true,
+    "sequence_lengths": [1842, 471],
+    "wall_ms": 10563,
+    "single_job_wall_ms_approx": 5520,
+    "note": "both io-class jobs completed; observed wall is ~2x single-job, consistent with CPU-bound annotation parsing under the GIL rather than an I/O-lane limit (queue reports io limit 2)"
+  },
+  "queue_after": {
+    "max_workers": 4,
+    "queued": 0,
+    "running": 0,
+    "in_flight": 0,
+    "accepting": true,
+    "resources": {"cpu": {"limit": 4}, "io": {"limit": 2}, "external": {"limit": 2}}
+  }
+}

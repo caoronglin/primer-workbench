@@ -1,0 +1,31 @@
+{
+ "stage": "stage1-cdp-check",
+ "generated_at": "2026-10-19 19:58:08 CST",
+ "browser_endpoint": "ws://127.0.0.1:40701/devtools/browser/32a1ca33-1dbb-4eb1-a30f-41e980632479",
+ "browser_endpoint_Browser_getVersion": {
+  "ok": true,
+  "product": "Chrome/154.0.8037.92",
+  "protocolVersion": "1.3"
+ },
+ "browser_endpoint_Runtime_evaluate": {
+  "ok": false,
+  "error": "CDPError: Runtime.evaluate: {'code': -32601, 'message': \"'Runtime.evaluate' wasn't found\"}"
+ },
+ "page_target": {
+  "how": "http-discovery:http://127.0.0.1:40701/json/list",
+  "url": "ws://127.0.0.1:40701/devtools/page/DEC84E1A11E208E382BB1DE980B19944",
+  "attached": false
+ },
+ "Page_enable_ok": true,
+ "runtime_evaluate": {
+  "ok": true,
+  "value": {
+   "sum": 2,
+   "url": "http://127.0.0.1:8830/#/primer-design",
+   "title": "D509引物设计平台",
+   "features": 0,
+   "ts": 494
+  }
+ },
+ "ok": true
+}

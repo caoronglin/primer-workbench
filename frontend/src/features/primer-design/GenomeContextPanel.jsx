@@ -1,12 +1,14 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react"
-import { Dna, Download, MapPin, X, ZoomIn, ZoomOut } from "lucide-react"
+import { Dna, Download, Info, MapPin, X, ZoomIn, ZoomOut } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { useT } from "@/shared/lib/i18n"
+import { usePagingFocus } from "@/shared/lib/paging-focus"
 import { buildPrimerViewModel } from "@/features/primer-design/primerViewModel"
 import { packRows, segmentExonContent } from "@/features/primer-design/geneStructure"
+import { buildStructureAnchors } from "./structureAnchors"
 
 function number(value, fallback = 0) {
   const parsed = Number(value)
@@ -28,6 +30,9 @@ function featureKind(feature) {
   if (/three_prime_utr|3.?utr|threeprimeutr|untranslated_3/.test(type)) return "three_prime_utr"
   if (/\bcds\b/.test(type)) return "cds"
   if (/exon/.test(type)) return "exon"
+  // GFF3/GTF protein features (polypeptide, protein, mature/signal peptide) get
+  // their own kind so the context map labels them instead of the generic bucket.
+  if (/polypeptide|protein|peptide/.test(type)) return "protein"
   if (/mrna|transcript|rna/.test(type)) return "transcript"
   if (/\bgene\b/.test(type)) return "gene"
   return "feature"
@@ -67,6 +72,8 @@ const ANNOTATION_ATTRIBUTE_LABEL_KEYS = {
   gene_id: "design.contextAnnotationAttributeGeneId",
   transcript_id: "design.contextAnnotationAttributeTranscriptId",
   protein_id: "design.contextAnnotationAttributeProteinId",
+  translation: "design.contextAnnotationAttributeTranslation",
+  phase: "design.contextAnnotationAttributePhase",
   biotype: "design.contextAnnotationAttributeBiotype",
   description: "design.contextAnnotationAttributeDescription",
   product: "design.contextAnnotationAttributeProduct",
@@ -112,6 +119,22 @@ function annotationCanonicalIdentifiers(feature) {
   if (kind === "transcript") explicitIdentifiers.push(attributes.transcript_id, attributes.transcript, feature?.transcript_id)
   const identifiers = explicitIdentifiers.flatMap(annotationIdentifierValues)
   return Array.from(new Set(identifiers.length ? identifiers : [feature?.feature_id, feature?.id].flatMap(annotationIdentifierValues)))
+}
+
+// P2-e: a selection identity that stays valid when the window annotation
+// paging swaps the record set. `mapContextFeatures` falls back to a positional
+// id when a response omits `feature_id`, and a positional id is page-local —
+// those records are keyed by their own span instead, which is stable for the
+// same annotation on every page.
+const POSITIONAL_FEATURE_ID = /^context-feature-\d+$/
+
+function annotationSelectionId(feature) {
+  const attributes = annotationAttributes(feature)
+  const explicit = [feature?.feature_id, feature?.id, attributes.ID, attributes.id, attributes.gene_id, attributes.transcript_id, attributes.Name, attributes.name]
+    .flatMap(annotationIdentifierValues)
+    .find((value) => value && !POSITIONAL_FEATURE_ID.test(value))
+  if (explicit) return explicit
+  return "span:" + featureType(feature) + ":" + String(feature?.seqid ?? "") + ":" + number(feature?.start) + "-" + number(feature?.end)
 }
 
 function annotationParentIdentifiers(feature) {
@@ -192,6 +215,7 @@ function annotationSourceLabel(feature, t) {
   if (kind === "three_prime_utr") return t("design.contextThreePrimeUtr")
   if (kind === "exon") return t("design.contextExon")
   if (kind === "cds") return t("design.contextCds")
+  if (kind === "protein") return t("design.contextProtein")
   return String(feature.type || t("design.contextAnnotation"))
 }
 
@@ -405,8 +429,8 @@ function inlineFallbackClassStyle(target, source, variables) {
 
 export function serializeSvgForExport(svg) {
   const clone = svg.cloneNode(true)
-  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg")
-  clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink")
+  clone.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns", "http://www.w3.org/2000/svg")
+  clone.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:xlink", "http://www.w3.org/1999/xlink")
   const sourceElements = [svg, ...svg.querySelectorAll("*")]
   const clonedElements = [clone, ...clone.querySelectorAll("*")]
   const variables = exportThemeVariables()
@@ -500,7 +524,7 @@ function Stat({ label, value, tone = "text-foreground", title }) {
   return (
     <div className="rounded-lg border border-border/80 bg-background/80 px-3 py-2 shadow-xs" title={title || String(value)}>
       <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{label}</div>
-      <div className={"mt-1 truncate font-mono text-sm font-semibold tabular-nums " + tone}>{value}</div>
+      <div className={"mt-1 break-words font-mono text-sm font-semibold tabular-nums [overflow-wrap:anywhere] " + tone}>{value}</div>
     </div>
   )
 }
@@ -508,6 +532,10 @@ function Stat({ label, value, tone = "text-foreground", title }) {
 
 
 export const GENOME_CONTEXT_WINDOW_SIZES = [10_000, 20_000, 50_000]
+// P2-g: records per page for the window annotation paging. 500 is the service
+// ceiling (`page_size` is validated with le=500), so the choices stay at or
+// below it instead of promising a size the API would reject.
+export const GENOME_CONTEXT_PAGE_SIZES = [100, 250, 500]
 
 const ZOOM_LEVELS = [1, 1.25, 1.5, 2, 2.5, 3]
 // Dense repeat tracks keep the first 50 annotations keyboard-focusable; the
@@ -515,10 +543,50 @@ const ZOOM_LEVELS = [1, 1.25, 1.5, 2, 2.5, 3]
 const MAX_FOCUSABLE_REPEAT_FEATURES = 50
 export default memo(function GenomeContextPanel({
   context,
+  // The identity of what this window is a view of: the reference genome plus the
+  // revision of the annotation store under it. Coordinates cannot carry that —
+  // a second genome, and a re-published annotation of the same genome, both
+  // serve the same coordinates with different rows — and the panel's own
+  // hover/pinned detail is a text snapshot of the row it was opened on. Leaving
+  // this null keeps the panel usable for a caller that owns no scope, and keeps
+  // its previous coordinate-only behaviour.
+  scopeKey = null,
   features = [],
   repeatFeatures = [],
   featuresTruncated = false,
+  featuresPage = 1,
+  // P2-f: the page the owner is *asking for*, which is what the controls must
+  // advance from. The response's own `page` is unknown while it is in flight,
+  // so a second click computed from it would re-request the same page.
+  featuresRequestedPage = null,
+  featuresPageSize = GENOME_CONTEXT_PAGE_SIZES[GENOME_CONTEXT_PAGE_SIZES.length - 1],
+  onFeaturesPageSizeChange = null,
+  // P2-i: the type filter reuses the existing `type` parameter; its option
+  // list and counts come from the catalog (whole selection, never the window).
+  featureTypes = null,
+  featureTypesLoading = false,
+  selectedFeatureType = null,
+  onSelectFeatureType = null,
+  featuresTotalPages = 0,
+  featuresTotal = 0,
+  featuresLoadedCount = 0,
+  featuresAncestorCount = 0,
+  featuresUnresolvedParentIds = [],
+  onFeaturesPageChange = null,
+  // P2-e: the selected gene model is owned by the control layer and survives a
+  // page flip, exactly like selectedPairId. The panel never keeps its own copy.
+  selectedAnnotationId = null,
+  onSelectAnnotationId = null,
   repeatFeaturesTruncated = false,
+  // P2-f: the repeat/TE track pages on the same server contract as the
+  // reference annotations. The TE track has no ancestor closure, so the drawn
+  // count is exactly items.length for this page.
+  repeatFeaturesPage = 1,
+  repeatFeaturesRequestedPage = null,
+  repeatFeaturesTotalPages = 0,
+  repeatFeaturesTotal = 0,
+  repeatFeaturesLoadedCount = 0,
+  onRepeatFeaturesPageChange = null,
   loading = false,
   featuresLoading = false,
   repeatLoading = false,
@@ -544,43 +612,64 @@ export default memo(function GenomeContextPanel({
   const [hoverInfo, setHoverInfo] = useState(null)
   const [pinnedInfo, setPinnedInfo] = useState(null)
   const pinnedFallbackRef = useRef(null)
-  const [nearbyGenesOpen, setNearbyGenesOpen] = useState(true)
-  const [repeatDetailsOpen, setRepeatDetailsOpen] = useState(false)
-  const [showRepeatTrack, setShowRepeatTrack] = useState(false)
+  // 2026-09-24 design: the TE / repeat track is visible by default; annotation
+  // categories are drawn on the shared map axis instead of in card columns.
+  const [showRepeatTrack, setShowRepeatTrack] = useState(true)
+  // Collapsed by default: the sentence behind it is for whoever has to rebuild
+  // the annotation store, and it is 136 characters in another language.
+  const [catalogNoteOpen, setCatalogNoteOpen] = useState(false)
+  // P2-f: the paging controls must stay reachable while a page request is in
+  // flight. A page response replaces `features`/`repeatFeatures` wholesale, so
+  // mounting the controls off the live `total_pages` makes them disappear on
+  // every click and forces one full round trip per page — the last page then
+  // cannot be reached from a slow response. Only the controls read this
+  // remembered count; every number the user reads still comes from a live
+  // response, and no page's records are kept on screen while another loads.
+  const lastFeaturePagesRef = useRef(0)
+  const lastRepeatPagesRef = useRef(0)
+  useEffect(() => { if (featuresTotalPages > 0) lastFeaturePagesRef.current = featuresTotalPages }, [featuresTotalPages])
+  useEffect(() => { if (repeatFeaturesTotalPages > 0) lastRepeatPagesRef.current = repeatFeaturesTotalPages }, [repeatFeaturesTotalPages])
+  const featurePageCount = Math.max(featuresTotalPages, lastFeaturePagesRef.current)
+  const repeatPageCount = Math.max(repeatFeaturesTotalPages, lastRepeatPagesRef.current)
+  const featureControlPage = Math.max(1, number(featuresRequestedPage, number(featuresPage, 1)))
+  const repeatControlPage = Math.max(1, number(repeatFeaturesRequestedPage, number(repeatFeaturesPage, 1)))
+  // A paging button that turns disabled cannot hold the focus, so the browser
+  // would drop it to <body> and the keyboard user would lose the toolbar.
+  // The sibling button takes the focus over instead.
+  const featurePaging = usePagingFocus(featureControlPage)
+  const repeatPaging = usePagingFocus(repeatControlPage)
   // 2026-09-10 design: gene structure is always drawn — no track switch for
   // genes; repeated tracks were merged into one structure row per gene.
-  // B3/T12: the transcript list paginates over ALL transcript records in the
-  // window — not the first-per-gene subset used for drawing — so hidden
-  // isoforms stay reachable without pulling the whole annotation in.
-  const TRANSCRIPT_LIST_PAGE = 20
-  const [transcriptListLimit, setTranscriptListLimit] = useState(TRANSCRIPT_LIST_PAGE)
-  const [geneListLimit, setGeneListLimit] = useState(TRANSCRIPT_LIST_PAGE)
-  // B2: the panel reports whether anything needs detailed repeat data; the
-  // control layer owns the query enablement so the request stops when both
-  // the track and the detail list are closed.
-  useEffect(() => {
-    onRepeatDemandChange?.(showRepeatTrack || repeatDetailsOpen)
-  }, [onRepeatDemandChange, repeatDetailsOpen, showRepeatTrack])
   const pinnedSourceRef = useRef(null)
   const hasCoordinate = Boolean(context?.sequence && context?.seqid && context?.position)
+  // The annotation columns are always expanded, so the TE / repeat column
+  // always needs its detailed data. Demand follows the panel having a
+  // coordinate instead of any track/detail toggle.
+  useEffect(() => {
+    if (hasCoordinate) onRepeatDemandChange?.(true)
+  }, [onRepeatDemandChange, hasCoordinate])
+  // A hover or pinned detail is a snapshot of one feature, not of a position.
+  // It is released when the window moves and when the scope it belongs to moves:
+  // at the same coordinates, a different genome or a different annotation
+  // revision is a different set of features, so keeping the old text would
+  // describe rows that are no longer on the map.
   useEffect(() => {
     setHoverInfo(null)
     setPinnedInfo(null)
-    setTranscriptListLimit(TRANSCRIPT_LIST_PAGE)
-  }, [context?.seqid, context?.start, context?.position])
+  }, [context?.seqid, context?.start, context?.position, scopeKey])
   const sequence = String(context?.sequence || "")
   const length = sequence.length
   const target = number(context?.target_start, Math.floor(length / 2))
   const contextStart = number(context?.start)
   const templateOffset = coordinateMode ? number(coordinateOffset) - contextStart : null
   const canMapPairs = templateOffset !== null && Number.isFinite(templateOffset)
-  const { mrnaFeatures, geneFeatures, annotationGraph, allTranscripts, geneStructures, structureRowCount } = useMemo(() => {
+  const { normalizedFeatures, mrnaFeatures, geneFeatures, annotationGraph, geneStructures, structureRowCount, customAnnotationTracks } = useMemo(() => {
     const normalizedFeatures = features
       .map((feature, index) => {
         const start = Math.max(0, number(feature.start))
         const end = Math.max(start + 1, number(feature.end, start + 1))
         const stableFeatureId = feature.feature_id || feature.id || feature.attributes?.ID || "context-feature"
-        return { ...feature, start, end, kind: featureKind(feature), key: stableFeatureId + ":" + start + "-" + end + ":" + index, _order: index }
+        return { ...feature, start, end, kind: featureKind(feature), selection_id: annotationSelectionId(feature), key: stableFeatureId + ":" + start + "-" + end + ":" + index, _order: index }
       })
       .filter((feature) => feature.start < length && feature.end > 0)
       .sort((a, b) => a.start - b.start)
@@ -617,7 +706,7 @@ export default memo(function GenomeContextPanel({
       transcript: selectedTranscriptById.get(parent) || null,
       parts: parts.sort((a, b) => a.start - b.start),
       key: "model-" + parent + "-" + index,
-    })).slice(0, 12)
+    }))
     // 2026-09-10 design: one merged structure row per gene structure. The
     // gene range baseline, its current transcript model, and exon-internal
     // CDS/UTR segments share the row; non-overlapping structures share a row
@@ -629,31 +718,8 @@ export default memo(function GenomeContextPanel({
     // drawn from their own span, so a window annotated with mRNA/CDS records
     // alone never silently drops the structure (design: do not infer, but do
     // not hide what is present either).
-    const structureAnchors = []
-    const claimedModels = new Set()
-    geneFeatures.forEach((gene) => {
-      const geneId = String(transcriptId(gene))
-      const model = transcriptModels.find((candidate) => candidate.transcript
-        && String(transcriptGene(candidate.transcript)) === geneId)
-        || null
-      if (model) claimedModels.add(model.key)
-      const transcript = model?.transcript
-        || mrnaFeatures.find((tx) => String(transcriptGene(tx)) === geneId)
-        || null
-      structureAnchors.push({ key: "structure-gene-" + gene.key, gene, model, transcript })
-    })
-    mrnaFeatures.forEach((transcript) => {
-      const geneId = String(transcriptGene(transcript))
-      if (geneFeatures.some((gene) => String(transcriptId(gene)) === geneId)) return
-      const model = transcriptModels.find((candidate) => candidate.transcript
-        && String(transcriptGene(candidate.transcript)) === geneId)
-        || null
-      if (model) claimedModels.add(model.key)
-      structureAnchors.push({ key: "structure-tx-" + transcript.key, gene: null, model, transcript })
-    })
-    transcriptModels.forEach((model) => {
-      if (claimedModels.has(model.key)) return
-      structureAnchors.push({ key: "structure-model-" + model.key, gene: null, model, transcript: null })
+    const structureAnchors = buildStructureAnchors(geneFeatures, mrnaFeatures, transcriptModels, {
+      transcriptId, transcriptGene,
     })
     const structureSpans = structureAnchors.map((entry) => {
       const partStarts = (entry.model?.parts || []).map((part) => part.start)
@@ -675,7 +741,21 @@ export default memo(function GenomeContextPanel({
       end: structureSpans[index].end,
       row: geneRows[index],
     }))
-    return { mrnaFeatures, geneFeatures, transcriptModels, annotationGraph, allTranscripts: annotationOrder.filter((feature) => feature.kind === "transcript"), geneStructures, structureRowCount }
+    // Future annotation types occupy their own always-expanded column keyed by
+    // their declared track (falling back to the inferred feature kind).
+    const customAnnotationGroups = new Map()
+    normalizedFeatures.forEach((feature) => {
+      if (feature.kind === "gene" || feature.kind === "transcript" || feature.kind === "repeat") return
+      const track = String(feature.annotation_track || feature.kind || "feature")
+      if (!customAnnotationGroups.has(track)) customAnnotationGroups.set(track, [])
+      customAnnotationGroups.get(track).push(feature)
+    })
+    const customAnnotationTracks = Array.from(customAnnotationGroups.entries()).map(([track, trackFeatures]) => ({
+      track,
+      features: trackFeatures,
+      key: "annotation-track-" + track,
+    }))
+    return { normalizedFeatures, mrnaFeatures, geneFeatures, annotationGraph, geneStructures, structureRowCount, customAnnotationTracks }
   }, [features, length])
   const normalizedRepeatFeatures = useMemo(() => repeatFeatures
     .map((feature, index) => {
@@ -687,13 +767,23 @@ export default memo(function GenomeContextPanel({
     .filter((feature) => feature.start < length && feature.end > 0)
     .sort((a, b) => a.start - b.start), [repeatFeatures, length])
   const gc = useMemo(() => length ? ((sequence.match(/[GC]/gi) || []).length / length) * 100 : 0, [sequence, length])
+  // P2-e: an explicitly selected model is resolved against the records this
+  // page actually carries. When the page does not carry it the selection
+  // resolves to null and is announced separately — another gene must never
+  // stand in for the one the user picked.
+  const selectedAnnotationFeature = useMemo(() => {
+    const wanted = String(selectedAnnotationId ?? "")
+    if (!wanted) return null
+    return normalizedFeatures.find((feature) => feature.selection_id === wanted) || null
+  }, [normalizedFeatures, selectedAnnotationId])
   const focusAnnotation = useMemo(() => {
+    if (String(selectedAnnotationId ?? "")) return selectedAnnotationFeature
     const annotations = geneFeatures.length ? geneFeatures : mrnaFeatures
     return annotations.find((feature) => {
       const { start, end } = fullFeatureBounds(feature)
       return start <= target && end > target
     }) || annotations[0] || null
-  }, [geneFeatures, mrnaFeatures, target])
+  }, [selectedAnnotationId, selectedAnnotationFeature, geneFeatures, mrnaFeatures, target])
   const normalizedRegions = useMemo(() => Object.entries(regions || {})
     .flatMap(([kind, items]) => (Array.isArray(items) ? items.map((region, index) => ({ ...region, kind, key: kind + index })) : []))
     .map((region) => {
@@ -770,6 +860,44 @@ export default memo(function GenomeContextPanel({
   if (!sequence) return null
 
   const focusAnnotationBounds = focusAnnotation ? fullFeatureBounds(focusAnnotation) : null
+  const selectedAnnotationKey = String(selectedAnnotationId ?? "")
+  const hasAnnotationSelection = selectedAnnotationKey !== ""
+  // P2-e: an off-page selection is only a paging problem when the window really
+  // has more than one page; a single-page window cannot page the record away.
+  const annotationSelectionOffPage = hasAnnotationSelection && !selectedAnnotationFeature && featuresTotalPages > 1
+  const showAnnotationSelectionControls = hasAnnotationSelection && featuresTotalPages > 1
+  const referencePagingRowVisible = featuresTotalPages > 0 || featurePageCount > 0 || featuresUnresolvedParentIds.length > 0
+  // P2-i: only the catalog's own types are offered. If it cannot answer, the
+  // filter still works as "全部" and says why — it never invents a list.
+  const catalogAvailable = featureTypes?.available !== false
+  const catalogTypeRows = catalogAvailable && Array.isArray(featureTypes?.types) ? featureTypes.types : []
+  const activeFeatureType = String(selectedFeatureType ?? "")
+  // P2-g: the record count per page governs the whole window, so the control
+  // has to stay reachable even when only the TE track is paged — a window can
+  // carry TE records and no reference annotation at all (found in a real
+  // browser on exactly such a contig).
+  const renderPageSizeControl = (marginClass) => {
+    if (typeof onFeaturesPageSizeChange !== "function") return null
+    return (      <label className={marginClass + " inline-flex items-center gap-1 text-[10px] text-muted-foreground"}>
+        <span className="whitespace-nowrap">{t("design.contextFeaturePageSize")}</span>
+        <Select
+          className="w-[6.5rem] shrink-0"
+          triggerClassName="h-8 text-xs"
+          value={String(featuresPageSize)}
+          data-testid="feature-page-size"
+          aria-label={t("design.contextFeaturePageSize")}
+          onChange={(event) => {
+            const nextSize = Number(event.target.value)
+            if (GENOME_CONTEXT_PAGE_SIZES.includes(nextSize)) onFeaturesPageSizeChange(nextSize)
+          }}
+        >
+          {GENOME_CONTEXT_PAGE_SIZES.map((size) => (
+            <option key={size} value={size}>{t("design.contextFeaturePageSizeOption", { size: formatNumber(size) })}</option>
+          ))}
+        </Select>
+      </label>
+    )
+  }
   const focusAnnotationClipped = Boolean(focusAnnotation && featureIsClipped(focusAnnotation, length))
   const focusAnnotationName = focusAnnotation ? String(featureLabel(focusAnnotation, t("design.contextNoFeatureNames"))) : ""
   const focusAnnotationSummary = focusAnnotationBounds
@@ -804,6 +932,7 @@ export default memo(function GenomeContextPanel({
   }
 
   const structureRowHeight = 30
+  const customTrackRowHeight = 22
   const hasRepeatData = normalizedRepeatFeatures.length > 0
   const hasStructureRows = structureRowCount > 0
   const hasRepeatTrack = hasRepeatData && showRepeatTrack
@@ -814,6 +943,12 @@ export default memo(function GenomeContextPanel({
   const structureTop = hasStructureRows ? nextTrackY + 6 : null
   if (hasStructureRows) nextTrackY += structureRowCount * structureRowHeight + 4
   if (!hasStructureRows) nextTrackY += 22
+  // 2026-09-24 design: every custom annotation category gets its own SVG
+  // track row between the gene structure and the design ranges, so its span
+  // stays aligned to the same genomic axis as the rest of the map.
+  const hasCustomTracks = customAnnotationTracks.length > 0
+  const customTrackTop = hasCustomTracks ? nextTrackY + 6 : null
+  if (hasCustomTracks) nextTrackY = customTrackTop + customAnnotationTracks.length * customTrackRowHeight + 4
   const hasDesignRegions = normalizedRegions.length > 0
   const regionY = hasDesignRegions ? nextTrackY + 10 : null
   if (hasDesignRegions) nextTrackY = regionY + 28
@@ -823,7 +958,12 @@ export default memo(function GenomeContextPanel({
   const primerTop = nextTrackY + (hasMappedCandidates ? 34 : 16)
   const rowHeight = 38
   const primerRows = mappedCandidates.length
-  const height = Math.max(184, primerTop + Math.max(primerRows, 1) * rowHeight + 42)
+  // A run with no mapped pair still needs the heading slot, but reserving a
+  // full row plus a 42px tail for it left the bottom third of the map empty
+  // before the first design — measured 269px of map for 4 drawn rows.
+  const height = hasMappedCandidates
+    ? Math.max(184, primerTop + primerRows * rowHeight + 42)
+    : primerTop + 20
   const zoomedWidth = width * zoom
   const zoomedHeight = height * zoom
 
@@ -941,6 +1081,28 @@ export default memo(function GenomeContextPanel({
     }
   }
 
+  // P2-e: the gene anchor keeps its pin-on-click detail behaviour and, on top
+  // of it, adopts (or releases) the model selection. One click, two effects —
+  // the model is selected and its detail opens, exactly like a table row.
+  function selectableProps(info, selectionId) {
+    const base = interactiveProps(info)
+    if (!selectionId || typeof onSelectAnnotationId !== "function") return base
+    const toggleSelection = () => {
+      onSelectAnnotationId(selectedAnnotationKey === selectionId ? null : selectionId)
+    }
+    return {
+      ...base,
+      onClick: (event) => {
+        toggleSelection()
+        base.onClick(event)
+      },
+      onKeyDown: (event) => {
+        if (event.key === "Enter" || event.key === " ") toggleSelection()
+        base.onKeyDown(event)
+      },
+    }
+  }
+
   function interactiveProps(info) {
     const identity = info.id || info.title
     return {
@@ -1022,15 +1184,26 @@ export default memo(function GenomeContextPanel({
             <CardTitle className="flex items-center gap-2 text-base">
               <Dna className="h-4 w-4 shrink-0 text-primary" />
               <span>{t("design.contextTitle")}</span>
+              {/* The rule for reading this map is two sentences long and was
+                  set as a paragraph under the title, where it pushed the map
+                  itself below the fold on a short window. Hover carries it. */}
+              <span
+                data-testid="context-hint"
+                className="inline-flex cursor-help items-center rounded-full p-0.5 text-muted-foreground/70 hover:bg-muted hover:text-muted-foreground"
+                title={t("design.contextHint", { size: formatNumber(length) })}
+              >
+                <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="sr-only">{t("design.contextHint", { size: formatNumber(length) })}</span>
+              </span>
             </CardTitle>
-            <p className="mt-1 max-w-3xl text-[11px] leading-relaxed text-muted-foreground">{t("design.contextHint", { size: formatNumber(length) })}</p>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
             {typeof onContextWindowSizeChange === "function" && (
-              <label className="flex items-center gap-1 rounded-md border bg-background/70 px-1.5 py-1 text-[10px] text-muted-foreground">
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="whitespace-nowrap">{t("design.contextWindowSelect")}</span>
                 <Select
-                  className="w-[5.5rem]"
+                  className="w-[6.5rem] shrink-0"
+                  triggerClassName="h-8 text-xs"
                   value={String(contextWindowSize)}
                   onChange={(event) => {
                     const nextSize = Number(event.target.value)
@@ -1078,6 +1251,11 @@ export default memo(function GenomeContextPanel({
                 <ZoomIn className="h-3.5 w-3.5" />
               </Button>
             </div>
+            {featuresTruncated && (
+              <span data-testid="context-export-partial" className="max-w-[11rem] truncate text-[10px] text-warning" title={t("design.contextExportCurrentView")}>
+                {t("design.contextExportCurrentView")}
+              </span>
+            )}
             {exportError && <span role="status" className="text-[10px] text-destructive">{t("design.contextExportFailed")}</span>}
             <Button variant="outline" size="sm" className="h-8 w-8 p-0" onClick={exportSvg} aria-label={t("design.contextExportSvg")} title={t("design.contextExportSvg")}>
               <Download className="h-3.5 w-3.5" />
@@ -1087,7 +1265,7 @@ export default memo(function GenomeContextPanel({
         </div>
       </CardHeader>
       <CardContent className="space-y-3 p-4" onClick={() => closePinnedInfo()}>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
           <Stat label={t("design.contextWindow")} value={formatNumber(length) + " bp · GC " + gc.toFixed(1) + "%"} />
           <Stat label={t("design.contextCoordinate")} value={context.seqid + ":" + formatNumber(contextStart + 1) + "–" + formatNumber(context.end) + " · " + t("design.contextTargetShort", { pos: formatNumber(context.position) })} tone="text-primary" />
           {focusAnnotation && <Stat label={t("design.contextActiveAnnotation")} value={focusAnnotationSummary} title={focusAnnotationName + " · " + formatSpan(focusAnnotationBounds.start, focusAnnotationBounds.end)} />}
@@ -1104,8 +1282,217 @@ export default memo(function GenomeContextPanel({
           <span className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1"><span className="w-6 border-t-2 border-primary" aria-hidden="true" />{t("design.contextLegendAmplicon")}</span>
           {featuresTruncated && <span role="status" className="inline-flex items-center rounded-md bg-warning/10 px-2 py-1 text-warning">{t("design.contextFeaturesTruncated")}</span>}
           {repeatFeaturesTruncated && <span role="status" className="inline-flex items-center rounded-md bg-warning/10 px-2 py-1 text-warning">{t("design.contextRepeatTruncated")}</span>}
-          <span className="ml-auto inline-flex basis-full items-center rounded-md bg-primary/5 px-2 py-1 text-muted-foreground lg:basis-auto">{t("design.contextHoverHint")}</span>
+          {featuresError && !featuresLoading && <span role="status" className="inline-flex items-center rounded-md bg-destructive/10 px-2 py-1 text-destructive">{t("design.contextAnnotationError")}</span>}
+          {repeatError && !repeatLoading && <span role="status" className="inline-flex items-center rounded-md bg-destructive/10 px-2 py-1 text-destructive">{t("design.contextRepeatError")}</span>}
+          {/* H-A.8: "nothing fetched yet" must never read as "no repeat risk".
+              Only a completed empty window may. */}
+          {!repeatLoading && !repeatError && normalizedRepeatFeatures.length === 0 && (
+            <span role="status" className="inline-flex items-center rounded-md bg-muted px-2 py-1 text-muted-foreground">
+              {repeatDataArrived ? t("design.noRepeatLoaded") : t("design.contextRepeatNotLoaded")}
+            </span>
+          )}
+          <span className="ml-auto inline-flex basis-full cursor-help items-center justify-end text-muted-foreground/70 hover:text-muted-foreground lg:basis-auto" title={t("design.contextHoverHint")}><Info className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only">{t("design.contextHoverHint")}</span></span>
         </div>
+        {/* P2-d: page identity comes from the server response (total/total_pages/
+            ancestors_included), never from items.length, because the ancestor
+            closure can make a page hold more records than its own page_size. */}
+        {(featuresTotalPages > 0 || featurePageCount > 0 || featuresUnresolvedParentIds.length > 0) && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/80 bg-background/75 px-2 py-1.5 text-[10px] text-muted-foreground">
+            {featuresTotalPages > 0 && (
+              <span className="basis-full leading-relaxed" data-testid="feature-page-summary">
+                {t("design.contextFeaturePageSummary", {
+                  page: formatNumber(featuresPage),
+                  pages: formatNumber(featuresTotalPages),
+                  loaded: formatNumber(featuresLoadedCount),
+                  ancestors: formatNumber(featuresAncestorCount),
+                  total: formatNumber(featuresTotal),
+                })}
+              </span>
+            )}
+            {featuresUnresolvedParentIds.length > 0 && (
+              <span role="status" className="text-warning" data-testid="feature-page-unresolved">
+                {t("design.contextFeatureParentsUnresolved", { parents: featuresUnresolvedParentIds.join(", ") })}
+              </span>
+            )}
+            {/* P2-e: a selection this page does not carry is announced by id.
+                No span, name or coordinate is invented for it here — the
+                window data for that annotation is simply not on this page. */}
+            {showAnnotationSelectionControls && (
+              <span className="inline-flex items-center gap-1.5" data-testid="annotation-selection-status">
+                {annotationSelectionOffPage && (
+                  <span role="status" className="text-warning" data-testid="annotation-selection-offpage">
+                    {t("design.contextAnnotationSelectionOffPage", {
+                      id: selectedAnnotationKey,
+                      page: formatNumber(featuresPage),
+                      pages: formatNumber(featuresTotalPages),
+                    })}
+                  </span>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-1.5 text-[10px]"
+                  data-testid="annotation-selection-clear"
+                  aria-label={t("design.contextAnnotationSelectionClear")}
+                  title={t("design.contextAnnotationSelectionClear")}
+                  onClick={() => onSelectAnnotationId?.(null)}
+                >
+                  {t("design.contextAnnotationSelectionClear")}
+                </Button>
+              </span>
+            )}
+            {/* P2-g: page size belongs to the window, so it applies to both the
+                reference annotations and the TE overlay. The owner resets the
+                page when it changes — page 3 of 500 and page 3 of 100 are
+                different records, and carrying the number over would silently
+                jump the user somewhere else. */}
+            {renderPageSizeControl("ml-auto")}
+            {/* P2-i: type filter. `repeat` stays a track and is never listed as
+                a type; the counts come from the catalog, which reports the whole
+                selection rather than the current window. */}
+            {typeof onSelectFeatureType === "function" && catalogAvailable && (
+              <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                <span className="whitespace-nowrap">{t("design.contextFeatureType")}</span>
+                <Select
+                  className="w-[9.5rem] shrink-0"
+                  triggerClassName="h-8 text-xs"
+                  value={activeFeatureType}
+                  aria-label={t("design.contextFeatureType")}
+                  disabled={featureTypesLoading && !featureTypes}
+                  onChange={(event) => {
+                    const nextType = String(event.target.value || "")
+                    onSelectFeatureType(nextType || null)
+                  }}
+                >
+                  <option value="">{t("design.contextFeatureTypeAll")}</option>
+                  {catalogTypeRows.map((row) => (
+                    <option key={row.type} value={row.type}>{String(row.type) + " (" + formatNumber(row.count) + ")"}</option>
+                  ))}
+                </Select>
+              </label>
+            )}
+            {/* An unavailable catalog gets a chip, not a paragraph. The note is
+                an operator-facing sentence, often in another language; set
+                inline it took 711px of a bar whose working controls need the
+                room, and the filter it describes is not offered at all.
+
+                A `title` alone is not enough: it is invisible to touch and
+                unreachable by keyboard, and the note is the one thing whoever
+                has to rebuild the annotation store actually needs. So the chip
+                is a real button that expands the sentence on demand. */}
+            {!catalogAvailable && (
+              <>
+                <button
+                  type="button"
+                  aria-expanded={catalogNoteOpen}
+                  aria-label={t("design.contextFeatureTypeUnavailable", { note: String(featureTypes?.note || "").trim() })}
+                  className="inline-flex items-center gap-1 rounded-md bg-warning/10 px-1.5 py-0.5 text-[10px] text-warning hover:bg-warning/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-testid="feature-type-unavailable"
+                  title={t("design.contextFeatureTypeUnavailable", { note: String(featureTypes?.note || "").trim() })}
+                  onClick={() => setCatalogNoteOpen((open) => !open)}
+                >
+                  <Info className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  {t("design.contextFeatureTypeUnavailableShort")}
+                </button>
+                {catalogNoteOpen && (
+                  <span role="status" className="basis-full text-[10px] text-warning">
+                    {t("design.contextFeatureTypeUnavailable", { note: String(featureTypes?.note || "").trim() })}
+                  </span>
+                )}
+              </>
+            )}
+            {activeFeatureType && (
+              <span className="inline-flex items-center gap-1 text-[10px] text-primary" data-testid="feature-type-filter-chip">
+                {t("design.contextFeatureTypeFiltered", { type: activeFeatureType })}
+              </span>
+            )}
+            {typeof onFeaturesPageChange === "function" && featurePageCount > 1 && (
+              <span className="inline-flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2 text-[10px]"
+                  ref={featurePaging.prevRef}
+                  onClick={() => {
+                    featurePaging.press("prev")
+                    onFeaturesPageChange(featureControlPage - 1)
+                  }}
+                  disabled={featureControlPage <= 1}
+                  aria-label={t("design.contextFeaturePagePrev")}
+                >
+                  {t("design.contextFeaturePagePrev")}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2 text-[10px]"
+                  ref={featurePaging.nextRef}
+                  onClick={() => {
+                    featurePaging.press("next")
+                    onFeaturesPageChange(featureControlPage + 1)
+                  }}
+                  disabled={featureControlPage >= featurePageCount}
+                  aria-label={t("design.contextFeaturePageNext")}
+                >
+                  {t("design.contextFeaturePageNext")}
+                </Button>
+              </span>
+            )}
+            {featuresTruncated && <span className="sr-only">{t("design.contextExportCurrentView")}</span>}
+          </div>
+        )}
+        {/* P2-f: the TE / repeat track pages on the same service contract. It
+            carries no ancestor closure, so this page's drawn count is exactly
+            items.length — no derivation, and no claim about the other pages. */}
+        {(repeatFeaturesTotalPages > 0 || repeatPageCount > 0) && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/80 bg-background/75 px-2 py-1.5 text-[10px] text-muted-foreground">
+            {repeatFeaturesTotalPages > 0 && (
+              <span data-testid="repeat-page-summary">
+                {t("design.contextRepeatPageSummary", {
+                  page: formatNumber(repeatFeaturesPage),
+                  pages: formatNumber(repeatFeaturesTotalPages),
+                  loaded: formatNumber(repeatFeaturesLoadedCount),
+                  total: formatNumber(repeatFeaturesTotal),
+                })}
+              </span>
+            )}
+            {!referencePagingRowVisible && renderPageSizeControl("ml-auto")}
+            {typeof onRepeatFeaturesPageChange === "function" && repeatPageCount > 1 && (
+              <span className={(referencePagingRowVisible ? "ml-auto " : "") + "inline-flex items-center gap-1"}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2 text-[10px]"
+                  data-testid="repeat-page-prev"
+                  ref={repeatPaging.prevRef}
+                  onClick={() => {
+                    repeatPaging.press("prev")
+                    onRepeatFeaturesPageChange(repeatControlPage - 1)
+                  }}
+                  disabled={repeatControlPage <= 1}
+                  aria-label={t("design.contextRepeatPagePrev")}
+                >
+                  {t("design.contextRepeatPagePrev")}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2 text-[10px]"
+                  data-testid="repeat-page-next"
+                  ref={repeatPaging.nextRef}
+                  onClick={() => {
+                    repeatPaging.press("next")
+                    onRepeatFeaturesPageChange(repeatControlPage + 1)
+                  }}
+                  disabled={repeatControlPage >= repeatPageCount}
+                  aria-label={t("design.contextRepeatPageNext")}
+                >
+                  {t("design.contextRepeatPageNext")}
+                </Button>
+              </span>
+            )}
+          </div>
+        )}
         <div className="grid gap-3">
           <div ref={plotRef} className="relative overflow-x-auto rounded-lg border bg-background/80 p-2">
             <svg ref={svgRef} data-testid="genome-context-map" viewBox={"0 0 " + width + " " + height} width={zoomedWidth} height={zoomedHeight} className="block max-w-none" role="group" aria-label={t("design.contextTitle")} onClick={() => closePinnedInfo()}>
@@ -1128,7 +1515,7 @@ export default memo(function GenomeContextPanel({
                   const fullLabel = String(feature.attributes?.Name || feature.attributes?.name || feature.name || featureLabel(feature, t("design.contextLegendRepeat")))
                   const info = makeFeatureHoverInfo({ ...feature, label: fullLabel }, t("design.contextLegendRepeat"), { includeFunctionStatus: false, includeAncestry: false })
                   const keyboardAccessible = index < MAX_FOCUSABLE_REPEAT_FEATURES
-                  return <g key={feature.key} {...(keyboardAccessible ? interactiveProps(info) : pointerOnlyProps(info))} data-feature-id={feature.feature_id || feature.key} aria-label={keyboardAccessible ? t("design.contextRepeatFeatureLabel", { feature: fullLabel }) : undefined}>
+                  return <g key={feature.key} {...(keyboardAccessible ? interactiveProps(info) : pointerOnlyProps(info))} data-feature-id={feature.feature_id || feature.key} data-repeat-label={fullLabel} aria-label={keyboardAccessible ? t("design.contextRepeatFeatureLabel", { feature: fullLabel }) : undefined}>
                     <rect x={mapX(feature.start)} y={repeatY} width={Math.max(3, mapX(feature.end) - mapX(feature.start))} height="13" rx="2" className="fill-warning/45 stroke-warning/80" strokeWidth="1" />
                     <title>{t("design.contextRepeatFeatureLabel", { feature: fullLabel })}</title>
                   </g>
@@ -1145,6 +1532,8 @@ export default memo(function GenomeContextPanel({
                   : String(gs.model?.parent || t("design.contextAnnotation"))
                 const anchorKind = gene ? t("design.contextGene") : gs.transcript ? t("design.contextMrna") : t("design.contextAnnotation")
                 const geneInfo = anchor ? makeFeatureHoverInfo(anchor, anchorKind) : null
+                const selectionId = String(gs.selectionId || "")
+                const isSelectedModel = Boolean(selectionId) && selectionId === selectedAnnotationKey
                 const geneStartX = mapX(gs.start)
                 const geneEndX = mapX(gs.end)
                 const baselineY = y + 9
@@ -1155,11 +1544,16 @@ export default memo(function GenomeContextPanel({
                 const utrParts = parts.filter((part) => part.kind === "five_prime_utr" || part.kind === "three_prime_utr")
                 const standaloneParts = exonParts.length ? parts.filter((part) => part.kind !== "exon" && !exonParts.some((exon) => part.end > exon.start && part.start < exon.end)) : parts
                 return (
-                  <g key={gs.key} aria-label={geneLabel + " structure"}>
+                  <g key={gs.key} aria-label={geneLabel + " structure"} data-annotation-selected={isSelectedModel ? "true" : undefined}>
+                    {/* P2-e: the selected model keeps a visible band so the
+                        highlight survives a page that still carries it, and is
+                        absent — never silently re-pointed — on a page that
+                        does not. */}
+                    {isSelectedModel && <rect data-annotation-selected-band="true" x={left - 12} y={y - 4} width={plotWidth + 12} height={structureRowHeight - 8} rx="6" className="fill-primary/10" pointerEvents="none" />}
                     {/* gene range baseline + name */}
-                    <g {...(geneInfo ? interactiveProps(geneInfo) : { "aria-hidden": "true" })} aria-label={geneLabel}>
-                      <line x1={geneStartX} y1={baselineY} x2={geneEndX} y2={baselineY} className="stroke-muted-foreground/40" strokeWidth="3" strokeLinecap="round" />
-                      <text x={geneStartX} y={y + 4} className="fill-foreground" fontSize="9" fontWeight="600">{geneLabel}</text>
+                    <g {...(geneInfo ? selectableProps(geneInfo, selectionId) : { "aria-hidden": "true" })} aria-label={geneLabel} aria-current={isSelectedModel ? "true" : undefined}>
+                      <line x1={geneStartX} y1={baselineY} x2={geneEndX} y2={baselineY} className={isSelectedModel ? "stroke-primary/60" : "stroke-muted-foreground/40"} strokeWidth={isSelectedModel ? 4 : 3} strokeLinecap="round" />
+                      <text x={geneStartX} y={y + 4} className={isSelectedModel ? "fill-primary" : "fill-foreground"} fontSize="9" fontWeight={isSelectedModel ? "700" : "600"}>{geneLabel}</text>
                       <title>{geneLabel}</title>
                     </g>
                     {/* transcript structure on the same row */}
@@ -1250,7 +1644,35 @@ export default memo(function GenomeContextPanel({
                 )
               })}
               {featuresLoading && geneFeatures.length === 0 && mrnaFeatures.length === 0 && <text x="6" y={structureTop != null ? structureTop + 10 : 105} className="fill-muted-foreground" fontSize="10">{t("design.contextAnnotationLoading")}</text>}
-              {!featuresLoading && geneFeatures.length === 0 && mrnaFeatures.length === 0 && <text x="6" y={structureTop != null ? structureTop + 10 : 105} className="fill-muted-foreground" fontSize="10">{t("design.contextAnnotationMissing")}</text>}
+              {!featuresLoading && !featuresError && geneFeatures.length === 0 && mrnaFeatures.length === 0 && <text x="6" y={structureTop != null ? structureTop + 10 : 105} className="fill-muted-foreground" fontSize="10">{t("design.contextAnnotationMissing")}</text>}
+              {/* 2026-09-24 design: custom annotation categories are drawn as
+                  their own SVG tracks, aligned to the shared genomic axis. */}
+              {customAnnotationTracks.map((track, trackIndex) => {
+                const trackLabel = track.track || t("design.contextAnnotationCustom")
+                const trackY = customTrackTop + trackIndex * customTrackRowHeight
+                // Protein-family tracks get the warning tone so they are visually
+                // distinct from other custom annotation categories.
+                const trackClass = track.features.some((feature) => feature.kind === "protein")
+                  ? "fill-warning/60 stroke-warning/80"
+                  : "fill-accent/60 stroke-accent/80"
+                return (
+                  <g key={track.key} role="group" aria-label={trackLabel}>
+                    <text x="6" y={trackY + 10} className="fill-foreground" fontSize="11" fontWeight="600">{trackLabel}</text>
+                    {track.features.map((feature) => {
+                      const featureInfo = makeFeatureHoverInfo(feature, trackLabel, { includeFunctionStatus: true, includeAncestry: true })
+                      const featureStartX = mapX(feature.start)
+                      const featureEndX = mapX(feature.end)
+                      const featureName = featureLabel(feature, t("design.contextNoFeatureNames"))
+                      return (
+                        <g key={track.key + "-" + feature.key} {...interactiveProps(featureInfo)} onClick={(event) => openFeatureDetails(event, featureInfo)} data-feature-id={feature.feature_id || feature.key} aria-label={featureName + " " + formatRange(feature.start, feature.end)}>
+                          <rect x={featureStartX} y={trackY + 1} width={Math.max(3, featureEndX - featureStartX)} height="12" rx="2" className={trackClass} strokeWidth="1" />
+                          <title>{featureName + " " + formatRange(feature.start, feature.end)}</title>
+                        </g>
+                      )
+                    })}
+                  </g>
+                )
+              })}
                             {normalizedRegions.map((region) => {
                 const regionLabel = regionName[region.kind] || region.kind
                 const regionInfo = {
@@ -1289,7 +1711,10 @@ export default memo(function GenomeContextPanel({
                     t("design.contextHoverRange", { range: formatHalfOpenRange(rangeStart, rangeEnd) }),
                     t("design.contextHoverGenomicRange", { range: formatGenomeRange(context.seqid, contextStart, rangeStart, rangeEnd) }),
                     ...(isPair ? [t("design.contextHoverProduct", { size: formatNumber(productSize) })] : []),
-                    ...(hasLeft ? [t("design.contextHoverBinding", { left: formatGenomeRange(context.seqid, contextStart, leftStart, leftEnd), right: formatGenomeRange(context.seqid, contextStart, rightStart, rightEnd) })] : []),
+                    ...(hasLeft || hasRight ? [t("design.contextHoverBinding", {
+                      left: hasLeft ? formatGenomeRange(context.seqid, contextStart, leftStart, leftEnd) : "—",
+                      right: hasRight ? formatGenomeRange(context.seqid, contextStart, rightStart, rightEnd) : "—",
+                    })] : []),
                     t("design.contextHoverValidation", { score: validation }),
                     t("design.contextHoverSequence", { left: pair.left_seq || "—", right: pair.right_seq || "—" }),
                   ],
@@ -1361,143 +1786,6 @@ export default memo(function GenomeContextPanel({
           </div>
 
         </div>
-        {/* Collapsible sections */}
-        {pairs.length > 0 && (
-          <div className="space-y-2">
-            {/* Nearby genes & transcripts */}
-            <div className="rounded-lg border" data-context-section>
-              <button
-                type="button"
-                className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-muted/30"
-                onClick={() => setNearbyGenesOpen((v) => !v)}
-                aria-expanded={nearbyGenesOpen}
-                aria-controls="nearby-genes-section"
-                aria-label={t("design.nearbyGenes")}
-              >
-                <span className="font-medium">{t("design.nearbyGenes")}</span>
-                <span className="text-[10px] text-muted-foreground">
-                  {featuresLoading
-                    ? t("design.contextLoading")
-                    : featuresError
-                      ? t("design.contextAnnotationError")
-                      : String(geneFeatures.length + allTranscripts.length)}
-                </span>
-              </button>
-              {nearbyGenesOpen && (
-                <div id="nearby-genes-section" className="border-t px-3 py-2 space-y-1 max-h-60 overflow-y-auto text-xs">
-                  {featuresLoading && geneFeatures.length === 0 && allTranscripts.length === 0 && <div className="text-muted-foreground">{t("design.contextAnnotationLoading")}</div>}
-                  {featuresError && !featuresLoading && <div className="text-destructive">{t("design.contextAnnotationError")}</div>}
-                  {!featuresLoading && !featuresError && geneFeatures.length === 0 && allTranscripts.length === 0 && <div className="text-muted-foreground">{t("design.contextAnnotationMissing")}</div>}
-                  {geneFeatures.slice(0, geneListLimit).map((feature) => (
-                    <button
-                      key={"gene-list-" + feature.key}
-                      type="button"
-                      className="flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                      onClick={(event) => openFeatureDetails(event, makeFeatureHoverInfo(feature, t("design.contextGene"), { includeFunctionStatus: true, includeAncestry: true }))}
-                    >
-                      <span className="truncate">{featureLabel(feature, t("design.contextNoFeatureNames"))}</span>
-                      <span className="text-[10px] text-muted-foreground font-mono">{formatRange(feature.start, feature.end)}</span>
-                    </button>
-                  ))}
-                  {geneFeatures.length > 0 && (
-                    <div className="flex items-center justify-between gap-2 px-2 pt-1 text-[10px] text-muted-foreground">
-                      <span>{t("design.geneListCounts", { shown: Math.min(geneListLimit, geneFeatures.length), total: geneFeatures.length })}</span>
-                      {geneFeatures.length > geneListLimit && (
-                        <button
-                          type="button"
-                          className="rounded border px-2 py-0.5 hover:bg-muted/40"
-                          onClick={() => setGeneListLimit((limit) => limit + TRANSCRIPT_LIST_PAGE)}
-                        >
-                          {t("design.loadMoreGenes")}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {/* B3/T12: every transcript record in the window, paginated —
-                      not the first-per-gene subset drawn on the main map. */}
-                  {allTranscripts.slice(0, transcriptListLimit).map((feature) => (
-                    <button
-                      key={"transcript-list-" + feature.key}
-                      type="button"
-                      className="flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                      onClick={(event) => openFeatureDetails(event, makeFeatureHoverInfo(feature, t("design.contextMrna"), { includeFunctionStatus: true, includeAncestry: true }))}
-                    >
-                      <span className="truncate">{featureLabel(feature, t("design.contextNoFeatureNames"))}</span>
-                      <span className="text-[10px] text-muted-foreground font-mono">{formatRange(feature.start, feature.end)}</span>
-                    </button>
-                  ))}
-                  {allTranscripts.length > 0 && (
-                    <div className="flex items-center justify-between gap-2 px-2 pt-1 text-[10px] text-muted-foreground">
-                      <span>{t("design.transcriptListCounts", { shown: Math.min(transcriptListLimit, allTranscripts.length), total: allTranscripts.length })}</span>
-                      {allTranscripts.length > transcriptListLimit && (
-                        <button
-                          type="button"
-                          className="rounded border px-2 py-0.5 hover:bg-muted/40"
-                          onClick={() => setTranscriptListLimit((limit) => limit + TRANSCRIPT_LIST_PAGE)}
-                        >
-                          {t("design.loadMoreTranscripts")}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Repeats */}
-            <div className="rounded-lg border" data-context-section>
-              <button
-                type="button"
-                className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-muted/30"
-                onClick={() => setRepeatDetailsOpen((v) => !v)}
-                aria-expanded={repeatDetailsOpen}
-                aria-controls="repeat-details-section"
-              >
-                <span className="font-medium">
-                  {hasRepeatTrack ? t("design.repeatSection", { count: normalizedRepeatFeatures.length }) : t("design.repeatRisk")}
-                </span>
-                <span className="text-[10px] text-muted-foreground">
-                  {repeatLoading
-                    ? t("design.contextLoading")
-                    : repeatError
-                      ? t("design.contextRepeatError")
-                      : !repeatDataArrived
-                        ? t("design.contextRepeatNotLoaded")
-                        : repeatFeaturesTruncated
-                          ? t("design.contextRepeatTruncated")
-                          : ""}
-                </span>
-              </button>
-              {repeatDetailsOpen && (
-                <div id="repeat-details-section" className="border-t px-3 py-2 space-y-1 max-h-60 overflow-y-auto text-xs">
-                  {repeatLoading && !hasRepeatTrack && <div className="text-muted-foreground">{t("design.contextRepeatLoading")}</div>}
-                  {repeatError && !repeatLoading && <div className="text-destructive">{t("design.contextRepeatError")}</div>}
-                  {!hasRepeatTrack && !repeatLoading && !repeatError && (
-                    // H-A.8: "nothing fetched yet" must never read as
-                    // "no repeat risk". Only a completed empty window may.
-                    repeatDataArrived
-                      ? <div className="text-muted-foreground">{t("design.noRepeatLoaded")}</div>
-                      : <div className="text-muted-foreground">{t("design.contextRepeatNotLoaded")}</div>
-                  )}
-                  {normalizedRepeatFeatures.map((feature) => (
-                    <button
-                      key={"repeat-list-" + feature.key}
-                      type="button"
-                      className="flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                      onClick={(event) => {
-                        const fullLabel = String(feature.attributes?.Name || feature.attributes?.name || feature.name || featureLabel(feature, t("design.contextLegendRepeat")))
-                        openFeatureDetails(event, makeFeatureHoverInfo({ ...feature, label: fullLabel }, t("design.contextLegendRepeat"), { includeFunctionStatus: false, includeAncestry: false }))
-                      }}
-                    >
-                      <span className="truncate">{featureLabel(feature, t("design.contextLegendRepeat"))}</span>
-                      <span className="text-[10px] text-muted-foreground font-mono">{formatRange(feature.start, feature.end)}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
         <HoverTooltip
           info={pinnedInfo ? { ...pinnedInfo, pinned: true } : hoverInfo}
           onClose={() => closePinnedInfo(true)}
@@ -1507,3 +1795,5 @@ export default memo(function GenomeContextPanel({
     </Card>
   )
 })
+
+export { featureKind }

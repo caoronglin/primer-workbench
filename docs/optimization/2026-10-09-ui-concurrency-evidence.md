@@ -1,5 +1,7 @@
 # 前端证据与多并发改进 — 2026-10-09
 
+> 2026-10-16 状态复核：相关 PR #1/#14/#17 已于 2026-10-09 合并（GitHub API 已核实）；下文未合并/待验收措辞保留为历史过程。当前工作树验证见 `2026-10-16-closeout-and-gene-cds-verification.md`，历史 CI 不替代本轮门禁。
+
 ## 本次实查
 
 - `screeningSummary.js` 原本将 Bowtie-only 当作已完成检测且接受 `failed` 等 BLAST 状态，可能误导结果展示。

@@ -1,0 +1,10 @@
+{
+  "kind": "final-done",
+  "atMs": 342309,
+  "at": "2026-10-18T10:28:16.711Z",
+  "url": "http://127.0.0.1:8824/#/primer-design",
+  "phase": "driver.done",
+  "totalMs": 342307,
+  "interactions": 13,
+  "_collectorSeq": 60
+}

@@ -198,10 +198,10 @@ class PrimerPair(BaseModel):
     pair_id: int
     left_seq: str
     right_seq: str
-    left_start: int
-    left_length: int
-    right_start: int
-    right_length: int
+    left_start: int | None = None
+    left_length: int | None = None
+    right_start: int | None = None
+    right_length: int | None = None
     product_size: int
     left_tm: float
     right_tm: float
@@ -210,8 +210,8 @@ class PrimerPair(BaseModel):
     pair_penalty: float
     quality: str  # excellent/good/acceptable/poor
     internal_seq: str = ""
-    internal_start: int = 0
-    internal_length: int = 0
+    internal_start: int | None = None
+    internal_length: int | None = None
     internal_tm: float | None = None
     internal_gc: float | None = None
     left_end: int | None = None
@@ -225,6 +225,8 @@ class PrimerPair(BaseModel):
     left_genomic_end: int | None = None
     right_genomic_start: int | None = None
     right_genomic_end: int | None = None
+    internal_genomic_start: int | None = None
+    internal_genomic_end: int | None = None
     product_sequence: str = ""
     template_sequence: str = ""
     template_id: str | None = None

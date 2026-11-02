@@ -1,0 +1,4834 @@
+{
+  "audit": "注释类型 combobox keyboard accessibility + multi-round TRUSTED interaction INP proxy (real B73, headless Chromium)",
+  "round": 45,
+  "date": "2026-10-18",
+  "generated_at": "2026-10-18T18:54:32+08:00",
+  "environment": {},
+  "dataset": {
+    "data_dir": null,
+    "genome": "real B73 v5 (primer-data/uploads)"
+  },
+  "page": {
+    "url": "http://127.0.0.1:8824/#/primer-design",
+    "template_matched": "mazie_b73_v5_gnome",
+    "template_option_count": 3,
+    "coordinate_position": "1000000",
+    "chr1_selected": "chr1",
+    "extract_button_disabled": false,
+    "region_extracted": true,
+    "waited_ms": 0,
+    "design_sequence_length": 1001,
+    "feature_nodes_after_extract": 49,
+    "native_select_present": false,
+    "type_combobox_present": true
+  },
+  "keyboard": {
+    "tab_presses_to_reach_trigger": 120,
+    "tab_limit_configured": 120,
+    "reached_trigger_by_trusted_tab": true,
+    "tab_stop_after_reaching": {
+      "active": {
+        "ariaLabel": "注释类型",
+        "id": null,
+        "inputType": "button",
+        "isTypeCombobox": true,
+        "role": "combobox",
+        "tag": "BUTTON",
+        "text": "全部"
+      },
+      "activeIsBody": false,
+      "ariaExpanded": "false",
+      "listboxOpen": false,
+      "optionCount": 0,
+      "reached": true,
+      "tab": 120
+    },
+    "tab_walk_length": 120,
+    "tab_walk_full": [
+      {
+        "active": {
+          "ariaLabel": "参考序列",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 1
+      },
+      {
+        "active": {
+          "ariaLabel": "TE / 重复序列：grande_AC200214_6803",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 2
+      },
+      {
+        "active": {
+          "ariaLabel": "TE / 重复序列：DTA_ZM00208_consensus",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 3
+      },
+      {
+        "active": {
+          "ariaLabel": "TE / 重复序列：chr6_D_43881252",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 4
+      },
+      {
+        "active": {
+          "ariaLabel": "TE / 重复序列：TE_00012863",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 5
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 6
+      },
+      {
+        "active": {
+          "ariaLabel": "外显子 8107-8463",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 7
+      },
+      {
+        "active": {
+          "ariaLabel": "CDS 8403-8463",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 8
+      },
+      {
+        "active": {
+          "ariaLabel": "外显子 8575-8695",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 9
+      },
+      {
+        "active": {
+          "ariaLabel": "CDS 8575-8695",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 10
+      },
+      {
+        "active": {
+          "ariaLabel": "外显子 8814-8931",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 11
+      },
+      {
+        "active": {
+          "ariaLabel": "CDS 8814-8931",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 12
+      },
+      {
+        "active": {
+          "ariaLabel": "外显子 9035-9173",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 13
+      },
+      {
+        "active": {
+          "ariaLabel": "CDS 9035-9173",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 14
+      },
+      {
+        "active": {
+          "ariaLabel": "外显子 9248-9383",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 15
+      },
+      {
+        "active": {
+          "ariaLabel": "CDS 9248-9383",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 16
+      },
+      {
+        "active": {
+          "ariaLabel": "外显子 9491-9671",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 17
+      },
+      {
+        "active": {
+          "ariaLabel": "CDS 9491-9671",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 18
+      },
+      {
+        "active": {
+          "ariaLabel": "外显子 9837-10000",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 19
+      },
+      {
+        "active": {
+          "ariaLabel": "CDS 9837-10000",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 20
+      },
+      {
+        "active": {
+          "ariaLabel": "1 0-10000",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 21
+      },
+      {
+        "active": {
+          "ariaLabel": "chr1:five_prime_UTR:1003108-1003403 8107-8403",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 22
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T001.exon.1 8107-8463",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 23
+      },
+      {
+        "active": {
+          "ariaLabel": "chr1:five_prime_UTR:1003108-1003463 8107-8463",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 24
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T002.exon.1 8107-8463",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 25
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_P001 8403-8463",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 26
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T001.exon.2 8575-8695",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 27
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_P001 8575-8695",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 28
+      },
+      {
+        "active": {
+          "ariaLabel": "chr1:five_prime_UTR:1003576-1003695 8575-8695",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 29
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T002.exon.2 8575-8695",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 30
+      },
+      {
+        "active": {
+          "ariaLabel": "chr1:five_prime_UTR:1003796-1003808 8795-8808",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 31
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T002.exon.3 8795-8931",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 32
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_P002 8808-8931",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 33
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T001.exon.3 8814-8931",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 34
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_P001 8814-8931",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 35
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T001.exon.4 9035-9173",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 36
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_P001 9035-9173",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 37
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T002.exon.4 9035-9173",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 38
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_P002 9035-9173",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 39
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T001.exon.5 9248-9383",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 40
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_P001 9248-9383",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 41
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T002.exon.5 9248-9383",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 42
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_P002 9248-9383",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 43
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T001.exon.6 9491-9671",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 44
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_P001 9491-9671",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 45
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T002.exon.6 9491-9671",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 46
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_P002 9491-9671",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 47
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T001.exon.7 9837-10000",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 48
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_P001 9837-10000",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 49
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_T002.exon.7 9837-10000",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 50
+      },
+      {
+        "active": {
+          "ariaLabel": "Zm00001eb000210_P002 9837-10000",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 51
+      },
+      {
+        "active": {
+          "ariaLabel": "包含区域",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 52
+      },
+      {
+        "active": {
+          "ariaLabel": "目标区域",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 53
+      },
+      {
+        "active": {
+          "ariaLabel": "目标位点",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 54
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BODY",
+          "text": "⋯ V3.9.0 D509引物设计平台 载入序列 引物设计（单） 上传 重置 参"
+        },
+        "activeIsBody": true,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 55
+      },
+      {
+        "active": {
+          "ariaLabel": "引物设计（单）",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 56
+      },
+      {
+        "active": {
+          "ariaLabel": "引物设计（多）",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 57
+      },
+      {
+        "active": {
+          "ariaLabel": "环状扩增",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 58
+      },
+      {
+        "active": {
+          "ariaLabel": "模板库",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 59
+      },
+      {
+        "active": {
+          "ariaLabel": "参数模板",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 60
+      },
+      {
+        "active": {
+          "ariaLabel": "特异性检查",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 61
+      },
+      {
+        "active": {
+          "ariaLabel": "质量复核",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 62
+      },
+      {
+        "active": {
+          "ariaLabel": "热力学检查",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 63
+      },
+      {
+        "active": {
+          "ariaLabel": "任务历史",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 64
+      },
+      {
+        "active": {
+          "ariaLabel": "其他功能",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "SUMMARY",
+          "text": "⋯"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 65
+      },
+      {
+        "active": {
+          "ariaLabel": "展开导航栏",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 66
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": "载入序列"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 67
+      },
+      {
+        "active": {
+          "ariaLabel": "Switch to English",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 68
+      },
+      {
+        "active": {
+          "ariaLabel": "使用说明",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "A",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 69
+      },
+      {
+        "active": {
+          "ariaLabel": "调色盘",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 70
+      },
+      {
+        "active": {
+          "ariaLabel": "切换主题",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 71
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": "上传"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 72
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": "重置"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 73
+      },
+      {
+        "active": {
+          "ariaLabel": "参考模板",
+          "id": "reference-genome",
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": "combobox",
+          "tag": "BUTTON",
+          "text": "mazie_b73_v5_gnome"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 74
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": "删除参考"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 75
+      },
+      {
+        "active": {
+          "ariaLabel": "按染色体坐标设计",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": "switch",
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 76
+      },
+      {
+        "active": {
+          "ariaLabel": "查看说明: 区间坐标",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 77
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "coordinate-seqid",
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": "combobox",
+          "tag": "BUTTON",
+          "text": "chr1"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 78
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "coordinate-position",
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "1000000"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 79
+      },
+      {
+        "active": {
+          "ariaLabel": "自定义区间",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": "switch",
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 80
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "design-coordinate-upstream",
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "500"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 81
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "design-coordinate-downstream",
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "500"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 82
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": "提取区域"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 83
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": "保存为模板"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 84
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": "载入示例序列"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 85
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "design-sequence",
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "TEXTAREA",
+          "text": "CCCTCGGGCACGCGAGATGGGTGGTCCAGCGGCATGGACT"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 86
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "design-num-return",
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "3"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 87
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "design-task-mode",
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": "combobox",
+          "tag": "BUTTON",
+          "text": "PCR 引物对"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 88
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "design-primer-type",
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": "combobox",
+          "tag": "BUTTON",
+          "text": "正反向引物对"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 89
+      },
+      {
+        "active": {
+          "ariaLabel": "最小",
+          "id": null,
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "80"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 90
+      },
+      {
+        "active": {
+          "ariaLabel": "最大",
+          "id": null,
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "400"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 91
+      },
+      {
+        "active": {
+          "ariaLabel": "最小",
+          "id": null,
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "18"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 92
+      },
+      {
+        "active": {
+          "ariaLabel": "最优",
+          "id": null,
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "20"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 93
+      },
+      {
+        "active": {
+          "ariaLabel": "最大",
+          "id": null,
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "27"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 94
+      },
+      {
+        "active": {
+          "ariaLabel": "最小",
+          "id": null,
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "56"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 95
+      },
+      {
+        "active": {
+          "ariaLabel": "最优",
+          "id": null,
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "60"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 96
+      },
+      {
+        "active": {
+          "ariaLabel": "最大",
+          "id": null,
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "64"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 97
+      },
+      {
+        "active": {
+          "ariaLabel": "最小",
+          "id": null,
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "30"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 98
+      },
+      {
+        "active": {
+          "ariaLabel": "最大",
+          "id": null,
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "70"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 99
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "design-terminal-gc",
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": "switch",
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 100
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "design-auto-optimize",
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": "switch",
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 101
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "design-boundary-protection",
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": "switch",
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 102
+      },
+      {
+        "active": {
+          "ariaLabel": "查看说明: 区间坐标",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 103
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "design-included-regions",
+          "inputType": "text",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "0,1001"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 104
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "design-target-regions",
+          "inputType": "text",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "500,1"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 105
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "design-excluded-regions",
+          "inputType": "text",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 106
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "SUMMARY",
+          "text": "三个区域的含义 展开查看区域用途与坐标规则"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 107
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": "design-explain-results",
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": "switch",
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 108
+      },
+      {
+        "active": {
+          "ariaLabel": "特异性允许序列差异数",
+          "id": null,
+          "inputType": "number",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "INPUT",
+          "text": "0"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 109
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "SUMMARY",
+          "text": "特异性预筛策略"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 110
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": null,
+          "inputType": "submit",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": "设计引物"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 111
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": "高级参数 169"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 112
+      },
+      {
+        "active": {
+          "ariaLabel": "知道了",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 113
+      },
+      {
+        "active": {
+          "ariaLabel": "图谱窗口",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": "combobox",
+          "tag": "BUTTON",
+          "text": "10 kb"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 114
+      },
+      {
+        "active": {
+          "ariaLabel": "重置缩放",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": "100%"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 115
+      },
+      {
+        "active": {
+          "ariaLabel": "放大图谱",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 116
+      },
+      {
+        "active": {
+          "ariaLabel": "导出 SVG",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 117
+      },
+      {
+        "active": {
+          "ariaLabel": "",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": null,
+          "tag": "BUTTON",
+          "text": "隐藏重复序列"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 118
+      },
+      {
+        "active": {
+          "ariaLabel": "每页条数",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": false,
+          "role": "combobox",
+          "tag": "BUTTON",
+          "text": "500 条"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 119
+      },
+      {
+        "active": {
+          "ariaLabel": "注释类型",
+          "id": null,
+          "inputType": "button",
+          "isTypeCombobox": true,
+          "role": "combobox",
+          "tag": "BUTTON",
+          "text": "全部"
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": true,
+        "tab": 120
+      }
+    ],
+    "theoretical_dom_tab_index": 68,
+    "focusable_elements_in_dom": 123,
+    "focus_before_walk": "BODY",
+    "trigger_state_before_arrowdown": {
+      "ariaExpanded": "false",
+      "optionCount": 0
+    },
+    "after_trusted_arrowdown": {
+      "ariaExpanded": "true",
+      "listboxPresent": true,
+      "optionCount": 8,
+      "options": [
+        {
+          "i": 0,
+          "id": ":r1p:-option-0",
+          "selected": "true",
+          "text": "全部"
+        },
+        {
+          "i": 1,
+          "id": ":r1p:-option-1",
+          "selected": "false",
+          "text": "exon (68,813)"
+        },
+        {
+          "i": 2,
+          "id": ":r1p:-option-2",
+          "selected": "false",
+          "text": "CDS (61,506)"
+        },
+        {
+          "i": 3,
+          "id": ":r1p:-option-3",
+          "selected": "false",
+          "text": "five_prime_UTR (14,313)"
+        },
+        {
+          "i": 4,
+          "id": ":r1p:-option-4",
+          "selected": "false",
+          "text": "three_prime_UTR (12,482)"
+        },
+        {
+          "i": 5,
+          "id": ":r1p:-option-5",
+          "selected": "false",
+          "text": "mRNA (10,967)"
+        },
+        {
+          "i": 6,
+          "id": ":r1p:-option-6",
+          "selected": "false",
+          "text": "gene (5,892)"
+        },
+        {
+          "i": 7,
+          "id": ":r1p:-option-7",
+          "selected": "false",
+          "text": "chromosome (1)"
+        }
+      ],
+      "triggerAriaActiveDescendant": null,
+      "activeElement": {
+        "ariaLabel": null,
+        "id": null,
+        "inListbox": false,
+        "isTrigger": false,
+        "placeholder": null,
+        "role": null,
+        "tag": "INPUT"
+      },
+      "activeOption": null,
+      "wall_ms": 176
+    },
+    "after_trusted_enter": {
+      "activeElement": {
+        "isTrigger": true,
+        "role": "combobox",
+        "tag": "BUTTON"
+      },
+      "ariaExpanded": "false",
+      "featuresNow": 49,
+      "filterChip": null,
+      "focusReturnedToTrigger": true,
+      "listboxOpen": false,
+      "selectedValue": "",
+      "triggerText": "全部",
+      "wall_ms": 173
+    },
+    "after_reopen_arrowdown": {
+      "activeElementIsTrigger": false,
+      "ariaExpanded": "true",
+      "optionCount": 8,
+      "wall_ms": 175
+    },
+    "after_trusted_escape": {
+      "activeElement": {
+        "ariaLabel": "查看说明: 区间坐标",
+        "isTrigger": false,
+        "role": null,
+        "tag": "BUTTON"
+      },
+      "ariaExpanded": "false",
+      "featuresNow": 49,
+      "focusReturnedToTrigger": false,
+      "listboxOpen": false,
+      "selectedValueKept": "",
+      "wall_ms": 172
+    },
+    "verdict": "fail",
+    "checks": {
+      "trusted_tab_reaches_trigger": true,
+      "arrowdown_opens_listbox": true,
+      "arrowdown_exposes_options": true,
+      "enter_commits_a_selection": true,
+      "enter_closes_listbox": true,
+      "enter_returns_focus_to_trigger": true,
+      "escape_closes_listbox": true,
+      "escape_returns_focus_to_trigger": false
+    },
+    "failed_checks": [
+      "escape_returns_focus_to_trigger"
+    ],
+    "extra_probes": {
+      "non_default_type_via_keyboard": {
+        "after_first_arrowdown": {
+          "optionCount": 8,
+          "focusIsSearchInput": true,
+          "searchAriaActiveDescendant": ":r1p:-option-0",
+          "activeOption": {
+            "id": ":r1p:-option-0",
+            "selected": "true",
+            "text": "全部"
+          }
+        },
+        "after_second_arrowdown": {
+          "activeElement": {
+            "ariaLabel": null,
+            "isSearchInput": true,
+            "role": null,
+            "tag": "INPUT"
+          },
+          "activeOption": {
+            "id": ":r1p:-option-1",
+            "selected": "false",
+            "text": "exon (68,813)"
+          },
+          "listboxOpen": true,
+          "optionCount": 8,
+          "searchAriaActiveDescendant": ":r1p:-option-1"
+        },
+        "after_enter": {
+          "ariaExpanded": "false",
+          "featuresNow": 49,
+          "filterChip": null,
+          "focusReturnedToTrigger": false,
+          "selectedValue": "",
+          "triggerText": "全部",
+          "wall_ms": 181
+        },
+        "committed_a_non_default_type": false,
+        "applied_the_filter": false
+      },
+      "searchable_type_to_filter_then_enter": {
+        "before_enter": {
+          "activeElement": {
+            "isSearchInput": true,
+            "tag": "INPUT",
+            "value": "exon"
+          },
+          "activeOption": {
+            "id": ":r1s:-option-0",
+            "text": "exon (68,813)"
+          },
+          "optionCount": 1,
+          "options": [
+            {
+              "i": 0,
+              "text": "exon (68,813)"
+            }
+          ]
+        },
+        "after_enter": {
+          "ariaExpanded": "false",
+          "featuresNow": 25,
+          "filterChip": "仅显示 exon",
+          "focusReturnedToTrigger": true,
+          "selectedValue": "exon",
+          "triggerText": "exon (68,813)",
+          "wall_ms": 179
+        },
+        "committed": true
+      },
+      "escape_focus_contention": {
+        "open_dialogs_before": [],
+        "context_help_triggers": [
+          {
+            "ariaLabel": "查看说明: 区间坐标",
+            "expanded": "false"
+          },
+          {
+            "ariaLabel": "查看说明: 区间坐标",
+            "expanded": "false"
+          }
+        ],
+        "escape_with_popovers_open": {
+          "activeElement": {
+            "ariaLabel": "注释类型",
+            "isTrigger": true,
+            "role": "combobox",
+            "tag": "BUTTON"
+          },
+          "ariaExpanded": "false",
+          "focusReturnedToTrigger": true,
+          "listboxOpen": false,
+          "openDialogsAfter": [],
+          "wall_ms": 171
+        },
+        "escape_after_closing_help": {
+          "activeElement": {
+            "ariaLabel": "注释类型",
+            "isTrigger": true,
+            "role": "combobox",
+            "tag": "BUTTON"
+          },
+          "ariaExpanded": "false",
+          "focusReturnedToTrigger": true,
+          "listboxOpen": false,
+          "openDialogsAfter": [],
+          "wall_ms": 172
+        }
+      }
+    }
+  },
+  "inp_proxy": {
+    "method": "Event Timing API via PerformanceObserver({type:'event', durationThreshold:16, buffered:true}); only TRUSTED (real CDP input) events are reported by Chromium.",
+    "observer_supported": true,
+    "longtask_observer_supported": true,
+    "trusted_interaction_entries_total": 163,
+    "rounds_requested": 5,
+    "rounds_with_at_least_one_entry": 4,
+    "per_round_max_ms": [
+      32,
+      32,
+      16,
+      32
+    ],
+    "per_round_max_summary": {
+      "n": 4,
+      "min": 16,
+      "p50": 32.0,
+      "p95": 32.0,
+      "max": 32,
+      "all": [
+        16,
+        32,
+        32,
+        32
+      ]
+    },
+    "all_trusted_entry_durations_summary": {
+      "n": 163,
+      "min": 16,
+      "p50": 16.0,
+      "p95": 40.0,
+      "max": 56,
+      "all": [
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        48,
+        56
+      ]
+    },
+    "keyboard_phase_trusted_durations_summary": {
+      "n": 132,
+      "min": 16,
+      "p50": 16.0,
+      "p95": 40.0,
+      "max": 56,
+      "all": [
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        48,
+        56
+      ]
+    },
+    "trusted_click_wall_clock_open_ms": {
+      "n": 5,
+      "min": 177,
+      "p50": 177.0,
+      "p95": 178.6,
+      "max": 179,
+      "all": [
+        177,
+        177,
+        177,
+        177,
+        179
+      ]
+    },
+    "trusted_click_wall_clock_select_ms": {
+      "n": 5,
+      "min": 174,
+      "p50": 176.0,
+      "p95": 195.4,
+      "max": 198,
+      "all": [
+        174,
+        176,
+        176,
+        185,
+        198
+      ]
+    },
+    "longtask_summary": {
+      "n": 1,
+      "min": 51,
+      "p50": 51,
+      "p95": 51,
+      "max": 51,
+      "all": [
+        51
+      ]
+    },
+    "longtask_count": 1,
+    "caveats": [
+      "durationThreshold=16 ms: interactions faster than 16 ms are never reported, so this is an upper-tail proxy only and systematically misses fast interactions.",
+      "Chromium quantizes Event Timing durations to 8 ms.",
+      "Event Timing duration covers event timestamp -> next paint after processing, which is the INP definition for that interaction, but it is NOT the full lab-grade INP (no 50-interaction / 98th-percentile-per-page, no 4s-grouping, no mobile/CPU-throttling Lab tooling).",
+      "Per-round 'max' over a single round is one interaction sample; n=5 rounds is below the web-vitals n>=50 requirement and must not be read as a page-level INP.",
+      "trusted click wall-clock includes the agent-browser CDP round trip from Node, so it is an upper bound on the in-page interaction, not the interaction itself."
+    ],
+    "rounds": [
+      {
+        "round": 1,
+        "key": "exon",
+        "rule_matched_a_known_key": true,
+        "option_found": true,
+        "option_label": "exon (68,813)",
+        "option_count_when_open": 8,
+        "menu_closed_before_open": true,
+        "selected_value": "exon",
+        "filter_chip": "仅显示 exon",
+        "feature_nodes_after": 25,
+        "repeat_nodes_after": 4,
+        "listbox_closed_after_select": true,
+        "focus_is_trigger_after_select": true,
+        "committed": true,
+        "trusted_click_open_wall_ms": 177,
+        "trusted_click_select_wall_ms": 176,
+        "trusted_event_entries": [
+          {
+            "duration": 16,
+            "interactionId": 5441,
+            "name": "pointerdown",
+            "processingEnd": 62567.1,
+            "processingStart": 62567,
+            "startTime": 62565.8,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 5441,
+            "name": "pointerup",
+            "processingEnd": 62569.1,
+            "processingStart": 62569,
+            "startTime": 62568.9,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 5441,
+            "name": "click",
+            "processingEnd": 62571.6,
+            "processingStart": 62569.1,
+            "startTime": 62568.9,
+            "target": "SPAN"
+          },
+          {
+            "duration": 24,
+            "interactionId": 5448,
+            "name": "pointerdown",
+            "processingEnd": 62930.5,
+            "processingStart": 62930.5,
+            "startTime": 62929.6,
+            "target": null
+          },
+          {
+            "duration": 32,
+            "interactionId": 5448,
+            "name": "pointerup",
+            "processingEnd": 62933.2,
+            "processingStart": 62933.1,
+            "startTime": 62932.4,
+            "target": null
+          },
+          {
+            "duration": 32,
+            "interactionId": 5448,
+            "name": "click",
+            "processingEnd": 62934.3,
+            "processingStart": 62933.2,
+            "startTime": 62932.4,
+            "target": null
+          }
+        ],
+        "max_event_duration_ms": 32
+      },
+      {
+        "round": 2,
+        "key": "CDS",
+        "rule_matched_a_known_key": true,
+        "option_found": true,
+        "option_label": "CDS (61,506)",
+        "option_count_when_open": 8,
+        "menu_closed_before_open": true,
+        "selected_value": "CDS",
+        "filter_chip": "仅显示 CDS",
+        "feature_nodes_after": 23,
+        "repeat_nodes_after": 4,
+        "listbox_closed_after_select": true,
+        "focus_is_trigger_after_select": true,
+        "committed": false,
+        "trusted_click_open_wall_ms": 177,
+        "trusted_click_select_wall_ms": 185,
+        "trusted_event_entries": [
+          {
+            "duration": 16,
+            "interactionId": 5462,
+            "name": "pointerdown",
+            "processingEnd": 66016.5,
+            "processingStart": 66016.5,
+            "startTime": 66016,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 5462,
+            "name": "pointerup",
+            "processingEnd": 66018.1,
+            "processingStart": 66018,
+            "startTime": 66017.9,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 5462,
+            "name": "click",
+            "processingEnd": 66020.2,
+            "processingStart": 66018.1,
+            "startTime": 66017.9,
+            "target": "SPAN"
+          },
+          {
+            "duration": 24,
+            "interactionId": 5469,
+            "name": "pointerdown",
+            "processingEnd": 66381.5,
+            "processingStart": 66381.4,
+            "startTime": 66379.8,
+            "target": null
+          },
+          {
+            "duration": 32,
+            "interactionId": 5469,
+            "name": "pointerup",
+            "processingEnd": 66384.8,
+            "processingStart": 66384.7,
+            "startTime": 66383.7,
+            "target": null
+          },
+          {
+            "duration": 32,
+            "interactionId": 5469,
+            "name": "click",
+            "processingEnd": 66392.1,
+            "processingStart": 66384.8,
+            "startTime": 66383.7,
+            "target": null
+          }
+        ],
+        "max_event_duration_ms": 32
+      },
+      {
+        "round": 3,
+        "key": "gene",
+        "rule_matched_a_known_key": true,
+        "option_found": true,
+        "option_label": "gene (5,892)",
+        "option_count_when_open": 8,
+        "menu_closed_before_open": true,
+        "selected_value": "CDS",
+        "filter_chip": "仅显示 CDS",
+        "feature_nodes_after": 23,
+        "repeat_nodes_after": 4,
+        "listbox_closed_after_select": true,
+        "focus_is_trigger_after_select": true,
+        "committed": false,
+        "trusted_click_open_wall_ms": 177,
+        "trusted_click_select_wall_ms": 176,
+        "trusted_event_entries": [
+          {
+            "duration": 16,
+            "interactionId": 5490,
+            "name": "pointerdown",
+            "processingEnd": 69850.6,
+            "processingStart": 69850.5,
+            "startTime": 69850.2,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 5490,
+            "name": "pointerup",
+            "processingEnd": 69852.5,
+            "processingStart": 69852.5,
+            "startTime": 69852.2,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 5490,
+            "name": "click",
+            "processingEnd": 69852.9,
+            "processingStart": 69852.5,
+            "startTime": 69852.2,
+            "target": "SPAN"
+          }
+        ],
+        "max_event_duration_ms": 16
+      },
+      {
+        "round": 4,
+        "key": "mRNA",
+        "rule_matched_a_known_key": true,
+        "option_found": true,
+        "option_label": "mRNA (10,967)",
+        "option_count_when_open": 8,
+        "menu_closed_before_open": true,
+        "selected_value": "CDS",
+        "filter_chip": "仅显示 CDS",
+        "feature_nodes_after": 23,
+        "repeat_nodes_after": 4,
+        "listbox_closed_after_select": true,
+        "focus_is_trigger_after_select": false,
+        "committed": false,
+        "trusted_click_open_wall_ms": 177,
+        "trusted_click_select_wall_ms": 174,
+        "trusted_event_entries": [],
+        "max_event_duration_ms": null
+      },
+      {
+        "round": 5,
+        "key": "all",
+        "rule_matched_a_known_key": true,
+        "option_found": true,
+        "option_label": "全部",
+        "option_count_when_open": 8,
+        "menu_closed_before_open": true,
+        "selected_value": "",
+        "filter_chip": null,
+        "feature_nodes_after": 49,
+        "repeat_nodes_after": 4,
+        "listbox_closed_after_select": true,
+        "focus_is_trigger_after_select": true,
+        "committed": true,
+        "trusted_click_open_wall_ms": 179,
+        "trusted_click_select_wall_ms": 198,
+        "trusted_event_entries": [
+          {
+            "duration": 16,
+            "interactionId": 5518,
+            "name": "keydown",
+            "processingEnd": 76032,
+            "processingStart": 76031.8,
+            "startTime": 76031.2,
+            "target": "BODY"
+          },
+          {
+            "duration": 16,
+            "interactionId": 5518,
+            "name": "keyup",
+            "processingEnd": 76032.8,
+            "processingStart": 76032.8,
+            "startTime": 76032.5,
+            "target": "BODY"
+          },
+          {
+            "duration": 24,
+            "interactionId": 5525,
+            "name": "pointerup",
+            "processingEnd": 76398.4,
+            "processingStart": 76398.4,
+            "startTime": 76397.2,
+            "target": "SPAN"
+          },
+          {
+            "duration": 24,
+            "interactionId": 5525,
+            "name": "click",
+            "processingEnd": 76401.5,
+            "processingStart": 76398.4,
+            "startTime": 76397.2,
+            "target": "SPAN"
+          },
+          {
+            "duration": 32,
+            "interactionId": 5532,
+            "name": "pointerdown",
+            "processingEnd": 76767.3,
+            "processingStart": 76767.2,
+            "startTime": 76766.5,
+            "target": null
+          },
+          {
+            "duration": 32,
+            "interactionId": 5532,
+            "name": "pointerup",
+            "processingEnd": 76769.1,
+            "processingStart": 76769,
+            "startTime": 76768.9,
+            "target": null
+          },
+          {
+            "duration": 32,
+            "interactionId": 5532,
+            "name": "click",
+            "processingEnd": 76790.5,
+            "processingStart": 76769.1,
+            "startTime": 76768.9,
+            "target": null
+          },
+          {
+            "duration": 16,
+            "interactionId": 5539,
+            "name": "pointerdown",
+            "processingEnd": 79550.2,
+            "processingStart": 79550.2,
+            "startTime": 79549.5,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 5539,
+            "name": "pointerup",
+            "processingEnd": 79551.4,
+            "processingStart": 79551.3,
+            "startTime": 79551.3,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 5539,
+            "name": "click",
+            "processingEnd": 79553.4,
+            "processingStart": 79551.4,
+            "startTime": 79551.3,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 5553,
+            "name": "pointerdown",
+            "processingEnd": 80649.3,
+            "processingStart": 80649.3,
+            "startTime": 80648.4,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 5553,
+            "name": "pointerup",
+            "processingEnd": 80651,
+            "processingStart": 80651,
+            "startTime": 80650.7,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 5553,
+            "name": "click",
+            "processingEnd": 80652.1,
+            "processingStart": 80651,
+            "startTime": 80650.7,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 5560,
+            "name": "pointerdown",
+            "processingEnd": 81016.8,
+            "processingStart": 81016.7,
+            "startTime": 81016.3,
+            "target": null
+          },
+          {
+            "duration": 16,
+            "interactionId": 5560,
+            "name": "pointerup",
+            "processingEnd": 81018.6,
+            "processingStart": 81018.5,
+            "startTime": 81018.1,
+            "target": null
+          },
+          {
+            "duration": 16,
+            "interactionId": 5560,
+            "name": "click",
+            "processingEnd": 81024.4,
+            "processingStart": 81018.6,
+            "startTime": 81018.1,
+            "target": null
+          }
+        ],
+        "max_event_duration_ms": 32
+      }
+    ]
+  },
+  "repeat_track": {
+    "type_option_count": 8,
+    "type_options": [
+      {
+        "dataValue": null,
+        "i": 0,
+        "selected": "true",
+        "text": "全部"
+      },
+      {
+        "dataValue": null,
+        "i": 1,
+        "selected": "false",
+        "text": "exon (68,813)"
+      },
+      {
+        "dataValue": null,
+        "i": 2,
+        "selected": "false",
+        "text": "CDS (61,506)"
+      },
+      {
+        "dataValue": null,
+        "i": 3,
+        "selected": "false",
+        "text": "five_prime_UTR (14,313)"
+      },
+      {
+        "dataValue": null,
+        "i": 4,
+        "selected": "false",
+        "text": "three_prime_UTR (12,482)"
+      },
+      {
+        "dataValue": null,
+        "i": 5,
+        "selected": "false",
+        "text": "mRNA (10,967)"
+      },
+      {
+        "dataValue": null,
+        "i": 6,
+        "selected": "false",
+        "text": "gene (5,892)"
+      },
+      {
+        "dataValue": null,
+        "i": 7,
+        "selected": "false",
+        "text": "chromosome (1)"
+      }
+    ],
+    "repeat_listed_as_a_type_option": false,
+    "type_options_matching_repeat": [],
+    "repeat_page_summary_50kb_window": "TE / 重复序列：第 1 / 1 页 · 本页 25 条 · 窗口共 25 条",
+    "repeat_page_next_disabled_50kb_window": null,
+    "repeat_feature_nodes_in_dom": 25,
+    "feature_nodes_in_dom": 213,
+    "feature_page_summary": "第 1 / 1 页 · 本页 148 条注释（另含 0 条祖先记录）· 窗口共 148 条",
+    "context_window_widened_to_50kb": true,
+    "context_window_before": {
+      "text": "10 kb",
+      "value": "10000"
+    },
+    "context_window_options": [
+      {
+        "i": 0,
+        "text": "10 kb"
+      },
+      {
+        "i": 1,
+        "text": "20 kb"
+      },
+      {
+        "i": 2,
+        "text": "50 kb"
+      }
+    ],
+    "pagination_probe": {
+      "pagination": "not_reachable_in_this_window",
+      "reason": "repeat page count <= 1"
+    },
+    "pagination": "not_reachable: repeat page count <= 1 in the widest (50 kb) window measured"
+  },
+  "browser_errors": "",
+  "browser_console": "",
+  "wall_clock": {
+    "open": {
+      "tag": "open",
+      "rc": 0,
+      "wall_ms": 672
+    },
+    "open-err": {
+      "tag": "open-err",
+      "rc": 0,
+      "wall_ms": 13
+    },
+    "eval-boot-check": {
+      "tag": "eval-boot-check",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-setup": {
+      "tag": "eval-setup",
+      "rc": 0,
+      "wall_ms": 1398
+    },
+    "eval-extract-wait": {
+      "tag": "eval-extract-wait",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-prep": {
+      "tag": "eval-tab-prep",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-1": {
+      "tag": "press-tab-1",
+      "rc": 0,
+      "wall_ms": 189
+    },
+    "eval-tab-1": {
+      "tag": "eval-tab-1",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "press-tab-2": {
+      "tag": "press-tab-2",
+      "rc": 0,
+      "wall_ms": 192
+    },
+    "eval-tab-2": {
+      "tag": "eval-tab-2",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-3": {
+      "tag": "press-tab-3",
+      "rc": 0,
+      "wall_ms": 188
+    },
+    "eval-tab-3": {
+      "tag": "eval-tab-3",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-4": {
+      "tag": "press-tab-4",
+      "rc": 0,
+      "wall_ms": 185
+    },
+    "eval-tab-4": {
+      "tag": "eval-tab-4",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-5": {
+      "tag": "press-tab-5",
+      "rc": 0,
+      "wall_ms": 190
+    },
+    "eval-tab-5": {
+      "tag": "eval-tab-5",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-6": {
+      "tag": "press-tab-6",
+      "rc": 0,
+      "wall_ms": 184
+    },
+    "eval-tab-6": {
+      "tag": "eval-tab-6",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-7": {
+      "tag": "press-tab-7",
+      "rc": 0,
+      "wall_ms": 190
+    },
+    "eval-tab-7": {
+      "tag": "eval-tab-7",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-8": {
+      "tag": "press-tab-8",
+      "rc": 0,
+      "wall_ms": 184
+    },
+    "eval-tab-8": {
+      "tag": "eval-tab-8",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-9": {
+      "tag": "press-tab-9",
+      "rc": 0,
+      "wall_ms": 188
+    },
+    "eval-tab-9": {
+      "tag": "eval-tab-9",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "press-tab-10": {
+      "tag": "press-tab-10",
+      "rc": 0,
+      "wall_ms": 196
+    },
+    "eval-tab-10": {
+      "tag": "eval-tab-10",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-11": {
+      "tag": "press-tab-11",
+      "rc": 0,
+      "wall_ms": 189
+    },
+    "eval-tab-11": {
+      "tag": "eval-tab-11",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-12": {
+      "tag": "press-tab-12",
+      "rc": 0,
+      "wall_ms": 186
+    },
+    "eval-tab-12": {
+      "tag": "eval-tab-12",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-13": {
+      "tag": "press-tab-13",
+      "rc": 0,
+      "wall_ms": 188
+    },
+    "eval-tab-13": {
+      "tag": "eval-tab-13",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-14": {
+      "tag": "press-tab-14",
+      "rc": 0,
+      "wall_ms": 188
+    },
+    "eval-tab-14": {
+      "tag": "eval-tab-14",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-15": {
+      "tag": "press-tab-15",
+      "rc": 0,
+      "wall_ms": 186
+    },
+    "eval-tab-15": {
+      "tag": "eval-tab-15",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-16": {
+      "tag": "press-tab-16",
+      "rc": 0,
+      "wall_ms": 186
+    },
+    "eval-tab-16": {
+      "tag": "eval-tab-16",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-17": {
+      "tag": "press-tab-17",
+      "rc": 0,
+      "wall_ms": 187
+    },
+    "eval-tab-17": {
+      "tag": "eval-tab-17",
+      "rc": 0,
+      "wall_ms": 169
+    },
+    "press-tab-18": {
+      "tag": "press-tab-18",
+      "rc": 0,
+      "wall_ms": 186
+    },
+    "eval-tab-18": {
+      "tag": "eval-tab-18",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-19": {
+      "tag": "press-tab-19",
+      "rc": 0,
+      "wall_ms": 185
+    },
+    "eval-tab-19": {
+      "tag": "eval-tab-19",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-20": {
+      "tag": "press-tab-20",
+      "rc": 0,
+      "wall_ms": 185
+    },
+    "eval-tab-20": {
+      "tag": "eval-tab-20",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-21": {
+      "tag": "press-tab-21",
+      "rc": 0,
+      "wall_ms": 185
+    },
+    "eval-tab-21": {
+      "tag": "eval-tab-21",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-22": {
+      "tag": "press-tab-22",
+      "rc": 0,
+      "wall_ms": 186
+    },
+    "eval-tab-22": {
+      "tag": "eval-tab-22",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-23": {
+      "tag": "press-tab-23",
+      "rc": 0,
+      "wall_ms": 185
+    },
+    "eval-tab-23": {
+      "tag": "eval-tab-23",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-24": {
+      "tag": "press-tab-24",
+      "rc": 0,
+      "wall_ms": 206
+    },
+    "eval-tab-24": {
+      "tag": "eval-tab-24",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-25": {
+      "tag": "press-tab-25",
+      "rc": 0,
+      "wall_ms": 191
+    },
+    "eval-tab-25": {
+      "tag": "eval-tab-25",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-26": {
+      "tag": "press-tab-26",
+      "rc": 0,
+      "wall_ms": 194
+    },
+    "eval-tab-26": {
+      "tag": "eval-tab-26",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-27": {
+      "tag": "press-tab-27",
+      "rc": 0,
+      "wall_ms": 189
+    },
+    "eval-tab-27": {
+      "tag": "eval-tab-27",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-28": {
+      "tag": "press-tab-28",
+      "rc": 0,
+      "wall_ms": 187
+    },
+    "eval-tab-28": {
+      "tag": "eval-tab-28",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-29": {
+      "tag": "press-tab-29",
+      "rc": 0,
+      "wall_ms": 183
+    },
+    "eval-tab-29": {
+      "tag": "eval-tab-29",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "press-tab-30": {
+      "tag": "press-tab-30",
+      "rc": 0,
+      "wall_ms": 183
+    },
+    "eval-tab-30": {
+      "tag": "eval-tab-30",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-31": {
+      "tag": "press-tab-31",
+      "rc": 0,
+      "wall_ms": 183
+    },
+    "eval-tab-31": {
+      "tag": "eval-tab-31",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-32": {
+      "tag": "press-tab-32",
+      "rc": 0,
+      "wall_ms": 186
+    },
+    "eval-tab-32": {
+      "tag": "eval-tab-32",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-33": {
+      "tag": "press-tab-33",
+      "rc": 0,
+      "wall_ms": 188
+    },
+    "eval-tab-33": {
+      "tag": "eval-tab-33",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-34": {
+      "tag": "press-tab-34",
+      "rc": 0,
+      "wall_ms": 184
+    },
+    "eval-tab-34": {
+      "tag": "eval-tab-34",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-35": {
+      "tag": "press-tab-35",
+      "rc": 0,
+      "wall_ms": 186
+    },
+    "eval-tab-35": {
+      "tag": "eval-tab-35",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-36": {
+      "tag": "press-tab-36",
+      "rc": 0,
+      "wall_ms": 185
+    },
+    "eval-tab-36": {
+      "tag": "eval-tab-36",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-37": {
+      "tag": "press-tab-37",
+      "rc": 0,
+      "wall_ms": 187
+    },
+    "eval-tab-37": {
+      "tag": "eval-tab-37",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-38": {
+      "tag": "press-tab-38",
+      "rc": 0,
+      "wall_ms": 183
+    },
+    "eval-tab-38": {
+      "tag": "eval-tab-38",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-39": {
+      "tag": "press-tab-39",
+      "rc": 0,
+      "wall_ms": 186
+    },
+    "eval-tab-39": {
+      "tag": "eval-tab-39",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-40": {
+      "tag": "press-tab-40",
+      "rc": 0,
+      "wall_ms": 184
+    },
+    "eval-tab-40": {
+      "tag": "eval-tab-40",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-41": {
+      "tag": "press-tab-41",
+      "rc": 0,
+      "wall_ms": 186
+    },
+    "eval-tab-41": {
+      "tag": "eval-tab-41",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-42": {
+      "tag": "press-tab-42",
+      "rc": 0,
+      "wall_ms": 185
+    },
+    "eval-tab-42": {
+      "tag": "eval-tab-42",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-43": {
+      "tag": "press-tab-43",
+      "rc": 0,
+      "wall_ms": 185
+    },
+    "eval-tab-43": {
+      "tag": "eval-tab-43",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-44": {
+      "tag": "press-tab-44",
+      "rc": 0,
+      "wall_ms": 185
+    },
+    "eval-tab-44": {
+      "tag": "eval-tab-44",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-45": {
+      "tag": "press-tab-45",
+      "rc": 0,
+      "wall_ms": 187
+    },
+    "eval-tab-45": {
+      "tag": "eval-tab-45",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-46": {
+      "tag": "press-tab-46",
+      "rc": 0,
+      "wall_ms": 185
+    },
+    "eval-tab-46": {
+      "tag": "eval-tab-46",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-47": {
+      "tag": "press-tab-47",
+      "rc": 0,
+      "wall_ms": 184
+    },
+    "eval-tab-47": {
+      "tag": "eval-tab-47",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-48": {
+      "tag": "press-tab-48",
+      "rc": 0,
+      "wall_ms": 187
+    },
+    "eval-tab-48": {
+      "tag": "eval-tab-48",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-49": {
+      "tag": "press-tab-49",
+      "rc": 0,
+      "wall_ms": 183
+    },
+    "eval-tab-49": {
+      "tag": "eval-tab-49",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-50": {
+      "tag": "press-tab-50",
+      "rc": 0,
+      "wall_ms": 182
+    },
+    "eval-tab-50": {
+      "tag": "eval-tab-50",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-51": {
+      "tag": "press-tab-51",
+      "rc": 0,
+      "wall_ms": 183
+    },
+    "eval-tab-51": {
+      "tag": "eval-tab-51",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-52": {
+      "tag": "press-tab-52",
+      "rc": 0,
+      "wall_ms": 184
+    },
+    "eval-tab-52": {
+      "tag": "eval-tab-52",
+      "rc": 0,
+      "wall_ms": 169
+    },
+    "press-tab-53": {
+      "tag": "press-tab-53",
+      "rc": 0,
+      "wall_ms": 184
+    },
+    "eval-tab-53": {
+      "tag": "eval-tab-53",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-54": {
+      "tag": "press-tab-54",
+      "rc": 0,
+      "wall_ms": 190
+    },
+    "eval-tab-54": {
+      "tag": "eval-tab-54",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-55": {
+      "tag": "press-tab-55",
+      "rc": 0,
+      "wall_ms": 180
+    },
+    "eval-tab-55": {
+      "tag": "eval-tab-55",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-56": {
+      "tag": "press-tab-56",
+      "rc": 0,
+      "wall_ms": 176
+    },
+    "eval-tab-56": {
+      "tag": "eval-tab-56",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-57": {
+      "tag": "press-tab-57",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-57": {
+      "tag": "eval-tab-57",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-58": {
+      "tag": "press-tab-58",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "eval-tab-58": {
+      "tag": "eval-tab-58",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-59": {
+      "tag": "press-tab-59",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-59": {
+      "tag": "eval-tab-59",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-60": {
+      "tag": "press-tab-60",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-60": {
+      "tag": "eval-tab-60",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-61": {
+      "tag": "press-tab-61",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-61": {
+      "tag": "eval-tab-61",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-62": {
+      "tag": "press-tab-62",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "eval-tab-62": {
+      "tag": "eval-tab-62",
+      "rc": 0,
+      "wall_ms": 169
+    },
+    "press-tab-63": {
+      "tag": "press-tab-63",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-63": {
+      "tag": "eval-tab-63",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-64": {
+      "tag": "press-tab-64",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-64": {
+      "tag": "eval-tab-64",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-65": {
+      "tag": "press-tab-65",
+      "rc": 0,
+      "wall_ms": 169
+    },
+    "eval-tab-65": {
+      "tag": "eval-tab-65",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-66": {
+      "tag": "press-tab-66",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "eval-tab-66": {
+      "tag": "eval-tab-66",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-67": {
+      "tag": "press-tab-67",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-67": {
+      "tag": "eval-tab-67",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-68": {
+      "tag": "press-tab-68",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-68": {
+      "tag": "eval-tab-68",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-69": {
+      "tag": "press-tab-69",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "eval-tab-69": {
+      "tag": "eval-tab-69",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-70": {
+      "tag": "press-tab-70",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-70": {
+      "tag": "eval-tab-70",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-71": {
+      "tag": "press-tab-71",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-71": {
+      "tag": "eval-tab-71",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-72": {
+      "tag": "press-tab-72",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-72": {
+      "tag": "eval-tab-72",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-73": {
+      "tag": "press-tab-73",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-73": {
+      "tag": "eval-tab-73",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-74": {
+      "tag": "press-tab-74",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "eval-tab-74": {
+      "tag": "eval-tab-74",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-75": {
+      "tag": "press-tab-75",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-75": {
+      "tag": "eval-tab-75",
+      "rc": 0,
+      "wall_ms": 169
+    },
+    "press-tab-76": {
+      "tag": "press-tab-76",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-76": {
+      "tag": "eval-tab-76",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-77": {
+      "tag": "press-tab-77",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-77": {
+      "tag": "eval-tab-77",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-78": {
+      "tag": "press-tab-78",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "eval-tab-78": {
+      "tag": "eval-tab-78",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-79": {
+      "tag": "press-tab-79",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "eval-tab-79": {
+      "tag": "eval-tab-79",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-80": {
+      "tag": "press-tab-80",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-80": {
+      "tag": "eval-tab-80",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-81": {
+      "tag": "press-tab-81",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-81": {
+      "tag": "eval-tab-81",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "press-tab-82": {
+      "tag": "press-tab-82",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-82": {
+      "tag": "eval-tab-82",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-83": {
+      "tag": "press-tab-83",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "eval-tab-83": {
+      "tag": "eval-tab-83",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-84": {
+      "tag": "press-tab-84",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-84": {
+      "tag": "eval-tab-84",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-85": {
+      "tag": "press-tab-85",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-85": {
+      "tag": "eval-tab-85",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-86": {
+      "tag": "press-tab-86",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-86": {
+      "tag": "eval-tab-86",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-87": {
+      "tag": "press-tab-87",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "eval-tab-87": {
+      "tag": "eval-tab-87",
+      "rc": 0,
+      "wall_ms": 169
+    },
+    "press-tab-88": {
+      "tag": "press-tab-88",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-88": {
+      "tag": "eval-tab-88",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-89": {
+      "tag": "press-tab-89",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "eval-tab-89": {
+      "tag": "eval-tab-89",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "press-tab-90": {
+      "tag": "press-tab-90",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "eval-tab-90": {
+      "tag": "eval-tab-90",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-91": {
+      "tag": "press-tab-91",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-91": {
+      "tag": "eval-tab-91",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-92": {
+      "tag": "press-tab-92",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-92": {
+      "tag": "eval-tab-92",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "press-tab-93": {
+      "tag": "press-tab-93",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "eval-tab-93": {
+      "tag": "eval-tab-93",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-94": {
+      "tag": "press-tab-94",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-94": {
+      "tag": "eval-tab-94",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-95": {
+      "tag": "press-tab-95",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "eval-tab-95": {
+      "tag": "eval-tab-95",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-96": {
+      "tag": "press-tab-96",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "eval-tab-96": {
+      "tag": "eval-tab-96",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-97": {
+      "tag": "press-tab-97",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-97": {
+      "tag": "eval-tab-97",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-98": {
+      "tag": "press-tab-98",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "eval-tab-98": {
+      "tag": "eval-tab-98",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-99": {
+      "tag": "press-tab-99",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "eval-tab-99": {
+      "tag": "eval-tab-99",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-100": {
+      "tag": "press-tab-100",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-100": {
+      "tag": "eval-tab-100",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-101": {
+      "tag": "press-tab-101",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-101": {
+      "tag": "eval-tab-101",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-102": {
+      "tag": "press-tab-102",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "eval-tab-102": {
+      "tag": "eval-tab-102",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-tab-103": {
+      "tag": "press-tab-103",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-103": {
+      "tag": "eval-tab-103",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-104": {
+      "tag": "press-tab-104",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-104": {
+      "tag": "eval-tab-104",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-105": {
+      "tag": "press-tab-105",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-105": {
+      "tag": "eval-tab-105",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-106": {
+      "tag": "press-tab-106",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-106": {
+      "tag": "eval-tab-106",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-107": {
+      "tag": "press-tab-107",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-107": {
+      "tag": "eval-tab-107",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-108": {
+      "tag": "press-tab-108",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-108": {
+      "tag": "eval-tab-108",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-109": {
+      "tag": "press-tab-109",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-109": {
+      "tag": "eval-tab-109",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-110": {
+      "tag": "press-tab-110",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "eval-tab-110": {
+      "tag": "eval-tab-110",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-111": {
+      "tag": "press-tab-111",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-111": {
+      "tag": "eval-tab-111",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-112": {
+      "tag": "press-tab-112",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "eval-tab-112": {
+      "tag": "eval-tab-112",
+      "rc": 0,
+      "wall_ms": 169
+    },
+    "press-tab-113": {
+      "tag": "press-tab-113",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-113": {
+      "tag": "eval-tab-113",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-114": {
+      "tag": "press-tab-114",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-114": {
+      "tag": "eval-tab-114",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-115": {
+      "tag": "press-tab-115",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-115": {
+      "tag": "eval-tab-115",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-tab-116": {
+      "tag": "press-tab-116",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-116": {
+      "tag": "eval-tab-116",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-117": {
+      "tag": "press-tab-117",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-117": {
+      "tag": "eval-tab-117",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-118": {
+      "tag": "press-tab-118",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-118": {
+      "tag": "eval-tab-118",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-tab-119": {
+      "tag": "press-tab-119",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-119": {
+      "tag": "eval-tab-119",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-tab-120": {
+      "tag": "press-tab-120",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-tab-120": {
+      "tag": "eval-tab-120",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-arrowdown-open": {
+      "tag": "press-arrowdown-open",
+      "rc": 0,
+      "wall_ms": 176
+    },
+    "eval-kbd-open": {
+      "tag": "eval-kbd-open",
+      "rc": 0,
+      "wall_ms": 472
+    },
+    "shot-kbd-open": {
+      "tag": "shot-kbd-open",
+      "rc": 0,
+      "wall_ms": 221
+    },
+    "press-enter": {
+      "tag": "press-enter",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "eval-kbd-enter": {
+      "tag": "eval-kbd-enter",
+      "rc": 0,
+      "wall_ms": 1674
+    },
+    "press-arrowdown-2": {
+      "tag": "press-arrowdown-2",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "eval-kbd-reopen": {
+      "tag": "eval-kbd-reopen",
+      "rc": 0,
+      "wall_ms": 475
+    },
+    "press-escape": {
+      "tag": "press-escape",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-kbd-escape": {
+      "tag": "eval-kbd-escape",
+      "rc": 0,
+      "wall_ms": 574
+    },
+    "focus-trigger": {
+      "tag": "focus-trigger",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-arrowdown-3": {
+      "tag": "press-arrowdown-3",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "eval-kbd-open-2": {
+      "tag": "eval-kbd-open-2",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-arrowdown-4": {
+      "tag": "press-arrowdown-4",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-kbd-open-3": {
+      "tag": "eval-kbd-open-3",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-enter-2": {
+      "tag": "press-enter-2",
+      "rc": 0,
+      "wall_ms": 181
+    },
+    "eval-kbd-enter-2": {
+      "tag": "eval-kbd-enter-2",
+      "rc": 0,
+      "wall_ms": 2677
+    },
+    "shot-kbd-nondefault": {
+      "tag": "shot-kbd-nondefault",
+      "rc": 0,
+      "wall_ms": 217
+    },
+    "focus-trigger-2": {
+      "tag": "focus-trigger-2",
+      "rc": 0,
+      "wall_ms": 176
+    },
+    "press-arrowdown-7": {
+      "tag": "press-arrowdown-7",
+      "rc": 0,
+      "wall_ms": 178
+    },
+    "type-exon": {
+      "tag": "type-exon",
+      "rc": 0,
+      "wall_ms": 177
+    },
+    "eval-kbd-typed": {
+      "tag": "eval-kbd-typed",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-enter-3": {
+      "tag": "press-enter-3",
+      "rc": 0,
+      "wall_ms": 179
+    },
+    "eval-kbd-typed-enter": {
+      "tag": "eval-kbd-typed-enter",
+      "rc": 0,
+      "wall_ms": 2673
+    },
+    "eval-help-state": {
+      "tag": "eval-help-state",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "press-arrowdown-5": {
+      "tag": "press-arrowdown-5",
+      "rc": 0,
+      "wall_ms": 177
+    },
+    "press-escape-2": {
+      "tag": "press-escape-2",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-kbd-escape-2": {
+      "tag": "eval-kbd-escape-2",
+      "rc": 0,
+      "wall_ms": 672
+    },
+    "eval-tag-help-close": {
+      "tag": "eval-tag-help-close",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-arrowdown-6": {
+      "tag": "press-arrowdown-6",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-escape-3": {
+      "tag": "press-escape-3",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-kbd-escape-3": {
+      "tag": "eval-kbd-escape-3",
+      "rc": 0,
+      "wall_ms": 673
+    },
+    "eval-round1-start": {
+      "tag": "eval-round1-start",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "round1-ensure-closed": {
+      "tag": "round1-ensure-closed",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-round1-closed-probe": {
+      "tag": "eval-round1-closed-probe",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "round1-click-open": {
+      "tag": "round1-click-open",
+      "rc": 0,
+      "wall_ms": 177
+    },
+    "eval-round1-tag": {
+      "tag": "eval-round1-tag",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "round1-click-select": {
+      "tag": "round1-click-select",
+      "rc": 0,
+      "wall_ms": 176
+    },
+    "eval-round1-end": {
+      "tag": "eval-round1-end",
+      "rc": 0,
+      "wall_ms": 2173
+    },
+    "eval-round2-start": {
+      "tag": "eval-round2-start",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "round2-ensure-closed": {
+      "tag": "round2-ensure-closed",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-round2-closed-probe": {
+      "tag": "eval-round2-closed-probe",
+      "rc": 0,
+      "wall_ms": 169
+    },
+    "round2-click-open": {
+      "tag": "round2-click-open",
+      "rc": 0,
+      "wall_ms": 177
+    },
+    "eval-round2-tag": {
+      "tag": "eval-round2-tag",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "round2-click-select": {
+      "tag": "round2-click-select",
+      "rc": 0,
+      "wall_ms": 185
+    },
+    "eval-round2-end": {
+      "tag": "eval-round2-end",
+      "rc": 0,
+      "wall_ms": 2173
+    },
+    "eval-round3-start": {
+      "tag": "eval-round3-start",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "round3-ensure-closed": {
+      "tag": "round3-ensure-closed",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-round3-closed-probe": {
+      "tag": "eval-round3-closed-probe",
+      "rc": 0,
+      "wall_ms": 176
+    },
+    "round3-click-open": {
+      "tag": "round3-click-open",
+      "rc": 0,
+      "wall_ms": 177
+    },
+    "eval-round3-tag": {
+      "tag": "eval-round3-tag",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "round3-click-select": {
+      "tag": "round3-click-select",
+      "rc": 0,
+      "wall_ms": 176
+    },
+    "eval-round3-end": {
+      "tag": "eval-round3-end",
+      "rc": 0,
+      "wall_ms": 2176
+    },
+    "eval-round4-start": {
+      "tag": "eval-round4-start",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "round4-ensure-closed": {
+      "tag": "round4-ensure-closed",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-round4-closed-probe": {
+      "tag": "eval-round4-closed-probe",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "round4-click-open": {
+      "tag": "round4-click-open",
+      "rc": 0,
+      "wall_ms": 177
+    },
+    "eval-round4-tag": {
+      "tag": "eval-round4-tag",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "round4-click-select": {
+      "tag": "round4-click-select",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "eval-round4-end": {
+      "tag": "eval-round4-end",
+      "rc": 0,
+      "wall_ms": 2172
+    },
+    "eval-round5-start": {
+      "tag": "eval-round5-start",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "round5-ensure-closed": {
+      "tag": "round5-ensure-closed",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "eval-round5-closed-probe": {
+      "tag": "eval-round5-closed-probe",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "round5-click-open": {
+      "tag": "round5-click-open",
+      "rc": 0,
+      "wall_ms": 179
+    },
+    "eval-round5-tag": {
+      "tag": "eval-round5-tag",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "round5-click-select": {
+      "tag": "round5-click-select",
+      "rc": 0,
+      "wall_ms": 198
+    },
+    "eval-round5-end": {
+      "tag": "eval-round5-end",
+      "rc": 0,
+      "wall_ms": 2173
+    },
+    "shot-filtered": {
+      "tag": "shot-filtered",
+      "rc": 0,
+      "wall_ms": 220
+    },
+    "repeat-check-open": {
+      "tag": "repeat-check-open",
+      "rc": 0,
+      "wall_ms": 176
+    },
+    "eval-repeat-check-open-probe": {
+      "tag": "eval-repeat-check-open-probe",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "eval-repeat-check": {
+      "tag": "eval-repeat-check",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "repeat-check-close": {
+      "tag": "repeat-check-close",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "window-select-exists": {
+      "tag": "window-select-exists",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "widen-click-open": {
+      "tag": "widen-click-open",
+      "rc": 0,
+      "wall_ms": 193
+    },
+    "eval-widen-tag": {
+      "tag": "eval-widen-tag",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "widen-click-50": {
+      "tag": "widen-click-50",
+      "rc": 0,
+      "wall_ms": 181
+    },
+    "wait-widen": {
+      "tag": "wait-widen",
+      "rc": 0,
+      "wall_ms": 6173
+    },
+    "eval-after-widen": {
+      "tag": "eval-after-widen",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "shot-repeat": {
+      "tag": "shot-repeat",
+      "rc": 0,
+      "wall_ms": 221
+    },
+    "page-errors": {
+      "tag": "page-errors",
+      "rc": 0,
+      "wall_ms": 169
+    },
+    "page-console": {
+      "tag": "page-console",
+      "rc": 0,
+      "wall_ms": 169
+    },
+    "eval-final": {
+      "tag": "eval-final",
+      "rc": 0,
+      "wall_ms": 176
+    }
+  },
+  "failed_steps": [
+    "STEP 3 keyboard track: escape_returns_focus_to_trigger",
+    "STEP 4: rounds without an Event Timing entry at durationThreshold=16 or without a matched option: [4]",
+    "STEP 4: rounds whose trusted option click did not commit the requested type: [2, 3, 4]"
+  ],
+  "headline": {
+    "keyboard_verdict": "fail",
+    "tab_presses_to_trigger": 120,
+    "tab_limit_configured": 120,
+    "theoretical_dom_tab_index": 68,
+    "trusted_interaction_entries": 163,
+    "inp_proxy_per_round_max_p50_ms": 32.0,
+    "inp_proxy_per_round_max_p95_ms": 32.0,
+    "inp_proxy_per_round_max_max_ms": 32,
+    "repeat_is_a_type_option": false,
+    "repeat_pagination": "not_reachable: repeat page count <= 1 in the widest (50 kb) window measured"
+  }
+}

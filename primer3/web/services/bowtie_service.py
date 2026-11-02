@@ -21,6 +21,7 @@ from typing import Any
 
 from ..errors import ValidationError
 from ..genome import index_source_matches, load_index, read_sequence
+from ..genome.bgzf import plain_fasta_for_tools
 from ..maintenance import WINDOW_CACHE_DIRNAME, prune_directory_cache
 from ..primer3_adapter import get_runner
 from ..repositories.upload_repository import UploadRepository, get_upload_repository
@@ -429,13 +430,18 @@ class BowtieService:
                 temp_prefix = build_dir / "genome"
                 timeout = settings.bowtie_build_timeout_seconds
                 try:
-                    completed = subprocess.run(
-                        [str(builder), "-f", "--threads", str(build_threads), str(fasta_path), str(temp_prefix)],
-                        capture_output=True,
-                        text=True,
-                        timeout=timeout,
-                        check=False,
-                    )
+                    # bowtie-build reads FASTA as text, so a BGZF genome is
+                    # streamed to a temporary plain FASTA for the build only.
+                    # Non-BGZF genomes (including synthetic window FASTAs) are
+                    # passed through unchanged with no extra work.
+                    with plain_fasta_for_tools(fasta_path) as tool_fasta:
+                        completed = subprocess.run(
+                            [str(builder), "-f", "--threads", str(build_threads), str(tool_fasta), str(temp_prefix)],
+                            capture_output=True,
+                            text=True,
+                            timeout=timeout,
+                            check=False,
+                        )
                 except subprocess.TimeoutExpired as exc:
                     raise ValidationError(
                         f"bowtie-build timed out after {timeout} seconds; "
@@ -753,7 +759,7 @@ class BowtieService:
         fasta_path = self._uploads.get_path(genome_id)
         if fasta_path is None:
             raise ValidationError(f"Genome file not found: {genome_id}")
-        genome_dir = self._uploads.get_genome_dir(genome_id)
+        genome_dir = self._uploads.genome_dir(genome_id)
         fasta_index_path = genome_dir / "fasta_index.json"
         if not fasta_index_path.exists():
             raise ValidationError(f"Genome {genome_id} is not indexed. Index it first.")

@@ -1,0 +1,14 @@
+w3m: Can't load http://127.0.0.1:8836.
+INFO:     Started server process [6]
+INFO:     Waiting for application startup.
+2026-10-20 20:29:29 INFO [primer3.web.app] Primer Web v3.9.0 starting...
+2026-10-20 20:29:29 INFO [primer3.web.app] Data directory: /mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data
+2026-10-20 20:29:29 INFO [primer3.web.app] Job scheduler initialized with 4 workers, 32 pending queue slots, 36 total admission slots, I/O lanes 2, external lanes 2
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8836 (Press CTRL+C to quit)
+2026-10-20 20:29:43 WARNING [primer3.web] Slow request: POST /api/v1/design took 12.331s (request_id=4e6ff6df-4b47-4ebd-bf9b-f766cf57ec50)
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+2026-10-20 20:29:48 INFO [primer3.web.app] Primer Web shutting down...
+INFO:     Application shutdown complete.
+INFO:     Finished server process [6]

@@ -1,0 +1,2 @@
+⚠ --args ignored: daemon already running. Use 'agent-browser close' first to restart with new options.
+ws://127.0.0.1:38635/devtools/browser/92afd9f7-453b-412c-b735-b35eb1dbb184

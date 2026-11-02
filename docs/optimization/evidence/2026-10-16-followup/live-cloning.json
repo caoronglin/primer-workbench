@@ -1,0 +1,14 @@
+[
+  {
+    "seqid": "first",
+    "http": 200,
+    "length": 10,
+    "cuts": 0
+  },
+  {
+    "seqid": "second",
+    "http": 200,
+    "length": 23,
+    "cuts": 2
+  }
+]

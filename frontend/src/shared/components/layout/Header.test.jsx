@@ -47,7 +47,7 @@ describe("Header sequence upload", () => {
     const input = selectFile(file)
 
     expect(file.text).not.toHaveBeenCalled()
-    expect(screen.getByRole("alert").textContent).toContain("8 MiB")
+    expect(screen.getByRole("alert").textContent).toContain("64 MiB")
     expect(input.value).toBe("")
   })
 

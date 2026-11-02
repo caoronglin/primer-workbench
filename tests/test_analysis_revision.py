@@ -190,6 +190,9 @@ def test_blast_forwards_search_controls_to_blastn(tmp_path, monkeypatch):
         def get_path(self, genome_id):
             return fasta
 
+        def genome_dir(self, genome_id):
+            return tmp_path
+
         def get_genome_dir(self, genome_id):
             return tmp_path
 
@@ -244,6 +247,9 @@ def test_genome_specificity_scans_chunk_boundaries_without_loading_contig(tmp_pa
     class Repo:
         def get_path(self, genome_id):
             return fasta
+
+        def genome_dir(self, genome_id):
+            return tmp_path
 
         def get_genome_dir(self, genome_id):
             return tmp_path

@@ -1,0 +1,1 @@
+{"success":true,"data":{"report":"# Page Load Profile - http://127.0.0.1:8811/?run=batch119306#/batch\n\n## Core Web Vitals\n  TTFB      2.8ms\n  LCP       96ms (div)\n  CLS          0\n  FCP       48ms\n\n## React Hydration - no data (requires React profiling build)"},"error":null}

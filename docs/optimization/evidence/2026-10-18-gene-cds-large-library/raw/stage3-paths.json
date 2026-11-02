@@ -1,0 +1,248 @@
+{
+  "stage": "stage3",
+  "generated_at": "2026-10-19T20:14:07+0800",
+  "baseline_commit": "b353a19",
+  "genome_id": "6677d43f675e9b45c5fb75c1716d1fab3c0f663ca4dcbd040ffc3fbf2fcf994f",
+  "technique": "bench_large_cds.py 在自己的进程里把 primer3.web.genome.gene_cds._scan_annotation 包成计数函数；产品代码一行未改，扫描次数是观测值不是推算值。",
+  "published_estimate": {
+    "source": "gff_features_by_seqid/manifest.json type_counts",
+    "cds_rows": 640169,
+    "manifest_sha256": "55cd20e98279a3b2ff8307caecf79f7ce37631c245dd4c42f9f98f9dc6986198"
+  },
+  "default_budget": 500000,
+  "decision_rule": "two-pass iff published CDS rows > budget (strictly greater)",
+  "arithmetic": "640169 > 500000 -> True",
+  "settings_probe": {
+    "command": "/mnt/data02/T25ronglin/code/primer/.venv/bin/python -c <settings probe>",
+    "env_var_unset": true,
+    "data_dir": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/large-cds/data",
+    "parsed": {
+      "field": "gene_cds_max_in_memory_cds_rows",
+      "value": 500000
+    },
+    "returncode": 0,
+    "stderr": ""
+  },
+  "rows": [
+    {
+      "gene": "SYNPROBE01",
+      "annotation_scans": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 1
+      },
+      "memory_path": {
+        "default": "two_pass",
+        "two-pass": "two_pass",
+        "single-pass": "single_pass"
+      },
+      "budget_env": {
+        "default": null,
+        "two-pass": "0",
+        "single-pass": "100000000"
+      },
+      "default_took_two_pass": true,
+      "forced_two_pass_scans": 2,
+      "forced_single_pass_scans": 1,
+      "fasta_sha256": {
+        "default": "8d900979a46d4b2114aa7330d1b8857f03c4fc7a866d0080a348b4fd0f8ccf68",
+        "two-pass": "8d900979a46d4b2114aa7330d1b8857f03c4fc7a866d0080a348b4fd0f8ccf68",
+        "single-pass": "8d900979a46d4b2114aa7330d1b8857f03c4fc7a866d0080a348b4fd0f8ccf68"
+      },
+      "identical_fasta": true
+    },
+    {
+      "gene": "SYNPROBE02",
+      "annotation_scans": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 1
+      },
+      "memory_path": {
+        "default": "two_pass",
+        "two-pass": "two_pass",
+        "single-pass": "single_pass"
+      },
+      "budget_env": {
+        "default": null,
+        "two-pass": "0",
+        "single-pass": "100000000"
+      },
+      "default_took_two_pass": true,
+      "forced_two_pass_scans": 2,
+      "forced_single_pass_scans": 1,
+      "fasta_sha256": {
+        "default": "07dc8994fdad3340997529b4853ceee992cdd00a1aa12c6ab44750c2724b8a5d",
+        "two-pass": "07dc8994fdad3340997529b4853ceee992cdd00a1aa12c6ab44750c2724b8a5d",
+        "single-pass": "07dc8994fdad3340997529b4853ceee992cdd00a1aa12c6ab44750c2724b8a5d"
+      },
+      "identical_fasta": true
+    },
+    {
+      "gene": "SYNPROBE03",
+      "annotation_scans": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 1
+      },
+      "memory_path": {
+        "default": "two_pass",
+        "two-pass": "two_pass",
+        "single-pass": "single_pass"
+      },
+      "budget_env": {
+        "default": null,
+        "two-pass": "0",
+        "single-pass": "100000000"
+      },
+      "default_took_two_pass": true,
+      "forced_two_pass_scans": 2,
+      "forced_single_pass_scans": 1,
+      "fasta_sha256": {
+        "default": "1d5bccf6658848cd6c9da70292b16c5847324049a18cf7fdd89fc210afb06cf9",
+        "two-pass": "1d5bccf6658848cd6c9da70292b16c5847324049a18cf7fdd89fc210afb06cf9",
+        "single-pass": "1d5bccf6658848cd6c9da70292b16c5847324049a18cf7fdd89fc210afb06cf9"
+      },
+      "identical_fasta": true
+    },
+    {
+      "gene": "SYNPROBE04",
+      "annotation_scans": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 1
+      },
+      "memory_path": {
+        "default": "two_pass",
+        "two-pass": "two_pass",
+        "single-pass": "single_pass"
+      },
+      "budget_env": {
+        "default": null,
+        "two-pass": "0",
+        "single-pass": "100000000"
+      },
+      "default_took_two_pass": true,
+      "forced_two_pass_scans": 2,
+      "forced_single_pass_scans": 1,
+      "fasta_sha256": {
+        "default": "31e5523771d4525957e2d24cde66d5ea689e89012429ae6fea193689d160e589",
+        "two-pass": "31e5523771d4525957e2d24cde66d5ea689e89012429ae6fea193689d160e589",
+        "single-pass": "31e5523771d4525957e2d24cde66d5ea689e89012429ae6fea193689d160e589"
+      },
+      "identical_fasta": true
+    },
+    {
+      "gene": "SYNPROBE05",
+      "annotation_scans": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 1
+      },
+      "memory_path": {
+        "default": "two_pass",
+        "two-pass": "two_pass",
+        "single-pass": "single_pass"
+      },
+      "budget_env": {
+        "default": null,
+        "two-pass": "0",
+        "single-pass": "100000000"
+      },
+      "default_took_two_pass": true,
+      "forced_two_pass_scans": 2,
+      "forced_single_pass_scans": 1,
+      "fasta_sha256": {
+        "default": "cc8ca35e5c4e444462345e6524a0bd7d11521bf7c2c015ab238575f72df84425",
+        "two-pass": "cc8ca35e5c4e444462345e6524a0bd7d11521bf7c2c015ab238575f72df84425",
+        "single-pass": "cc8ca35e5c4e444462345e6524a0bd7d11521bf7c2c015ab238575f72df84425"
+      },
+      "identical_fasta": true
+    },
+    {
+      "gene": "SYNchr1g00023",
+      "annotation_scans": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 1
+      },
+      "memory_path": {
+        "default": "two_pass",
+        "two-pass": "two_pass",
+        "single-pass": "single_pass"
+      },
+      "budget_env": {
+        "default": null,
+        "two-pass": "0",
+        "single-pass": "100000000"
+      },
+      "default_took_two_pass": true,
+      "forced_two_pass_scans": 2,
+      "forced_single_pass_scans": 1,
+      "fasta_sha256": {
+        "default": "9090a5edd5f3093c18b0933a26bd4bdbb8df2c7d10179b673e29fa023a010cf2",
+        "two-pass": "9090a5edd5f3093c18b0933a26bd4bdbb8df2c7d10179b673e29fa023a010cf2",
+        "single-pass": "9090a5edd5f3093c18b0933a26bd4bdbb8df2c7d10179b673e29fa023a010cf2"
+      },
+      "identical_fasta": true
+    },
+    {
+      "gene": "SYNchr3g00007",
+      "annotation_scans": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 1
+      },
+      "memory_path": {
+        "default": "two_pass",
+        "two-pass": "two_pass",
+        "single-pass": "single_pass"
+      },
+      "budget_env": {
+        "default": null,
+        "two-pass": "0",
+        "single-pass": "100000000"
+      },
+      "default_took_two_pass": true,
+      "forced_two_pass_scans": 2,
+      "forced_single_pass_scans": 1,
+      "fasta_sha256": {
+        "default": "8831d933fad2659997d23e5450dae61031abcbfafe6ea7378738a7c799ac2fc8",
+        "two-pass": "8831d933fad2659997d23e5450dae61031abcbfafe6ea7378738a7c799ac2fc8",
+        "single-pass": "8831d933fad2659997d23e5450dae61031abcbfafe6ea7378738a7c799ac2fc8"
+      },
+      "identical_fasta": true
+    }
+  ],
+  "default_two_pass_genes": 7,
+  "genes_checked": 7,
+  "all_default_two_pass": true,
+  "all_forced_single_pass_single": true,
+  "all_three_paths_agree": true,
+  "error_parity": [
+    {
+      "gene": "SYNchr1g99999",
+      "messages": {
+        "default": "ValidationError: 未找到该 Gene ID 的 CDS。需要匹配的 GFF3/GTF CDS 注释；不会用连续基因组片段替代。",
+        "two-pass": "ValidationError: 未找到该 Gene ID 的 CDS。需要匹配的 GFF3/GTF CDS 注释；不会用连续基因组片段替代。",
+        "single-pass": "ValidationError: 未找到该 Gene ID 的 CDS。需要匹配的 GFF3/GTF CDS 注释；不会用连续基因组片段替代。"
+      },
+      "identical_across_modes": true
+    }
+  ],
+  "error_runs": [
+    [
+      "SYNchr1g99999",
+      "default"
+    ],
+    [
+      "SYNchr1g99999",
+      "single-pass"
+    ],
+    [
+      "SYNchr1g99999",
+      "two-pass"
+    ]
+  ],
+  "process_failures": []
+}

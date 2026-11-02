@@ -44,6 +44,9 @@ class _FastaRepo:
     def get_path(self, genome_id):
         return self._fasta
 
+    def genome_dir(self, genome_id):
+        return self._dir
+
     def get_genome_dir(self, genome_id):
         return self._dir
 

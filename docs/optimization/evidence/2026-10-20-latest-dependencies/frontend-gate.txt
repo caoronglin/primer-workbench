@@ -1,0 +1,95 @@
+? Verifying lockfile against supply-chain policies (420 entries)...
+✓ Lockfile passes supply-chain policies (420 entries in 4s)
+Lockfile is up to date, resolution step is skipped
+Done in 4.1s using pnpm v12.14.0
+$ eslint "src/**/*.{js,jsx}"
+$ vitest run --pool=threads --maxWorkers=1
+
+ RUN  v5.0.5 /mnt/data02/T25ronglin/code/primer/frontend
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+
+ Test Files  87 passed (87)
+      Tests  637 passed (637)
+   Start at  20:27:00
+   Duration  101.66s (tests 45%, environment 38%, import 16%)
+
+    Isolate  87 workers spawned · ~516ms startup each (spawn + environment, per file)
+             at least ~44.40s faster with isolate: false — reuses workers across files instead of one per file
+
+$ vite build
+vite v8.3.4 building client environment for production...
+`output.codeSplitting.groups[0].name` is a function. Set `output.codeSplitting.groups[0].debugName` so the bundler timing report can identify this group.
+transforming...
+✓ 2052 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                           1.90 kB │ gzip:  0.85 kB
+dist/assets/HarmonyOS-Sans-SC-Regular-Br47h-_g.woff2  4,279.31 kB
+dist/assets/HarmonyOS-Sans-SC-Medium-BscsGDlv.woff2   4,341.94 kB
+dist/assets/HarmonyOS-Sans-SC-Bold-D0oI-NeA.woff2     4,403.66 kB
+dist/assets/index-DthCun-F.css                           79.83 kB │ gzip: 14.10 kB
+dist/assets/label-CXLwD9Mt.js                             0.37 kB │ gzip:  0.27 kB
+dist/assets/rolldown-runtime-WkwZ5CU-.js                  0.59 kB │ gzip:  0.36 kB
+dist/assets/textarea-CJOxe_7X.js                          0.60 kB │ gzip:  0.38 kB
+dist/assets/paging-focus-Bd3IVm6k.js                      0.82 kB │ gzip:  0.44 kB
+dist/assets/regions-BWpj9ei7.js                           0.85 kB │ gzip:  0.43 kB
+dist/assets/ProgressBar-BKNaDqJ1.js                       0.99 kB │ gzip:  0.49 kB
+dist/assets/badge-bIF1HJak.js                             1.00 kB │ gzip:  0.46 kB
+dist/assets/StatusMessage-STyF0JZ6.js                     1.12 kB │ gzip:  0.58 kB
+dist/assets/card-CtFy43Gs.js                              1.23 kB │ gzip:  0.52 kB
+dist/assets/useJobHistory-CpCEt6NL.js                     1.59 kB │ gzip:  0.74 kB
+dist/assets/sequence-utils-BNeZm6Pm.js                    1.63 kB │ gzip:  0.72 kB
+dist/assets/ConfirmDialog-CUbG9job.js                     1.77 kB │ gzip:  0.87 kB
+dist/assets/FormField-BgDnzpNh.js                         3.48 kB │ gzip:  1.51 kB
+dist/assets/client-nFuc33If.js                            3.98 kB │ gzip:  1.64 kB
+dist/assets/AlertDialog-Bh30nCNe.js                       4.51 kB │ gzip:  1.73 kB
+dist/assets/PresetsPage-BaPpQcyY.js                       7.15 kB │ gzip:  2.46 kB
+dist/assets/select-BQtJVlJN.js                            7.36 kB │ gzip:  2.89 kB
+dist/assets/CloningCheckPage-BERqcYnF.js                  9.96 kB │ gzip:  3.11 kB
+dist/assets/SynthesisPage-CG4OluBT.js                    10.06 kB │ gzip:  2.90 kB
+dist/assets/OutwardDesignPage-BlcEKTuc.js                10.69 kB │ gzip:  3.64 kB
+dist/assets/JobHistoryPage-Aa7jQHxJ.js                   13.95 kB │ gzip:  4.36 kB
+dist/assets/hooks-SsAYKBmG.js                            14.87 kB │ gzip:  5.18 kB
+dist/assets/ThermoPage-BNA4o0MZ.js                       15.14 kB │ gzip:  4.74 kB
+dist/assets/MethylationDesignPage-NMrgTKJU.js            20.50 kB │ gzip:  5.15 kB
+dist/assets/BatchPage-1ubRc_vk.js                        23.86 kB │ gzip:  6.69 kB
+dist/assets/QualityReviewPage-BQDWGOBT.js                28.44 kB │ gzip:  6.55 kB
+dist/assets/UsagePage-CFATx_oG.js                        30.01 kB │ gzip: 11.44 kB
+dist/assets/vendor-DBVuN4oP.js                           32.04 kB │ gzip: 10.61 kB
+dist/assets/tanstack-BdMggNhI.js                         34.93 kB │ gzip: 10.24 kB
+dist/assets/SpecificityPage-hdthGM-j.js                  35.35 kB │ gzip:  8.43 kB
+dist/assets/GenomeWorkspace-gm5454j5.js                  42.03 kB │ gzip: 11.01 kB
+dist/assets/forms-C9-ZouEJ.js                            44.13 kB │ gzip: 15.51 kB
+dist/assets/index-BAKqNYjS.js                           139.99 kB │ gzip: 47.17 kB
+dist/assets/PrimerDesignPage-Dv-a1rqF.js                181.58 kB │ gzip: 50.39 kB
+dist/assets/react-vendor--CyIQ4Ou.js                    230.67 kB │ gzip: 72.64 kB
+
+✓ built in 417ms
+Frontend bundle budget
+  code gzip total: 312369 B (38 files)
+    JavaScript   : 292812 B gzip
+    CSS          : 13833 B gzip
+    HTML         : 5724 B gzip
+  font bytes     : 13024924 B (3 files; largest 4403664 B)
+  other static   : 2424 B
+  total static   : 14077250 B raw
+  build tools    : node v26.10.0, vite 8.3.4, vitest 5.0.5
+  code baseline  : 312369 B at dfad650b7f84efa1f1f0871ee5b6d75f566c9f22-dirty
+  increment      : +0 B (limit 15360 B)
+  font limit     : 14680064 B (-1655140 B)
+  single font max: 4718592 B (-314928 B)
+Bundle budget OK.
+Synced frontend/dist -> primer3/web_assets (39 assets)

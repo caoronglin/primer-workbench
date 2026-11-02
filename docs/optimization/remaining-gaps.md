@@ -1,6 +1,6 @@
 # 剩余缺口审计（2026-08-30，基于 v3.6.0 工作区实测；2026-09-26 状态复核）
 
-> 2026-09-26 复核：下方 P0 已修复；P1 表中已闭环/已由所有者决策关闭的项已标注，剩余开放项为 k-mer 预筛、B3 湿实验、IMA 连接器、BED 坐标语义回归。
+> 2026-09-26 复核：下方 P0 已修复；P1 表中已闭环/已由所有者决策关闭的项已标注，历史快照；2026-10-16 复核：BED 已有直接回归，剩余长期项为 k-mer 预筛、B3 湿实验和 IMA 连接器。
 
 本文只记录**已核实的未完成项与新增缺陷**，不重复施工方案中已通过的部分。
 每条均附 `文件:行号` 证据。
@@ -86,11 +86,11 @@ observed = [fake_legacy_amplifies(case) for case in benchmark_cases]
 | 项 | 现状（2026-09-26 复核） | 证据 |
 |---|---|---|
 | **H3.1 hg38 全基因组内存门禁** | **已由所有者决定关闭**（plan §8：不做）。仅完成 B73 测量 1.676 GiB，文档已声明不可替代 hg38 | `w8-verification.md:71,81`；`plan.md` §7/§8 |
-| **k-mer 预筛** | **开放**。`design_service` 的候选预筛仍是 Python 分数阈值；仓库已无 Rust 实现（`crates/` 已删除），实现前需先拿到 B1 的实测 hit 量 | `design_service.py` |
+| **k-mer 预筛** | **开放**。`design_service` 的候选预筛仍是 Python 分数阈值；仓库已无 Rust 实现（`crates/` 已删除），2026-10-16 已测 B1 22 对/44 条引物，左/右 hit 合计 18/22、无截断；过滤召回边界和更大数据证据仍缺失 | `design_service.py` |
 | **B2 公开数据集基准** | **已由所有者决定关闭**（plan §8：不允许引入外部数据集）。仅保留 `tests/test_public_dataset_accuracy.py` 对 vendored bindings / 模拟实现的一致性检查；RTPrimerDB、论文脱靶案例、重复序列数据集不建立 | `tests/test_public_dataset_accuracy.py`；`plan.md` §8 |
 | **B3 湿实验回归** | **开放**（超出本仓库范围，需独立项目）| 同上 |
 | **IMA 生物信息学知识库** | **开放**。没有仓库管理的 IMA 连接器；外部连接器状态无法由本仓库证明 | 参数校准文档 §8 |
-| **BED 坐标解析** | **开放**。`bed_parser.py` 是 compatibility shim，实际 0-based 半开到内部 1-based 的解析在 `gff_parser.py`；仍缺直接坐标语义回归 | `bed_parser.py`；`gff_parser.py:104-147` |
+| **BED 坐标解析** | **已有直接回归**（2026-10-16 源码复核）：半开区间只转换一次，分发契约及 API 150..220 断言均存在；当前全量执行状态见最新验证记录 | `tests/test_annotation_parsers.py`；`tests/test_feature_store.py` |
 
 ---
 
@@ -138,5 +138,4 @@ observed = [fake_legacy_amplifies(case) for case in benchmark_cases]
 4. 补 B2 公开数据集基准。
 5. 建 IMA 生物信息学知识库（外部系统，需先定义仓库外连接契约）。
 
-k-mer 预筛的优先级应下调：现有 Python 打分预筛已能限制候选规模，
-在 B1 门禁修好、能真正测出 hit 量之前，没有证据表明需要额外加速。
+2026-10-16 已完成小型 B1 输入与 hit 规模测量。现有 Python 打分预筛继续限制候选规模；缺少更大数据收益与含 indel 的召回边界，k-mer 尚不接入生产过滤。

@@ -1,0 +1,92 @@
+{
+  "per_chromosome_best": [
+    {
+      "seqid": "chr1",
+      "repeat_total_in_50kb": 305,
+      "center": 137250000,
+      "ui_label_1based_closed": "chr1:137,225,001-137,275,000",
+      "requests": 115,
+      "source": "stage3a4-chr1.json"
+    },
+    {
+      "seqid": "chr10",
+      "repeat_total_in_50kb": 285,
+      "center": 52450000,
+      "ui_label_1based_closed": "chr10:52,425,001-52,475,000",
+      "requests": 115,
+      "source": "stage3a4-chr10.json"
+    },
+    {
+      "seqid": "chr5",
+      "repeat_total_in_50kb": 283,
+      "center": 202450000,
+      "ui_label_1based_closed": "chr5:202,425,001-202,475,000",
+      "requests": 115,
+      "source": "stage3a4-chr5.json"
+    },
+    {
+      "seqid": "chr6",
+      "repeat_total_in_50kb": 281,
+      "center": 4700000,
+      "ui_label_1based_closed": "chr6:4,675,001-4,725,000",
+      "requests": 105,
+      "source": "stage3a4-chr6.json"
+    },
+    {
+      "seqid": "chr7",
+      "repeat_total_in_50kb": 277,
+      "center": 57900000,
+      "ui_label_1based_closed": "chr7:57,875,001-57,925,000",
+      "requests": 115,
+      "source": "stage3a4-chr7.json"
+    },
+    {
+      "seqid": "chr4",
+      "repeat_total_in_50kb": 162,
+      "center": 232650000,
+      "ui_label_1based_closed": "chr4:232,625,001-232,675,000",
+      "requests": 115,
+      "source": "stage3a4-chr4.json"
+    },
+    {
+      "seqid": "chr8",
+      "repeat_total_in_50kb": 112,
+      "center": 167500000,
+      "ui_label_1based_closed": "chr8:167,475,001-167,525,000",
+      "requests": 115,
+      "source": "stage3a4-chr8.json"
+    },
+    {
+      "seqid": "chr3",
+      "repeat_total_in_50kb": 97,
+      "center": 179750000,
+      "ui_label_1based_closed": "chr3:179,725,001-179,775,000",
+      "requests": 115,
+      "source": "stage3a4-chr3.json"
+    },
+    {
+      "seqid": "chr9",
+      "repeat_total_in_50kb": 79,
+      "center": 117500000,
+      "ui_label_1based_closed": "chr9:117,475,001-117,525,000",
+      "requests": 115,
+      "source": "stage3a4-chr9.json"
+    },
+    {
+      "seqid": "chr2",
+      "repeat_total_in_50kb": 77,
+      "center": 87000000,
+      "ui_label_1based_closed": "chr2:86,975,001-87,025,000",
+      "requests": 115,
+      "source": "stage3a4-chr2.json"
+    }
+  ],
+  "winner": {
+    "seqid": "chr1",
+    "repeat_total_in_50kb": 305,
+    "center": 137250000,
+    "ui_label_1based_closed": "chr1:137,225,001-137,275,000",
+    "requests": 115,
+    "source": "stage3a4-chr1.json"
+  }
+}

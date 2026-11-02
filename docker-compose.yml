@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: primer-workbench:3.8.5
+    image: primer-workbench:3.9.0
     container_name: primer-web
     restart: unless-stopped
     # Keep the service local to the host by default. The container still
@@ -19,8 +19,8 @@ services:
       - PRIMER_DATA_DIR=/data/primer-data
       - PRIMER_OPEN_BROWSER=false
       # Keep the app-level upload cap aligned with any reverse proxy
-      # client_max_body_size in front of this service.
-      - PRIMER_MAX_UPLOAD_SIZE=524288000
+      # client_max_body_size in front of this service (8 GiB = app default).
+      - PRIMER_MAX_UPLOAD_SIZE=8589934592
       - PRIMER_MAX_WORKERS=4
       - PRIMER_JOB_IO_WORKERS=2
       - PRIMER_JOB_EXTERNAL_WORKERS=1
@@ -28,12 +28,19 @@ services:
       # Retention sweeps for abandoned uploads and window caches.
       - PRIMER_CLEANUP_INTERVAL_SECONDS=3600
       - PRIMER_BOWTIE_WINDOW_CACHE_LIMIT=64
+      # Starlette spools multipart bodies with Python's tempfile, which follows
+      # TMPDIR. Point it at the data volume so a large upload is staged on disk
+      # instead of consuming RAM through the /tmp tmpfs; the directory is created
+      # by Settings.ensure_dirs() (data_dir/tmp) at startup.
+      - TMPDIR=/data/primer-data/tmp
     # The app writes only to the data volume and /tmp (tmpfs), so the root
     # filesystem can stay read-only. No capability is required at runtime.
     init: true
     read_only: true
     tmpfs:
-      - /tmp
+      # Bounded on purpose: an unbounded tmpfs silently eats half of the host
+      # RAM, and a runaway spool would be OOM-killed instead of failing fast.
+      - /tmp:size=1g,mode=1777
     security_opt:
       - no-new-privileges:true
     cap_drop:

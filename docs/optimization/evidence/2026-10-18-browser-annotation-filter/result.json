@@ -1,0 +1,461 @@
+{
+  "schema": "primer3-browser-verification/1",
+  "date": "2026-10-18",
+  "status": "verified_with_deviations",
+  "verdict": {
+    "annotation_type_filter_reachable": true,
+    "annotation_type_filter_works": true,
+    "runbook_correction": "The type filter is NOT a native <select>. frontend/src/components/ui/select.jsx renders every dropdown through SearchableSelect, so the control is <button role=\"combobox\" aria-label=\"注释类型\"> and its choices are button[role=\"option\"] rows. The runbook selector select[aria-label=\"注释类型\"] never matches (verified: hasNativeSelect=false, allSelects=[] on the loaded page).",
+    "inp": "obtained as a proxy from Event Timing entries carrying interactionId; no trusted-input interaction was available for a full lab INP, see performance.inpNote"
+  },
+  "environment": {
+    "backend": "http://127.0.0.1:8822",
+    "backend_command": "env -u ALL_PROXY -u all_proxy -u HTTP_PROXY -u http_proxy -u HTTPS_PROXY -u https_proxy PRIMER_DATA_DIR=$PWD/.tool-tmp/real-check/data PRIMER_OPEN_BROWSER=false OPENBLAS_NUM_THREADS=1 .venv/bin/python -m primer3.web --no-browser --host 127.0.0.1 --port 8822",
+    "health_check": {
+      "command": "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8822/api/v1/health",
+      "http_code": 200,
+      "body": {
+        "status": "ok",
+        "service": "primer-web"
+      }
+    },
+    "dataset": {
+      "uploads": "primer-data/uploads (symlinked into .tool-tmp/real-check/data/uploads)",
+      "genome": "mazie_b73_v5_gnome (Zm-B73-REFERENCE-NAM-5.0)",
+      "genome_id": "52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+      "selection": "chr1:100000, context window +/-5000, design sequence window +/-500"
+    },
+    "browser": "agent-browser via .tool-tmp/ab.sh (Chrome 154.0.8037.92, --no-sandbox), session 'primerfilter'",
+    "host_instability": {
+      "summary": "fork()/pthread_create() intermittently fail with EAGAIN on this host; the Chrome renderer dies and the tab falls back to about:blank",
+      "raw_errors": [
+        "GLib-GIO:ERROR:../../../gio/gtask.c:2415:g_task_thread_pool_init: assertion failed: (task_pool != NULL)",
+        "[893:893:1018:170728.546527:ERROR:base/threading/platform_thread_posix.cc:162] pthread_create: 资源暂时不可用 (11)",
+        "[570:570:1018/170007.122127:ERROR:third_party/crashpad/crashpad/util/posix/spawn_subprocess.cc:136] fork: 资源暂时不可用 (11)",
+        "bash: fork: retry: 资源暂时不可用",
+        "CDP command timed out: Runtime.evaluate",
+        "Error: spawn bwrap EAGAIN",
+        "✗ CDP WebSocket connect failed: WebSocket protocol error: Handshake not finished"
+      ],
+      "mitigation": "the page POSTs every step to a local collector (.tool-tmp/report_server.py) so evidence survives the renderer crash; see events.ndjson for the raw step log"
+    }
+  },
+  "stage1_region_extraction": {
+    "template_selected": {
+      "text": "mazie_b73_v5_gnome",
+      "triggerTextAfter": "mazie_b73_v5_gnome"
+    },
+    "coordinate_switch": {
+      "checked": "true",
+      "aria": "按染色体坐标设计",
+      "state": null
+    },
+    "coordinate_seqid": {
+      "via": "already-selected",
+      "text": "chr1"
+    },
+    "coordinate_position": {
+      "tag": "input",
+      "value": "100000"
+    },
+    "coordinate_window": {
+      "upstream": "500",
+      "downstream": "500"
+    },
+    "extract_button": {
+      "text": "提取区域"
+    },
+    "sequence_ready": {
+      "length": 1001,
+      "ms_after_click": 202
+    },
+    "features_rendered": {
+      "tag": "after-extract",
+      "atMs": 9821,
+      "dataFeatureId": 6,
+      "svgFeatureNodes": 6,
+      "featureTestIds": [
+        "feature-page-summary",
+        "feature-page-size"
+      ],
+      "pageSummary": "第 1 / 1 页 · 本页 1 条注释（另含 0 条祖先记录）· 窗口共 1 条",
+      "filterChipText": null,
+      "designSequenceLength": 1001,
+      "firstFeatureHtml": "<g role=\"button\" tabindex=\"0\" focusable=\"true\" aria-pressed=\"false\" aria-describedby=\"genome-context-hover-tooltip\" class=\"cursor-help focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary\" data-feature-id=\"TE_homo_139\" data-repeat-label=\"Zm02117_AC177838_1\" aria-label=\"TE / 重复"
+    },
+    "api_timings_ms": {
+      "min": 6.2,
+      "median": 20.5,
+      "p95": 42.1,
+      "max": 42.1,
+      "over200ms": 0
+    },
+    "api_entries": [
+      {
+        "name": "/api/v1/genomes?view=summary",
+        "durationMs": 8.1,
+        "startMs": 192,
+        "transferSize": 78729,
+        "responseStatus": 200,
+        "initiatorType": "fetch"
+      },
+      {
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+        "durationMs": 6.2,
+        "startMs": 3861,
+        "transferSize": 8698,
+        "responseStatus": 200,
+        "initiatorType": "fetch"
+      },
+      {
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?page=1&page_size=100&type=cds&seqid=chr1&start=99500&end=100500",
+        "durationMs": 35.5,
+        "startMs": 8419,
+        "transferSize": 403,
+        "responseStatus": 200,
+        "initiatorType": "fetch"
+      },
+      {
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=100000&upstream=4999&downstream=5000",
+        "durationMs": 19.2,
+        "startMs": 8419,
+        "transferSize": 10571,
+        "responseStatus": 200,
+        "initiatorType": "fetch"
+      },
+      {
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/feature-types?seqid=chr1&track=reference",
+        "durationMs": 24.7,
+        "startMs": 8419,
+        "transferSize": 785,
+        "responseStatus": 200,
+        "initiatorType": "fetch"
+      },
+      {
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?page=1&page_size=500&seqid=chr1&start=95001&end=105000&track=reference&include_ancestors=true",
+        "durationMs": 42.1,
+        "startMs": 8419,
+        "transferSize": 772,
+        "responseStatus": 200,
+        "initiatorType": "fetch"
+      },
+      {
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?page=1&page_size=500&seqid=chr1&start=95001&end=105000&track=repeat",
+        "durationMs": 20.5,
+        "startMs": 8511,
+        "transferSize": 2371,
+        "responseStatus": 200,
+        "initiatorType": "fetch"
+      },
+      {
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=100000&upstream=500&downstream=500",
+        "durationMs": 14.6,
+        "startMs": 8768,
+        "transferSize": 1568,
+        "responseStatus": 200,
+        "initiatorType": "fetch"
+      }
+    ],
+    "performance": {
+      "eventTimingTotal": 5,
+      "eventTimingTrusted": 0,
+      "eventTimingWithInteractionId": 3,
+      "inpObtained": true,
+      "inpNote": "interactionId present; max interaction latency 24ms",
+      "topEventTiming": [
+        {
+          "name": "pointerdown",
+          "duration": 24,
+          "startTime": 3827,
+          "interactionId": 3662,
+          "processingStart": 3828,
+          "processingEnd": 3828,
+          "isTrusted": false
+        },
+        {
+          "name": "mousedown",
+          "duration": 24,
+          "startTime": 3827,
+          "interactionId": 0,
+          "processingStart": 3828,
+          "processingEnd": 3828,
+          "isTrusted": false
+        },
+        {
+          "name": "pointerup",
+          "duration": 24,
+          "startTime": 3830,
+          "interactionId": 3662,
+          "processingStart": 3830,
+          "processingEnd": 3830,
+          "isTrusted": false
+        },
+        {
+          "name": "mouseup",
+          "duration": 24,
+          "startTime": 3830,
+          "interactionId": 0,
+          "processingStart": 3830,
+          "processingEnd": 3830,
+          "isTrusted": false
+        },
+        {
+          "name": "click",
+          "duration": 24,
+          "startTime": 3830,
+          "interactionId": 3662,
+          "processingStart": 3830,
+          "processingEnd": 3833,
+          "isTrusted": false
+        }
+      ],
+      "longTaskCount": 0,
+      "longTaskOver50ms": 0,
+      "longTaskMaxMs": 0,
+      "longTaskTotalMs": 0,
+      "longTasksTop": []
+    }
+  },
+  "stage2_annotation_type_filter": {
+    "native_select_present": false,
+    "all_native_selects": [],
+    "filter_candidates": [
+      {
+        "tag": "BUTTON",
+        "role": "combobox",
+        "id": "",
+        "expanded": "false"
+      }
+    ],
+    "trigger": {
+      "tag": "BUTTON",
+      "role": "combobox",
+      "expanded": "false",
+      "text": "全部",
+      "dataSelectValue": ""
+    },
+    "has_search_field": true,
+    "options": [
+      {
+        "index": 0,
+        "text": "全部",
+        "selected": "true"
+      },
+      {
+        "index": 1,
+        "text": "exon (68,813)",
+        "selected": "false"
+      },
+      {
+        "index": 2,
+        "text": "CDS (61,506)",
+        "selected": "false"
+      },
+      {
+        "index": 3,
+        "text": "five_prime_UTR (14,313)",
+        "selected": "false"
+      },
+      {
+        "index": 4,
+        "text": "three_prime_UTR (12,482)",
+        "selected": "false"
+      },
+      {
+        "index": 5,
+        "text": "mRNA (10,967)",
+        "selected": "false"
+      },
+      {
+        "index": 6,
+        "text": "gene (5,892)",
+        "selected": "false"
+      },
+      {
+        "index": 7,
+        "text": "chromosome (1)",
+        "selected": "false"
+      }
+    ],
+    "selected": "exon (68,813)",
+    "feature_count_before": 6,
+    "feature_count_after": 5,
+    "page_summary_before": "第 1 / 1 页 · 本页 1 条注释（另含 0 条祖先记录）· 窗口共 1 条",
+    "page_summary_after": null,
+    "filter_chip_after": "仅显示 exon",
+    "trigger_text_after": "exon (68,813)",
+    "dispatch_and_settle_ms": 2502,
+    "before_snapshot": {
+      "tag": "before-filter",
+      "atMs": 2,
+      "dataFeatureId": 6,
+      "svgFeatureNodes": 6,
+      "pageSummary": "第 1 / 1 页 · 本页 1 条注释（另含 0 条祖先记录）· 窗口共 1 条",
+      "filterChipText": null,
+      "typeUnavailableChip": null,
+      "designSequenceLength": 1001,
+      "firstFeatureHtml": "<g role=\"button\" tabindex=\"0\" focusable=\"true\" aria-pressed=\"false\" aria-describedby=\"genome-context-hover-tooltip\" class=\"cursor-help focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary\" data-feature-id=\"TE_homo_139\" data-repeat-label="
+    },
+    "after_snapshot": {
+      "tag": "after-filter",
+      "atMs": 5709,
+      "dataFeatureId": 5,
+      "svgFeatureNodes": 5,
+      "pageSummary": null,
+      "filterChipText": "仅显示 exon",
+      "typeUnavailableChip": null,
+      "designSequenceLength": 1001,
+      "firstFeatureHtml": "<g role=\"button\" tabindex=\"0\" focusable=\"true\" aria-pressed=\"false\" aria-describedby=\"genome-context-hover-tooltip\" class=\"cursor-help focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary\" data-feature-id=\"TE_homo_139\" data-repeat-label="
+    },
+    "interpretation": "6 [data-feature-id] nodes before, 5 after. The window holds 1 reference annotation (type=chromosome) plus 5 repeat/TE annotations; choosing exon removes the single reference annotation (the API returns total=0 for type=exon on chr1:95001-105000) and leaves the 5 repeat-track features, which are a separate track and deliberately not types. The empty result also removes the [data-testid=feature-page-summary] element, which is why page_summary_after is null.",
+    "api_timings_ms": {
+      "min": 6.2,
+      "median": 20.5,
+      "p95": 42.1,
+      "max": 42.1,
+      "over200ms": 0,
+      "over1000ms": 0
+    },
+    "performance": {
+      "eventTimingTotal": 7,
+      "eventTimingTrusted": 0,
+      "eventTimingWithInteractionId": 4,
+      "inpObtained": true,
+      "inpNote": "interactionId present; max interaction latency 24ms",
+      "topEventTiming": [
+        {
+          "name": "pointerdown",
+          "duration": 24,
+          "startTime": 3827,
+          "interactionId": 3662,
+          "processingStart": 3828,
+          "processingEnd": 3828,
+          "isTrusted": false
+        },
+        {
+          "name": "mousedown",
+          "duration": 24,
+          "startTime": 3827,
+          "interactionId": 0,
+          "processingStart": 3828,
+          "processingEnd": 3828,
+          "isTrusted": false
+        },
+        {
+          "name": "pointerup",
+          "duration": 24,
+          "startTime": 3830,
+          "interactionId": 3662,
+          "processingStart": 3830,
+          "processingEnd": 3830,
+          "isTrusted": false
+        },
+        {
+          "name": "mouseup",
+          "duration": 24,
+          "startTime": 3830,
+          "interactionId": 0,
+          "processingStart": 3830,
+          "processingEnd": 3830,
+          "isTrusted": false
+        },
+        {
+          "name": "click",
+          "duration": 24,
+          "startTime": 3830,
+          "interactionId": 3662,
+          "processingStart": 3830,
+          "processingEnd": 3833,
+          "isTrusted": false
+        },
+        {
+          "name": "pointerdown",
+          "duration": 16,
+          "startTime": 44461,
+          "interactionId": 3669,
+          "processingStart": 44461,
+          "processingEnd": 44461,
+          "isTrusted": false
+        },
+        {
+          "name": "mousedown",
+          "duration": 16,
+          "startTime": 44461,
+          "interactionId": 0,
+          "processingStart": 44461,
+          "processingEnd": 44461,
+          "isTrusted": false
+        }
+      ],
+      "longTaskCount": 0,
+      "longTaskOver50ms": 0,
+      "longTaskMaxMs": 0,
+      "longTaskTotalMs": 0,
+      "longTasksTop": []
+    }
+  },
+  "api_cross_check": {
+    "note": "direct curl against the running backend, same window the context panel uses",
+    "all_types": {
+      "total": 6,
+      "types": [
+        "chromosome",
+        "Mutator_TIR_transposon",
+        "helitron",
+        "LTR_retrotransposon",
+        "Tc1_Mariner_TIR_transposon",
+        "helitron"
+      ]
+    },
+    "type_exon": {
+      "total": 0
+    },
+    "type_cds": {
+      "total": 0
+    },
+    "catalog": {
+      "url": "/api/v1/genomes/52f066.../feature-types?seqid=chr1&track=reference",
+      "available": true,
+      "total": 173974,
+      "annotation_revision": null,
+      "types": [
+        {
+          "type": "exon",
+          "count": 68813
+        },
+        {
+          "type": "CDS",
+          "count": 61506
+        },
+        {
+          "type": "five_prime_UTR",
+          "count": 14313
+        },
+        {
+          "type": "three_prime_UTR",
+          "count": 12482
+        },
+        {
+          "type": "mRNA",
+          "count": 10967
+        },
+        {
+          "type": "gene",
+          "count": 5892
+        },
+        {
+          "type": "chromosome",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "errors": [
+    {
+      "atMs": 39862,
+      "where": "annotationTypeFilter",
+      "message": "timeout(30000ms) waiting for select[aria-label=\"注释类型\"] last=null"
+    }
+  ],
+  "raw_step_log": "events.ndjson"
+}

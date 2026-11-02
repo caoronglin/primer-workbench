@@ -1,0 +1,11 @@
+{
+  "chip": "仅显示 CDS",
+  "eventsAfter": 31,
+  "features": 23,
+  "focusIsTrigger": true,
+  "key": "CDS",
+  "listboxOpen": false,
+  "repeatFeatureNodes": 4,
+  "triggerText": "CDS (61,506)",
+  "value": "CDS"
+}

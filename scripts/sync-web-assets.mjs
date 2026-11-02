@@ -12,7 +12,7 @@ const assetsPath = resolve(source, "assets")
 
 if (!existsSync(indexPath) || !existsSync(assetsPath)) {
   throw new Error(
-    "frontend/dist is incomplete; run npm --prefix frontend run build before syncing web assets",
+    "frontend/dist is incomplete; run pnpm --dir frontend run build before syncing web assets",
   )
 }
 

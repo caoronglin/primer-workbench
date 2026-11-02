@@ -1,0 +1,14 @@
+{
+  "activeElement": {
+    "isTrigger": false,
+    "role": null,
+    "tag": "BUTTON"
+  },
+  "ariaExpanded": "false",
+  "featuresNow": 49,
+  "filterChip": null,
+  "focusReturnedToTrigger": false,
+  "listboxOpen": false,
+  "selectedValue": "",
+  "triggerText": "全部"
+}

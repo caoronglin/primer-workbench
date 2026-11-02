@@ -1,0 +1,136 @@
+{
+  "fingerprint": {
+    "python": "3.14.8",
+    "python_build": "main",
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+    "kernel": "7.0.0-38-generic",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "cpu_count_logical": 256,
+    "mem_total": "1051887600 kB",
+    "scratch_fs_type": "ext2/ext3",
+    "measured_at": "2026-10-18T00:48:12+0800",
+    "git_head": "0d7c117"
+  },
+  "target": "3_random_region_reads",
+  "synthetic": true,
+  "read_length_bp": 19,
+  "repeats_per_position": 40,
+  "cache_note": "warm: each file was written and fully indexed in this process before sampling; page cache not dropped",
+  "bytes_measure": "bytes returned to the caller by read()/readline() inside fasta_stream._read_sequence_span, via a counting wrapper around _open_fasta_binary (product code unmodified)",
+  "variants": {
+    "single_line_256MiB": {
+      "first": {
+        "start": 0,
+        "us": {
+          "n": 40,
+          "unit": "us",
+          "p50": 57.1969,
+          "p95": 76.263,
+          "min": 52.2879,
+          "max": 2907.9301,
+          "mean": 130.5138
+        },
+        "bytes_returned_p50": 19.0,
+        "read_calls_p50": 1.0,
+        "bytes_returned_min": 19,
+        "bytes_returned_max": 19
+      },
+      "middle": {
+        "start": 134217718,
+        "us": {
+          "n": 40,
+          "unit": "us",
+          "p50": 19808.0121,
+          "p95": 20392.135,
+          "min": 18703.0551,
+          "max": 22285.5069,
+          "mean": 19712.7519
+        },
+        "bytes_returned_p50": 134217737.0,
+        "read_calls_p50": 2049.0,
+        "bytes_returned_min": 134217737,
+        "bytes_returned_max": 134217737
+      },
+      "last": {
+        "start": 268435437,
+        "us": {
+          "n": 40,
+          "unit": "us",
+          "p50": 43377.662,
+          "p95": 44867.369,
+          "min": 40035.23,
+          "max": 45441.372,
+          "mean": 43300.5246
+        },
+        "bytes_returned_p50": 268435456.0,
+        "read_calls_p50": 4096.0,
+        "bytes_returned_min": 268435456,
+        "bytes_returned_max": 268435456
+      },
+      "index_geometry": {
+        "seqid": "chr1",
+        "length": 268435456,
+        "line_width": 268435456,
+        "line_bytes": 268435456,
+        "file_bytes": 268435498
+      }
+    },
+    "wrapped_60col_256MiB": {
+      "first": {
+        "start": 0,
+        "us": {
+          "n": 40,
+          "unit": "us",
+          "p50": 54.672,
+          "p95": 86.292,
+          "min": 47.86,
+          "max": 444.602,
+          "mean": 68.7003
+        },
+        "bytes_returned_p50": 19.0,
+        "read_calls_p50": 1.0,
+        "bytes_returned_min": 19,
+        "bytes_returned_max": 19
+      },
+      "middle": {
+        "start": 132024355,
+        "us": {
+          "n": 40,
+          "unit": "us",
+          "p50": 59.9819,
+          "p95": 72.7259,
+          "min": 57.6579,
+          "max": 79.5891,
+          "mean": 61.8052
+        },
+        "bytes_returned_p50": 75.0,
+        "read_calls_p50": 2.0,
+        "bytes_returned_min": 75,
+        "bytes_returned_max": 75
+      },
+      "last": {
+        "start": 264048710,
+        "us": {
+          "n": 40,
+          "unit": "us",
+          "p50": 53.6611,
+          "p95": 62.437,
+          "min": 52.618,
+          "max": 69.62,
+          "mean": 55.1149
+        },
+        "bytes_returned_p50": 70.0,
+        "read_calls_p50": 2.0,
+        "bytes_returned_min": 70,
+        "bytes_returned_max": 70
+      },
+      "index_geometry": {
+        "seqid": "chr1",
+        "length": 264048729,
+        "line_width": 60,
+        "line_bytes": 61,
+        "file_bytes": 268449768
+      }
+    }
+  }
+}

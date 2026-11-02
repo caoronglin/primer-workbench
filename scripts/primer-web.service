@@ -1,0 +1,57 @@
+# Primer3 Workbench (D509) —— 用户级 systemd 服务模板
+#
+# 用途：让服务由宿主机的 systemd 托管，从而脱离任何 agent/终端会话长期存活
+# （DSH 的 bash 沙箱用 bwrap --die-with-parent 启动，从沙箱内部拉起的进程会随
+# 那次调用一起消失，scripts/serve.sh 的注释里记录了这一点）。
+#
+# 安装（在宿主机、以你自己的账号执行，不要从沙箱内部执行）：
+#   mkdir -p ~/.config/systemd/user
+#   cp scripts/primer-web.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now primer-web
+#   systemctl --user status primer-web
+#   loginctl enable-linger "$USER"      # 关键：否则登出后用户服务会被停掉
+#
+# 查看日志：
+#   journalctl --user -u primer-web -f
+#
+# 卸载：
+#   systemctl --user disable --now primer-web
+#   rm ~/.config/systemd/user/primer-web.service
+#
+# %h 是当前用户的家目录（本机即 /mnt/data02/T25ronglin）。仓库不在家目录下时，
+# 把 %h/code/primer 换成实际路径。
+
+[Unit]
+Description=Primer3 Workbench (D509) 引物设计平台 web 服务
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/code/primer
+Environment=PRIMER_DATA_DIR=%h/code/primer/primer-data
+Environment=PYTHONUNBUFFERED=1
+
+# 监听地址走环境变量而不是 `--host` 命令行 flag：flag 的优先级高于环境变量
+# 和 .env，写在 ExecStart 里会让运营方改不动这个值。保留 0.0.0.0 是这份 unit
+# 原有的显式决定（服务无内建认证，见 SECURITY.md，只在可信网段内使用）。
+# 只想监听 loopback、或想让 .env 统一管理，就删掉下面这行——Settings 的
+# web_host 默认是 127.0.0.1。
+Environment=PRIMER_WEB_HOST=0.0.0.0
+Environment=PRIMER_WEB_PORT=8000
+ExecStart=%h/code/primer/.venv/bin/primer --no-browser
+
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+
+# append: 不会创建目录，干净克隆时 logs/ 不存在会直接让服务起不来。
+# /bin/sh 是 POSIX 保证存在的基础路径；不用 /bin/mkdir —— 本机它是指向
+# coreutils 的符号链接链，在 systemd 的干净 PATH 下不保证可解析。
+ExecStartPre=/bin/sh -c 'mkdir -p "%h/code/primer/logs"'
+StandardOutput=append:%h/code/primer/logs/serve.log
+StandardError=append:%h/code/primer/logs/serve.log
+
+[Install]
+WantedBy=default.target

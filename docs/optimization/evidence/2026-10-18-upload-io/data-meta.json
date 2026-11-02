@@ -1,0 +1,11 @@
+{
+  "generator": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/upload-io/benchmark_upload_io.py",
+  "seed": 20261018,
+  "line_width": 60,
+  "uncompressed_size": 135420043,
+  "uncompressed_sha256": "aea0ea2e14c7c8c8856376c424dfa008c869c91720defec319580e993878d851",
+  "compressed_size": 47512329,
+  "compressed_sha256": "91126b3f748f5888f83f631381457dfb12aed4ea8fb629ce18887480e9bb23a4",
+  "compression_ratio": 2.850208479571692,
+  "generation_seconds": 2.473
+}

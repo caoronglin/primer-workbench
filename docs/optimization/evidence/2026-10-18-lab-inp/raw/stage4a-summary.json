@@ -1,0 +1,1 @@
+{"scenario": "throttle-probe-normal", "rounds": 4, "valid_rounds": 4, "expected_trusted_clicks": 4, "raw_event_entries": 96, "trusted_entries": 21, "longtasks": 0, "forced_escapes": 0, "aborted_with_error": null, "wall_s": 2.9}

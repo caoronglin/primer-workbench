@@ -1,10 +1,14 @@
 import {
   Activity,
   BadgeCheck,
+  BookOpen,
   Bookmark,
   Clock3,
   Database,
+  FlaskConical,
   Map,
+  Scissors,
+  RotateCw,
   Search,
   SlidersHorizontal,
   Snowflake,
@@ -16,6 +20,11 @@ import {
  * labelZh/En: display labels
  * icon:      lucide-react component
  * path:      URL hash (simple hash-based routing)
+ * priority:  emphasised in the rail (the workflows the app is built around)
+ * group:     "other" folds the entry into the collapsed section at the bottom
+ *            of the rail instead of the primary list
+ * hidden:    omitted from the main list (the archived methylation entry
+ *            remains in the collapsed section; routes stay reachable)
  */
 export const NAV_ITEMS = [
   {
@@ -32,6 +41,14 @@ export const NAV_ITEMS = [
     labelEn: "Primer Design (Multiple)",
     icon: Database,
     path: "#/batch",
+    priority: true,
+  },
+  {
+    id: "outward",
+    labelZh: "环状扩增",
+    labelEn: "Circular Amplification",
+    icon: RotateCw,
+    path: "#/outward",
     priority: true,
   },
   {
@@ -70,11 +87,35 @@ export const NAV_ITEMS = [
     path: "#/thermo",
   },
   {
+    id: "cloning",
+    labelZh: "克隆检查",
+    labelEn: "Cloning Check",
+    icon: Scissors,
+    path: "#/cloning",
+  },
+  {
+    id: "synthesis",
+    labelZh: "合成优化",
+    labelEn: "Synthesis",
+    icon: FlaskConical,
+    path: "#/synthesis",
+  },
+  {
     id: "jobs",
     labelZh: "任务历史",
     labelEn: "Job History",
     icon: Clock3,
     path: "#/jobs",
+  },
+  {
+    // Reachable at #/usage and from the header, but not a sidebar row: it is a
+    // document, not a workspace, and it cost a full row on every screen.
+    id: "usage",
+    labelZh: "使用帮助",
+    labelEn: "Help & Guide",
+    icon: BookOpen,
+    path: "#/usage",
+    hidden: true,
   },
   {
     // Archived experimental feature. Not part of the primary workflow, so the

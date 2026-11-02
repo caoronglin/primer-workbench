@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..errors import ValidationError
+from ..primer3_args import validate_raw_primer3_args
 
 logger = logging.getLogger(__name__)
 
@@ -137,6 +138,13 @@ def build_primer_design_args(region: PromoterRegion, design_params: dict[str, An
     }
 
     if design_params:
+        # Reuse the shared raw-argument guard so a promoter request rejects the
+        # same caller-controlled keys (file paths/libraries, raw region tags,
+        # lowercase typos) that /api/v1/design already rejects.
+        try:
+            validate_raw_primer3_args(design_params, context="global_args")
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
         global_args.update(design_params)
 
     return {"seq_args": seq_args, "global_args": global_args}

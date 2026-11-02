@@ -856,8 +856,12 @@ def find_orf_candidates(
                 continue
             stop_index = _find_stop_codon(cleaned, index + 3)
             if stop_index is None:
-                index += 3
-                continue
+                # No stop ahead means no later ATG in this frame can find one
+                # either. Rescanning to the end from every remaining ATG is what
+                # made this quadratic: a stop-free tail measured 4.0x per
+                # doubling. The scan regions are disjoint when stops exist, so
+                # the terminating case is the only one that needs this.
+                break
             end = stop_index + 3
             length = end - index
             if length >= min_orf_length:

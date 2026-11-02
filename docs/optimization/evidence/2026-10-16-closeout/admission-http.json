@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "requests": 64,
+  "parallel_clients": 16,
+  "max_workers": 1,
+  "queue_size": 1,
+  "statuses": {
+    "202": 7,
+    "429": 57
+  },
+  "submit_p50_ms": 1802.35,
+  "submit_p95_ms": 2083.33,
+  "oversized_chunk_statuses": [
+    413,
+    413,
+    413,
+    413,
+    413
+  ],
+  "chunk_size": 1024,
+  "annotation_sha256": "cc1832fcf1cc839ffcc96187fb2742c364a50f0ee0e2df757c58e7a423c15851",
+  "annotation_bytes": 1357796,
+  "annotation_rows": 20000,
+  "scope": "synthetic HTTP queue saturation and 413 boundary; not default-capacity production load"
+}

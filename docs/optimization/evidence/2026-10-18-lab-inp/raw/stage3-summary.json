@@ -1,0 +1,1 @@
+{"scenario": "normal", "rounds": 62, "valid_rounds": 59, "expected_trusted_clicks": 68, "raw_event_entries": 1113, "trusted_entries": 310, "longtasks": 0, "forced_escapes": 1, "aborted_with_error": null, "wall_s": 95.5}

@@ -25,6 +25,19 @@ describe("Select", () => {
     expect(trigger.textContent).toContain("Reference genome")
   })
 
+  it("sizes the actual trigger independently from the layout wrapper", () => {
+    render(
+      <Select aria-label="Compact" className="w-32" triggerClassName="h-8 text-xs" value="a">
+        <option value="a">All annotations</option>
+      </Select>,
+    )
+    const trigger = screen.getByRole("combobox", { name: "Compact" })
+    expect(trigger.className).toContain("h-8")
+    expect(trigger.className).not.toContain("h-10")
+    expect(trigger.parentElement.className).toContain("w-32")
+    expect(trigger.parentElement.className).not.toContain("h-8")
+  })
+
   it("emits a change event shaped like a native select", () => {
     const onChange = vi.fn()
     render(

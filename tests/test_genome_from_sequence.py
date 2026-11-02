@@ -58,4 +58,6 @@ class TestFromSequence:
         assert 400 <= r.status_code < 500, r.status_code
 
     def test_rejects_over_length_sequence(self, client):
-        assert _post(client, sequence="A" * 1_000_001).status_code == 422
+        from primer3.web.schemas.common import MAX_REQUEST_SEQUENCE_LENGTH
+
+        assert _post(client, sequence="A" * (MAX_REQUEST_SEQUENCE_LENGTH + 1)).status_code == 422

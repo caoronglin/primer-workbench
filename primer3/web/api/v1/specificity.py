@@ -87,7 +87,15 @@ def local_specificity(body: dict):
     try:
         if "primer_seq" in body and ("template_seq" in body or "sequence" in body):
             request = LocalSpecificityRequest(**body)
-            template_seq = request.template_seq or body.get("sequence", "")
+            # ``sequence`` is the legacy alias for ``template_seq``.  It is not a
+            # field on the request model, so pydantic drops it and the value has
+            # to be read out of the raw body -- which means the declared
+            # max_length never applies to it.  Coerce exactly the way the
+            # service does, then run the same cap over the result, so the alias
+            # is not a way around it.
+            raw_template = request.template_seq or body.get("sequence", "")
+            template_seq = raw_template if isinstance(raw_template, str) else str(raw_template)
+            enforce_text_length(template_seq, "template_seq")
             return service.check_local_single(request.primer_seq, template_seq, request.max_mismatches)
 
         request = LocalPairSpecificityRequest(**body)

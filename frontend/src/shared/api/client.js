@@ -23,13 +23,34 @@ function generateRequestId() {
 }
 
 class ApiError extends Error {
-  constructor(message, status, data, requestId) {
+  constructor(message, status, data, requestId, retryAfter = null) {
     super(message)
     this.name = "ApiError"
     this.status = status
     this.data = data
     this.requestId = requestId
+    // Seconds from the standard HTTP Retry-After header (429 queue-full etc.);
+    // null when the server did not send a finite non-negative value.
+    this.retryAfter = retryAfter
   }
+}
+
+function parseRetryAfterSeconds(headers) {
+  const raw = headers?.get?.("Retry-After")?.trim()
+  if (!raw) return null
+  // Retry-After permits either integer delay-seconds or an HTTP-date.
+  // Reject malformed numeric values before Date.parse can reinterpret them.
+  if (/^\d+$/.test(raw)) {
+    const seconds = Number(raw)
+    return Number.isFinite(seconds) ? seconds : null
+  }
+  if (!/[A-Za-z]/.test(raw) || !raw.includes(":")) return null
+  const retryAt = Date.parse(raw)
+  if (!Number.isFinite(retryAt)) return null
+  // Prefer the server clock when Date is available, avoiding client clock skew.
+  const serverDate = Date.parse(headers?.get?.("Date") || "")
+  const now = Number.isFinite(serverDate) ? serverDate : Date.now()
+  return Math.max(0, Math.ceil((retryAt - now) / 1000))
 }
 
 function isJsonContentType(contentType) {
@@ -76,7 +97,7 @@ async function handleResponse(response) {
 
   if (!response.ok) {
     const { data, message } = await parseErrorBody(response)
-    throw new ApiError(message, response.status, data, requestId)
+    throw new ApiError(message, response.status, data, requestId, parseRetryAfterSeconds(response.headers))
   }
 
   if (response.status === 204 || response.headers.get("content-length") === "0") {
@@ -185,7 +206,10 @@ async function requestBlob(url, opts = {}) {
   const response = await fetch(resolveBaseUrl() + url, { ...fetchOpts, credentials: fetchOpts.credentials || "include", headers, body, signal })
   if (!response.ok) {
     const { data, message } = await parseErrorBody(response)
-    throw new ApiError(message, response.status, data, response.headers.get("X-Request-ID"))
+    throw new ApiError(
+      message, response.status, data, response.headers.get("X-Request-ID"),
+      parseRetryAfterSeconds(response.headers),
+    )
   }
   const disposition = response.headers.get("Content-Disposition") || ""
   const match = disposition.match(/filename="?([^";]+)"?/i)

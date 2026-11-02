@@ -19,10 +19,21 @@ logger = logging.getLogger(__name__)
 # LibreOffice while remaining readable (plan.md 2026-09-16 P2-2).
 _SPREADSHEET_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
+# A one-character cell cannot be a formula: a lone "+" or "-" has no operand,
+# and a lone "@" (Excel's implicit-intersection operator) has no expression to
+# apply to.  Escaping them would corrupt the strand columns, whose values are
+# exactly "+"/"-".  "=", tab and carriage return are still escaped at any
+# length, and "+"/"-"/"@" are still escaped when they begin longer text.
+_SAFE_SINGLE_CHAR_VALUES = frozenset({"+", "-", "@"})
+
 
 def _escape_spreadsheet_formula(value: Any) -> Any:
     """Neutralize spreadsheet formulas without touching numeric cells."""
-    if isinstance(value, str) and value.startswith(_SPREADSHEET_FORMULA_PREFIXES):
+    if not isinstance(value, str):
+        return value
+    if value in _SAFE_SINGLE_CHAR_VALUES:
+        return value
+    if value.startswith(_SPREADSHEET_FORMULA_PREFIXES):
         return "'" + value
     return value
 
@@ -223,7 +234,14 @@ class ExportService:
         return _escape_spreadsheet_frame(df).to_csv(index=False, sep="\t").encode("utf-8")
 
     def to_xlsx(self, df: pd.DataFrame) -> bytes:
-        """Create a readable workbook for both review and downstream analysis."""
+        """Create a readable workbook for both review and downstream analysis.
+
+        Style objects are created once and reused: a 1,000-pair export is
+        ~60k cells, and constructing a fresh ``PatternFill``/``Alignment`` per
+        cell (plus a second openpyxl row lookup per row) was the measured
+        bottleneck (~2.5 s P50 for 1,000 pairs).  Cell values, header styling,
+        freeze panes, autofilter, column widths and row banding are unchanged.
+        """
         df = _escape_spreadsheet_frame(df)
         buf = io.BytesIO()
         with pd.ExcelWriter(buf, engine="openpyxl") as writer:
@@ -231,28 +249,34 @@ class ExportService:
             sheet = writer.sheets["Primers"]
             sheet.freeze_panes = "A2"
             sheet.auto_filter.ref = sheet.dimensions
+            header_alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
             header_fill = PatternFill("solid", fgColor="0F766E")
             header_font = Font(color="FFFFFF", bold=True)
             for cell in sheet[1]:
                 cell.fill = header_fill
                 cell.font = header_font
-                cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                cell.alignment = header_alignment
             sheet.row_dimensions[1].height = 30
             sequence_headers = {"left_seq", "right_seq", "internal_seq", "product_sequence", "template_sequence"}
+            sequence_columns: list[int] = []
+            head = df.head(100)
             for column_index, column in enumerate(df.columns, start=1):
-                values = [str(column)] + [str(value) for value in df.iloc[:, column_index - 1].head(100).tolist()]
+                values = [str(column)] + [str(value) for value in head.iloc[:, column_index - 1].tolist()]
                 width = min(52, max(12, max((len(value) for value in values), default=12) + 2))
                 if column in sequence_headers:
                     width = 34
                 sheet.column_dimensions[get_column_letter(column_index)].width = width
                 if column in sequence_headers:
-                    for cell_group in sheet.iter_cols(min_col=column_index, max_col=column_index, min_row=2):
-                        for value_cell in cell_group:
-                            value_cell.alignment = Alignment(vertical="top", wrap_text=True)
-            for row_index in range(2, sheet.max_row + 1):
+                    sequence_columns.append(column_index - 1)
+            sequence_alignment = Alignment(vertical="top", wrap_text=True) if sequence_columns else None
+            band_fill = PatternFill("solid", fgColor="F0FDFA")
+            for row_index, row in enumerate(sheet.iter_rows(min_row=2), start=2):
                 if row_index % 2 == 0:
-                    for cell in sheet[row_index]:
-                        cell.fill = PatternFill("solid", fgColor="F0FDFA")
+                    for cell in row:
+                        cell.fill = band_fill
+                if sequence_alignment is not None:
+                    for offset in sequence_columns:
+                        row[offset].alignment = sequence_alignment
         return buf.getvalue()
 
     def to_boulder_io(self, pairs: list[dict[str, Any]], seq_args: dict[str, Any] | None = None,

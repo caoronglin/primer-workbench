@@ -7,7 +7,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
-export npm_config_cache="${npm_config_cache:-${NPM_CONFIG_CACHE:-$ROOT/.npm-cache}}"
+# shellcheck source=scripts/pnpm-env.sh
+. "$ROOT/scripts/pnpm-env.sh"
+primer_pnpm_env "$ROOT"
 
 ASSET_SNAPSHOT="$(mktemp -d)"
 cleanup_release_gate() { rm -rf "$ASSET_SNAPSHOT"; }
@@ -19,7 +21,7 @@ echo "==> Release gate for primer-web $VERSION"
 
 echo "==> Ensuring Python build tooling"
 "$PYTHON_BIN" -m pip install --upgrade --quiet --disable-pip-version-check \
-  "setuptools>=84.0.0" "wheel>=0.48.0" "build>=1.5.0"
+  "setuptools>=84.2.0" "wheel>=0.48.0" "build>=1.6.1"
 
 case "$(uname -s):$(uname -m)" in
   Linux:x86_64|Linux:amd64) TOOL_PLATFORM="linux-x86_64" ;;
@@ -35,11 +37,13 @@ fi
 
 if [[ ! -x frontend/node_modules/.bin/eslint || ! -x frontend/node_modules/.bin/vite ]]; then
   echo "==> Installing frontend dependencies"
-  (cd frontend && npm ci --no-audit --no-fund)
+  pnpm --dir frontend install --frozen-lockfile
 fi
 
 echo "==> Frontend lint, tests, and build"
-(cd frontend && npm run lint && npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true && npm run build)
+pnpm --dir frontend run lint \
+  && pnpm --dir frontend run test:run --pool=threads --maxWorkers=1 \
+  && pnpm --dir frontend run build
 node scripts/check-frontend-budget.mjs
 node scripts/sync-web-assets.mjs
 diff -rq "$ASSET_SNAPSHOT" primer3/web_assets

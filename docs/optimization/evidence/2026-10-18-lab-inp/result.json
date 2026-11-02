@@ -1,0 +1,642 @@
+{
+ "generated_at": "2026-10-19 20:01:30 CST",
+ "generator": "analyze_inp.py",
+ "algorithm": {
+  "step_1": "keep Event Timing entries with interactionId > 0 (trusted input only)",
+  "step_2": "one interaction per interactionId, latency = max entry duration",
+  "step_3": "windows: new window when idle time between adjacent interactions > 4000 ms",
+  "step_4": "window value = longest interaction in the window",
+  "step_5": "INP ~= P98 of window values, nearest-rank (rank = ceil(0.98*n), 1-based)",
+  "cross_check": "web-vitals v5 InteractionManager: min(len(ten longest)-1, floor(n/50)) index"
+ },
+ "environment": {
+  "generated_at": "2026-10-19T19:58:05+08:00",
+  "head_commit": "b353a1966545977ad3889cb19b272f3a3b0bb920",
+  "head_subject": "docs(browser): finalize keyboard/INP evidence with 5/5 filter rounds",
+  "host": "HPC20D509",
+  "kernel": "Linux 7.0.0-38-generic",
+  "cpu_model": "AMD EPYC 7763 64-Core Processor",
+  "cpu_count": 256,
+  "mem_total_kB": 1051887600,
+  "python": "3.14.8",
+  "websockets": "17.1",
+  "chrome_binary": "/mnt/data02/T25ronglin/.agent-browser/browsers/chrome-154.0.8037.92/chrome",
+  "data_dir": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data",
+  "data_dir_resolved": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data",
+  "backend_port": 8830,
+  "web_assets_newest_mtime": "1792313685.8538560380"
+ },
+ "scenarios": [
+  {
+   "scenario": "normal",
+   "throttle": null,
+   "interaction_phase_wall_s": 95.5,
+   "entries": {
+    "raw_event_entries": 1113,
+    "trusted_entries_interactionId_gt_0": 310,
+    "dropped_entries_without_interaction_id": 803,
+    "longtasks": 0,
+    "longtask_max_ms": null
+   },
+   "interactions": {
+    "count": 106,
+    "duration_ms": {
+     "n": 106,
+     "min": 16,
+     "p50": 24,
+     "p95": 32,
+     "max": 48,
+     "mean": 21.4,
+     "stdev": 5.7,
+     "non_multiple_of_8ms": 0
+    },
+    "first_start_ms": 3216.3,
+    "last_start_ms": 98362,
+    "active_span_s": 95.1,
+    "mean_gap_ms": 906.1
+   },
+   "windows_idle_gap_rule": {
+    "rule": "new window when idle time (prev end -> next start) > 4000 ms",
+    "count": 9,
+    "values_ms": [
+     32,
+     32,
+     32,
+     48,
+     24,
+     16,
+     16,
+     24,
+     24
+    ],
+    "interactions_per_window": [
+     21,
+     20,
+     20,
+     18,
+     15,
+     1,
+     1,
+     8,
+     2
+    ],
+    "p98_nearest_rank_ms": 48,
+    "p50_nearest_rank_ms": 24,
+    "p95_nearest_rank_ms": 48,
+    "max_ms": 48,
+    "details": [
+     {
+      "i": 0,
+      "firstStart": 3216.3,
+      "lastStart": 10415.3,
+      "nInteractions": 21,
+      "value_ms": 32
+     },
+     {
+      "i": 1,
+      "firstStart": 15867.3,
+      "lastStart": 22748.3,
+      "nInteractions": 20,
+      "value_ms": 32
+     },
+     {
+      "i": 2,
+      "firstStart": 28198.5,
+      "lastStart": 35081.3,
+      "nInteractions": 20,
+      "value_ms": 32
+     },
+     {
+      "i": 3,
+      "firstStart": 40528.6,
+      "lastStart": 51346.9,
+      "nInteractions": 18,
+      "value_ms": 48
+     },
+     {
+      "i": 4,
+      "firstStart": 57264.3,
+      "lastStart": 65198.2,
+      "nInteractions": 15,
+      "value_ms": 24
+     },
+     {
+      "i": 5,
+      "firstStart": 77646.1,
+      "lastStart": 77646.1,
+      "nInteractions": 1,
+      "value_ms": 16
+     },
+     {
+      "i": 6,
+      "firstStart": 83479.1,
+      "lastStart": 83479.1,
+      "nInteractions": 1,
+      "value_ms": 16
+     },
+     {
+      "i": 7,
+      "firstStart": 90312.3,
+      "lastStart": 92679.4,
+      "nInteractions": 8,
+      "value_ms": 24
+     },
+     {
+      "i": 8,
+      "firstStart": 98023.8,
+      "lastStart": 98362,
+      "nInteractions": 2,
+      "value_ms": 24
+     }
+    ]
+   },
+   "windows_start_to_start_rule": {
+    "note": "cross-check only; treats 4 s as start-to-start distance",
+    "count": 9,
+    "p98_nearest_rank_ms": 48,
+    "max_ms": 48
+   },
+   "single_burst_reference": {
+    "note": "what the number would be with no idle gap at all (one window)",
+    "p98_nearest_rank_ms": 48,
+    "max_ms": 48
+   },
+   "upstream_web_vitals_v5_formula": {
+    "nInteractions": 106,
+    "value": 32,
+    "index_used": 2,
+    "tenLongest": [
+     48,
+     32,
+     32,
+     32,
+     32,
+     32,
+     32,
+     32,
+     32,
+     32
+    ]
+   },
+   "rounds": {
+    "total": 62,
+    "valid": 59,
+    "invalid": 3,
+    "expected_trusted_clicks": 114,
+    "by_kind": {
+     "annotation-type-filter": 30,
+     "context-help-open-close": 6,
+     "context-window-size": 8,
+     "context-zoom": 10,
+     "feature-page-size": 8
+    },
+    "invalid_reasons": [
+     {
+      "i": 48,
+      "kind": "context-help-open-close",
+      "why": "help popover did not open/close"
+     },
+     {
+      "i": 49,
+      "kind": "context-help-open-close",
+      "why": "help popover did not open/close"
+     },
+     {
+      "i": 52,
+      "kind": "context-help-open-close",
+      "why": "help popover did not open/close"
+     }
+    ],
+    "kinds": [
+     "annotation-type-filter",
+     "context-help-open-close",
+     "context-window-size",
+     "context-zoom",
+     "feature-page-size"
+    ]
+   },
+   "verdict": {
+    "p98_of_windows_ms": 48,
+    "n_windows": 9,
+    "n_interactions": 106,
+    "p98_rank": 9,
+    "p98_collapsed_onto_the_max": true,
+    "statistic_label": "nearest-rank P98 of 9 window value(s) from 106 trusted interactions — rank lands on the last element, so this number IS the run's worst interaction, not a tail percentile",
+    "constitutes_inp": false,
+    "why": "106 trusted interactions (need >= 50) and 9 interaction windows (need >= 50); with only 9 window(s) the 98th percentile collapses onto the maximum, so this is an n/9 statistic and NOT an INP",
+    "how_to_read": "lab single-page value, NOT a field INP: durationThreshold=16 hides every interaction faster than 16 ms, Chromium quantises durations to 8 ms, and trusted clicks are driven from CDP so the wall clock of the driver is an upper bound, not the interaction itself"
+   }
+  },
+  {
+   "scenario": "throttled",
+   "throttle": {
+    "after_throttle": {
+     "cpu": {
+      "ms": 46,
+      "x": true
+     },
+     "net": {
+      "ms": 55.5,
+      "status": 200
+     }
+    },
+    "baseline": {
+     "cpu": {
+      "ms": 10.9,
+      "x": true
+     },
+     "net": {
+      "ms": 1.9,
+      "status": 200
+     }
+    },
+    "applied": {
+     "cpu_rate": 4.0,
+     "latency_ms": 50.0,
+     "mbps": 10.0,
+     "downloadThroughput_Bps": 1310720.0
+    }
+   },
+   "interaction_phase_wall_s": 44.3,
+   "entries": {
+    "raw_event_entries": 860,
+    "trusted_entries_interactionId_gt_0": 137,
+    "dropped_entries_without_interaction_id": 723,
+    "longtasks": 14,
+    "longtask_max_ms": 217
+   },
+   "interactions": {
+    "count": 48,
+    "duration_ms": {
+     "n": 48,
+     "min": 16,
+     "p50": 32,
+     "p95": 168,
+     "max": 248,
+     "mean": 58.2,
+     "stdev": 55.8,
+     "non_multiple_of_8ms": 0
+    },
+    "first_start_ms": 105630.5,
+    "last_start_ms": 149477.3,
+    "active_span_s": 43.8,
+    "mean_gap_ms": 932.9
+   },
+   "windows_idle_gap_rule": {
+    "rule": "new window when idle time (prev end -> next start) > 4000 ms",
+    "count": 5,
+    "values_ms": [
+     88,
+     248,
+     216,
+     168,
+     152
+    ],
+    "interactions_per_window": [
+     16,
+     16,
+     12,
+     1,
+     3
+    ],
+    "p98_nearest_rank_ms": 248,
+    "p50_nearest_rank_ms": 168,
+    "p95_nearest_rank_ms": 248,
+    "max_ms": 248,
+    "details": [
+     {
+      "i": 0,
+      "firstStart": 105630.5,
+      "lastStart": 111444.7,
+      "nInteractions": 16,
+      "value_ms": 88
+     },
+     {
+      "i": 1,
+      "firstStart": 116936,
+      "lastStart": 123947.4,
+      "nInteractions": 16,
+      "value_ms": 248
+     },
+     {
+      "i": 2,
+      "firstStart": 130088.6,
+      "lastStart": 136629,
+      "nInteractions": 12,
+      "value_ms": 216
+     },
+     {
+      "i": 3,
+      "firstStart": 143077.4,
+      "lastStart": 143077.4,
+      "nInteractions": 1,
+      "value_ms": 168
+     },
+     {
+      "i": 4,
+      "firstStart": 148567.3,
+      "lastStart": 149477.3,
+      "nInteractions": 3,
+      "value_ms": 152
+     }
+    ]
+   },
+   "windows_start_to_start_rule": {
+    "note": "cross-check only; treats 4 s as start-to-start distance",
+    "count": 5,
+    "p98_nearest_rank_ms": 248,
+    "max_ms": 248
+   },
+   "single_burst_reference": {
+    "note": "what the number would be with no idle gap at all (one window)",
+    "p98_nearest_rank_ms": 248,
+    "max_ms": 248
+   },
+   "upstream_web_vitals_v5_formula": {
+    "nInteractions": 48,
+    "value": 248,
+    "index_used": 0,
+    "tenLongest": [
+     248,
+     216,
+     168,
+     160,
+     160,
+     152,
+     144,
+     136,
+     88,
+     80
+    ]
+   },
+   "rounds": {
+    "total": 27,
+    "valid": 26,
+    "invalid": 1,
+    "expected_trusted_clicks": 50,
+    "by_kind": {
+     "annotation-type-filter": 12,
+     "context-help-open-close": 3,
+     "context-window-size": 4,
+     "context-zoom": 4,
+     "feature-page-size": 4
+    },
+    "invalid_reasons": [
+     {
+      "i": 23,
+      "kind": "context-help-open-close",
+      "why": "help popover did not open/close"
+     }
+    ],
+    "kinds": [
+     "annotation-type-filter",
+     "context-help-open-close",
+     "context-window-size",
+     "context-zoom",
+     "feature-page-size"
+    ]
+   },
+   "verdict": {
+    "p98_of_windows_ms": 248,
+    "n_windows": 5,
+    "n_interactions": 48,
+    "p98_rank": 5,
+    "p98_collapsed_onto_the_max": true,
+    "statistic_label": "nearest-rank P98 of 5 window value(s) from 48 trusted interactions — rank lands on the last element, so this number IS the run's worst interaction, not a tail percentile",
+    "constitutes_inp": false,
+    "why": "48 trusted interactions (need >= 50) and 5 interaction windows (need >= 50); with only 5 window(s) the 98th percentile collapses onto the maximum, so this is an n/5 statistic and NOT an INP",
+    "how_to_read": "lab single-page value, NOT a field INP: durationThreshold=16 hides every interaction faster than 16 ms, Chromium quantises durations to 8 ms, and trusted clicks are driven from CDP so the wall clock of the driver is an upper bound, not the interaction itself"
+   }
+  },
+  {
+   "scenario": "throttle-probe-normal",
+   "throttle": null,
+   "interaction_phase_wall_s": 2.9,
+   "entries": {
+    "raw_event_entries": 96,
+    "trusted_entries_interactionId_gt_0": 21,
+    "dropped_entries_without_interaction_id": 75,
+    "longtasks": 0,
+    "longtask_max_ms": null
+   },
+   "interactions": {
+    "count": 7,
+    "duration_ms": {
+     "n": 7,
+     "min": 16,
+     "p50": 24,
+     "p95": 32,
+     "max": 32,
+     "mean": 22.9,
+     "stdev": 5.1,
+     "non_multiple_of_8ms": 0
+    },
+    "first_start_ms": 98979.4,
+    "last_start_ms": 101445.5,
+    "active_span_s": 2.5,
+    "mean_gap_ms": 411.0
+   },
+   "windows_idle_gap_rule": {
+    "rule": "new window when idle time (prev end -> next start) > 4000 ms",
+    "count": 1,
+    "values_ms": [
+     32
+    ],
+    "interactions_per_window": [
+     7
+    ],
+    "p98_nearest_rank_ms": 32,
+    "p50_nearest_rank_ms": 32,
+    "p95_nearest_rank_ms": 32,
+    "max_ms": 32,
+    "details": [
+     {
+      "i": 0,
+      "firstStart": 98979.4,
+      "lastStart": 101445.5,
+      "nInteractions": 7,
+      "value_ms": 32
+     }
+    ]
+   },
+   "windows_start_to_start_rule": {
+    "note": "cross-check only; treats 4 s as start-to-start distance",
+    "count": 1,
+    "p98_nearest_rank_ms": 32,
+    "max_ms": 32
+   },
+   "single_burst_reference": {
+    "note": "what the number would be with no idle gap at all (one window)",
+    "p98_nearest_rank_ms": 32,
+    "max_ms": 32
+   },
+   "upstream_web_vitals_v5_formula": {
+    "nInteractions": 7,
+    "value": 32,
+    "index_used": 0,
+    "tenLongest": [
+     32,
+     24,
+     24,
+     24,
+     24,
+     16,
+     16
+    ]
+   },
+   "rounds": {
+    "total": 4,
+    "valid": 4,
+    "invalid": 0,
+    "expected_trusted_clicks": 8,
+    "by_kind": {
+     "annotation-type-filter": 4
+    },
+    "invalid_reasons": [],
+    "kinds": [
+     "annotation-type-filter"
+    ]
+   },
+   "verdict": {
+    "p98_of_windows_ms": 32,
+    "n_windows": 1,
+    "n_interactions": 7,
+    "p98_rank": 1,
+    "p98_collapsed_onto_the_max": true,
+    "statistic_label": "nearest-rank P98 of 1 window value(s) from 7 trusted interactions — rank lands on the last element, so this number IS the run's worst interaction, not a tail percentile",
+    "constitutes_inp": false,
+    "why": "7 trusted interactions (need >= 50) and 1 interaction windows (need >= 50); with only 1 window(s) the 98th percentile collapses onto the maximum, so this is an n/1 statistic and NOT an INP",
+    "how_to_read": "lab single-page value, NOT a field INP: durationThreshold=16 hides every interaction faster than 16 ms, Chromium quantises durations to 8 ms, and trusted clicks are driven from CDP so the wall clock of the driver is an upper bound, not the interaction itself"
+   }
+  },
+  {
+   "scenario": "throttle-probe-throttled",
+   "throttle": {
+    "after_throttle": {
+     "cpu": {
+      "ms": 46.7,
+      "x": true
+     },
+     "net": {
+      "ms": 55.1,
+      "status": 200
+     }
+    },
+    "baseline": {
+     "cpu": {
+      "ms": 10.8,
+      "x": true
+     },
+     "net": {
+      "ms": 1.8,
+      "status": 200
+     }
+    },
+    "applied": {
+     "cpu_rate": 4.0,
+     "latency_ms": 50.0,
+     "mbps": 10.0,
+     "downloadThroughput_Bps": 1310720.0
+    }
+   },
+   "interaction_phase_wall_s": 3.1,
+   "entries": {
+    "raw_event_entries": 168,
+    "trusted_entries_interactionId_gt_0": 24,
+    "dropped_entries_without_interaction_id": 144,
+    "longtasks": 0,
+    "longtask_max_ms": null
+   },
+   "interactions": {
+    "count": 8,
+    "duration_ms": {
+     "n": 8,
+     "min": 24,
+     "p50": 32,
+     "p95": 64,
+     "max": 64,
+     "mean": 40.0,
+     "stdev": 16.0,
+     "non_multiple_of_8ms": 0
+    },
+    "first_start_ms": 102217.8,
+    "last_start_ms": 104846,
+    "active_span_s": 2.6,
+    "mean_gap_ms": 375.5
+   },
+   "windows_idle_gap_rule": {
+    "rule": "new window when idle time (prev end -> next start) > 4000 ms",
+    "count": 1,
+    "values_ms": [
+     64
+    ],
+    "interactions_per_window": [
+     8
+    ],
+    "p98_nearest_rank_ms": 64,
+    "p50_nearest_rank_ms": 64,
+    "p95_nearest_rank_ms": 64,
+    "max_ms": 64,
+    "details": [
+     {
+      "i": 0,
+      "firstStart": 102217.8,
+      "lastStart": 104846,
+      "nInteractions": 8,
+      "value_ms": 64
+     }
+    ]
+   },
+   "windows_start_to_start_rule": {
+    "note": "cross-check only; treats 4 s as start-to-start distance",
+    "count": 1,
+    "p98_nearest_rank_ms": 64,
+    "max_ms": 64
+   },
+   "single_burst_reference": {
+    "note": "what the number would be with no idle gap at all (one window)",
+    "p98_nearest_rank_ms": 64,
+    "max_ms": 64
+   },
+   "upstream_web_vitals_v5_formula": {
+    "nInteractions": 8,
+    "value": 64,
+    "index_used": 0,
+    "tenLongest": [
+     64,
+     64,
+     48,
+     40,
+     32,
+     24,
+     24,
+     24
+    ]
+   },
+   "rounds": {
+    "total": 4,
+    "valid": 4,
+    "invalid": 0,
+    "expected_trusted_clicks": 8,
+    "by_kind": {
+     "annotation-type-filter": 4
+    },
+    "invalid_reasons": [],
+    "kinds": [
+     "annotation-type-filter"
+    ]
+   },
+   "verdict": {
+    "p98_of_windows_ms": 64,
+    "n_windows": 1,
+    "n_interactions": 8,
+    "p98_rank": 1,
+    "p98_collapsed_onto_the_max": true,
+    "statistic_label": "nearest-rank P98 of 1 window value(s) from 8 trusted interactions — rank lands on the last element, so this number IS the run's worst interaction, not a tail percentile",
+    "constitutes_inp": false,
+    "why": "8 trusted interactions (need >= 50) and 1 interaction windows (need >= 50); with only 1 window(s) the 98th percentile collapses onto the maximum, so this is an n/1 statistic and NOT an INP",
+    "how_to_read": "lab single-page value, NOT a field INP: durationThreshold=16 hides every interaction faster than 16 ms, Chromium quantises durations to 8 ms, and trusted clicks are driven from CDP so the wall clock of the driver is an upper bound, not the interaction itself"
+   }
+  }
+ ]
+}

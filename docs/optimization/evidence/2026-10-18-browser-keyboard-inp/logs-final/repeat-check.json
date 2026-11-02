@@ -1,0 +1,63 @@
+{
+  "allFeatureNodes": 49,
+  "featurePageSize": null,
+  "featurePageSummary": "第 1 / 1 页 · 本页 34 条注释（另含 0 条祖先记录）· 窗口共 34 条",
+  "legendText": "图例隐藏重复序列基因范围5′UTR外显子CDS3′UTR设计区间扩增产物悬停或聚焦轨道查看功能/属性、完整长度、窗口与基因组坐标；点击可固定并滚动查看详情，再次点击关闭。",
+  "repeatListedAsType": false,
+  "repeatNodesInDom": 4,
+  "repeatPageNextPresent": false,
+  "repeatPagePrevPresent": false,
+  "repeatPageSummary": "TE / 重复序列：第 1 / 1 页 · 本页 4 条 · 窗口共 4 条",
+  "repeatTypeRows": [],
+  "typeOptionCount": 8,
+  "typeOptions": [
+    {
+      "dataValue": null,
+      "i": 0,
+      "selected": "true",
+      "text": "全部"
+    },
+    {
+      "dataValue": null,
+      "i": 1,
+      "selected": "false",
+      "text": "exon (68,813)"
+    },
+    {
+      "dataValue": null,
+      "i": 2,
+      "selected": "false",
+      "text": "CDS (61,506)"
+    },
+    {
+      "dataValue": null,
+      "i": 3,
+      "selected": "false",
+      "text": "five_prime_UTR (14,313)"
+    },
+    {
+      "dataValue": null,
+      "i": 4,
+      "selected": "false",
+      "text": "three_prime_UTR (12,482)"
+    },
+    {
+      "dataValue": null,
+      "i": 5,
+      "selected": "false",
+      "text": "mRNA (10,967)"
+    },
+    {
+      "dataValue": null,
+      "i": 6,
+      "selected": "false",
+      "text": "gene (5,892)"
+    },
+    {
+      "dataValue": null,
+      "i": 7,
+      "selected": "false",
+      "text": "chromosome (1)"
+    }
+  ]
+}

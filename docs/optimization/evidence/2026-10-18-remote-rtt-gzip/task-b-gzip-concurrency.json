@@ -1,0 +1,77 @@
+{
+  "schema": "primer3-remote-gzip-concurrency/1",
+  "date": "2026-10-18",
+  "endpoint": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=1000000&upstream=1000000&downstream=1000000",
+  "client": "10.0.0.5:12345",
+  "python": "3.14.8",
+  "starlette": "1.7.0",
+  "question": "does the gzip step block the event loop, or does it run off-loop?",
+  "runs": [
+    {
+      "accept_encoding": "identity",
+      "mode": "serial",
+      "concurrency": 1,
+      "repeats": 3,
+      "batch_wall_s": [
+        0.0313,
+        0.0323,
+        0.03
+      ],
+      "batch_wall_p50_s": 0.0313,
+      "per_request_wall_p50_s": 0.0313,
+      "decoded_bytes": 2000278,
+      "content_encoding": null
+    },
+    {
+      "accept_encoding": "identity",
+      "mode": "concurrent4",
+      "concurrency": 4,
+      "repeats": 3,
+      "batch_wall_s": [
+        0.1694,
+        0.1655,
+        0.1743
+      ],
+      "batch_wall_p50_s": 0.1694,
+      "per_request_wall_p50_s": 0.0423,
+      "decoded_bytes": 2000278,
+      "content_encoding": null
+    },
+    {
+      "accept_encoding": "gzip",
+      "mode": "serial",
+      "concurrency": 1,
+      "repeats": 3,
+      "batch_wall_s": [
+        1.461,
+        1.4979,
+        1.4454
+      ],
+      "batch_wall_p50_s": 1.461,
+      "per_request_wall_p50_s": 1.461,
+      "decoded_bytes": 2000278,
+      "content_encoding": "gzip"
+    },
+    {
+      "accept_encoding": "gzip",
+      "mode": "concurrent4",
+      "concurrency": 4,
+      "repeats": 3,
+      "batch_wall_s": [
+        1.5177,
+        1.5091,
+        1.4928
+      ],
+      "batch_wall_p50_s": 1.5091,
+      "per_request_wall_p50_s": 0.3773,
+      "decoded_bytes": 2000278,
+      "content_encoding": "gzip"
+    }
+  ],
+  "conclusion": {
+    "gzip_serial_batch_p50_s": 1.461,
+    "gzip_concurrent4_batch_p50_s": 1.5091,
+    "identity_concurrent4_batch_p50_s": 0.1694,
+    "note": "if gzip_concurrent4_batch_p50_s is close to gzip_serial_batch_p50_s (not 4x), the compression ran concurrently in worker threads and did not block the event loop"
+  }
+}

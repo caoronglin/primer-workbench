@@ -1,0 +1,64 @@
+{
+  "afterOpen": {
+    "ariaExpanded": "true",
+    "optionCount": 8
+  },
+  "found": true,
+  "fully_inside_listbox_clip": true,
+  "key": "exon",
+  "label": "exon (68,813)",
+  "listbox_rect": {
+    "bottom": 295.3,
+    "height": 200,
+    "top": 95.3
+  },
+  "optionCount": 8,
+  "options": [
+    {
+      "i": 0,
+      "selected": "false",
+      "text": "全部"
+    },
+    {
+      "i": 1,
+      "selected": "true",
+      "text": "exon (68,813)"
+    },
+    {
+      "i": 2,
+      "selected": "false",
+      "text": "CDS (61,506)"
+    },
+    {
+      "i": 3,
+      "selected": "false",
+      "text": "five_prime_UTR (14,313)"
+    },
+    {
+      "i": 4,
+      "selected": "false",
+      "text": "three_prime_UTR (12,482)"
+    },
+    {
+      "i": 5,
+      "selected": "false",
+      "text": "mRNA (10,967)"
+    },
+    {
+      "i": 6,
+      "selected": "false",
+      "text": "gene (5,892)"
+    },
+    {
+      "i": 7,
+      "selected": "false",
+      "text": "chromosome (1)"
+    }
+  ],
+  "ruleFound": true,
+  "target_rect": {
+    "bottom": 168.9,
+    "height": 36.8,
+    "top": 132.1
+  }
+}

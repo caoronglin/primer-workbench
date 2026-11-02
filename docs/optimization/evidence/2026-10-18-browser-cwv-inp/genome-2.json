@@ -1,0 +1,1 @@
+{"success":true,"data":{"report":"# Page Load Profile - http://127.0.0.1:8811/?run=genome213821#/genome\n\n## Core Web Vitals\n  TTFB      3.2ms\n  LCP       88ms (p)\n  CLS       0.04\n  FCP       56ms\n\n## React Hydration - no data (requires React profiling build)"},"error":null}

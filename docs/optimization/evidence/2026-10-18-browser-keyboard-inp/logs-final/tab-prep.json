@@ -1,0 +1,8 @@
+{
+  "activeAfterBlur": "BODY",
+  "eventsSoFar": 0,
+  "eventsSupported": true,
+  "focusableCount": 123,
+  "longtaskSupported": true,
+  "typeComboboxDomTabIndex": 68
+}

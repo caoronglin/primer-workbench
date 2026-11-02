@@ -72,8 +72,10 @@ def queue_automatic_blast(
         }
 
     index_state = _index_status(blast, genome_id)
-    # Reuse the combined workflow's normalization: the BLAST-only default
-    # must receive expected_target coordinates to identify the intended amplicon.
+# Reuse the combined workflow's normalization so the BLAST-only default
+    # keeps the design coordinates and builds ``expected_target`` exactly like
+    # the Bowtie path; without it every product is ``unclassified`` and
+    # ``summary.on_target_pairs`` stays 0.
     normalized_pairs = _normalise_combined_pairs(pairs)
     job = executor.submit(
         "specificity_check",

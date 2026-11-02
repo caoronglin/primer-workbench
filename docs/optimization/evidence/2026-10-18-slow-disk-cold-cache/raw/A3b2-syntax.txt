@@ -1,0 +1,28 @@
+IOReadBandwidthMax=20MB       -> Invalid syntax for IOReadBandwidthMax= value: '20MB' 
+
+IOReadBandwidthMax=20MiB      -> Invalid syntax for IOReadBandwidthMax= value: '20MiB' 
+
+IOReadBandwidthMax=20971520   -> Invalid syntax for IOReadBandwidthMax= value: '20971520' 
+
+IOReadBandwidthMax=20M        -> Invalid syntax for IOReadBandwidthMax= value: '20M' 
+
+IOReadBandwidthMax=20 M       -> Failed to parse IOReadBandwidthMax= value '20 M': Invalid argument 
+
+IOReadBandwidthMax=1G         -> Invalid syntax for IOReadBandwidthMax= value: '1G' 
+
+IOReadBandwidthMax=512K       -> Invalid syntax for IOReadBandwidthMax= value: '512K' 
+
+
+=== baseline: no io property ===
+Running as unit: run-p35-i33522553.service; invocation ID: 0c6a25c6798c4860921bddea403c5c4e
+          Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+               Service runtime: 30ms
+
+=== does --user manager have io controller delegated to it? check a unit dir ===
+Running as unit: run-p38-i33081288.service; invocation ID: 14993ecca1444190b988a8d48c82005b
+          Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+               Service runtime: 46ms
+             CPU time consumed: 24ms
+                   Memory peak: 4.3M (swap: 0B)

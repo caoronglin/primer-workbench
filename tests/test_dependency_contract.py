@@ -75,10 +75,22 @@ def read_pyproject_dependencies() -> dict[str, str]:
 
 
 def read_dev_dependencies() -> dict[str, str]:
+    return _read_optional_dependencies("dev")
+
+
+def read_cloning_dependencies() -> dict[str, str]:
+    return _read_optional_dependencies("cloning")
+
+
+def read_synthesis_dependencies() -> dict[str, str]:
+    return _read_optional_dependencies("synthesis")
+
+
+def _read_optional_dependencies(extra: str) -> dict[str, str]:
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    dev = data["project"].get("optional-dependencies", {}).get("dev", [])
+    declared = data["project"].get("optional-dependencies", {}).get(extra, [])
     deps: dict[str, str] = {}
-    for text in dev:
+    for text in declared:
         name, specifiers, _marker = split_requirement(text)
         deps[name] = specifiers
     return deps
@@ -107,26 +119,54 @@ class TestDependencyContract:
 
     def test_every_pin_satisfies_its_declared_range(self):
         runtime = read_pyproject_dependencies()
+        extras = {**read_dev_dependencies(), **read_cloning_dependencies(), **read_synthesis_dependencies()}
         pins = read_requirements()
+        declared = {**runtime, **extras}
         mismatches = {
-            name: {"pin": pins[name], "declared": runtime[name]}
-            for name in sorted(set(runtime) & set(pins))
-            if not satisfies(pins[name], runtime[name])
+            name: {"pin": pins[name], "declared": declared[name]}
+            for name in sorted(set(declared) & set(pins))
+            if not satisfies(pins[name], declared[name])
         }
         assert mismatches == {}, f"Pins outside the declared range: {mismatches}"
 
     def test_requirements_has_no_unknown_packages(self):
-        allowed = set(read_pyproject_dependencies()) | set(read_dev_dependencies())
+        allowed = (
+            set(read_pyproject_dependencies())
+            | set(read_dev_dependencies())
+            | set(read_cloning_dependencies())
+            | set(read_synthesis_dependencies())
+        )
         unknown = sorted(set(read_requirements()) - allowed)
         assert unknown == [], f"requirements.txt pins undeclared packages: {unknown}"
 
     def test_no_environment_markers_in_declarations(self):
         data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-        declared = list(data["project"]["dependencies"]) + list(
-            data["project"].get("optional-dependencies", {}).get("dev", [])
+        declared = (
+            list(data["project"]["dependencies"])
+            + [text for group in data["project"].get("optional-dependencies", {}).values()
+               for text in group]
         )
         marked = [entry for entry in declared if ";" in entry]
         assert marked == [], (
             f"Environment markers found in pyproject dependencies: {marked}; "
             "extend tests/test_dependency_contract.py to evaluate them."
         )
+
+    def test_cloning_extra_provides_the_enzyme_library(self):
+        # The cloning check degrades to `available: false` when the extra is
+        # absent, so the extra must exist and must actually name Biopython.
+        assert "biopython" in read_cloning_dependencies()
+
+
+def test_synthesis_extra_provides_the_solver_and_its_seed_source():
+    """The back-translation seed only works if numpy is there.
+
+    DnaChisel's `reverse_translate` draws from `numpy.random.randint`, and
+    `randomize_codons` defaults to False. Without numpy the seed a caller
+    supplies would be recorded in the report and control nothing, which is
+    worse than not offering a seed at all.
+    """
+    declared = read_synthesis_dependencies()
+    assert "dnachisel" in declared, "the solver must be declared, not assumed present"
+    assert "numpy" in declared, "the seed has to reach the RNG that actually draws"
+    assert "biopython" in declared, "the independent recheck needs its own translation and enzyme code"

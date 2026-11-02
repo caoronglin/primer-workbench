@@ -3,10 +3,25 @@ import { BookOpen, CheckCircle2, Globe, Loader2, Menu, Moon, PanelLeftClose, Pan
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/shared/lib/i18n"
 import { useTheme } from "@/app/AppProviders"
+import { MAX_SEQUENCE_FILE_BYTES, readSequenceFileText } from "@/shared/lib/sequenceFile"
+import ColorPalette from "@/shared/components/layout/ColorPalette"
 
-export const MAX_HEADER_SEQUENCE_FILE_BYTES = 8 * 1024 * 1024
+// The compressed-reading implementation lives in the shared module so the plain
+// sequence pickers on Primer Design and Sequence Prep can use it too. These
+// re-exports keep `Header.jsx` as the module's original public surface.
+export {
+  COMPRESSED_SEQUENCE_EXTENSIONS,
+  isCompressedSequenceFile,
+  parseBgzfBlockSize,
+  isConcatenatedGzipError,
+  SequenceFileError,
+  readSequenceFileText,
+} from "@/shared/lib/sequenceFile"
 
-export default function Header({ onToggleSidebar, sidebarCollapsed = false, engineInfo, sequenceName = "", onSequenceUpload }) {
+/** Quick-design sequence files are capped at the shared decompressed size. */
+export const MAX_HEADER_SEQUENCE_FILE_BYTES = MAX_SEQUENCE_FILE_BYTES
+
+export default function Header({ onToggleSidebar, sidebarCollapsed = false, sequenceName = "", onSequenceUpload }) {
   const { t, language, setLanguage } = useI18n()
   const uploadRef = useRef(null)
   const [uploading, setUploading] = useState(false)
@@ -23,9 +38,9 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
     }
     setUploading(true)
     try {
-      onSequenceUpload?.(await file.text(), file.name)
-    } catch {
-      setUploadError(t("header.sequenceFileReadFailed"))
+      onSequenceUpload?.(await readSequenceFileText(file), file.name)
+    } catch (error) {
+      setUploadError(t(error?.i18nKey || "header.sequenceFileReadFailed"))
     } finally {
       setUploading(false)
     }
@@ -63,7 +78,7 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
         <input
           ref={uploadRef}
           type="file"
-          accept=".fa,.fasta,.fna,.fas,.fastq,.fq,.txt,.seq"
+          accept=".fa,.fasta,.fna,.fas,.fastq,.fq,.txt,.seq,.gz,.bgz,.bgzf"
           className="hidden"
           aria-label={sequenceName ? t("workspace.replaceSequence") : t("workspace.uploadSequence")}
           onChange={handleSequenceUpload}
@@ -80,19 +95,24 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
           {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
           <span>{uploading ? t("upload.reading") : sequenceName ? t("workspace.replaceSequence") : t("workspace.uploadSequence")}</span>
         </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="sm:hidden"
+          onClick={() => uploadRef.current?.click()}
+          disabled={uploading}
+          aria-busy={uploading}
+          aria-label={uploading ? t("upload.reading") : sequenceName ? t("workspace.replaceSequence") : t("workspace.uploadSequence")}
+          title={sequenceName ? t("workspace.replaceSequence") : t("workspace.uploadSequence")}
+        >
+          {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+        </Button>
         {sequenceName && (
           <span className="hidden max-w-[180px] items-center gap-1 truncate rounded-full bg-success/10 px-2 py-1 text-[11px] text-success lg:inline-flex" title={sequenceName}>
             <CheckCircle2 className="h-3 w-3 shrink-0" />
             <span className="truncate">{sequenceName}</span>
           </span>
         )}
-        {engineInfo && (
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-success/20 bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success">
-            <span className="h-1.5 w-1.5 rounded-full bg-success" />
-            D509引物设计平台 · {engineInfo.version || __APP_VERSION__}
-          </span>
-        )}
-
         <Button
           variant="ghost"
           size="icon"
@@ -111,6 +131,8 @@ export default function Header({ onToggleSidebar, sidebarCollapsed = false, engi
         >
           <BookOpen className="h-4 w-4" />
         </a>
+
+        <ColorPalette />
 
         <Button
           variant="ghost"

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import ValidationError
+from ..genome.bgzf import plain_fasta_for_tools
 from ..primer3_adapter import get_runner
 from ..repositories.upload_repository import UploadRepository, get_upload_repository
 from ..schemas.specificity import validate_blast_expected_target
@@ -213,7 +214,7 @@ class BlastService:
     def availability(self) -> dict[str, Any]:
         """Return availability without unpacking the 280 MB archive."""
         settings = get_settings()
-        configured = os.getenv("PRIMER_BLAST_BIN") or settings.blastn_bin
+        configured = settings.blastn_bin
         configured_make = settings.makeblastdb_bin
         binary_name = "blastn.exe" if platform.system() == "Windows" else "blastn"
         make_name = "makeblastdb.exe" if platform.system() == "Windows" else "makeblastdb"
@@ -256,7 +257,7 @@ class BlastService:
 
     def _resolve_tools(self) -> tuple[Path, Path, str]:
         settings = get_settings()
-        configured = os.getenv("PRIMER_BLAST_BIN") or settings.blastn_bin
+        configured = settings.blastn_bin
         configured_make = settings.makeblastdb_bin
         if configured:
             binary = Path(configured).expanduser()
@@ -368,9 +369,13 @@ class BlastService:
                 shutil.rmtree(staging_dir)
             staging_dir.mkdir(parents=True, exist_ok=True)
             temp_prefix = staging_dir / "genome"
-            command = [str(makeblastdb), "-in", str(fasta_path), "-dbtype", "nucl", "-parse_seqids", "-out", str(temp_prefix)]
             try:
-                completed = subprocess.run(command, capture_output=True, text=True, timeout=3600, check=False)
+                # makeblastdb reads FASTA as text, so a BGZF genome is streamed
+                # to a temporary plain FASTA for the duration of the build only.
+                # Non-BGZF genomes are passed through unchanged.
+                with plain_fasta_for_tools(fasta_path) as tool_fasta:
+                    command = [str(makeblastdb), "-in", str(tool_fasta), "-dbtype", "nucl", "-parse_seqids", "-out", str(temp_prefix)]
+                    completed = subprocess.run(command, capture_output=True, text=True, timeout=3600, check=False)
                 if completed.returncode != 0:
                     raise ValidationError(f"makeblastdb failed: {(completed.stderr or completed.stdout).strip()[-800:]}")
                 database_format = _database_format(staging_dir)
@@ -412,7 +417,7 @@ class BlastService:
         fasta_path = self._uploads.get_path(genome_id)
         if fasta_path is None:
             raise ValidationError(f"Genome file not found: {genome_id}")
-        genome_dir = self._uploads.get_genome_dir(genome_id)
+        genome_dir = self._uploads.genome_dir(genome_id)
         if not (genome_dir / "fasta_index.json").exists():
             return {"status": "missing", "scope": "whole_genome", "error": "FASTA index is not ready."}
         directory = genome_dir / "blastdb"
@@ -668,6 +673,17 @@ class BlastService:
         strand = str(params.get("strand", "both")).lower()
         if strand not in {"both", "plus", "minus"}:
             raise ValidationError("strand must be both, plus, or minus")
+        warnings: list[str] = []
+        if strand != "both":
+            # A PCR product needs a forward-plus and a reverse-minus binding
+            # site, so a single-strand search can never assemble one. Say so
+            # explicitly instead of returning empty evidence with no reason.
+            warnings.append(
+                f"strand='{strand}' restricts blastn to a single strand, so no complete "
+                "forward-plus/reverse-minus product can be assembled: amplicons stays empty "
+                "and the pair is reported incomplete_pair. Use strand='both' for "
+                "primer-pair specificity."
+            )
         if not pairs:
             raise ValidationError("At least one primer pair is required")
         if len(pairs) > 200:
@@ -808,6 +824,7 @@ class BlastService:
             "blast_version": self._version(blastn),
             "source": source,
             "genome_id": genome_id,
+            "warnings": warnings,
             "criterion": {
                 # Documented gapped criterion (plan.md 2026-09-16 Batch D). The
                 # rule itself is unchanged; this block makes it explicit for

@@ -1,0 +1,1 @@
+{"success":true,"data":{"report":"# Page Load Profile - http://127.0.0.1:8811/?run=primer-design212370#/primer-design\n\n## Core Web Vitals\n  TTFB      2.7ms\n  LCP      100ms (p)\n  CLS          0\n  FCP       52ms\n\n## React Hydration - no data (requires React profiling build)"},"error":null}

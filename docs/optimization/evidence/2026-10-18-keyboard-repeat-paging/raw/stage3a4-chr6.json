@@ -1,0 +1,2269 @@
+{
+  "stage": "stage3a",
+  "purpose": "find the densest 50 kb window of repeat/TE features for the UI paging check",
+  "base": "http://127.0.0.1:8834/api/v1",
+  "genome_id": "52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+  "seqids": [
+    "chr6"
+  ],
+  "window_size_0based_half_open": 50000,
+  "api": "GET /genomes/{id}/features?seqid=&start=&end=&track=repeat&page=1&page_size=1",
+  "note": "page_size=1 keeps the payload small; `total` is what the scan ranks on",
+  "startedAt": "2026-10-19T20:46:12",
+  "requests": [
+    {
+      "seqid": "chr6",
+      "start": 1,
+      "end": 50000,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=1&end=50000&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 170,
+      "total_pages": 170,
+      "items": 1,
+      "elapsed_ms": 81.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 2475000,
+      "end": 2524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=2475000&end=2524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 130,
+      "total_pages": 130,
+      "items": 1,
+      "elapsed_ms": 10.1
+    },
+    {
+      "seqid": "chr6",
+      "start": 7475000,
+      "end": 7524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=7475000&end=7524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 27,
+      "total_pages": 27,
+      "items": 1,
+      "elapsed_ms": 10.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 12475000,
+      "end": 12524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=12475000&end=12524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 28,
+      "total_pages": 28,
+      "items": 1,
+      "elapsed_ms": 9.3
+    },
+    {
+      "seqid": "chr6",
+      "start": 17475000,
+      "end": 17524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=17475000&end=17524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 48,
+      "total_pages": 48,
+      "items": 1,
+      "elapsed_ms": 9.3
+    },
+    {
+      "seqid": "chr6",
+      "start": 22475000,
+      "end": 22524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=22475000&end=22524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 39,
+      "total_pages": 39,
+      "items": 1,
+      "elapsed_ms": 8.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 27475000,
+      "end": 27524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=27475000&end=27524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 21,
+      "total_pages": 21,
+      "items": 1,
+      "elapsed_ms": 8.7
+    },
+    {
+      "seqid": "chr6",
+      "start": 32475000,
+      "end": 32524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=32475000&end=32524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 37,
+      "total_pages": 37,
+      "items": 1,
+      "elapsed_ms": 9.3
+    },
+    {
+      "seqid": "chr6",
+      "start": 37475000,
+      "end": 37524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=37475000&end=37524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 52,
+      "total_pages": 52,
+      "items": 1,
+      "elapsed_ms": 8.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 42475000,
+      "end": 42524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=42475000&end=42524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 24,
+      "total_pages": 24,
+      "items": 1,
+      "elapsed_ms": 8.6
+    },
+    {
+      "seqid": "chr6",
+      "start": 47475000,
+      "end": 47524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=47475000&end=47524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 42,
+      "total_pages": 42,
+      "items": 1,
+      "elapsed_ms": 8.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 52475000,
+      "end": 52524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=52475000&end=52524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 35,
+      "total_pages": 35,
+      "items": 1,
+      "elapsed_ms": 8.5
+    },
+    {
+      "seqid": "chr6",
+      "start": 57475000,
+      "end": 57524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=57475000&end=57524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 20,
+      "total_pages": 20,
+      "items": 1,
+      "elapsed_ms": 9.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 62475000,
+      "end": 62524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=62475000&end=62524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 37,
+      "total_pages": 37,
+      "items": 1,
+      "elapsed_ms": 8.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 67475000,
+      "end": 67524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=67475000&end=67524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 47,
+      "total_pages": 47,
+      "items": 1,
+      "elapsed_ms": 9.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 72475000,
+      "end": 72524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=72475000&end=72524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 52,
+      "total_pages": 52,
+      "items": 1,
+      "elapsed_ms": 8.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 77475000,
+      "end": 77524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=77475000&end=77524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 70,
+      "total_pages": 70,
+      "items": 1,
+      "elapsed_ms": 11.2
+    },
+    {
+      "seqid": "chr6",
+      "start": 82475000,
+      "end": 82524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=82475000&end=82524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 30,
+      "total_pages": 30,
+      "items": 1,
+      "elapsed_ms": 8.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 87475000,
+      "end": 87524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=87475000&end=87524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 13,
+      "total_pages": 13,
+      "items": 1,
+      "elapsed_ms": 8.7
+    },
+    {
+      "seqid": "chr6",
+      "start": 92475000,
+      "end": 92524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=92475000&end=92524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 47,
+      "total_pages": 47,
+      "items": 1,
+      "elapsed_ms": 8.5
+    },
+    {
+      "seqid": "chr6",
+      "start": 97475000,
+      "end": 97524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=97475000&end=97524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 33,
+      "total_pages": 33,
+      "items": 1,
+      "elapsed_ms": 8.7
+    },
+    {
+      "seqid": "chr6",
+      "start": 102475000,
+      "end": 102524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=102475000&end=102524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 26,
+      "total_pages": 26,
+      "items": 1,
+      "elapsed_ms": 8.3
+    },
+    {
+      "seqid": "chr6",
+      "start": 107475000,
+      "end": 107524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=107475000&end=107524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 44,
+      "total_pages": 44,
+      "items": 1,
+      "elapsed_ms": 8.7
+    },
+    {
+      "seqid": "chr6",
+      "start": 112475000,
+      "end": 112524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=112475000&end=112524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 33,
+      "total_pages": 33,
+      "items": 1,
+      "elapsed_ms": 8.2
+    },
+    {
+      "seqid": "chr6",
+      "start": 117475000,
+      "end": 117524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=117475000&end=117524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 23,
+      "total_pages": 23,
+      "items": 1,
+      "elapsed_ms": 8.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 122475000,
+      "end": 122524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=122475000&end=122524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 20,
+      "total_pages": 20,
+      "items": 1,
+      "elapsed_ms": 8.4
+    },
+    {
+      "seqid": "chr6",
+      "start": 127475000,
+      "end": 127524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=127475000&end=127524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 30,
+      "total_pages": 30,
+      "items": 1,
+      "elapsed_ms": 8.5
+    },
+    {
+      "seqid": "chr6",
+      "start": 132475000,
+      "end": 132524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=132475000&end=132524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 35,
+      "total_pages": 35,
+      "items": 1,
+      "elapsed_ms": 8.3
+    },
+    {
+      "seqid": "chr6",
+      "start": 137475000,
+      "end": 137524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=137475000&end=137524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 36,
+      "total_pages": 36,
+      "items": 1,
+      "elapsed_ms": 8.5
+    },
+    {
+      "seqid": "chr6",
+      "start": 142475000,
+      "end": 142524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=142475000&end=142524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 31,
+      "total_pages": 31,
+      "items": 1,
+      "elapsed_ms": 8.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 147475000,
+      "end": 147524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=147475000&end=147524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 25,
+      "total_pages": 25,
+      "items": 1,
+      "elapsed_ms": 8.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 152475000,
+      "end": 152524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=152475000&end=152524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 35,
+      "total_pages": 35,
+      "items": 1,
+      "elapsed_ms": 7.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 157475000,
+      "end": 157524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=157475000&end=157524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 32,
+      "total_pages": 32,
+      "items": 1,
+      "elapsed_ms": 8.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 162475000,
+      "end": 162524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=162475000&end=162524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 27,
+      "total_pages": 27,
+      "items": 1,
+      "elapsed_ms": 7.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 167475000,
+      "end": 167524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=167475000&end=167524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 40,
+      "total_pages": 40,
+      "items": 1,
+      "elapsed_ms": 8.1
+    },
+    {
+      "seqid": "chr6",
+      "start": 172475000,
+      "end": 172524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=172475000&end=172524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 27,
+      "total_pages": 27,
+      "items": 1,
+      "elapsed_ms": 9.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 177475000,
+      "end": 177524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=177475000&end=177524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 24,
+      "total_pages": 24,
+      "items": 1,
+      "elapsed_ms": 8.4
+    },
+    {
+      "seqid": "chr6",
+      "start": 182475000,
+      "end": 182524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=182475000&end=182524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.6
+    },
+    {
+      "seqid": "chr6",
+      "start": 187475000,
+      "end": 187524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=187475000&end=187524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 8.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 192475000,
+      "end": 192524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=192475000&end=192524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 197475000,
+      "end": 197524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=197475000&end=197524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 202475000,
+      "end": 202524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=202475000&end=202524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.5
+    },
+    {
+      "seqid": "chr6",
+      "start": 207475000,
+      "end": 207524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=207475000&end=207524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.5
+    },
+    {
+      "seqid": "chr6",
+      "start": 212475000,
+      "end": 212524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=212475000&end=212524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 217475000,
+      "end": 217524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=217475000&end=217524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 222475000,
+      "end": 222524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=222475000&end=222524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 8.2
+    },
+    {
+      "seqid": "chr6",
+      "start": 227475000,
+      "end": 227524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=227475000&end=227524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 232475000,
+      "end": 232524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=232475000&end=232524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 8.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 237475000,
+      "end": 237524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=237475000&end=237524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.6
+    },
+    {
+      "seqid": "chr6",
+      "start": 242475000,
+      "end": 242524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=242475000&end=242524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.6
+    },
+    {
+      "seqid": "chr6",
+      "start": 247475000,
+      "end": 247524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=247475000&end=247524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 8.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 252475000,
+      "end": 252524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=252475000&end=252524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 257475000,
+      "end": 257524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=257475000&end=257524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 8.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 262475000,
+      "end": 262524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=262475000&end=262524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 267475000,
+      "end": 267524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=267475000&end=267524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.6
+    },
+    {
+      "seqid": "chr6",
+      "start": 272475000,
+      "end": 272524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=272475000&end=272524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.4
+    },
+    {
+      "seqid": "chr6",
+      "start": 277475000,
+      "end": 277524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=277475000&end=277524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 15.2
+    },
+    {
+      "seqid": "chr6",
+      "start": 282475000,
+      "end": 282524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=282475000&end=282524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 8.2
+    },
+    {
+      "seqid": "chr6",
+      "start": 287475000,
+      "end": 287524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=287475000&end=287524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 8.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 292475000,
+      "end": 292524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=292475000&end=292524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 297475000,
+      "end": 297524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=297475000&end=297524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 0,
+      "total_pages": 0,
+      "items": 0,
+      "elapsed_ms": 7.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 1,
+      "end": 50000,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=1&end=50000&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 170,
+      "total_pages": 170,
+      "items": 1,
+      "elapsed_ms": 10.6
+    },
+    {
+      "seqid": "chr6",
+      "start": 225000,
+      "end": 274999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=225000&end=274999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 164,
+      "total_pages": 164,
+      "items": 1,
+      "elapsed_ms": 9.6
+    },
+    {
+      "seqid": "chr6",
+      "start": 475000,
+      "end": 524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=475000&end=524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 116,
+      "total_pages": 116,
+      "items": 1,
+      "elapsed_ms": 9.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 725000,
+      "end": 774999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=725000&end=774999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 168,
+      "total_pages": 168,
+      "items": 1,
+      "elapsed_ms": 9.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 975000,
+      "end": 1024999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=975000&end=1024999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 112,
+      "total_pages": 112,
+      "items": 1,
+      "elapsed_ms": 9.2
+    },
+    {
+      "seqid": "chr6",
+      "start": 1225000,
+      "end": 1274999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=1225000&end=1274999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 128,
+      "total_pages": 128,
+      "items": 1,
+      "elapsed_ms": 9.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 1475000,
+      "end": 1524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=1475000&end=1524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 37,
+      "total_pages": 37,
+      "items": 1,
+      "elapsed_ms": 9.4
+    },
+    {
+      "seqid": "chr6",
+      "start": 1725000,
+      "end": 1774999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=1725000&end=1774999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 85,
+      "total_pages": 85,
+      "items": 1,
+      "elapsed_ms": 9.4
+    },
+    {
+      "seqid": "chr6",
+      "start": 1975000,
+      "end": 2024999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=1975000&end=2024999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 182,
+      "total_pages": 182,
+      "items": 1,
+      "elapsed_ms": 9.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 2225000,
+      "end": 2274999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=2225000&end=2274999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 112,
+      "total_pages": 112,
+      "items": 1,
+      "elapsed_ms": 9.4
+    },
+    {
+      "seqid": "chr6",
+      "start": 2475000,
+      "end": 2524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=2475000&end=2524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 130,
+      "total_pages": 130,
+      "items": 1,
+      "elapsed_ms": 9.5
+    },
+    {
+      "seqid": "chr6",
+      "start": 2725000,
+      "end": 2774999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=2725000&end=2774999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 99,
+      "total_pages": 99,
+      "items": 1,
+      "elapsed_ms": 10.1
+    },
+    {
+      "seqid": "chr6",
+      "start": 2975000,
+      "end": 3024999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=2975000&end=3024999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 150,
+      "total_pages": 150,
+      "items": 1,
+      "elapsed_ms": 10.7
+    },
+    {
+      "seqid": "chr6",
+      "start": 3225000,
+      "end": 3274999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=3225000&end=3274999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 102,
+      "total_pages": 102,
+      "items": 1,
+      "elapsed_ms": 9.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 3475000,
+      "end": 3524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=3475000&end=3524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 80,
+      "total_pages": 80,
+      "items": 1,
+      "elapsed_ms": 10.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 3725000,
+      "end": 3774999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=3725000&end=3774999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 147,
+      "total_pages": 147,
+      "items": 1,
+      "elapsed_ms": 10.4
+    },
+    {
+      "seqid": "chr6",
+      "start": 3975000,
+      "end": 4024999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=3975000&end=4024999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 132,
+      "total_pages": 132,
+      "items": 1,
+      "elapsed_ms": 9.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 4225000,
+      "end": 4274999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4225000&end=4274999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 201,
+      "total_pages": 201,
+      "items": 1,
+      "elapsed_ms": 10.4
+    },
+    {
+      "seqid": "chr6",
+      "start": 4475000,
+      "end": 4524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4475000&end=4524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 255,
+      "total_pages": 255,
+      "items": 1,
+      "elapsed_ms": 10.3
+    },
+    {
+      "seqid": "chr6",
+      "start": 4725000,
+      "end": 4774999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4725000&end=4774999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 233,
+      "total_pages": 233,
+      "items": 1,
+      "elapsed_ms": 10.5
+    },
+    {
+      "seqid": "chr6",
+      "start": 4975000,
+      "end": 5024999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4975000&end=5024999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 233,
+      "total_pages": 233,
+      "items": 1,
+      "elapsed_ms": 10.1
+    },
+    {
+      "seqid": "chr6",
+      "start": 5225000,
+      "end": 5274999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=5225000&end=5274999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 201,
+      "total_pages": 201,
+      "items": 1,
+      "elapsed_ms": 10.3
+    },
+    {
+      "seqid": "chr6",
+      "start": 5475000,
+      "end": 5524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=5475000&end=5524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 24,
+      "total_pages": 24,
+      "items": 1,
+      "elapsed_ms": 8.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 5725000,
+      "end": 5774999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=5725000&end=5774999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 28,
+      "total_pages": 28,
+      "items": 1,
+      "elapsed_ms": 8.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 5975000,
+      "end": 6024999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=5975000&end=6024999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 29,
+      "total_pages": 29,
+      "items": 1,
+      "elapsed_ms": 9.4
+    },
+    {
+      "seqid": "chr6",
+      "start": 6225000,
+      "end": 6274999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=6225000&end=6274999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 32,
+      "total_pages": 32,
+      "items": 1,
+      "elapsed_ms": 8.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 6475000,
+      "end": 6524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=6475000&end=6524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 25,
+      "total_pages": 25,
+      "items": 1,
+      "elapsed_ms": 8.7
+    },
+    {
+      "seqid": "chr6",
+      "start": 6725000,
+      "end": 6774999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=6725000&end=6774999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 26,
+      "total_pages": 26,
+      "items": 1,
+      "elapsed_ms": 9.2
+    },
+    {
+      "seqid": "chr6",
+      "start": 6975000,
+      "end": 7024999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=6975000&end=7024999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 36,
+      "total_pages": 36,
+      "items": 1,
+      "elapsed_ms": 8.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 7225000,
+      "end": 7274999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=7225000&end=7274999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 68,
+      "total_pages": 68,
+      "items": 1,
+      "elapsed_ms": 9.3
+    },
+    {
+      "seqid": "chr6",
+      "start": 7475000,
+      "end": 7524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=7475000&end=7524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 27,
+      "total_pages": 27,
+      "items": 1,
+      "elapsed_ms": 8.5
+    },
+    {
+      "seqid": "chr6",
+      "start": 4225000,
+      "end": 4274999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4225000&end=4274999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 201,
+      "total_pages": 201,
+      "items": 1,
+      "elapsed_ms": 10.9
+    },
+    {
+      "seqid": "chr6",
+      "start": 4275000,
+      "end": 4324999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4275000&end=4324999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 181,
+      "total_pages": 181,
+      "items": 1,
+      "elapsed_ms": 9.7
+    },
+    {
+      "seqid": "chr6",
+      "start": 4325000,
+      "end": 4374999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4325000&end=4374999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 210,
+      "total_pages": 210,
+      "items": 1,
+      "elapsed_ms": 10.3
+    },
+    {
+      "seqid": "chr6",
+      "start": 4375000,
+      "end": 4424999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4375000&end=4424999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 178,
+      "total_pages": 178,
+      "items": 1,
+      "elapsed_ms": 9.7
+    },
+    {
+      "seqid": "chr6",
+      "start": 4425000,
+      "end": 4474999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4425000&end=4474999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 280,
+      "total_pages": 280,
+      "items": 1,
+      "elapsed_ms": 10.6
+    },
+    {
+      "seqid": "chr6",
+      "start": 4475000,
+      "end": 4524999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4475000&end=4524999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 255,
+      "total_pages": 255,
+      "items": 1,
+      "elapsed_ms": 10.2
+    },
+    {
+      "seqid": "chr6",
+      "start": 4525000,
+      "end": 4574999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4525000&end=4574999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 280,
+      "total_pages": 280,
+      "items": 1,
+      "elapsed_ms": 10.8
+    },
+    {
+      "seqid": "chr6",
+      "start": 4575000,
+      "end": 4624999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4575000&end=4624999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 118,
+      "total_pages": 118,
+      "items": 1,
+      "elapsed_ms": 10.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 4625000,
+      "end": 4674999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4625000&end=4674999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 278,
+      "total_pages": 278,
+      "items": 1,
+      "elapsed_ms": 11.1
+    },
+    {
+      "seqid": "chr6",
+      "start": 4675000,
+      "end": 4724999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4675000&end=4724999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 281,
+      "total_pages": 281,
+      "items": 1,
+      "elapsed_ms": 11.0
+    },
+    {
+      "seqid": "chr6",
+      "start": 4725000,
+      "end": 4774999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4725000&end=4774999&track=repeat&page=1&page_size=1",
+      "status": 200,
+      "total": 233,
+      "total_pages": 233,
+      "items": 1,
+      "elapsed_ms": 10.4
+    },
+    {
+      "seqid": "chr6",
+      "start": 4675000,
+      "end": 4724999,
+      "track": "repeat",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4675000&end=4724999&track=repeat&page=1&page_size=1&page_size=500",
+      "status": 200,
+      "total": 281,
+      "total_pages": 1,
+      "items": 281,
+      "elapsed_ms": 20.2
+    },
+    {
+      "seqid": "chr6",
+      "start": 4675000,
+      "end": 4724999,
+      "track": "reference",
+      "url": "http://127.0.0.1:8834/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?seqid=chr6&start=4675000&end=4724999&track=reference&page=1&page_size=1&page_size=500",
+      "status": 200,
+      "total": 1,
+      "total_pages": 1,
+      "items": 1,
+      "elapsed_ms": 790.1
+    }
+  ],
+  "phases": {
+    "coarse-chr6": {
+      "label": "every 5000000 bp across chr6 (length 300000000)",
+      "rows": [
+        {
+          "seqid": "chr6",
+          "center": 2500000,
+          "start": 2475000,
+          "end": 2524999,
+          "total": 130,
+          "elapsed_ms": 10.1,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 7500000,
+          "start": 7475000,
+          "end": 7524999,
+          "total": 27,
+          "elapsed_ms": 10.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 12500000,
+          "start": 12475000,
+          "end": 12524999,
+          "total": 28,
+          "elapsed_ms": 9.3,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 17500000,
+          "start": 17475000,
+          "end": 17524999,
+          "total": 48,
+          "elapsed_ms": 9.3,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 22500000,
+          "start": 22475000,
+          "end": 22524999,
+          "total": 39,
+          "elapsed_ms": 8.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 27500000,
+          "start": 27475000,
+          "end": 27524999,
+          "total": 21,
+          "elapsed_ms": 8.7,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 32500000,
+          "start": 32475000,
+          "end": 32524999,
+          "total": 37,
+          "elapsed_ms": 9.3,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 37500000,
+          "start": 37475000,
+          "end": 37524999,
+          "total": 52,
+          "elapsed_ms": 8.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 42500000,
+          "start": 42475000,
+          "end": 42524999,
+          "total": 24,
+          "elapsed_ms": 8.6,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 47500000,
+          "start": 47475000,
+          "end": 47524999,
+          "total": 42,
+          "elapsed_ms": 8.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 52500000,
+          "start": 52475000,
+          "end": 52524999,
+          "total": 35,
+          "elapsed_ms": 8.5,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 57500000,
+          "start": 57475000,
+          "end": 57524999,
+          "total": 20,
+          "elapsed_ms": 9.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 62500000,
+          "start": 62475000,
+          "end": 62524999,
+          "total": 37,
+          "elapsed_ms": 8.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 67500000,
+          "start": 67475000,
+          "end": 67524999,
+          "total": 47,
+          "elapsed_ms": 9.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 72500000,
+          "start": 72475000,
+          "end": 72524999,
+          "total": 52,
+          "elapsed_ms": 8.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 77500000,
+          "start": 77475000,
+          "end": 77524999,
+          "total": 70,
+          "elapsed_ms": 11.2,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 82500000,
+          "start": 82475000,
+          "end": 82524999,
+          "total": 30,
+          "elapsed_ms": 8.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 87500000,
+          "start": 87475000,
+          "end": 87524999,
+          "total": 13,
+          "elapsed_ms": 8.7,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 92500000,
+          "start": 92475000,
+          "end": 92524999,
+          "total": 47,
+          "elapsed_ms": 8.5,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 97500000,
+          "start": 97475000,
+          "end": 97524999,
+          "total": 33,
+          "elapsed_ms": 8.7,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 102500000,
+          "start": 102475000,
+          "end": 102524999,
+          "total": 26,
+          "elapsed_ms": 8.3,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 107500000,
+          "start": 107475000,
+          "end": 107524999,
+          "total": 44,
+          "elapsed_ms": 8.7,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 112500000,
+          "start": 112475000,
+          "end": 112524999,
+          "total": 33,
+          "elapsed_ms": 8.2,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 117500000,
+          "start": 117475000,
+          "end": 117524999,
+          "total": 23,
+          "elapsed_ms": 8.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 122500000,
+          "start": 122475000,
+          "end": 122524999,
+          "total": 20,
+          "elapsed_ms": 8.4,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 127500000,
+          "start": 127475000,
+          "end": 127524999,
+          "total": 30,
+          "elapsed_ms": 8.5,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 132500000,
+          "start": 132475000,
+          "end": 132524999,
+          "total": 35,
+          "elapsed_ms": 8.3,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 137500000,
+          "start": 137475000,
+          "end": 137524999,
+          "total": 36,
+          "elapsed_ms": 8.5,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 142500000,
+          "start": 142475000,
+          "end": 142524999,
+          "total": 31,
+          "elapsed_ms": 8.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 147500000,
+          "start": 147475000,
+          "end": 147524999,
+          "total": 25,
+          "elapsed_ms": 8.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 152500000,
+          "start": 152475000,
+          "end": 152524999,
+          "total": 35,
+          "elapsed_ms": 7.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 157500000,
+          "start": 157475000,
+          "end": 157524999,
+          "total": 32,
+          "elapsed_ms": 8.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 162500000,
+          "start": 162475000,
+          "end": 162524999,
+          "total": 27,
+          "elapsed_ms": 7.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 167500000,
+          "start": 167475000,
+          "end": 167524999,
+          "total": 40,
+          "elapsed_ms": 8.1,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 172500000,
+          "start": 172475000,
+          "end": 172524999,
+          "total": 27,
+          "elapsed_ms": 9.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 177500000,
+          "start": 177475000,
+          "end": 177524999,
+          "total": 24,
+          "elapsed_ms": 8.4,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 182500000,
+          "start": 182475000,
+          "end": 182524999,
+          "total": 0,
+          "elapsed_ms": 7.6,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 187500000,
+          "start": 187475000,
+          "end": 187524999,
+          "total": 0,
+          "elapsed_ms": 8.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 192500000,
+          "start": 192475000,
+          "end": 192524999,
+          "total": 0,
+          "elapsed_ms": 7.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 197500000,
+          "start": 197475000,
+          "end": 197524999,
+          "total": 0,
+          "elapsed_ms": 7.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 202500000,
+          "start": 202475000,
+          "end": 202524999,
+          "total": 0,
+          "elapsed_ms": 7.5,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 207500000,
+          "start": 207475000,
+          "end": 207524999,
+          "total": 0,
+          "elapsed_ms": 7.5,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 212500000,
+          "start": 212475000,
+          "end": 212524999,
+          "total": 0,
+          "elapsed_ms": 7.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 217500000,
+          "start": 217475000,
+          "end": 217524999,
+          "total": 0,
+          "elapsed_ms": 7.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 222500000,
+          "start": 222475000,
+          "end": 222524999,
+          "total": 0,
+          "elapsed_ms": 8.2,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 227500000,
+          "start": 227475000,
+          "end": 227524999,
+          "total": 0,
+          "elapsed_ms": 7.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 232500000,
+          "start": 232475000,
+          "end": 232524999,
+          "total": 0,
+          "elapsed_ms": 8.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 237500000,
+          "start": 237475000,
+          "end": 237524999,
+          "total": 0,
+          "elapsed_ms": 7.6,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 242500000,
+          "start": 242475000,
+          "end": 242524999,
+          "total": 0,
+          "elapsed_ms": 7.6,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 247500000,
+          "start": 247475000,
+          "end": 247524999,
+          "total": 0,
+          "elapsed_ms": 8.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 252500000,
+          "start": 252475000,
+          "end": 252524999,
+          "total": 0,
+          "elapsed_ms": 7.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 257500000,
+          "start": 257475000,
+          "end": 257524999,
+          "total": 0,
+          "elapsed_ms": 8.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 262500000,
+          "start": 262475000,
+          "end": 262524999,
+          "total": 0,
+          "elapsed_ms": 7.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 267500000,
+          "start": 267475000,
+          "end": 267524999,
+          "total": 0,
+          "elapsed_ms": 7.6,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 272500000,
+          "start": 272475000,
+          "end": 272524999,
+          "total": 0,
+          "elapsed_ms": 7.4,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 277500000,
+          "start": 277475000,
+          "end": 277524999,
+          "total": 0,
+          "elapsed_ms": 15.2,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 282500000,
+          "start": 282475000,
+          "end": 282524999,
+          "total": 0,
+          "elapsed_ms": 8.2,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 287500000,
+          "start": 287475000,
+          "end": 287524999,
+          "total": 0,
+          "elapsed_ms": 8.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 292500000,
+          "start": 292475000,
+          "end": 292524999,
+          "total": 0,
+          "elapsed_ms": 7.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 297500000,
+          "start": 297475000,
+          "end": 297524999,
+          "total": 0,
+          "elapsed_ms": 7.9,
+          "status": 200
+        }
+      ]
+    },
+    "refine-0-chr6": {
+      "label": "250 kb steps within 5000000 bp of chr6:2500000",
+      "rows": [
+        {
+          "seqid": "chr6",
+          "center": 1,
+          "start": 1,
+          "end": 50000,
+          "total": 170,
+          "elapsed_ms": 10.6,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 250000,
+          "start": 225000,
+          "end": 274999,
+          "total": 164,
+          "elapsed_ms": 9.6,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 500000,
+          "start": 475000,
+          "end": 524999,
+          "total": 116,
+          "elapsed_ms": 9.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 750000,
+          "start": 725000,
+          "end": 774999,
+          "total": 168,
+          "elapsed_ms": 9.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 1000000,
+          "start": 975000,
+          "end": 1024999,
+          "total": 112,
+          "elapsed_ms": 9.2,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 1250000,
+          "start": 1225000,
+          "end": 1274999,
+          "total": 128,
+          "elapsed_ms": 9.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 1500000,
+          "start": 1475000,
+          "end": 1524999,
+          "total": 37,
+          "elapsed_ms": 9.4,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 1750000,
+          "start": 1725000,
+          "end": 1774999,
+          "total": 85,
+          "elapsed_ms": 9.4,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 2000000,
+          "start": 1975000,
+          "end": 2024999,
+          "total": 182,
+          "elapsed_ms": 9.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 2250000,
+          "start": 2225000,
+          "end": 2274999,
+          "total": 112,
+          "elapsed_ms": 9.4,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 2500000,
+          "start": 2475000,
+          "end": 2524999,
+          "total": 130,
+          "elapsed_ms": 9.5,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 2750000,
+          "start": 2725000,
+          "end": 2774999,
+          "total": 99,
+          "elapsed_ms": 10.1,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 3000000,
+          "start": 2975000,
+          "end": 3024999,
+          "total": 150,
+          "elapsed_ms": 10.7,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 3250000,
+          "start": 3225000,
+          "end": 3274999,
+          "total": 102,
+          "elapsed_ms": 9.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 3500000,
+          "start": 3475000,
+          "end": 3524999,
+          "total": 80,
+          "elapsed_ms": 10.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 3750000,
+          "start": 3725000,
+          "end": 3774999,
+          "total": 147,
+          "elapsed_ms": 10.4,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4000000,
+          "start": 3975000,
+          "end": 4024999,
+          "total": 132,
+          "elapsed_ms": 9.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4250000,
+          "start": 4225000,
+          "end": 4274999,
+          "total": 201,
+          "elapsed_ms": 10.4,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4500000,
+          "start": 4475000,
+          "end": 4524999,
+          "total": 255,
+          "elapsed_ms": 10.3,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4750000,
+          "start": 4725000,
+          "end": 4774999,
+          "total": 233,
+          "elapsed_ms": 10.5,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 5000000,
+          "start": 4975000,
+          "end": 5024999,
+          "total": 233,
+          "elapsed_ms": 10.1,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 5250000,
+          "start": 5225000,
+          "end": 5274999,
+          "total": 201,
+          "elapsed_ms": 10.3,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 5500000,
+          "start": 5475000,
+          "end": 5524999,
+          "total": 24,
+          "elapsed_ms": 8.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 5750000,
+          "start": 5725000,
+          "end": 5774999,
+          "total": 28,
+          "elapsed_ms": 8.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 6000000,
+          "start": 5975000,
+          "end": 6024999,
+          "total": 29,
+          "elapsed_ms": 9.4,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 6250000,
+          "start": 6225000,
+          "end": 6274999,
+          "total": 32,
+          "elapsed_ms": 8.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 6500000,
+          "start": 6475000,
+          "end": 6524999,
+          "total": 25,
+          "elapsed_ms": 8.7,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 6750000,
+          "start": 6725000,
+          "end": 6774999,
+          "total": 26,
+          "elapsed_ms": 9.2,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 7000000,
+          "start": 6975000,
+          "end": 7024999,
+          "total": 36,
+          "elapsed_ms": 8.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 7250000,
+          "start": 7225000,
+          "end": 7274999,
+          "total": 68,
+          "elapsed_ms": 9.3,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 7500000,
+          "start": 7475000,
+          "end": 7524999,
+          "total": 27,
+          "elapsed_ms": 8.5,
+          "status": 200
+        }
+      ]
+    },
+    "fine": {
+      "label": "50 kb steps within 250 kb of chr6:4500000",
+      "rows": [
+        {
+          "seqid": "chr6",
+          "center": 4250000,
+          "start": 4225000,
+          "end": 4274999,
+          "total": 201,
+          "elapsed_ms": 10.9,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4300000,
+          "start": 4275000,
+          "end": 4324999,
+          "total": 181,
+          "elapsed_ms": 9.7,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4350000,
+          "start": 4325000,
+          "end": 4374999,
+          "total": 210,
+          "elapsed_ms": 10.3,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4400000,
+          "start": 4375000,
+          "end": 4424999,
+          "total": 178,
+          "elapsed_ms": 9.7,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4450000,
+          "start": 4425000,
+          "end": 4474999,
+          "total": 280,
+          "elapsed_ms": 10.6,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4500000,
+          "start": 4475000,
+          "end": 4524999,
+          "total": 255,
+          "elapsed_ms": 10.2,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4550000,
+          "start": 4525000,
+          "end": 4574999,
+          "total": 280,
+          "elapsed_ms": 10.8,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4600000,
+          "start": 4575000,
+          "end": 4624999,
+          "total": 118,
+          "elapsed_ms": 10.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4650000,
+          "start": 4625000,
+          "end": 4674999,
+          "total": 278,
+          "elapsed_ms": 11.1,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4700000,
+          "start": 4675000,
+          "end": 4724999,
+          "total": 281,
+          "elapsed_ms": 11.0,
+          "status": 200
+        },
+        {
+          "seqid": "chr6",
+          "center": 4750000,
+          "start": 4725000,
+          "end": 4774999,
+          "total": 233,
+          "elapsed_ms": 10.4,
+          "status": 200
+        }
+      ]
+    }
+  },
+  "genome": {
+    "genome_id": "52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+    "name": "mazie_b73_v5_gnome",
+    "total_length": 2182075994,
+    "indexed": true,
+    "has_repeat": true,
+    "annotation_filename": "Zm-B73-REFERENCE-NAM-5.0_Zm00001eb.1.gff3.gz",
+    "features_count": 2920605,
+    "seqid_count": 685
+  },
+  "seqid_lengths_known": 0,
+  "seqid_lengths_sampled": {
+    "chr6": null
+  },
+  "first_request_ms": 81.9,
+  "coarse_step": 5000000,
+  "coarse_top_candidates": [
+    {
+      "seqid": "chr6",
+      "center": 2500000,
+      "start": 2475000,
+      "end": 2524999,
+      "total": 130,
+      "elapsed_ms": 10.1,
+      "status": 200
+    }
+  ],
+  "best_window": {
+    "seqid": "chr6",
+    "scanned_seqids": [
+      "chr6"
+    ],
+    "center": 4700000,
+    "api_start_0based_inclusive": 4675000,
+    "api_end_exclusive": 4725000,
+    "ui_label_1based_closed": "chr6:4,675,001-4,725,000",
+    "repeat_total": 281,
+    "repeat_total_from_detail_request": 281,
+    "reference_total": 1,
+    "repeat_total_pages_at_page_size_1": null,
+    "by_type": {
+      "knob": 281
+    },
+    "first_five_feature_ids": [
+      "TE_homo_753320",
+      "TE_homo_753321",
+      "TE_homo_753322",
+      "TE_homo_753323",
+      "TE_homo_753324"
+    ]
+  },
+  "pages_needed_for_two_pages": {
+    "at_page_size_100": true,
+    "at_page_size_250": true,
+    "at_page_size_500": false,
+    "note": "the smallest 每页条数 the UI offers is 100 (GENOME_CONTEXT_PAGE_SIZES)"
+  },
+  "finishedAt": "2026-10-19T20:46:14",
+  "elapsed_s": 1.8
+}

@@ -1,0 +1,85 @@
+=== A3: cgexec / systemctl / systemd-run presence ===
+/usr/bin/cgexec
+/usr/bin/systemctl
+/usr/bin/systemd-run
+exit=0
+
+=== A3: cgroup version mounted ===
+cgroup2fs
+cgroup2 on /sys/fs/cgroup type cgroup2 (ro,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting)
+
+=== A3: /sys/fs/cgroup top-level io controllers ===
+cgroup.controllers
+cgroup.max.depth
+cgroup.max.descendants
+cgroup.pressure
+cgroup.procs
+cgroup.stat
+cgroup.subtree_control
+cgroup.threads
+cpu.pressure
+cpu.stat
+cpu.stat.local
+cpuset.cpus.effective
+cpuset.cpus.isolated
+cpuset.mems.effective
+dev-hugepages.mount
+dev-mqueue.mount
+dmem.capacity
+dmem.current
+init.scope
+io.cost.model
+io.cost.qos
+io.pressure
+io.prio.class
+io.stat
+memory.numa_stat
+memory.pressure
+memory.reclaim
+memory.stat
+memory.zswap.writeback
+misc.capacity
+--- io.max present? ---
+ls: cannot access '/sys/fs/cgroup/io.max': No such file or directory
+exit=2
+
+=== A3: own cgroup ===
+0::/user.slice/user-1001.slice/user@1001.service/app.slice/dsh-subprocess-1267032-4e2d9ca7d45f.scope
+
+=== A3: cgroup.controllers (delegated?) ===
+cpuset cpu io memory hugetlb pids rdma misc dmem
+cpuset cpu io memory pids
+
+=== A3: cgroup.io (legacy v1 blkio) ===
+ls: cannot access '/sys/fs/blkio': No such file or directory
+exit=2
+
+=== A3: can we create own cgroup? ===
+mkdir: Read-only file system
+mkdir_exit=1
+
+=== A3: systemd-run --user --scope IOReadBandwidthMax attempt ===
+Failed to connect to user scope bus via local transport: No data available
+exit=0
+
+=== A3: systemd-run --user availability ===
+Running as unit: run-p22-i33227952.service; invocation ID: bb18dec38dbd41aba693ea3693a11ef3
+          Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+               Service runtime: 36ms
+             CPU time consumed: 9ms
+                   Memory peak: 1.7M (swap: 0B)
+exit=0
+
+=== A3: is there a user bus / dbus session ===
+DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus
+bus
+dbus-1
+dconf
+doc
+gcr
+gnupg
+keyring
+openssh_agent
+pipewire-0
+pipewire-0-manager

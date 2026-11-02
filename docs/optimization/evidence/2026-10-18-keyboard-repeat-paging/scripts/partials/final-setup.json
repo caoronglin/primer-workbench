@@ -1,0 +1,137 @@
+{
+  "kind": "final-setup",
+  "atMs": 15174,
+  "at": "2026-10-19T12:59:54.058Z",
+  "url": "http://127.0.0.1:8833/#/primer-design",
+  "phase": "setup.extract",
+  "startedAt": "2026-10-19T12:59:40.407Z",
+  "options": {
+    "position": "1000000",
+    "windowSize": null,
+    "template": {}
+  },
+  "phases": {
+    "templateClick": {
+      "ok": true,
+      "selector": "[data-ab-target=\"abamjf0yb\"]",
+      "needId": 1,
+      "attempts": [
+        {
+          "attempt": 1,
+          "selector": "[data-ab-target=\"abamjf0yb\"]",
+          "geo": {
+            "rect": {
+              "x": 114,
+              "y": 269,
+              "w": 289,
+              "h": 40
+            },
+            "center": {
+              "x": 259,
+              "y": 289
+            },
+            "inViewport": true,
+            "viewport": {
+              "w": 1280,
+              "h": 577
+            },
+            "hitIsSelf": true,
+            "hitDesc": {
+              "tag": "SPAN",
+              "id": null,
+              "role": null,
+              "ariaLabel": null,
+              "ariaExpanded": null,
+              "ariaChecked": null,
+              "ariaSelected": null,
+              "ariaActivedescendant": null,
+              "testid": null,
+              "type": null,
+              "disabled": false,
+              "selectionStart": null,
+              "selectionEnd": null,
+              "classFragment": "min-w-0.flex-1.truncate.text-muted-foreground",
+              "text": "选择已索引的参考模板"
+            },
+            "disabled": false
+          },
+          "ok": true,
+          "error": null
+        }
+      ]
+    },
+    "templateOptions": [
+      "Gmax_880_v6.0.fa",
+      "Ntabacumvar_NtaSR1v1.0.fa",
+      "mazie_b73_v5_gnome"
+    ],
+    "templateHasSearchField": false,
+    "templateChosen": "mazie_b73_v5_gnome",
+    "templateTriggerAfter": "mazie_b73_v5_gnome",
+    "switchBefore": "false",
+    "switchAfter": "true",
+    "seqidClick": {
+      "ok": true,
+      "selector": "[data-ab-target=\"abthin9wq\"]",
+      "needId": 2,
+      "attempts": [
+        {
+          "attempt": 1,
+          "selector": "[data-ab-target=\"abthin9wq\"]",
+          "geo": {
+            "rect": {
+              "x": 114,
+              "y": 298,
+              "w": 202,
+              "h": 40
+            },
+            "center": {
+              "x": 215,
+              "y": 318
+            },
+            "inViewport": true,
+            "viewport": {
+              "w": 1280,
+              "h": 577
+            },
+            "hitIsSelf": true,
+            "hitDesc": {
+              "tag": "SPAN",
+              "id": null,
+              "role": null,
+              "ariaLabel": null,
+              "ariaExpanded": null,
+              "ariaChecked": null,
+              "ariaSelected": null,
+              "ariaActivedescendant": null,
+              "testid": null,
+              "type": null,
+              "disabled": false,
+              "selectionStart": null,
+              "selectionEnd": null,
+              "classFragment": "min-w-0.flex-1.truncate",
+              "text": "chr1"
+            },
+            "disabled": false
+          },
+          "ok": true,
+          "error": null
+        }
+      ]
+    },
+    "seqidOptionCount": 685,
+    "seqid": "chr1",
+    "position": "1000000",
+    "upstream": "500",
+    "downstream": "500",
+    "extract": {
+      "trusted": false,
+      "why": "a trusted click on this button killed the renderer in the 2026-10-18 B73 run",
+      "sequenceLength": 1001
+    },
+    "featuresRendered": 49,
+    "typeComboboxPresent": true
+  },
+  "finishedAt": "2026-10-19T12:59:54.058Z",
+  "_collectorSeq": 16
+}

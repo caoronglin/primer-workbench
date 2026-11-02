@@ -44,6 +44,10 @@ frontend/dist/
 frontend/.vite/
 frontend/*.log
 
+# pnpm store and operation locks (the image installs its own dependencies)
+.pnpm-store/
+pnpm-store-operation-locks/
+
 # Pre-built frontend assets (rebuilt fresh in node-builder stage)
 primer3/web_assets/
 
@@ -83,7 +87,15 @@ tmp/
 *.sam
 *.vcf
 
-# Compressed backup files (except a validated Linux NCBI BLAST+ archive)
+# Compressed backup files at the build-context root. A .dockerignore pattern's
+# `*` does not cross `/`, so `*.gz` matches only a top-level `<name>.gz` and
+# does NOT match a nested archive such as `bin/blast/ncbi-blast-...tar.gz`. The
+# BLAST+ archives are therefore already part of the build context and the two
+# negations below are currently no-ops (they remove nothing from the exclusion
+# set). They are kept as explicit documentation of intent and would take effect
+# if this glob were ever widened to `**/*.gz`. The Dockerfile prunes every
+# non-target-platform archive after `COPY bin/`, so no macOS/Windows archive
+# reaches the runtime image.
 *.gz
 !bin/blast/
 !bin/blast/ncbi-blast-2.17.0+-x64-linux.tar (1).gz

@@ -1,0 +1,827 @@
+{
+  "schema": "primer3-remote-rtt-upload-bench/1",
+  "date": "2026-10-18",
+  "baseline_commit": "573ed9c",
+  "method": {
+    "backend": "real uvicorn backend, PRIMER_DATA_DIR=.tool-tmp/rtt-data, 127.0.0.1:8826",
+    "proxy": "rtt_proxy.py, 127.0.0.1:8827 -> 8826, await asyncio.sleep(0.025) per direction after every 64 KiB read (modelled RTT ~50 ms per request/response)",
+    "chunk_endpoint": "POST /api/v1/uploads/{upload_id}/chunks?chunk_index=i (raw body)",
+    "init_endpoint": "POST /api/v1/uploads (form: filename, file_size)",
+    "cleanup": "DELETE /api/v1/uploads/{upload_id} (no /complete: genome finalize+index would measure the server, not the transport)",
+    "payload": "deterministic pseudo-random (incompressible) bytes, identical for every run",
+    "client": "httpx 0.28.1 keep-alive, Limits(max_connections=16)",
+    "mode_serial": "for each chunk: POST, wait for the response, then the next chunk",
+    "mode_concurrent4": "4 worker threads pull the next chunk index from one shared queue (mirrors frontend GENOME_UPLOAD_CONCURRENCY=4)",
+    "alternation": "run order alternates between repeats to cancel warm-up drift"
+  },
+  "links": [
+    {
+      "label": "proxy50ms-262144x12",
+      "base": "http://127.0.0.1:8827",
+      "chunk_bytes": 262144,
+      "chunks": 12,
+      "repeats": 3,
+      "modes": [
+        "serial",
+        "concurrent4"
+      ],
+      "runs": [
+        {
+          "mode": "serial",
+          "chunks": 12,
+          "wall_s": 2.1194,
+          "ok_chunks": 12,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 12
+          },
+          "bytes_sent": 3145728,
+          "throughput_MBps": 1.484,
+          "max_inflight": 0,
+          "chunk_latency_s": {
+            "p50": 0.1822,
+            "p95": 0.1837,
+            "min": 0.1576,
+            "max": 0.1843
+          },
+          "repeat": 1,
+          "upload_id": "8bdac0cb-afe2-44e2-9b67-6c03eb57f715",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0838,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0817
+        },
+        {
+          "mode": "concurrent4",
+          "chunks": 12,
+          "wall_s": 0.5931,
+          "ok_chunks": 12,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 12
+          },
+          "bytes_sent": 3145728,
+          "throughput_MBps": 5.304,
+          "max_inflight": 4,
+          "chunk_latency_s": {
+            "p50": 0.1936,
+            "p95": 0.1963,
+            "min": 0.1904,
+            "max": 0.1975
+          },
+          "repeat": 1,
+          "upload_id": "b7a560f7-cc26-4777-a9a3-d01e06070b25",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.108,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0822
+        },
+        {
+          "mode": "concurrent4",
+          "chunks": 12,
+          "wall_s": 0.5952,
+          "ok_chunks": 12,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 12
+          },
+          "bytes_sent": 3145728,
+          "throughput_MBps": 5.286,
+          "max_inflight": 4,
+          "chunk_latency_s": {
+            "p50": 0.194,
+            "p95": 0.1974,
+            "min": 0.1928,
+            "max": 0.198
+          },
+          "repeat": 2,
+          "upload_id": "aa3806d6-8acb-4ad7-8dc2-b26ab13e0b25",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.1081,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0821
+        },
+        {
+          "mode": "serial",
+          "chunks": 12,
+          "wall_s": 2.257,
+          "ok_chunks": 12,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 12
+          },
+          "bytes_sent": 3145728,
+          "throughput_MBps": 1.394,
+          "max_inflight": 0,
+          "chunk_latency_s": {
+            "p50": 0.1833,
+            "p95": 0.2103,
+            "min": 0.182,
+            "max": 0.2412
+          },
+          "repeat": 2,
+          "upload_id": "dbee2529-9661-4939-8ad9-5fe0dd505c21",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.1085,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0815
+        },
+        {
+          "mode": "serial",
+          "chunks": 12,
+          "wall_s": 2.1276,
+          "ok_chunks": 12,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 12
+          },
+          "bytes_sent": 3145728,
+          "throughput_MBps": 1.479,
+          "max_inflight": 0,
+          "chunk_latency_s": {
+            "p50": 0.1832,
+            "p95": 0.1836,
+            "min": 0.1592,
+            "max": 0.1837
+          },
+          "repeat": 3,
+          "upload_id": "2d94da28-c27f-48cf-bf74-cceee0e9adef",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.1074,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0822
+        },
+        {
+          "mode": "concurrent4",
+          "chunks": 12,
+          "wall_s": 0.5903,
+          "ok_chunks": 12,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 12
+          },
+          "bytes_sent": 3145728,
+          "throughput_MBps": 5.329,
+          "max_inflight": 4,
+          "chunk_latency_s": {
+            "p50": 0.1931,
+            "p95": 0.1967,
+            "min": 0.1904,
+            "max": 0.1985
+          },
+          "repeat": 3,
+          "upload_id": "890dac7f-2e2e-4840-8fe0-4b4a2c9683d3",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0838,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0823
+        }
+      ],
+      "rtt_probe": {
+        "requests": 12,
+        "p50_s": 0.07739,
+        "p95_s": 0.07795,
+        "min_s": 0.07716,
+        "max_s": 0.07797,
+        "mean_s": 0.07748
+      },
+      "summary": {
+        "serial": {
+          "n": 3,
+          "wall_s_values": [
+            2.1194,
+            2.257,
+            2.1276
+          ],
+          "wall_s_p50": 2.1276,
+          "wall_s_min": 2.1194,
+          "wall_s_max": 2.257,
+          "ok_chunks": 36,
+          "failed_chunks": 0
+        },
+        "concurrent4": {
+          "n": 3,
+          "wall_s_values": [
+            0.5931,
+            0.5952,
+            0.5903
+          ],
+          "wall_s_p50": 0.5931,
+          "wall_s_min": 0.5903,
+          "wall_s_max": 0.5952,
+          "ok_chunks": 36,
+          "failed_chunks": 0
+        },
+        "speedup_p50": 3.587,
+        "serial_mode": "serial",
+        "concurrent_mode": "concurrent4"
+      }
+    },
+    {
+      "label": "proxy50ms-1048576x8",
+      "base": "http://127.0.0.1:8827",
+      "chunk_bytes": 1048576,
+      "chunks": 8,
+      "repeats": 3,
+      "modes": [
+        "serial",
+        "concurrent4"
+      ],
+      "runs": [
+        {
+          "mode": "serial",
+          "chunks": 8,
+          "wall_s": 3.9262,
+          "ok_chunks": 8,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 8
+          },
+          "bytes_sent": 8388608,
+          "throughput_MBps": 2.137,
+          "max_inflight": 0,
+          "chunk_latency_s": {
+            "p50": 0.4891,
+            "p95": 0.4978,
+            "min": 0.4887,
+            "max": 0.5018
+          },
+          "repeat": 1,
+          "upload_id": "15aa83c2-23af-41b5-9f81-fe29dd6ba5df",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0589,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0832
+        },
+        {
+          "mode": "concurrent4",
+          "chunks": 8,
+          "wall_s": 1.0288,
+          "ok_chunks": 8,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 8
+          },
+          "bytes_sent": 8388608,
+          "throughput_MBps": 8.154,
+          "max_inflight": 4,
+          "chunk_latency_s": {
+            "p50": 0.5074,
+            "p95": 0.5132,
+            "min": 0.4817,
+            "max": 0.5137
+          },
+          "repeat": 1,
+          "upload_id": "08fec4c1-f31a-41bc-8fe9-b901a3432186",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.1082,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0847
+        },
+        {
+          "mode": "concurrent4",
+          "chunks": 8,
+          "wall_s": 1.032,
+          "ok_chunks": 8,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 8
+          },
+          "bytes_sent": 8388608,
+          "throughput_MBps": 8.129,
+          "max_inflight": 4,
+          "chunk_latency_s": {
+            "p50": 0.5095,
+            "p95": 0.5134,
+            "min": 0.5058,
+            "max": 0.5139
+          },
+          "repeat": 2,
+          "upload_id": "cbbc5923-2206-47ff-83e7-a71d6ad31137",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.1092,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0711
+        },
+        {
+          "mode": "serial",
+          "chunks": 8,
+          "wall_s": 3.8794,
+          "ok_chunks": 8,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 8
+          },
+          "bytes_sent": 8388608,
+          "throughput_MBps": 2.162,
+          "max_inflight": 0,
+          "chunk_latency_s": {
+            "p50": 0.4849,
+            "p95": 0.486,
+            "min": 0.4837,
+            "max": 0.486
+          },
+          "repeat": 2,
+          "upload_id": "a3251a01-a636-4ea8-b644-0d22fe32e4d8",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.1079,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0805
+        },
+        {
+          "mode": "serial",
+          "chunks": 8,
+          "wall_s": 3.8763,
+          "ok_chunks": 8,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 8
+          },
+          "bytes_sent": 8388608,
+          "throughput_MBps": 2.164,
+          "max_inflight": 0,
+          "chunk_latency_s": {
+            "p50": 0.4844,
+            "p95": 0.4852,
+            "min": 0.4838,
+            "max": 0.4853
+          },
+          "repeat": 3,
+          "upload_id": "483c573f-bfa2-460b-99d4-99c9186ff425",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.1079,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0807
+        },
+        {
+          "mode": "concurrent4",
+          "chunks": 8,
+          "wall_s": 1.0232,
+          "ok_chunks": 8,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 8
+          },
+          "bytes_sent": 8388608,
+          "throughput_MBps": 8.199,
+          "max_inflight": 4,
+          "chunk_latency_s": {
+            "p50": 0.5064,
+            "p95": 0.5124,
+            "min": 0.4971,
+            "max": 0.5131
+          },
+          "repeat": 3,
+          "upload_id": "e9525b84-204b-4d21-89fb-91524d590b23",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.1069,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0805
+        }
+      ],
+      "rtt_probe": {
+        "requests": 12,
+        "p50_s": 0.07734,
+        "p95_s": 0.07763,
+        "min_s": 0.07701,
+        "max_s": 0.07768,
+        "mean_s": 0.07737
+      },
+      "summary": {
+        "serial": {
+          "n": 3,
+          "wall_s_values": [
+            3.9262,
+            3.8794,
+            3.8763
+          ],
+          "wall_s_p50": 3.8794,
+          "wall_s_min": 3.8763,
+          "wall_s_max": 3.9262,
+          "ok_chunks": 24,
+          "failed_chunks": 0
+        },
+        "concurrent4": {
+          "n": 3,
+          "wall_s_values": [
+            1.0288,
+            1.032,
+            1.0232
+          ],
+          "wall_s_p50": 1.0288,
+          "wall_s_min": 1.0232,
+          "wall_s_max": 1.032,
+          "ok_chunks": 24,
+          "failed_chunks": 0
+        },
+        "speedup_p50": 3.771,
+        "serial_mode": "serial",
+        "concurrent_mode": "concurrent4"
+      }
+    },
+    {
+      "label": "direct_loopback-262144x12",
+      "base": "http://127.0.0.1:8826",
+      "chunk_bytes": 262144,
+      "chunks": 12,
+      "repeats": 3,
+      "modes": [
+        "serial",
+        "concurrent4"
+      ],
+      "runs": [
+        {
+          "mode": "serial",
+          "chunks": 12,
+          "wall_s": 0.0939,
+          "ok_chunks": 12,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 12
+          },
+          "bytes_sent": 3145728,
+          "throughput_MBps": 33.494,
+          "max_inflight": 0,
+          "chunk_latency_s": {
+            "p50": 0.0076,
+            "p95": 0.0087,
+            "min": 0.0075,
+            "max": 0.0089
+          },
+          "repeat": 1,
+          "upload_id": "4653dd1d-ec9f-425c-848f-5bbc4cd07f12",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0067,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0035
+        },
+        {
+          "mode": "concurrent4",
+          "chunks": 12,
+          "wall_s": 0.0996,
+          "ok_chunks": 12,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 12
+          },
+          "bytes_sent": 3145728,
+          "throughput_MBps": 31.571,
+          "max_inflight": 4,
+          "chunk_latency_s": {
+            "p50": 0.0284,
+            "p95": 0.0378,
+            "min": 0.0204,
+            "max": 0.0379
+          },
+          "repeat": 1,
+          "upload_id": "a530bdae-ea65-4fc3-9602-657c99e69b1a",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0059,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0046
+        },
+        {
+          "mode": "concurrent4",
+          "chunks": 12,
+          "wall_s": 0.2084,
+          "ok_chunks": 12,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 12
+          },
+          "bytes_sent": 3145728,
+          "throughput_MBps": 15.093,
+          "max_inflight": 4,
+          "chunk_latency_s": {
+            "p50": 0.0621,
+            "p95": 0.0694,
+            "min": 0.034,
+            "max": 0.0734
+          },
+          "repeat": 2,
+          "upload_id": "fdb92a0d-f707-464b-89f0-3ea44e3fa4c2",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0064,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0166
+        },
+        {
+          "mode": "serial",
+          "chunks": 12,
+          "wall_s": 0.1384,
+          "ok_chunks": 12,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 12
+          },
+          "bytes_sent": 3145728,
+          "throughput_MBps": 22.734,
+          "max_inflight": 0,
+          "chunk_latency_s": {
+            "p50": 0.0079,
+            "p95": 0.0273,
+            "min": 0.0077,
+            "max": 0.0499
+          },
+          "repeat": 2,
+          "upload_id": "bf257469-cf6f-4691-94d8-ee3af2d44dc8",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0061,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0039
+        },
+        {
+          "mode": "serial",
+          "chunks": 12,
+          "wall_s": 0.0925,
+          "ok_chunks": 12,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 12
+          },
+          "bytes_sent": 3145728,
+          "throughput_MBps": 34.02,
+          "max_inflight": 0,
+          "chunk_latency_s": {
+            "p50": 0.0076,
+            "p95": 0.0079,
+            "min": 0.0076,
+            "max": 0.0081
+          },
+          "repeat": 3,
+          "upload_id": "da63343a-7ccc-472a-b672-bd8c267c1f33",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0057,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0039
+        },
+        {
+          "mode": "concurrent4",
+          "chunks": 12,
+          "wall_s": 0.0984,
+          "ok_chunks": 12,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 12
+          },
+          "bytes_sent": 3145728,
+          "throughput_MBps": 31.985,
+          "max_inflight": 4,
+          "chunk_latency_s": {
+            "p50": 0.0269,
+            "p95": 0.0372,
+            "min": 0.0227,
+            "max": 0.0372
+          },
+          "repeat": 3,
+          "upload_id": "dbb07724-c61b-44b6-8534-ba0ba3e0f104",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0056,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0044
+        }
+      ],
+      "rtt_probe": {
+        "requests": 12,
+        "p50_s": 0.0011,
+        "p95_s": 0.00122,
+        "min_s": 0.00101,
+        "max_s": 0.00128,
+        "mean_s": 0.00112
+      },
+      "summary": {
+        "serial": {
+          "n": 3,
+          "wall_s_values": [
+            0.0939,
+            0.1384,
+            0.0925
+          ],
+          "wall_s_p50": 0.0939,
+          "wall_s_min": 0.0925,
+          "wall_s_max": 0.1384,
+          "ok_chunks": 36,
+          "failed_chunks": 0
+        },
+        "concurrent4": {
+          "n": 3,
+          "wall_s_values": [
+            0.0996,
+            0.2084,
+            0.0984
+          ],
+          "wall_s_p50": 0.0996,
+          "wall_s_min": 0.0984,
+          "wall_s_max": 0.2084,
+          "ok_chunks": 36,
+          "failed_chunks": 0
+        },
+        "speedup_p50": 0.943,
+        "serial_mode": "serial",
+        "concurrent_mode": "concurrent4"
+      }
+    },
+    {
+      "label": "direct_loopback-1048576x8",
+      "base": "http://127.0.0.1:8826",
+      "chunk_bytes": 1048576,
+      "chunks": 8,
+      "repeats": 3,
+      "modes": [
+        "serial",
+        "concurrent4"
+      ],
+      "runs": [
+        {
+          "mode": "serial",
+          "chunks": 8,
+          "wall_s": 0.0753,
+          "ok_chunks": 8,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 8
+          },
+          "bytes_sent": 8388608,
+          "throughput_MBps": 111.41,
+          "max_inflight": 0,
+          "chunk_latency_s": {
+            "p50": 0.0093,
+            "p95": 0.0107,
+            "min": 0.0087,
+            "max": 0.0111
+          },
+          "repeat": 1,
+          "upload_id": "f0f03c89-9d39-4080-97b4-2ab96fd672e6",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.006,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0037
+        },
+        {
+          "mode": "concurrent4",
+          "chunks": 8,
+          "wall_s": 0.0847,
+          "ok_chunks": 8,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 8
+          },
+          "bytes_sent": 8388608,
+          "throughput_MBps": 99.004,
+          "max_inflight": 4,
+          "chunk_latency_s": {
+            "p50": 0.0369,
+            "p95": 0.0478,
+            "min": 0.0272,
+            "max": 0.0482
+          },
+          "repeat": 1,
+          "upload_id": "405555cb-dc27-4f28-81c5-2d5a4f494d2e",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0055,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0045
+        },
+        {
+          "mode": "concurrent4",
+          "chunks": 8,
+          "wall_s": 0.0863,
+          "ok_chunks": 8,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 8
+          },
+          "bytes_sent": 8388608,
+          "throughput_MBps": 97.196,
+          "max_inflight": 4,
+          "chunk_latency_s": {
+            "p50": 0.0349,
+            "p95": 0.0515,
+            "min": 0.0246,
+            "max": 0.054
+          },
+          "repeat": 2,
+          "upload_id": "58fba73f-2602-4193-8637-29f7662731a5",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0061,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0046
+        },
+        {
+          "mode": "serial",
+          "chunks": 8,
+          "wall_s": 0.0772,
+          "ok_chunks": 8,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 8
+          },
+          "bytes_sent": 8388608,
+          "throughput_MBps": 108.729,
+          "max_inflight": 0,
+          "chunk_latency_s": {
+            "p50": 0.0096,
+            "p95": 0.0104,
+            "min": 0.0089,
+            "max": 0.0105
+          },
+          "repeat": 2,
+          "upload_id": "1998c374-7d4b-4476-9b0a-02e0a93c4d67",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0062,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0037
+        },
+        {
+          "mode": "serial",
+          "chunks": 8,
+          "wall_s": 0.0732,
+          "ok_chunks": 8,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 8
+          },
+          "bytes_sent": 8388608,
+          "throughput_MBps": 114.659,
+          "max_inflight": 0,
+          "chunk_latency_s": {
+            "p50": 0.009,
+            "p95": 0.0097,
+            "min": 0.0088,
+            "max": 0.0097
+          },
+          "repeat": 3,
+          "upload_id": "7a473959-69ad-4015-ac7b-44ab3e711756",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0056,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0038
+        },
+        {
+          "mode": "concurrent4",
+          "chunks": 8,
+          "wall_s": 0.1063,
+          "ok_chunks": 8,
+          "failed_chunks": 0,
+          "status_counts": {
+            "200": 8
+          },
+          "bytes_sent": 8388608,
+          "throughput_MBps": 78.944,
+          "max_inflight": 4,
+          "chunk_latency_s": {
+            "p50": 0.0414,
+            "p95": 0.0543,
+            "min": 0.0298,
+            "max": 0.0572
+          },
+          "repeat": 3,
+          "upload_id": "6e2a5f2c-e405-4ce7-8362-ea1710d72bc4",
+          "negotiated_chunk_size": 4194304,
+          "init_s": 0.0056,
+          "cleanup_deleted": true,
+          "cleanup_s": 0.0051
+        }
+      ],
+      "rtt_probe": {
+        "requests": 12,
+        "p50_s": 0.00111,
+        "p95_s": 0.00673,
+        "min_s": 0.00108,
+        "max_s": 0.0134,
+        "mean_s": 0.00215
+      },
+      "summary": {
+        "serial": {
+          "n": 3,
+          "wall_s_values": [
+            0.0753,
+            0.0772,
+            0.0732
+          ],
+          "wall_s_p50": 0.0753,
+          "wall_s_min": 0.0732,
+          "wall_s_max": 0.0772,
+          "ok_chunks": 24,
+          "failed_chunks": 0
+        },
+        "concurrent4": {
+          "n": 3,
+          "wall_s_values": [
+            0.0847,
+            0.0863,
+            0.1063
+          ],
+          "wall_s_p50": 0.0863,
+          "wall_s_min": 0.0847,
+          "wall_s_max": 0.1063,
+          "ok_chunks": 24,
+          "failed_chunks": 0
+        },
+        "speedup_p50": 0.873,
+        "serial_mode": "serial",
+        "concurrent_mode": "concurrent4"
+      }
+    }
+  ]
+}

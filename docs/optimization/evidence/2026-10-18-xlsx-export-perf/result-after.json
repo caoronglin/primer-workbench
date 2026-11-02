@@ -1,0 +1,34 @@
+{
+  "mode": "after",
+  "trials": 9,
+  "file_bytes": 380500,
+  "p50_ms": 978.3274648943916,
+  "p95_ms": 1040.1331189787015,
+  "rows": 1001,
+  "cols": 60,
+  "first_row": [
+    "pair_id",
+    "name",
+    "left_seq",
+    "right_seq",
+    "left_genomic_start",
+    "left_genomic_end"
+  ],
+  "sample_row": [
+    499,
+    null,
+    "CACGCCTTCTTATCCTTCTG",
+    "GTACGACTGTTGGTCGACCG",
+    70664,
+    70684
+  ],
+  "last_row": [
+    999,
+    null,
+    "ACTGGGTGAGTTCGATGCTA",
+    "TTTACGCGATGTGGGGCCTT",
+    67762,
+    67782
+  ],
+  "cells_identical_to_baseline": true
+}

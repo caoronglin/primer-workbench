@@ -1,0 +1,11 @@
+=== A3b: systemd-run --user transient unit with IOReadBandwidthMax ===
+Invalid syntax for IOReadBandwidthMax= value: '20M'
+exit=0
+
+=== A3c: control test with a bogus property (must fail if properties are validated) ===
+Unknown assignment: TotallyBogusProperty=5M
+exit=0
+
+=== A3d: does the user manager accept an IO* property that needs delegation? ===
+Invalid syntax for IODeviceWeight= value: '100'
+exit=0

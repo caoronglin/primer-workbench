@@ -1,0 +1,139 @@
+{
+  "fingerprint": {
+    "python": "3.14.8",
+    "python_build": "main",
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+    "kernel": "7.0.0-38-generic",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "cpu_count_logical": 256,
+    "mem_total": "1051887600 kB",
+    "scratch_fs_type": "ext2/ext3",
+    "measured_at": "2026-10-18T00:45:42+0800",
+    "git_head": "0d7c117"
+  },
+  "target": "1b_upload_phase_decomposition",
+  "synthetic": true,
+  "payload_bytes": 134233789,
+  "measurements": {
+    "read_128MiB_blockwise_IOfloor": {
+      "wall": {
+        "n": 7,
+        "unit": "ms",
+        "p50": 11.7829,
+        "p95": 17.1527,
+        "min": 11.4115,
+        "max": 17.1527,
+        "mean": 12.4904
+      },
+      "cpu": {
+        "n": 7,
+        "unit": "ms",
+        "p50": 11.7874,
+        "p95": 17.1563,
+        "min": 11.4138,
+        "max": 17.1563,
+        "mean": 12.4844
+      }
+    },
+    "read_128MiB_linewise_python_loop": {
+      "wall": {
+        "n": 7,
+        "unit": "ms",
+        "p50": 171.9979,
+        "p95": 178.7693,
+        "min": 163.3309,
+        "max": 178.7693,
+        "mean": 172.9087
+      },
+      "cpu": {
+        "n": 7,
+        "unit": "ms",
+        "p50": 171.9955,
+        "p95": 178.7426,
+        "min": 163.3198,
+        "max": 178.7426,
+        "mean": 172.8874
+      }
+    },
+    "validate_path_full_validator": {
+      "wall": {
+        "n": 7,
+        "unit": "ms",
+        "p50": 237.6876,
+        "p95": 248.6674,
+        "min": 228.4115,
+        "max": 248.6674,
+        "mean": 238.3086
+      },
+      "cpu": {
+        "n": 7,
+        "unit": "ms",
+        "p50": 237.6927,
+        "p95": 248.6048,
+        "min": 228.2751,
+        "max": 248.6048,
+        "mean": 238.2663
+      }
+    },
+    "sha256_128MiB_read_only": {
+      "wall": {
+        "n": 7,
+        "unit": "ms",
+        "p50": 117.3263,
+        "p95": 118.647,
+        "min": 112.5916,
+        "max": 118.647,
+        "mean": 116.3364
+      },
+      "cpu": {
+        "n": 7,
+        "unit": "ms",
+        "p50": 117.2439,
+        "p95": 118.634,
+        "min": 112.5914,
+        "max": 118.634,
+        "mean": 116.3027
+      }
+    },
+    "gzip_expand_plus_write_no_hash": {
+      "wall": {
+        "n": 5,
+        "unit": "ms",
+        "p50": 1491.3051,
+        "p95": 3130.5912,
+        "min": 866.1096,
+        "max": 3130.5912,
+        "mean": 1709.0106
+      },
+      "cpu": {
+        "n": 5,
+        "unit": "ms",
+        "p50": 484.4335,
+        "p95": 505.8159,
+        "min": 469.1956,
+        "max": 505.8159,
+        "mean": 487.2831
+      }
+    },
+    "gzip_expand_plus_write_plus_sha256": {
+      "wall": {
+        "n": 5,
+        "unit": "ms",
+        "p50": 1729.6776,
+        "p95": 1892.6571,
+        "min": 1664.7346,
+        "max": 1892.6571,
+        "mean": 1745.1948
+      },
+      "cpu": {
+        "n": 5,
+        "unit": "ms",
+        "p50": 567.1817,
+        "p95": 595.9717,
+        "min": 551.1264,
+        "max": 595.9717,
+        "mean": 572.1492
+      }
+    }
+  }
+}

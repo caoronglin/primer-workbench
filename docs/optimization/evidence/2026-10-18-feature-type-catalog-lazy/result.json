@@ -1,0 +1,51 @@
+{
+  "dataset": "primer-data B73 v5 (real, read-only) + derived type_histogram sidecars",
+  "machine": "AMD EPYC 7763 / Linux 7.0.0-38 / Python 3.14.8",
+  "measurements": {
+    "reference_chr1_first_ms": 614.9,
+    "reference_chr1_second_ms": 0.5,
+    "reference_whole_track_first_ms": 3827.5,
+    "reference_types": 7,
+    "reference_count": 173974,
+    "repeat_chr1_first_ms": 1167.5,
+    "repeat_chr1_second_ms": 0.8,
+    "repeat_whole_track_first_ms": 8967.2,
+    "repeat_types": 20,
+    "repeat_count": 228387
+  },
+  "catalog_totals": {
+    "reference": {
+      "available": true,
+      "total": 1143803,
+      "types": 8
+    },
+    "repeat": {
+      "available": true,
+      "total": 1776802,
+      "types": 20
+    }
+  },
+  "manifest_feature_counts": {
+    "gff": 1143803,
+    "repeat": 1776802
+  },
+  "notes": "first call builds a sidecar; later calls are <1 ms (chr1) / complete whole-track sidecar also cached",
+  "http_after_restart": {
+    "reference_chr1": {
+      "status": 200,
+      "time_s": 0.049,
+      "bytes": 485
+    },
+    "repeat_chr1": {
+      "status": 200,
+      "time_s": 0.005,
+      "bytes": 1170
+    }
+  },
+  "partial_merge_optimization": {
+    "top10_partial_build_ms": 3265.8,
+    "whole_track_after_top10_partials_ms": 55.6,
+    "whole_track_without_partials_ms": 3827.5,
+    "note": "top-10 chromosomes by feature count; remaining 181 small partitions scanned in ~56 ms"
+  }
+}

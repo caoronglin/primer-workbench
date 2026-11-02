@@ -1,0 +1,366 @@
+
+> primer-web@3.9.0 test:run
+> vitest run --pool=threads --poolOptions.threads.singleThread=true
+
+
+ RUN  v2.1.9 /mnt/data02/T25ronglin/code/primer/frontend
+
+ ✓ src/features/primer-design/PrimerDesignPage.test.jsx (21 tests) 17ms
+ ✓ src/features/primer-design/specificityRanking.test.js (14 tests) 8ms
+ ✓ src/features/primer-design/primerViewModel.test.js (19 tests) 5ms
+ ✓ src/shared/lib/regions.test.js (26 tests) 5ms
+ ✓ src/features/primer-design/regionConsistency.review.test.js (10 tests) 3ms
+ ✓ src/features/primer-design/screeningSummary.test.js (7 tests) 2ms
+ ✓ src/features/primer-design/structureAnchors.test.js (3 tests) 9ms
+ ✓ src/features/primer-design/geneStructure.test.js (5 tests) 2ms
+ ✓ src/shared/lib/decorativeIndicators.test.js (1 test) 5ms
+ ✓ src/shared/lib/accentPalette.test.js (2 tests) 5ms
+ ✓ src/shared/lib/upload-utils.test.js (3 tests) 1ms
+ ✓ src/shared/api/jobPolling.test.js (3 tests) 1ms
+ ✓ src/features/results/resultsEvidence.test.js (2 tests) 0ms
+ ✓ src/shared/lib/sequence-utils.test.js (3 tests) 1ms
+ ✓ src/features/primer-design/GenomeContextPanel.test.jsx (29 tests) 1333ms
+   ✓ PrimerDesignPage hands the context panel a real scope > releases a pinned feature when the annotation under the window is re-published 408ms
+stdout | src/shared/components/layout/HeaderCompressed.review.test.jsx
+[Header-D] BGZF fixture source: /mnt/data02/T25ronglin/.miniforge3/envs/opencode/bin/bgzip
+
+ ✓ src/shared/components/layout/HeaderCompressed.review.test.jsx (27 tests) 2105ms
+   ✓ Header compressed sequence upload > aborts when a BGZF payload decompresses beyond the cap 951ms
+   ✓ Header compressed sequence upload > aborts when a plain gzip payload decompresses beyond the cap 770ms
+ ✓ src/shared/api/uploadRetry.review.test.jsx (13 tests) 1009ms
+   ✓ uploadGenomeInChunks retry and cleanup policy > keeps staged chunks and reports a retryable failure when a chunk keeps failing 379ms
+   ✓ uploadGenomeInChunks retry and cleanup policy > does not promise a free retry, because a new upload allocates a new id 378ms
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-6) t() replacement-string expansion > KNOWN DEFECT: $& in a variable value expands to the matched placeholder literal
+V7 i18n $& output: Selected a{name}b (1 KB)
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-6) t() replacement-string expansion > KNOWN DEFECT: $` leaks the text preceding the match
+V7 i18n $` output: Selected xSelected y (1 KB)
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-7) useTheme never registers the system listener > a cold mount consults matchMedia but registers no listener, so a system flip is ignored
+V7 stored theme: light | addEventListener calls: 0
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-7) useTheme never registers the system listener > an explicit stored theme outranks the system preference and attaches no listener
+V7 addEventListener calls on warm mount: 0
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > R5-8 incomplete_pair BLAST badge (fixed) > labels an incomplete pair as incomplete evidence, never as a confirmed off-target
+R5-8 badge class: inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium tracking-wide transition-colors border-transparent bg-[color-mix(in_srgb,var(--warn)_15%,transparent)] text-[color:var(--warn)]
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-9) export URL base > getExportUrl ignores window.__PRIMER_API_BASE__
+V7 export url: /api/v1/exports/job-1?format=csv
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-9) export URL base > downloadExport navigates to that same base-less URL
+V7 download href: http://localhost:3000/api/v1/exports/job-abcdefgh?format=csv
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > V7-extra-1 QualityReviewPage dntp_conc engine default > auto-analysis leaves dntp_conc to the backend/engine default
+V7-extra quality payload dntp: undefined | mv/dv: 50 1.5
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > V7-extra-1 QualityReviewPage dntp_conc engine default > submits an explicit dntp_conc when the user provides one
+V7-extra explicit dntp payload: 0.25
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-10) Thermo export anchor lifetime > KNOWN DEFECT: clicks an anchor that is not in the document, then revokes synchronously
+V7 thermo anchor: {"inDocument":false,"href":"blob:thermo"} | revoke calls: 1
+
+stdout | src/features/primer-design/frontendEvidence.review.test.jsx > KNOWN DEFECT (R5-10) Thermo export anchor lifetime > contrast: the real ResultsPanel client export appends the anchor before clicking
+R5-10 contrast: ResultsPanel anchor in document: true
+
+ ✓ src/features/primer-design/frontendEvidence.review.test.jsx (15 tests) 265ms
+ ✓ src/features/synthesis/SynthesisPage.test.jsx (17 tests) 188ms
+ ✓ src/features/results/ResultsPanel.test.jsx (23 tests) 409ms
+ ✓ src/shared/api/hooks.test.jsx (25 tests) 354ms
+stdout | src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-2 coordinate_offset lifecycle > keeps the loaded extraction offset when only the position field changes
+V7 offset after extract: 99500
+
+stdout | src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-2 coordinate_offset lifecycle > keeps the loaded extraction offset when only the position field changes
+V7 offset after position edit: 99500 | sequence byte-identical: true
+
+stdout | src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-2 coordinate_offset lifecycle > submits the loaded coordinate_offset together with coordinate_seqid
+V7 design payload offset/seqid: 99500 chr1
+
+stdout | src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-2 coordinate_offset lifecycle > custom-range extraction keeps the fresh offset after the interval is re-keyed
+V7 offset after custom extract: 99500 | interval now: 99501 100500
+
+stdout | src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-2 coordinate_offset lifecycle > drops the offset only when the sequence itself is replaced
+V7 offset after sequence replacement: 0
+
+stdout | src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-12 custom interval aria-describedby > does not reference a mounted-out error node while the interval is valid
+V7 aria-describedby: coordinate-custom-interval-hint | dangling: []
+
+stdout | src/features/primer-design/coordinateOffset.review.test.jsx > V7 R5-12 custom interval aria-describedby > references the error node once the interval is invalid (and only then)
+V7 aria-describedby when invalid: coordinate-custom-interval-hint coordinate-interval-error | dangling: []
+
+ ✓ src/features/primer-design/coordinateOffset.review.test.jsx (6 tests) 437ms
+ ✓ src/features/primer-design/FeatureTypeFilter.integration.test.jsx (6 tests) 2325ms
+   ✓ re-requests with the existing type parameter and returns to page 1 786ms
+   ✓ refetches the feature page under a new identity after the annotation is re-published 440ms
+   ✓ reveals the service's reason on demand for anyone who cannot hover 308ms
+ ✓ src/features/primer-design/AnnotationSelection.integration.test.jsx (5 tests) 258ms
+ ✓ src/features/primer-design/FeaturePagination.integration.test.jsx (6 tests) 880ms
+   ✓ pages a dense window with server-derived counts and reaches the last page 755ms
+ ✓ src/components/ui/searchable-select.test.jsx (11 tests) 107ms
+stdout | src/features/primer-design/designPayload.review.test.jsx > V7 R5-1 NumberRangeInput keeps slot positions > pair: clearing min only empties min; max stays in its slot ('-27')
+V7 pair emit: "-27"
+V7 pair re-read: ["","27"]
+
+stdout | src/features/primer-design/designPayload.review.test.jsx > V7 R5-1 NumberRangeInput keeps slot positions > triple: clearing min emits '-20-27' and opt/max keep their slots
+V7 triple emit: "-20-27"
+V7 triple re-read (min/opt/max): ["","20","27"]
+
+stdout | src/features/primer-design/designPayload.review.test.jsx > V7 R5-1 NumberRangeInput keeps slot positions > end-to-end: the real design payload defaults only the cleared slot
+V7 design size payload: 18 20 27
+
+stdout | src/features/primer-design/designPayload.review.test.jsx > V7 R5-5 Thermo dntp_conc follows the engine default > omits dntp_conc from the payload so the backend contract decides
+V7 thermo payload chem: undefined 50 1.5
+
+stdout | src/features/primer-design/designPayload.review.test.jsx > V7 R5-5 Thermo dntp_conc follows the engine default > renders the advanced-form dntp input empty (= engine default)
+V7 rendered dntp input value: ""
+
+ ✓ src/features/primer-design/designPayload.review.test.jsx (9 tests) 263ms
+stdout | src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-1: refresh / remount keeps the coordinate claim self-consistent > restores the extracted segment's offset when the same template comes back from IndexedDB
+F15 reload payload: {"seqid":"chr1","offset":99500,"start":99501,"end":100500,"len":1000}
+
+stdout | src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-1: refresh / remount keeps the coordinate claim self-consistent > drops the chromosome claim when the restored template is not the extracted segment
+F15 mismatched-reload payload: {"seqid":null,"offset":0,"start":null,"end":null}
+
+stdout | src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-2: switching the reference genome releases the coordinate claim > releases the previous genome's offset instead of mislabelling the new genome
+F15 genome-switch payload: {"genome_id":"g2","seqid":null,"offset":0,"start":null}
+
+stdout | src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-3: offset and interval describe the same segment > submits start/end/position derived from the loaded segment, not from the edited form
+F15 payload offset/start/end/position: {"offset":99500,"start":99501,"end":100500,"position":100001}
+
+ ✓ src/features/primer-design/coordinateConsistency.review.test.jsx (5 tests) 593ms
+stdout | src/features/primer-design/coordinateConsistency.review.test.jsx > F15 V11-ND-3: offset and interval describe the same segment > does not claim chromosome coordinates before any segment is loaded
+F15 un-extracted payload: {"seqid":null,"offset":0,"start":null,"end":null}
+
+stdout | src/features/primer-design/SequenceFilePick.review.test.jsx
+[F2] BGZF fixture source: /mnt/data02/T25ronglin/.miniforge3/envs/opencode/bin/bgzip
+
+ ✓ src/features/primer-design/SequenceFilePick.review.test.jsx (7 tests) 158ms
+ ✓ src/features/primer-design/RepeatPagination.integration.test.jsx (4 tests) 494ms
+stdout | src/features/results/QualityReviewPage.review.test.jsx > V3-9 > renders the raw quality.overclamped key
+V3-9 raw-key occurrences: 2 | dead default: true
+
+stdout | src/features/results/QualityReviewPage.review.test.jsx > V3-10 > clicks a detached anchor and revokes immediately
+V3-10 anchor attached at click: [ false ] | revoke count: 1
+
+stdout | src/features/results/QualityReviewPage.review.test.jsx > V3-6 > KNOWN DEFECT (V3-6): the end_stability metric card ignores the backend score and paints a hardcoded 50%
+V3-6 CARD: 3' end stabilityGoodL: — / R: —50%Shown as positive disruption energy; Primer3Plus screening cutoff is 9 kcal/mol. | warning: true
+
+stdout | src/features/results/QualityReviewPage.review.test.jsx > HONESTY end_stability presentation > never paints an unknown end-stability risk with the success colour
+HONESTY unknown-risk class: font-mono font-semibold text-muted-foreground
+
+stdout | src/features/results/QualityReviewPage.review.test.jsx > HONESTY end_stability presentation > localizes the unknown quality label instead of printing the raw token
+HONESTY unknown label card: 3' end stabilityUnknownL: — / R: —50%Shown as positive disruption energy; Primer3Plus screening cutoff is 9 kcal/mol.
+
+stdout | src/features/results/QualityReviewPage.review.test.jsx > V3-5 > all-clear recommendation renders destructive icon
+V3-5 LI: No computational risk flags were detected; confirm specificity and wet-lab validation before final use. | svg class: lucide lucide-circle-x mt-0.5 h-4 w-4 shrink-0 text-destructive
+
+ ✓ src/features/results/QualityReviewPage.review.test.jsx (9 tests) 198ms
+stdout | src/features/primer-design/DenseModelPerformance.test.jsx > dense gene models > the retained pre-index baseline grows quadratically, not linearly
+
+P2 dense model lookup 125:0.4ms 250:0.5ms 500:1.9ms 1000:7.1ms 2000:26.1ms
+
+P2 lookup exponent ~ 1.87 (1 = linear, 2 = quadratic)
+
+stdout | src/features/primer-design/DenseModelPerformance.test.jsx > dense gene models > extrapolates the retained pre-index baseline, not current production
+
+P2 dense projection: 500^2 in 1.7ms, 1000^2 in 6.6ms, 2000^2 in 23.4ms; projected 10^5 x 10^5 lookup ~ 59 s
+
+stdout | src/features/primer-design/DenseModelPerformance.test.jsx > dense gene models > mounts and pages a window the panel actually survives
+
+P2 dense mount: 40x12 models, first paint 409ms, svg descendants 5897
+
+stdout | src/features/primer-design/DenseModelPerformance.test.jsx > dense gene models > a re-mount is not dramatically cheaper, because the cost is recomputation
+
+P2 mount samples (ms): 382 413 371 378 424; warm P50 413ms
+
+ ✓ src/features/primer-design/DenseModelPerformance.test.jsx (4 tests) 2602ms
+   ✓ dense gene models > mounts and pages a window the panel actually survives 441ms
+   ✓ dense gene models > a re-mount is not dramatically cheaper, because the cost is recomputation 2086ms
+ ✓ src/features/primer-design/PageSize.integration.test.jsx (4 tests) 2668ms
+   ✓ re-requests both tracks at the chosen size and resets to the first page 688ms
+   ✓ returns to page 1 when the size changes from a later page 1218ms
+   ✓ offers only sizes the service accepts and shows the current one 581ms
+ ✓ src/app/App.test.jsx (17 tests) 554ms
+ ✓ src/features/genome/GenomeWorkspace.asyncComplete.review.test.jsx (6 tests) 98ms
+ ✓ src/features/genome/GenomeLibraryPanel.test.jsx (16 tests) 2707ms
+   ✓ installed template library > paginates all installed entries without silently hiding the remainder 386ms
+   ✓ installed template library > moves focus back to Next when Previous becomes disabled on the first page 324ms
+   ✓ installed template library > filters by source, including legacy demo resources 313ms
+   ✓ installed template library > has no axe violations for filtering, selection, and pagination 302ms
+stdout | src/features/primer-design/GenomeContextPanel.review.test.jsx > V3-1 > clamps a partially-outside pair and silently drops a fully-outside pair
+V3-1 rows rendered: 1 labels: [ 'Primer pair #1' ]
+V3-1 first amplicon line x1/x2: 190 209.8186
+
+ ✓ src/features/primer-design/GenomeContextPanel.review.test.jsx (14 tests) 439ms
+ ✓ src/features/specificity/SpecificityPage.test.jsx (8 tests) 205ms
+ ✓ src/features/primer-design/AnnotationSnapshot.integration.test.jsx (7 tests) 138ms
+ ✓ src/features/cloning/CloningCheckPage.test.jsx (10 tests) 127ms
+ ✓ src/features/genome/GenomeWorkspace.test.jsx (7 tests) 132ms
+ ✓ src/features/genome/BgzfAccept.review.test.jsx (6 tests) 61ms
+ ✓ src/features/genome/GeneCdsExtractor.test.jsx (9 tests) 132ms
+ ✓ src/features/outward/OutwardDesignPage.test.jsx (9 tests) 174ms
+ ✓ src/components/ui/tabs.test.jsx (7 tests) 29ms
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > keeps a comma inside sequence_name in a single quoted column
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > doubles embedded quotes and wraps the field
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > quotes a newline so the record stays one logical row
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > neutralizes a leading = formula prefix
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > neutralizes a leading + formula prefix
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > neutralizes a leading - formula prefix
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > neutralizes a leading @ formula prefix
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > uses the tab separator for TSV and leaves commas unquoted
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+stderr | src/features/results/ResultsPanel.review.test.jsx > W2-14 client CSV/TSV escaping > quotes a tab and neutralizes its formula prefix in TSV
+Error: Not implemented: navigation (except hash changes)
+    at module.exports (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at navigateFetch (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:77:3)
+    at exports.navigate (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/window/navigation.js:55:3)
+    at Timeout._onTimeout (/mnt/data02/T25ronglin/code/primer/frontend/node_modules/jsdom/lib/jsdom/living/nodes/HTMLHyperlinkElementUtils-impl.js:81:7)
+    at listOnTimeout (node:internal/timers:685:17)
+    at processTimers (node:internal/timers:618:7) undefined
+
+ ✓ src/features/results/ResultsPanel.review.test.jsx (9 tests) 219ms
+ ✓ src/shared/hooks/useJobEvents.test.jsx (9 tests) 7ms
+stdout | src/features/batch/BatchRangeParams.review.test.jsx > W2 #11 batch range params keep their slot positions > clearing product-size min submits [80, 400], not [400, 400]
+F13 batch product size range: [[80,400]]
+
+stdout | src/features/batch/BatchRangeParams.review.test.jsx > W2 #11 batch range params keep their slot positions > clearing primer-size min submits 18/20/27, not 20/27/27
+F13 batch primer size: 18 20 27
+
+stdout | src/features/batch/BatchRangeParams.review.test.jsx > W2 #11 batch range params keep their slot positions > clearing primer-gc min submits 30/70, not 70/70
+F13 batch primer gc: 30 70
+
+ ✓ src/features/batch/BatchRangeParams.review.test.jsx (6 tests) 165ms
+ ✓ src/features/genome/GenomeLibraryPanel.nameConflict.test.jsx (8 tests) 82ms
+stdout | src/features/methylation/MethylationDesignPage.review.test.jsx > W2 #11 methylation range slots keep their position > clearing primer-size min submits 18/20/27, not the old opt as min
+F13 methylation primer_size: 18 20 27
+
+stdout | src/features/methylation/MethylationDesignPage.review.test.jsx > W2 #11 methylation range slots keep their position > clearing primer-tm opt keeps tm max in the max slot (56/60/64)
+F13 methylation primer_tm: 56 60 64
+
+stdout | src/features/methylation/MethylationDesignPage.review.test.jsx > W2 #11 methylation range slots keep their position > clearing product-size min keeps the pair in place ([80, 400])
+F13 methylation product_size_range: [80,400]
+
+stdout | src/features/methylation/MethylationDesignPage.review.test.jsx > W2 #11 methylation range slots keep their position > clearing primer-gc max falls back to the gc default, not the gc min
+F13 methylation primer_gc: 30 70
+
+ ✓ src/features/methylation/MethylationDesignPage.review.test.jsx (4 tests) 140ms
+stdout | src/features/specificity/SpecificityWarnings.review.test.jsx > BLAST top-level warnings reach the user > renders the single-strand search warning returned by the backend
+BLAST warning rendered: strand='plus' restricts blastn to a single strand, so no complete forward-plus/reverse-minus product can be assembled: amplicons stays empty and the pair is reported incomplete_pair. Use strand='both' for primer-pair specificity.
+
+ ✓ src/features/specificity/SpecificityWarnings.review.test.jsx (4 tests) 84ms
+ ✓ src/features/primer-design/GenomeContextPanel.density.test.jsx (5 tests) 44ms
+ ✓ src/features/genome/gridColumnShrink.test.jsx (3 tests) 50ms
+ ✓ src/shared/components/forms/NumberRangeInput.negative.review.test.jsx (8 tests) 27ms
+ ✓ src/features/genome/GenomeWorkspaceResourceRecovery.test.jsx (4 tests) 46ms
+ ✓ src/shared/hooks/usePersistentSequence.test.jsx (7 tests) 266ms
+ ✓ src/features/genome/GenomeWorkspaceLibraryPagination.test.jsx (4 tests) 697ms
+   ✓ genome library server pagination > debounces the search text into the API request and resets to page one 435ms
+ ✓ src/features/primer-design/SummaryListShape.integration.test.jsx (1 test) 78ms
+ ✓ src/shared/components/layout/Sidebar.hierarchy.test.jsx (7 tests) 146ms
+ ✓ src/features/genome/GenomeLibraryScale.test.jsx (8 tests) 5381ms
+   ✓ library scale > keeps every row of 1000 reachable through paging 538ms
+   ✓ library scale > keeps every row of 10000 reachable through paging 4677ms
+ ✓ src/features/genome/GenomeLibrary.integration.test.jsx (5 tests) 232ms
+ ✓ src/shared/api/annotationRevision.test.jsx (4 tests) 116ms
+ ✓ src/shared/components/layout/ColorPalette.test.jsx (3 tests) 78ms
+ ✓ src/features/results/UsagePage.test.jsx (6 tests) 328ms
+ ✓ src/features/results/ResultsPanel.hitCount.review.test.jsx (5 tests) 22ms
+ ✓ src/shared/api/client.test.js (5 tests) 7ms
+ ✓ src/features/jobs/JobHistoryPage.test.jsx (5 tests) 4ms
+ ✓ src/components/ui/select.test.jsx (5 tests) 17ms
+ ✓ src/features/genome/GenomeLibraryPagination.test.jsx (5 tests) 240ms
+ ✓ src/features/genome/GenomeLibraryDelete.test.jsx (4 tests) 81ms
+ ✓ src/features/methylation/MethylationDesignPage.test.jsx (3 tests) 195ms
+ ✓ src/shared/components/layout/Header.test.jsx (4 tests) 27ms
+stdout | src/features/batch/BatchPage.review.test.jsx > W2-13 batch job status badge > renders completed with its own 完成 colour instead of the pending fallback
+W2-13 completed badge class: inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium tracking-wide transition-colors gap-1 border-transparent bg-emerald-100 text-emerald-800
+
+stdout | src/features/batch/BatchPage.review.test.jsx > W2-13 batch job status badge > renders failed with its own 失败 colour instead of the pending fallback
+W2-13 failed badge class: inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium tracking-wide transition-colors gap-1 border-transparent bg-red-100 text-red-800
+
+stdout | src/features/batch/BatchPage.review.test.jsx > W2-13 batch job status badge > renders cancelled with its own 已取消 colour instead of the pending fallback
+W2-13 cancelled badge class: inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium tracking-wide transition-colors gap-1 border-transparent bg-amber-100 text-amber-800
+
+ ✓ src/features/batch/BatchPage.review.test.jsx (3 tests) 111ms
+ ✓ src/shared/api/uploadConcurrency.test.jsx (2 tests) 60ms
+ ✓ src/features/batch/BatchPage.test.jsx (2 tests) 175ms
+ ✓ src/features/genome/LocalDataCatalogPanel.test.jsx (3 tests) 86ms
+ ✓ src/features/primer-design/PrimerDesignPage.a11y.test.jsx (1 test) 141ms
+ ✓ src/features/presets/PresetsPage.test.jsx (1 test) 34ms
+ ✓ src/features/thermo/ThermoPage.test.jsx (1 test) 41ms
+ ✓ src/shared/components/feedback/ContextHelp.test.jsx (1 test) 11ms
+ ✓ src/features/results/UsagePage.review.test.jsx (2 tests) 25ms
+ ✓ src/shared/hooks/useFlipList.test.jsx (1 test) 3ms
+ ✓ src/shared/components/feedback/SoftwareStatus.test.jsx (2 tests) 3ms
+ ✓ src/shared/hooks/useDebouncedStorage.test.jsx (1 test) 3ms
+ ✓ src/features/primer-design/GenomeContextPanel.featureKind.test.jsx (12 tests) 1ms
+ ✓ src/test-utils/a11y.test.jsx (2 tests) 16ms
+ ✓ src/features/synthesis/synthesisTranslations.test.jsx (2 tests) 2ms
+
+ Test Files  87 passed (87)
+      Tests  637 passed (637)
+   Start at  14:39:00
+   Duration  36.21s (transform 2.60s, setup 0ms, collect 4.06s, tests 31.00s, environment 325ms, prepare 122ms)

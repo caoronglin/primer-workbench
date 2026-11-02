@@ -21,6 +21,55 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["batch"])
 
 
+def _member_type_error(index: int, field: str, value, expected: str) -> ValidationError:
+    """Build the 422 for a ``designs[i].<field>`` whose value type is unusable.
+
+    The index and the dotted field name travel in ``details`` so a client can
+    point at the offending row instead of guessing from the message.
+    """
+    return ValidationError(
+        f"designs[{index}].{field} must be {expected}, got {type(value).__name__}",
+        details={
+            "field": f"designs[{index}].{field}",
+            "index": index,
+            "expected": expected,
+            "actual": type(value).__name__,
+        },
+    )
+
+
+def _batch_text_member(value, index: int, field: str) -> str:
+    """Normalise a ``name`` / ``preset_id`` cell to text.
+
+    ``batch_service.process_batch`` feeds these cells to ``str()`` for display
+    only, so every scalar is fine; a list or dict is not, because it lands in a
+    DataFrame column and ``pd.notna`` raises on it from a line outside the
+    per-row ``try`` -- which fails the whole batch, not just the bad row.
+    """
+    if value is None or isinstance(value, str):
+        return "" if value is None else value
+    if isinstance(value, (int, float, bool)):
+        return str(value)
+    raise _member_type_error(index, field, value, "a string")
+
+
+def _batch_product_bound(value, index: int, field: str) -> float:
+    """Validate one product-size bound as a real number."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise _member_type_error(index, field, value, "a number")
+    if value < 1:
+        raise ValidationError(
+            f"designs[{index}].{field} must be at least 1, got {value}",
+            details={
+                "field": f"designs[{index}].{field}",
+                "index": index,
+                "expected": "number >= 1",
+                "actual": value,
+            },
+        )
+    return value
+
+
 def _parse_text_input(text: str) -> pd.DataFrame:
     """Parse pasted text (one sequence per line or FASTA) into a DataFrame."""
     rows = []
@@ -91,10 +140,22 @@ async def batch_design(request: Request):
         sequence_column = str(form.get("sequence_column", "sequence"))
         name_column = str(form.get("name_column", "name"))
         params_json = str(form.get("params_json", "{}"))
-        try:
-            params = json.loads(params_json) if params_json else {}
-        except json.JSONDecodeError:
-            params = {}
+        if params_json:
+            try:
+                parsed_params = json.loads(params_json)
+            except json.JSONDecodeError:
+                # Unchanged behaviour: malformed JSON falls back to defaults.
+                parsed_params = {}
+            if not isinstance(parsed_params, dict):
+                raise ValidationError(
+                    f"params_json must be a JSON object, got {type(parsed_params).__name__}",
+                    details={
+                        "field": "params_json",
+                        "expected": "object",
+                        "actual": type(parsed_params).__name__,
+                    },
+                )
+            params = parsed_params
         params["sequence_column"] = sequence_column
         params["name_column"] = name_column
         params["filename"] = filename
@@ -112,25 +173,54 @@ async def batch_design(request: Request):
         if designs and isinstance(designs, list):
             rows = []
             for i, d in enumerate(designs):
+                if not isinstance(d, dict):
+                    raise ValidationError(
+                        f"designs[{i}] must be a JSON object, got {type(d).__name__}",
+                        details={
+                            "field": f"designs[{i}]",
+                            "index": i,
+                            "expected": "object",
+                            "actual": type(d).__name__,
+                        },
+                    )
                 seq = d.get("sequence", "")
                 if not seq:
                     continue
                 row = {
                     "sequence": seq,
-                    "name": d.get("name", f"seq_{i+1}"),
+                    "name": _batch_text_member(d.get("name", f"seq_{i+1}"), i, "name"),
                 }
                 if d.get("preset_id"):
-                    row["preset_id"] = d["preset_id"]
+                    row["preset_id"] = _batch_text_member(d["preset_id"], i, "preset_id")
                 if d.get("product_min") is not None and d.get("product_max") is not None:
-                    row["product_min"] = d["product_min"]
-                    row["product_max"] = d["product_max"]
+                    product_min = _batch_product_bound(d["product_min"], i, "product_min")
+                    product_max = _batch_product_bound(d["product_max"], i, "product_max")
+                    if product_min > product_max:
+                        raise ValidationError(
+                            f"designs[{i}].product_min ({product_min}) must not exceed "
+                            f"product_max ({product_max})",
+                            details={
+                                "field": f"designs[{i}].product_min",
+                                "index": i,
+                                "expected": "product_min <= product_max",
+                                "actual": {"product_min": product_min, "product_max": product_max},
+                            },
+                        )
+                    row["product_min"] = product_min
+                    row["product_max"] = product_max
                 rows.append(row)
             if not rows:
                 raise ValidationError("No valid sequences in designs array")
             table_data = pd.DataFrame(rows)
             filename = "batch_input.json"
         elif body.get("text"):
-            table_data = _parse_text_input(body["text"])
+            text = body["text"]
+            if not isinstance(text, str):
+                raise ValidationError(
+                    f"text must be a string, got {type(text).__name__}",
+                    details={"field": "text", "expected": "string", "actual": type(text).__name__},
+                )
+            table_data = _parse_text_input(text)
             filename = "paste_input.txt"
         else:
             raise ValidationError("Provide either a file upload (multipart) or JSON body with designs/text")

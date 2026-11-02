@@ -33,7 +33,7 @@ function reportCounts(report) {
     products: finiteNumber(report?.product_count ?? report?.amplicons?.length, 0),
   }
 }
-const INCOMPLETE_BLAST_STATUSES = new Set([
+export const INCOMPLETE_BLAST_STATUSES = new Set([
   "not_screened", "unavailable", "failed", "error", "missing", "skipped", "cancelled", "canceled", "running", "queued", "pending",
 ])
 const TRUNCATION_FIELDS = [
@@ -43,10 +43,37 @@ const TRUNCATION_FIELDS = [
 function isTruncated(report) {
   return TRUNCATION_FIELDS.some((key) => report?.[key] === true || report?.[key] === 1 || report?.[key] === "true")
 }
-function hasBlastCounts(report) {
+export function hasBlastCounts(report) {
   return ["left_match_count", "left_hit_count", "right_match_count", "right_hit_count", "product_count"]
     .some((key) => report?.[key] != null)
     || Array.isArray(report?.left_hits) || Array.isArray(report?.right_hits) || Array.isArray(report?.amplicons)
+    || Array.isArray(report?.left_sites) || Array.isArray(report?.right_sites)
+}
+
+/**
+ * Per-primer hit counts to display, or `null` when the report does not carry
+ * that evidence.
+ *
+ * The two engines that fill a pair's `specificity` use different field names —
+ * whole-genome BLAST reports `left_hit_count` / `left_hits`, the local-template
+ * scan reports `left_match_count` / `left_sites` — so every name has to be
+ * accepted here or a real count silently reads as zero.  `null` is reserved
+ * for "not screened": a report whose status is incomplete, that is explicitly
+ * flagged missing, or that carries no count at all must never be coerced to 0,
+ * because a clean zero is a claim the evidence does not support.
+ */
+export function specificityHitCounts(report) {
+  if (!report || typeof report !== "object") return null
+  const status = String(report.status ?? report.screening_status ?? "").trim().toLowerCase()
+  if (status && INCOMPLETE_BLAST_STATUSES.has(status)) return null
+  if (report.missing === true || report.not_screened === true) return null
+  if (!hasBlastCounts(report)) return null
+  return {
+    left: finiteNumber(report.left_hit_count ?? report.left_match_count ?? report.left_hits?.length ?? report.left_sites?.length, 0),
+    right: finiteNumber(report.right_hit_count ?? report.right_match_count ?? report.right_hits?.length ?? report.right_sites?.length, 0),
+    offTargetLeft: finiteNumber(report.left_off_target_hit_count, 0),
+    offTargetRight: finiteNumber(report.right_off_target_hit_count, 0),
+  }
 }
 function reportClassCount(report, field, targetClass, productCount) {
   const explicit = report?.[field]

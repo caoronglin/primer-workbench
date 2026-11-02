@@ -12,6 +12,7 @@ describe("apiClient", () => {
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.unstubAllGlobals()
     delete window.__PRIMER_API_BASE__
   })
@@ -37,6 +38,68 @@ describe("apiClient", () => {
     )
     const options = fetch.mock.calls[0][1]
     expect(options.headers.get("Content-Type")).toBe("application/json")
+  })
+
+  it("exposes a finite Retry-After header as retryAfter seconds", async () => {
+    const payload = { error: { code: "job_queue_full", message: "Job queue is full" } }
+    fetch.mockResolvedValueOnce(new Response(JSON.stringify(payload), {
+      status: 429,
+      headers: { "content-type": "application/json", "Retry-After": "2" },
+    }))
+
+    const error = await apiClient.post("/api/v1/genomes/g1/cds/extract", { gene_id: "g1" }).catch((e) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(429)
+    expect(error.retryAfter).toBe(2)
+  })
+
+  it("leaves retryAfter null when Retry-After is absent or not a finite number", async () => {
+    fetch.mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "boom" } }), {
+      status: 429,
+      headers: { "content-type": "application/json" },
+    }))
+    expect((await apiClient.get("/api/v1/x").catch((e) => e)).retryAfter).toBeNull()
+
+    fetch.mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "boom" } }), {
+      status: 429,
+      headers: { "content-type": "application/json", "Retry-After": "soon" },
+    }))
+    expect((await apiClient.get("/api/v1/x").catch((e) => e)).retryAfter).toBeNull()
+  })
+
+  it.each([
+    ["Wed, 21 Oct 2026 07:28:05 GMT", "Wed, 21 Oct 2026 07:28:00 GMT", 5],
+    ["Wed, 21 Oct 2026 07:27:59 GMT", "Wed, 21 Oct 2026 07:28:00 GMT", 0],
+    ["Wed, 21 Oct 2026 07:28:05 GMT", null, 5],
+    ["Wed, 21 Oct 2026 07:28:05 GMT", "invalid", 5],
+    ["-1", null, null],
+    ["1.5", null, null],
+    ["Infinity", null, null],
+    ["   ", null, null],
+  ])("interprets Retry-After %s with Date %s as %s seconds", async (retryAfter, date, expected) => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("Wed, 21 Oct 2026 07:28:00 GMT"))
+    const headers = { "content-type": "application/json", "Retry-After": retryAfter }
+    if (date) headers.Date = date
+    fetch.mockResolvedValueOnce(new Response(JSON.stringify({ message: "Queue full" }), {
+      status: 429,
+      headers,
+    }))
+    const error = await apiClient.post("/api/v1/jobs", {}).catch((e) => e)
+    expect(error.retryAfter).toBe(expected)
+  })
+
+  it("uses the server Date for Retry-After despite client clock skew", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("Wed, 21 Oct 2026 08:28:00 GMT"))
+    fetch.mockResolvedValueOnce(new Response(JSON.stringify({ message: "Queue full" }), {
+      status: 429,
+      headers: {
+        "content-type": "application/json",
+        "Retry-After": "Wed, 21 Oct 2026 07:28:05 GMT",
+        Date: "Wed, 21 Oct 2026 07:28:00 GMT",
+      },
+    }))
+    expect((await apiClient.post("/api/v1/jobs", {}).catch((e) => e)).retryAfter).toBe(5)
   })
 
   it("parses a JSON error body once and preserves its structured data", async () => {

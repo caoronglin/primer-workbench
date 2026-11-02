@@ -1,0 +1,43 @@
+{
+  "cgroup": "/user.slice/user-1001.slice/user@1001.service/app.slice/run-p3-i33852802.service",
+  "probes": 200,
+  "warm": {
+    "residency": 1.0,
+    "read": {
+      "bytes": 538,
+      "ms": 0.023,
+      "MBps": 23.0
+    },
+    "control_residency": 0.0,
+    "control_read": {
+      "bytes": 4194304,
+      "ms": 8.885,
+      "MBps": 472.1
+    }
+  },
+  "reclaim": {
+    "chunks_issued": 0,
+    "chunks_refused": 400,
+    "memory_current": 24055808
+  },
+  "after_reclaim": {
+    "residency": 1.0,
+    "read": {
+      "bytes": 538,
+      "ms": 0.022,
+      "MBps": 24.9
+    },
+    "control_residency": 0.0,
+    "control_read": {
+      "bytes": 4194304,
+      "ms": 9.549,
+      "MBps": 439.3
+    }
+  },
+  "bulk_reread": {
+    "files": 200,
+    "bytes": 108229,
+    "ms": 2.4,
+    "MBps": 45.1
+  }
+}

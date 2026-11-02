@@ -18,7 +18,12 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 export PIP_DISABLE_PIP_VERSION_CHECK="${PIP_DISABLE_PIP_VERSION_CHECK:-1}"
-export npm_config_cache="${npm_config_cache:-${NPM_CONFIG_CACHE:-$ROOT/.npm-cache}}"
+
+# pnpm 是本仓库唯一支持的包管理器（frontend/package.json 固定 packageManager）。
+# 共享脚本把 pnpm 的 store 与运行时锁留在检出目录内，避免只读的用户级目录。
+# shellcheck source=scripts/pnpm-env.sh
+. "$ROOT/scripts/pnpm-env.sh"
+primer_pnpm_env "$ROOT"
 
 log() { printf '==> %s\n' "$*"; }
 warn() { printf '==> [WARN] %s\n' "$*" >&2; }
@@ -31,13 +36,24 @@ try() {
   fi
 }
 
-log "Installing system packages (git / build toolchain / node)"
+log "Installing system packages (git / build toolchain / node / pnpm)"
 if command -v apt-get >/dev/null 2>&1; then
   apt-get update -qq
+  # 不装发行版的 nodejs/npm：版本过低，满足不了 frontend/package.json 的
+  # engines，也装不了 pnpm 12。改用官方 Node 26 LTS 归档。
   apt-get install -y -qq --no-install-recommends \
-    build-essential ca-certificates curl git nodejs npm unzip \
+    build-essential ca-certificates curl git libatomic1 unzip xz-utils \
     >/dev/null
   rm -rf /var/lib/apt/lists/*
+fi
+NODE_VERSION="${PRIMER_CI_NODE_VERSION:-v26.13.0}"
+if ! command -v node >/dev/null 2>&1 || [ "$(node --version 2>/dev/null)" != "$NODE_VERSION" ] || \
+   ! command -v pnpm >/dev/null 2>&1 || [ "$(pnpm --version 2>/dev/null)" != "12.14.0" ]; then
+  log "Installing Node $NODE_VERSION and pnpm 12.14.0"
+  curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-linux-x64.tar.xz" -o /tmp/node.tar.xz
+  tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1
+  export PATH="/usr/local/bin:$PATH"
+  npm install -g pnpm@12.14.0
 fi
 
 log "Creating the workspace virtualenv (.venv)"
@@ -82,7 +98,7 @@ PY
 log "Building the frontend bundle"
 # 前端产物缺失时后端仍可启动（只是没有静态页面），因此这一步失败只告警。
 if [[ ! -f primer3/web_assets/index.html ]]; then
-  if try bash -c 'cd frontend && npm ci --no-audit --no-fund && npm run build'; then
+  if try bash -c 'cd frontend && pnpm install --frozen-lockfile && pnpm run build'; then
     try node scripts/sync-web-assets.mjs || true
   else
     warn "前端产物未生成；预览页可能只提供 API 文档"

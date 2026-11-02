@@ -1,0 +1,416 @@
+{
+  "stage": "stage2",
+  "generated_at": "2026-10-19T20:04:10+0800",
+  "baseline_commit": "b353a19",
+  "genome_id": "6677d43f675e9b45c5fb75c1716d1fab3c0f663ca4dcbd040ffc3fbf2fcf994f",
+  "modes": {
+    "default": "PRIMER_GENE_CDS_MAX_IN_MEMORY_CDS_ROWS unset -> 500000",
+    "two-pass": "PRIMER_GENE_CDS_MAX_IN_MEMORY_CDS_ROWS=0 (always the bounded path)",
+    "single-pass": "PRIMER_GENE_CDS_MAX_IN_MEMORY_CDS_ROWS=100000000"
+  },
+  "process_isolation": "one bench_large_cds.py process per (gene, mode); no shared state",
+  "genes": [
+    "SYNPROBE01",
+    "SYNPROBE02",
+    "SYNPROBE03",
+    "SYNPROBE04",
+    "SYNPROBE05"
+  ],
+  "rows": [
+    {
+      "gene": "SYNPROBE01",
+      "probe": {
+        "seqid": "chr1",
+        "strand": "+",
+        "transcripts": [
+          "SYNPROBE01_T001"
+        ],
+        "transcript_cds_rows": [
+          6
+        ],
+        "transcript_cds_length": [
+          720
+        ],
+        "gene_parented_cds_rows": 0,
+        "gene_interval": [
+          1000061,
+          1001313
+        ]
+      },
+      "annotation_scans": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 1
+      },
+      "memory_path": {
+        "default": "two_pass",
+        "two-pass": "two_pass",
+        "single-pass": "single_pass"
+      },
+      "fasta_sha256": {
+        "default": "8d900979a46d4b2114aa7330d1b8857f03c4fc7a866d0080a348b4fd0f8ccf68",
+        "two-pass": "8d900979a46d4b2114aa7330d1b8857f03c4fc7a866d0080a348b4fd0f8ccf68",
+        "single-pass": "8d900979a46d4b2114aa7330d1b8857f03c4fc7a866d0080a348b4fd0f8ccf68"
+      },
+      "sequence_sha256": {
+        "default": "2d7a4ea580d0ef9e8d7a88a35098b91546a4c57b88ff27fda0d2f59a6a9766e0",
+        "two-pass": "2d7a4ea580d0ef9e8d7a88a35098b91546a4c57b88ff27fda0d2f59a6a9766e0",
+        "single-pass": "2d7a4ea580d0ef9e8d7a88a35098b91546a4c57b88ff27fda0d2f59a6a9766e0"
+      },
+      "payload_sha256": {
+        "default": "a36733e4b167341e510a5b4d292dc2427452a9dbf1428e6ecdc7a75df6ee4e98",
+        "two-pass": "a36733e4b167341e510a5b4d292dc2427452a9dbf1428e6ecdc7a75df6ee4e98",
+        "single-pass": "a36733e4b167341e510a5b4d292dc2427452a9dbf1428e6ecdc7a75df6ee4e98"
+      },
+      "identical_fasta": true,
+      "identical_sequence": true,
+      "identical_payload": true,
+      "transcript_id": {
+        "default": "SYNPROBE01_T001",
+        "two-pass": "SYNPROBE01_T001",
+        "single-pass": "SYNPROBE01_T001"
+      },
+      "length": {
+        "default": 720,
+        "two-pass": 720,
+        "single-pass": 720
+      },
+      "segments": {
+        "default": 6,
+        "two-pass": 6,
+        "single-pass": 6
+      },
+      "transcript_count": {
+        "default": 1,
+        "two-pass": 1,
+        "single-pass": 1
+      },
+      "errors": {
+        "default": null,
+        "two-pass": null,
+        "single-pass": null
+      }
+    },
+    {
+      "gene": "SYNPROBE02",
+      "probe": {
+        "seqid": "chr2",
+        "strand": "-",
+        "transcripts": [
+          "SYNPROBE02_T001",
+          "SYNPROBE02_T002",
+          "SYNPROBE02_T003"
+        ],
+        "transcript_cds_rows": [
+          40,
+          38,
+          20
+        ],
+        "transcript_cds_length": [
+          12960,
+          11856,
+          5250
+        ],
+        "gene_parented_cds_rows": 0,
+        "gene_interval": [
+          999890,
+          1040209
+        ]
+      },
+      "annotation_scans": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 1
+      },
+      "memory_path": {
+        "default": "two_pass",
+        "two-pass": "two_pass",
+        "single-pass": "single_pass"
+      },
+      "fasta_sha256": {
+        "default": "07dc8994fdad3340997529b4853ceee992cdd00a1aa12c6ab44750c2724b8a5d",
+        "two-pass": "07dc8994fdad3340997529b4853ceee992cdd00a1aa12c6ab44750c2724b8a5d",
+        "single-pass": "07dc8994fdad3340997529b4853ceee992cdd00a1aa12c6ab44750c2724b8a5d"
+      },
+      "sequence_sha256": {
+        "default": "42b90330de9c8096a4113b388ec7c0ada1200854571b84ec7ad774ca1d09c635",
+        "two-pass": "42b90330de9c8096a4113b388ec7c0ada1200854571b84ec7ad774ca1d09c635",
+        "single-pass": "42b90330de9c8096a4113b388ec7c0ada1200854571b84ec7ad774ca1d09c635"
+      },
+      "payload_sha256": {
+        "default": "893d00374943bf64f30ca6faec4550d3313c0cc4f81e2380a81a7ee8a1ec0b36",
+        "two-pass": "893d00374943bf64f30ca6faec4550d3313c0cc4f81e2380a81a7ee8a1ec0b36",
+        "single-pass": "893d00374943bf64f30ca6faec4550d3313c0cc4f81e2380a81a7ee8a1ec0b36"
+      },
+      "identical_fasta": true,
+      "identical_sequence": true,
+      "identical_payload": true,
+      "transcript_id": {
+        "default": "SYNPROBE02_T001",
+        "two-pass": "SYNPROBE02_T001",
+        "single-pass": "SYNPROBE02_T001"
+      },
+      "length": {
+        "default": 12960,
+        "two-pass": 12960,
+        "single-pass": 12960
+      },
+      "segments": {
+        "default": 40,
+        "two-pass": 40,
+        "single-pass": 40
+      },
+      "transcript_count": {
+        "default": 3,
+        "two-pass": 3,
+        "single-pass": 3
+      },
+      "errors": {
+        "default": null,
+        "two-pass": null,
+        "single-pass": null
+      }
+    },
+    {
+      "gene": "SYNPROBE03",
+      "probe": {
+        "seqid": "chr3",
+        "strand": "+",
+        "transcripts": [
+          "SYNPROBE03_T001",
+          "SYNPROBE03_T002",
+          "SYNPROBE03_T003",
+          "SYNPROBE03_T004"
+        ],
+        "transcript_cds_rows": [
+          31,
+          30,
+          12,
+          8
+        ],
+        "transcript_cds_length": [
+          4495,
+          4305,
+          2010,
+          1476
+        ],
+        "gene_parented_cds_rows": 5,
+        "gene_interval": [
+          999924,
+          1020553
+        ]
+      },
+      "annotation_scans": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 1
+      },
+      "memory_path": {
+        "default": "two_pass",
+        "two-pass": "two_pass",
+        "single-pass": "single_pass"
+      },
+      "fasta_sha256": {
+        "default": "1d5bccf6658848cd6c9da70292b16c5847324049a18cf7fdd89fc210afb06cf9",
+        "two-pass": "1d5bccf6658848cd6c9da70292b16c5847324049a18cf7fdd89fc210afb06cf9",
+        "single-pass": "1d5bccf6658848cd6c9da70292b16c5847324049a18cf7fdd89fc210afb06cf9"
+      },
+      "sequence_sha256": {
+        "default": "e06feb9948fc5fdf90884e2c4875f02a5c885588338ca34385f65360a767638f",
+        "two-pass": "e06feb9948fc5fdf90884e2c4875f02a5c885588338ca34385f65360a767638f",
+        "single-pass": "e06feb9948fc5fdf90884e2c4875f02a5c885588338ca34385f65360a767638f"
+      },
+      "payload_sha256": {
+        "default": "a4a2f0c230217ffd935c46e5d69ba4880f37f44cc15baef3ec1d2c9ec33ba467",
+        "two-pass": "a4a2f0c230217ffd935c46e5d69ba4880f37f44cc15baef3ec1d2c9ec33ba467",
+        "single-pass": "a4a2f0c230217ffd935c46e5d69ba4880f37f44cc15baef3ec1d2c9ec33ba467"
+      },
+      "identical_fasta": true,
+      "identical_sequence": true,
+      "identical_payload": true,
+      "transcript_id": {
+        "default": "SYNPROBE03_T001",
+        "two-pass": "SYNPROBE03_T001",
+        "single-pass": "SYNPROBE03_T001"
+      },
+      "length": {
+        "default": 4495,
+        "two-pass": 4495,
+        "single-pass": 4495
+      },
+      "segments": {
+        "default": 31,
+        "two-pass": 31,
+        "single-pass": 31
+      },
+      "transcript_count": {
+        "default": 5,
+        "two-pass": 5,
+        "single-pass": 5
+      },
+      "errors": {
+        "default": null,
+        "two-pass": null,
+        "single-pass": null
+      }
+    },
+    {
+      "gene": "SYNPROBE04",
+      "probe": {
+        "seqid": "scaffold2",
+        "strand": "-",
+        "transcripts": [
+          "SYNPROBE04_T001",
+          "SYNPROBE04_T002"
+        ],
+        "transcript_cds_rows": [
+          9,
+          7
+        ],
+        "transcript_cds_length": [
+          1071,
+          756
+        ],
+        "gene_parented_cds_rows": 0,
+        "gene_interval": [
+          999890,
+          1003608
+        ]
+      },
+      "annotation_scans": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 1
+      },
+      "memory_path": {
+        "default": "two_pass",
+        "two-pass": "two_pass",
+        "single-pass": "single_pass"
+      },
+      "fasta_sha256": {
+        "default": "31e5523771d4525957e2d24cde66d5ea689e89012429ae6fea193689d160e589",
+        "two-pass": "31e5523771d4525957e2d24cde66d5ea689e89012429ae6fea193689d160e589",
+        "single-pass": "31e5523771d4525957e2d24cde66d5ea689e89012429ae6fea193689d160e589"
+      },
+      "sequence_sha256": {
+        "default": "ef8dcd3ae76d04c5d476a2c1797d131e7b77358e43675113eb498b7dd77d221e",
+        "two-pass": "ef8dcd3ae76d04c5d476a2c1797d131e7b77358e43675113eb498b7dd77d221e",
+        "single-pass": "ef8dcd3ae76d04c5d476a2c1797d131e7b77358e43675113eb498b7dd77d221e"
+      },
+      "payload_sha256": {
+        "default": "8f845444a2f0fde87b1b04936751dd98b0f1c5e395c8ea1046616419b892e85c",
+        "two-pass": "8f845444a2f0fde87b1b04936751dd98b0f1c5e395c8ea1046616419b892e85c",
+        "single-pass": "8f845444a2f0fde87b1b04936751dd98b0f1c5e395c8ea1046616419b892e85c"
+      },
+      "identical_fasta": true,
+      "identical_sequence": true,
+      "identical_payload": true,
+      "transcript_id": {
+        "default": "SYNPROBE04_T001",
+        "two-pass": "SYNPROBE04_T001",
+        "single-pass": "SYNPROBE04_T001"
+      },
+      "length": {
+        "default": 1071,
+        "two-pass": 1071,
+        "single-pass": 1071
+      },
+      "segments": {
+        "default": 9,
+        "two-pass": 9,
+        "single-pass": 9
+      },
+      "transcript_count": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 2
+      },
+      "errors": {
+        "default": null,
+        "two-pass": null,
+        "single-pass": null
+      }
+    },
+    {
+      "gene": "SYNPROBE05",
+      "probe": {
+        "seqid": "scaffold1",
+        "strand": "+",
+        "transcripts": [
+          "SYNPROBE05_T001",
+          "SYNPROBE05_T002"
+        ],
+        "transcript_cds_rows": [
+          12,
+          12
+        ],
+        "transcript_cds_length": [
+          1914,
+          1914
+        ],
+        "gene_parented_cds_rows": 0,
+        "gene_interval": [
+          999948,
+          1006499
+        ]
+      },
+      "annotation_scans": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 1
+      },
+      "memory_path": {
+        "default": "two_pass",
+        "two-pass": "two_pass",
+        "single-pass": "single_pass"
+      },
+      "fasta_sha256": {
+        "default": "cc8ca35e5c4e444462345e6524a0bd7d11521bf7c2c015ab238575f72df84425",
+        "two-pass": "cc8ca35e5c4e444462345e6524a0bd7d11521bf7c2c015ab238575f72df84425",
+        "single-pass": "cc8ca35e5c4e444462345e6524a0bd7d11521bf7c2c015ab238575f72df84425"
+      },
+      "sequence_sha256": {
+        "default": "dbb82496f12cb9a9deb820988efb86e52b27ecfbee9a3c1b96b27c603abb7407",
+        "two-pass": "dbb82496f12cb9a9deb820988efb86e52b27ecfbee9a3c1b96b27c603abb7407",
+        "single-pass": "dbb82496f12cb9a9deb820988efb86e52b27ecfbee9a3c1b96b27c603abb7407"
+      },
+      "payload_sha256": {
+        "default": "bdfa997c936ba04e8bde3b0da64f8d41eb290904281edf71dfac06deb488e108",
+        "two-pass": "bdfa997c936ba04e8bde3b0da64f8d41eb290904281edf71dfac06deb488e108",
+        "single-pass": "bdfa997c936ba04e8bde3b0da64f8d41eb290904281edf71dfac06deb488e108"
+      },
+      "identical_fasta": true,
+      "identical_sequence": true,
+      "identical_payload": true,
+      "transcript_id": {
+        "default": "SYNPROBE05_T001",
+        "two-pass": "SYNPROBE05_T001",
+        "single-pass": "SYNPROBE05_T001"
+      },
+      "length": {
+        "default": 1914,
+        "two-pass": 1914,
+        "single-pass": 1914
+      },
+      "segments": {
+        "default": 12,
+        "two-pass": 12,
+        "single-pass": 12
+      },
+      "transcript_count": {
+        "default": 2,
+        "two-pass": 2,
+        "single-pass": 2
+      },
+      "errors": {
+        "default": null,
+        "two-pass": null,
+        "single-pass": null
+      }
+    }
+  ],
+  "all_identical": true,
+  "default_take_two_pass_everywhere": true,
+  "failed_runs": [],
+  "elapsed_s": 186.9
+}

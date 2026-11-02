@@ -1,0 +1,118 @@
+{
+  "fingerprint": {
+    "python": "3.14.8",
+    "python_build": "main",
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+    "kernel": "7.0.0-38-generic",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "cpu_count_logical": 256,
+    "mem_total": "1051887600 kB",
+    "scratch_fs_type": "ext2/ext3",
+    "measured_at": "2026-10-18T00:49:23+0800",
+    "git_head": "0d7c117"
+  },
+  "target": "5_annotation_window_queries",
+  "synthetic": true,
+  "repeats": 30,
+  "cache_note": "warm: fixture files were written in this process; OS page cache NOT dropped",
+  "levels": {
+    "10000": {
+      "features": 10000,
+      "partition_bytes_on_disk": 2294867,
+      "service_cache_miss_ms": 59.08,
+      "service_cache_miss_rchar_bytes": 2295399,
+      "page_50_features": {
+        "latency_ms": {
+          "n": 30,
+          "unit": "ms",
+          "p50": 5.2699,
+          "p95": 5.4278,
+          "min": 5.16,
+          "max": 5.4618,
+          "mean": 5.2791
+        },
+        "payload_bytes": 15283,
+        "total_features": 10000
+      },
+      "windows": {
+        "10kb": {
+          "latency_ms": {
+            "n": 30,
+            "unit": "ms",
+            "p50": 2.2482,
+            "p95": 2.4494,
+            "min": 2.0556,
+            "max": 2.5093,
+            "mean": 2.2273
+          },
+          "payload_bytes": 15281,
+          "features_returned": 50
+        },
+        "50kb": {
+          "latency_ms": {
+            "n": 30,
+            "unit": "ms",
+            "p50": 2.3002,
+            "p95": 2.4206,
+            "min": 2.1844,
+            "max": 2.4465,
+            "mean": 2.3115
+          },
+          "payload_bytes": 76565,
+          "features_returned": 250
+        }
+      },
+      "direct_partition_load_ms": 23.79,
+      "partition_feature_count": 10000
+    },
+    "50000": {
+      "features": 50000,
+      "partition_bytes_on_disk": 11561541,
+      "service_cache_miss_ms": 331.15,
+      "service_cache_miss_rchar_bytes": 11562082,
+      "page_50_features": {
+        "latency_ms": {
+          "n": 30,
+          "unit": "ms",
+          "p50": 23.9489,
+          "p95": 25.8714,
+          "min": 23.5517,
+          "max": 26.6436,
+          "mean": 24.2044
+        },
+        "payload_bytes": 15284,
+        "total_features": 50000
+      },
+      "windows": {
+        "10kb": {
+          "latency_ms": {
+            "n": 30,
+            "unit": "ms",
+            "p50": 8.0002,
+            "p95": 8.1118,
+            "min": 7.9133,
+            "max": 8.3646,
+            "mean": 8.0113
+          },
+          "payload_bytes": 15281,
+          "features_returned": 50
+        },
+        "50kb": {
+          "latency_ms": {
+            "n": 30,
+            "unit": "ms",
+            "p50": 8.1474,
+            "p95": 8.3482,
+            "min": 8.0544,
+            "max": 8.3517,
+            "mean": 8.1614
+          },
+          "payload_bytes": 76565,
+          "features_returned": 250
+        }
+      },
+      "direct_partition_load_ms": 111.49,
+      "partition_feature_count": 50000
+    }
+  }
+}

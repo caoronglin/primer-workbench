@@ -106,30 +106,36 @@ describe("app shell navigation accessibility", () => {
     expect(await findA11yViolations(container)).toEqual([])
   })
 
-  it("moves the archived methylation entry into the collapsed history section", async () => {
+  it("keeps the workspaces in the primary list and folds only the archived page away", async () => {
     const { container } = render(withLanguage("zh", <Sidebar activeView="primer-design" />))
 
-    // The primary list must not contain the archived entry...
+    // The primary list is the list of things the user came here to do, so the
+    // cloning check and the synthesis optimisation are part of it.
     const primaryList = container.querySelector("nav > ul")
+    for (const label of ["克隆检查", "合成优化"]) {
+      expect(primaryList?.textContent).toContain(label)
+    }
+    // The archived experimental page stays out of it...
     expect(primaryList?.textContent).not.toContain("甲基化引物（实验）")
-    // ...but the history section exposes it behind a collapsed <details>.
-    const archive = container.querySelector('[data-testid="nav-archive"]')
-    expect(archive).toBeTruthy()
-    expect(archive?.hasAttribute("open")).toBe(false)
-    expect(archive?.textContent).toContain("历史记录")
-    expect(archive?.textContent).toContain("甲基化引物（实验）")
+    // ...behind a collapsed <details> that keeps its bookmark working.
+    const other = container.querySelector('[data-testid="nav-other"]')
+    expect(other).toBeTruthy()
+    expect(other?.querySelector("details")?.hasAttribute("open")).toBe(false)
+    expect(other?.textContent).toContain("其他功能")
+    expect(other?.textContent).toContain("甲基化引物（实验）")
+    expect(other?.textContent).not.toContain("克隆检查")
 
-    fireEvent.click(screen.getByText("历史记录"))
-    expect(container.querySelector('[data-testid="nav-archive"]')?.hasAttribute("open")).toBe(true)
+    fireEvent.click(screen.getByText("其他功能"))
+    expect(container.querySelector('[data-testid="nav-other-group"]')?.hasAttribute("open")).toBe(true)
     expect(screen.getByRole("button", { name: "甲基化引物（实验）" })).toBeTruthy()
     expect(await findA11yViolations(container)).toEqual([])
   })
 
-  it("auto-opens the history section when the archived view is active", async () => {
+  it("auto-opens the other section when one of its views is active", async () => {
     const { container } = render(withLanguage("zh", <Sidebar activeView="methylation" />))
 
-    const archive = container.querySelector('[data-testid="nav-archive"]')
-    expect(archive?.hasAttribute("open")).toBe(true)
+    const other = container.querySelector('[data-testid="nav-other-group"]')
+    expect(other?.hasAttribute("open")).toBe(true)
     expect(screen.getByRole("button", { name: "甲基化引物（实验）" }).getAttribute("aria-current")).toBe("page")
     expect(await findA11yViolations(container)).toEqual([])
   })
@@ -151,15 +157,30 @@ describe("app shell navigation accessibility", () => {
     expect(await findA11yViolations(expanded.container)).toEqual([])
   })
 
+  it("offers a keyboard skip link to the scrollable content area", async () => {
+    setLocation("/#/thermo")
+    const { container } = render(withLanguage("en", <App />))
+    expect(screen.getByRole("link", { name: "Skip to main content" }).getAttribute("href")).toBe("#workbench-main")
+    const main = container.querySelector("main#workbench-main")
+    expect(main).toBeTruthy()
+    fireEvent.click(screen.getByRole("link", { name: "Skip to main content" }))
+    expect(document.activeElement).toBe(main)
+    expect(readHashView()).toBe("thermo")
+    expect(await findA11yViolations(container)).toEqual([])
+  })
+
   it("starts with the sidebar collapsed and can expand it", async () => {
     window.innerWidth = 1280
     setLocation("/#/primer-design")
     const { container } = render(withLanguage("zh", <App />))
 
-    // Collapsed default: icon-only rail (labels are not rendered, the buttons
-    // keep their accessible names) and the header offers "展开导航栏".
+    // Collapsed default: icon-only rail. The label is not set as visible text,
+    // it rides along on the tooltip that appears on hover — jsdom applies no
+    // CSS, so the tooltip's own visibility cannot be asserted here, which is
+    // why the contract under test is the rail width plus the tooltip name.
     expect(container.querySelector('[data-sidebar="true"]')?.className).toContain("w-14")
-    expect(screen.queryByText("特异性检查")).toBeNull()
+    expect(container.querySelector('nav a, nav button')?.className).toBeTruthy()
+    expect(screen.getByRole("button", { name: "特异性检查" }).getAttribute("data-tooltip")).toBe("特异性检查")
     expect(screen.getByRole("button", { name: "展开导航栏" })).toBeTruthy()
 
     fireEvent.click(screen.getByRole("button", { name: "展开导航栏" }))
@@ -167,7 +188,29 @@ describe("app shell navigation accessibility", () => {
     expect(container.querySelector('[data-sidebar="true"]')?.className).toContain("w-56")
   })
 
-  it("keeps the mobile close control, status rail, and jobs link reachable at 320px", async () => {
+  it("does not inherit an open mobile drawer when a desktop window becomes narrow", async () => {
+    window.innerWidth = 1280
+    setLocation("/#/thermo")
+    render(withLanguage("zh", <App />))
+    await screen.findByText("Thermo shell fixture")
+    window.innerWidth = 375
+    fireEvent(window, new Event("resize"))
+    expect(screen.queryByRole("button", { name: "关闭导航" })).toBeNull()
+  })
+
+  it("opens the narrow drawer only on demand and closes it after navigation", async () => {
+    window.innerWidth = 375
+    setLocation("/#/thermo")
+    render(withLanguage("zh", <App />))
+    await screen.findByText("Thermo shell fixture")
+    expect(screen.queryByRole("button", { name: "关闭导航" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "切换导航栏" }))
+    expect(screen.getByRole("button", { name: "关闭导航" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "热力学检查" }))
+    await waitFor(() => expect(screen.queryByRole("button", { name: "关闭导航" })).toBeNull())
+  })
+
+  it("keeps the mobile close control reachable at 320px", async () => {
     window.innerWidth = 320
     setLocation("/#/thermo")
     const { container } = render(withLanguage("zh", <App />))
@@ -175,11 +218,7 @@ describe("app shell navigation accessibility", () => {
     fireEvent.click(screen.getByRole("button", { name: "切换导航栏" }))
     expect(await screen.findByRole("button", { name: "关闭导航" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "热力学检查" }).getAttribute("aria-current")).toBe("page")
-    expect(screen.getByRole("link", { name: "任务历史" })).toBeTruthy()
 
-    const statusRail = screen.getByRole("group", { name: "软件组件状态" })
-    statusRail.focus()
-    expect(document.activeElement).toBe(statusRail)
     expect(await findA11yViolations(container)).toEqual([])
 
     fireEvent.click(screen.getByRole("button", { name: "关闭导航" }))

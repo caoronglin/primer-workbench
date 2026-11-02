@@ -1,0 +1,27 @@
+{
+  "machine": "rlcao-ubuntu",
+  "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+  "python": "3.14.6",
+  "dataset_sha256": "502ce765e89f1bddeaaf085ecea584f5d247c247fa89db3f020a3225a4981aa6",
+  "annotation_bytes": 3117944,
+  "rows": 20001,
+  "warmups": 1,
+  "samples": 10,
+  "milliseconds": [
+    1280.1292189978994,
+    1258.6321629933082,
+    1270.1045919966418,
+    1216.5751959983027,
+    1221.4983419980854,
+    1325.9184320049826,
+    1300.8083750028163,
+    1229.1304800019134,
+    1200.8932339958847,
+    1204.0031509968685
+  ],
+  "p50_ms": 1243.8813214976108,
+  "p95_ms": 1325.9184320049826,
+  "p95_method": "nearest rank ceil(0.95*n)",
+  "tracemalloc_peak_bytes": 4331359,
+  "scope": "synthetic local file; warm OS cache; target CDS only; not whole-genome extraction benchmark"
+}

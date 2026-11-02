@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import {
   Search,
   CheckCircle2,
@@ -55,7 +55,22 @@ function dgColorClass(dg) {
   return "text-destructive"
 }
 
-const QUALITY_STATUS_LABELS = new Set(["pass", "good", "moderate", "missing", "excellent", "ideal", "acceptable", "borderline", "poor", "warning", "high", "fail"])
+/**
+ * Color coding for the 3' end-stability risk. Only a screened-and-clean
+ * `pass` may look good: `unknown` (the engine could not compute the value,
+ * e.g. a failed Primer3 call or a single unavailable side) and any
+ * unrecognised token are rendered neutrally with the existing
+ * `--color-muted-foreground` token. Unavailable evidence must never look like
+ * a pass (AGENTS.md evidence-honesty rule).
+ */
+function endStabilityRiskClass(risk) {
+  if (risk === "high") return "text-destructive"
+  if (risk === "warning") return "text-warning"
+  if (risk === "pass") return "text-success"
+  return "text-muted-foreground"
+}
+
+const QUALITY_STATUS_LABELS = new Set(["pass", "good", "moderate", "missing", "excellent", "ideal", "acceptable", "borderline", "poor", "warning", "high", "fail", "unknown"])
 
 function localizeQualityLabel(t, label) {
   if (!label) return label
@@ -103,6 +118,10 @@ function formatDg(v) {
 }
 
 function formatPositiveDg(v) {
+  // Number(null) === 0, so an explicit null from the backend ("measurement
+  // failed") must short-circuit to the em dash. Otherwise unavailable evidence
+  // renders as a measured-looking "+0.00 kcal/mol".
+  if (v == null || v === "") return "—"
   const value = Number(v)
   if (!Number.isFinite(value)) return "—"
   return `+${Math.abs(value).toFixed(2)} kcal/mol`
@@ -286,7 +305,10 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
   const [rightSeq, setRightSeq] = useState(initialRight || "")
   const [mvConc, setMvConc] = useState(50)
   const [dvConc, setDvConc] = useState(1.5)
-  const [dntpConc, setDntpConc] = useState(0.6)
+  // Empty means "leave it to the engine default": the backend default depends on
+  // PRIMER_LEGACY_DNTP (0.25, or 0.6 when the legacy switch is on), so the page
+  // must not hard-code either value. Omitting the field keeps that switch live.
+  const [dntpConc, setDntpConc] = useState("")
   const [dnaConc, setDnaConc] = useState(50)
   const [tempC, setTempC] = useState(37)
   const [annealingTempC, setAnnealingTempC] = useState(-10)
@@ -309,6 +331,8 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
 
   const qualityMutation = useQualityAnalyze()
   const exportMutation = useAnalysisExport()
+  const autoAnalyzedRef = useRef(false)
+  const pendingAutoAnalyzeRef = useRef(false)
 
   // Read from sessionStorage if navigated from ResultsPanel
   useEffect(() => {
@@ -321,6 +345,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
         if (data.right) setRightSeq(data.right)
         if (data.mismatch_rate != null) setMismatchPercent(Number(data.mismatch_rate) * 100)
         sessionStorage.removeItem("primer3-quality-review")
+        if (data.left && data.right) pendingAutoAnalyzeRef.current = true
       }
     } catch { /* ignore */ }
   }, [initialLeft, initialRight])
@@ -329,6 +354,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
   useEffect(() => {
     if (initialLeft) setLeftSeq(initialLeft)
     if (initialRight) setRightSeq(initialRight)
+    if (initialLeft && initialRight) pendingAutoAnalyzeRef.current = true
   }, [initialLeft, initialRight])
 
   const loading = qualityMutation.isPending
@@ -350,7 +376,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
          right_sequence: r,
          mv_conc: Number(mvConc),
          dv_conc: Number(dvConc),
-         dntp_conc: Number(dntpConc),
+         dntp_conc: dntpConc === "" ? undefined : Number(dntpConc),
          dna_conc: Number(dnaConc),
          temp_c: Number(tempC),
          annealing_temp_c: Number(annealingTempC),
@@ -373,6 +399,22 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
       console.error("Quality analysis failed:", err)
     }
   }
+
+  // Auto-run the analysis when primers were handed off from the results panel
+  // (sessionStorage) or passed via props, exactly once. StrictMode remounts and
+  // unrelated re-renders must not queue a second request.
+  useEffect(() => {
+    if (autoAnalyzedRef.current || !pendingAutoAnalyzeRef.current) return
+    const hasLeft = leftSeq.replace(/\s/g, "").length >= 10
+    const hasRight = rightSeq.replace(/\s/g, "").length >= 10
+    if (!hasLeft || !hasRight) return
+    autoAnalyzedRef.current = true
+    pendingAutoAnalyzeRef.current = false
+    handleAnalyze()
+    // handleAnalyze closes over the current form state and changes every render;
+    // the refs above already guarantee a single invocation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leftSeq, rightSeq])
 
   async function handleExport() {
     if (!result) return
@@ -454,7 +496,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
                 </div>
                 <div className="grid gap-1">
                   <Label htmlFor="quality-dntp-conc" className="text-xs">{t("thermo.dntpConc")}</Label>
-                  <Input id="quality-dntp-conc" type="number" step="0.1" value={dntpConc} onChange={(e) => setDntpConc(e.target.value)} />
+                  <Input id="quality-dntp-conc" type="number" step="0.1" value={dntpConc} placeholder={t("quality.notProvided")} onChange={(e) => setDntpConc(e.target.value)} />
                 </div>
                 <div className="grid gap-1">
                   <Label htmlFor="quality-dna-conc" className="text-xs">{t("thermo.dnaConc")}</Label>
@@ -634,7 +676,7 @@ export default function QualityReviewPage({ initialLeft, initialRight }) {
                       </div>
                       <div>
                         <div className="text-xs text-muted-foreground">{t("quality.endStability")}</div>
-                        <div className={cn("font-mono font-semibold", result.thermodynamics.end_stability_risk === "high" ? "text-destructive" : result.thermodynamics.end_stability_risk === "warning" ? "text-warning" : "text-success")}>
+                        <div className={cn("font-mono font-semibold", endStabilityRiskClass(result.thermodynamics.end_stability_risk))}>
                           {`L: ${formatPositiveDg(endEnergy(result.thermodynamics, "left"))} / R: ${formatPositiveDg(endEnergy(result.thermodynamics, "right"))}`}
                         </div>
                         <div className="text-xs text-muted-foreground">{result.thermodynamics.end_stability_risk || "unknown"} · {t("quality.endStabilityThreshold")}</div>

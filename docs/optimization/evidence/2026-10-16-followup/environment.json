@@ -1,0 +1,35 @@
+{
+  "python": "3.14.6",
+  "source_sha256": {
+    "primer3/web/services/cloning_service.py": "8bda67d8b0b99b168df62ddc2aec14b2ae38e3e54784248e580cf11d26187402",
+    "primer3/web/genome/fasta_stream.py": "c69118560a850caae869166f91a0f05771816d739da77e1d8ae7b5d871df85ce",
+    "tests/test_cloning_digest.py": "e0d02791cfa9a0aabd78a6e10668ea398ce094c033e28682a479f60fe34be2f6",
+    "tests/test_fasta_indexer.py": "e5f60faa85e329e33d3fa62a85b60bda6c88c9a74a5c79c0c215e92b5d820996"
+  },
+  "verification": {
+    "focused_exit": 0,
+    "backend_exit": 0,
+    "ruff_exit": 0,
+    "stream_benchmark_exit": 0,
+    "large_http_exit": 0,
+    "live_cloning_exit": 0,
+    "blast_supplement_exit": 0,
+    "package_build_exit": 0,
+    "verify_wheel_exit": 0,
+    "verify_sdist_exit": 0,
+    "package_content_exit": 0,
+    "wheel_smoke_exit": 0,
+    "asset_reconciliation_exit": 0
+  },
+  "dependencies": {
+    "fastapi": "0.141.1",
+    "starlette": "1.8.0",
+    "pandas": "2.3.3",
+    "pydantic": "2.13.4",
+    "uvicorn": "0.52.3",
+    "pytest": "9.1.1",
+    "ruff": "0.17.1",
+    "build": "1.6.1",
+    "biopython": "1.88"
+  }
+}

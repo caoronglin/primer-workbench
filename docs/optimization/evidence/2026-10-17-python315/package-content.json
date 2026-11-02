@@ -1,0 +1,12 @@
+{
+  "compared_files": 46,
+  "byte_identical_in_both_archives": true,
+  "extensions": [
+    "primer3/p3helpers.cpython-315-x86_64-linux-gnu.so",
+    "primer3/thermoanalysis.cpython-315-x86_64-linux-gnu.so"
+  ],
+  "artifacts_sha256": {
+    "primer_web-3.9.0-cp315-cp315-linux_x86_64.whl": "c961e90f79b83ad735239cb1cd13ab4b9d1cdae37441efe1ef1fdafbc5673f63",
+    "primer_web-3.9.0.tar.gz": "c7742fa1d02091a04507c6b650c5e095c074979e630dbc6e9a7da241033950ee"
+  }
+}

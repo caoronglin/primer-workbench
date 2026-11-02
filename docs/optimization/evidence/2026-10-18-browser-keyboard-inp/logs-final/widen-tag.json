@@ -1,0 +1,22 @@
+{
+  "before": {
+    "text": "10 kb",
+    "value": "10000"
+  },
+  "optionCount": 3,
+  "options": [
+    {
+      "i": 0,
+      "text": "10 kb"
+    },
+    {
+      "i": 1,
+      "text": "20 kb"
+    },
+    {
+      "i": 2,
+      "text": "50 kb"
+    }
+  ],
+  "target": "50 kb"
+}

@@ -1,0 +1,13 @@
+{
+  "runtime": "Python 3.15.0 frozen via PyInstaller 6.22.3",
+  "health_http": 200,
+  "frontend_http": 200,
+  "design_http": 200,
+  "pair_count": 3,
+  "xlsx_http": 200,
+  "xlsx_bytes": 8133,
+  "xlsx_rows": 4,
+  "primer_sequences_equal": true,
+  "specificity_requested": false,
+  "scope": "real localhost HTTP, Linux frozen smoke; not browser or cross-platform acceptance"
+}

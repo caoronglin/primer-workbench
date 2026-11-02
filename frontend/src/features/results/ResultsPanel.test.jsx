@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, cleanup } from "@testing-library/react"
 import { LanguageProvider } from "@/shared/lib/i18n"
-import ResultsPanel, { serializeDesignResult } from "./ResultsPanel"
+import ResultsPanel, { BOWTIE_ANALYSIS_STORAGE_KEY, serializeDesignResult } from "./ResultsPanel"
 import { downloadExport } from "@/shared/api/hooks"
 import { findA11yViolations } from "@/test-utils/a11y"
 
@@ -96,7 +96,11 @@ function chooseOption(trigger, optionName) {
 }
 
 describe("single-design export controls", () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    sessionStorage.clear()
+    window.location.hash = ""
+  })
   afterEach(() => cleanup())
 
   it("serializes the complete design response as readable JSON", () => {
@@ -117,9 +121,11 @@ describe("single-design export controls", () => {
     renderResults()
 
     expect(screen.getByText("Design score: 92.4")).toBeTruthy()
-    expect(screen.getByText("Template non-specificity rate")).toBeTruthy()
-    expect(screen.getByText("Forward non-specificity rate")).toBeTruthy()
-    expect(screen.getAllByText("5.00%")).toHaveLength(2)
+    expect(screen.getByText("Template mismatch rate")).toBeTruthy()
+    // This pair has no BLAST specificity evidence, so both primer cards must
+    // say "Not screened" instead of rendering a clean zero.
+    expect(screen.getAllByText("Not screened")).toHaveLength(2)
+    expect(screen.getAllByText("5.00%")).toHaveLength(1)
   })
 
   it("shows Bowtie scoring evidence on design cards", () => {
@@ -134,7 +140,10 @@ describe("single-design export controls", () => {
   })
 
   it("shows BLAST hit counts and expandable hit details", () => {
-    renderResults({ result: { ...result, pairs: [blastResultPair] } })
+    const { container } = renderResults({ result: { ...result, pairs: [blastResultPair] } })
+    // Per-primer genome specificity is shown on the always-visible primer cards.
+    expect(container.textContent).toContain("forward hits 1")
+    expect(container.textContent).toContain("reverse hits 1")
     fireEvent.click(screen.getByRole("button", { name: "More details" }))
 
     expect(screen.getByText("NCBI BLAST+ results")).toBeTruthy()
@@ -216,7 +225,7 @@ describe("single-design export controls", () => {
     expect(screen.queryByRole("button", { name: "Download results" })).toBeNull()
   })
 
-  it("collapses clear quality details by default", () => {
+  it("shows primer sequences by default and keeps thermo/evidence collapsed", () => {
     const safePair = {
       ...result.pairs[0],
       mismatch_count: 0,
@@ -231,10 +240,17 @@ describe("single-design export controls", () => {
     }
     renderResults({ result: { ...result, pairs: [safePair] } })
 
-    expect(screen.getByRole("button", { name: "More details" }).getAttribute("aria-expanded")).toBe("false")
-    // Key thermodynamics stay visible; the primer sequences do not.
+    const toggle = screen.getByRole("button", { name: "More details" })
+    expect(toggle.getAttribute("aria-expanded")).toBe("false")
+    expect(toggle.getAttribute("aria-controls")).toBeNull()
+    // Primer sequences are always visible; mismatch evidence and thermodynamics
+    // live behind the expand toggle.
+    expect(screen.getByText("ACGTACGTACGTACGTACGT")).toBeTruthy()
+    expect(screen.getByText("Template mismatch rate")).toBeTruthy()
+    expect(screen.queryByText("Compl any/end")).toBeNull()
+    fireEvent.click(toggle)
+    expect(screen.getByRole("button", { name: "Less details" }).getAttribute("aria-expanded")).toBe("true")
     expect(screen.getByText("Compl any/end")).toBeTruthy()
-    expect(screen.queryByText("ACGTACGTACGTACGTACGT")).toBeNull()
   })
 
   it("keeps medium-risk cards compact too and expands on demand", () => {
@@ -248,11 +264,14 @@ describe("single-design export controls", () => {
 
     const toggle = screen.getByRole("button", { name: "More details" })
     expect(toggle.getAttribute("aria-expanded")).toBe("false")
-    // The risk badge is visible without expanding.
+    // The risk badge and the primer sequences are visible without expanding;
+    // the thermodynamics are not.
     expect(screen.getByText("Review")).toBeTruthy()
+    expect(screen.getByText("ACGTACGTACGTACGTACGT")).toBeTruthy()
+    expect(screen.queryByText("Compl any/end")).toBeNull()
     fireEvent.click(toggle)
     expect(screen.getByRole("button", { name: "Less details" }).getAttribute("aria-expanded")).toBe("true")
-    expect(screen.getByText("ACGTACGTACGTACGTACGT")).toBeTruthy()
+    expect(screen.getByText("Compl any/end")).toBeTruthy()
   })
 
   it("falls back safely when the server sends an unknown recommendation tier", () => {
@@ -280,6 +299,25 @@ describe("single-design export controls", () => {
     fireEvent.click(toggle)
     expect(screen.getByText("Validation evidence")).toBeTruthy()
     expect(screen.getByText("Specificity evidence is missing or incomplete; this candidate is excluded from the pass group.")).toBeTruthy()
+  })
+
+  it("marks non-specific hard failures in the always-visible annotation", () => {
+    const failed = {
+      ...result.pairs[0],
+      validation_status: "fail",
+      recommendation_tier: "rejected",
+      validation: { checks: { hard_fail: true, hard_fail_reasons: ["blast_specificity_below_45"] } },
+      mismatch_rate: 0.12,
+    }
+    renderResults({ result: { ...result, pairs: [failed] } })
+
+    const note = document.querySelector('[data-specificity-note="destructive"]')
+    expect(note).toBeTruthy()
+    expect(note.className).toContain("text-destructive")
+    expect(screen.getByText("Hard fail: BLAST specificity score is below the threshold (multiple binding sites or off-target products).")).toBeTruthy()
+    expect(screen.getByText("12.00%").className).toContain("text-destructive")
+    // The former always-visible mismatch grid is collapsed.
+    expect(screen.queryByText("Template non-specificity evidence")).toBeNull()
   })
 
   it("uses the server export endpoint for XLSX when a job id exists", () => {
@@ -320,6 +358,38 @@ describe("single-design export controls", () => {
 
     fireEvent.click(cards[2])
     expect(onSelect).toHaveBeenCalledWith(2)
+  })
+
+  it("hands the candidate pair to the Bowtie 1 analysis page", () => {
+    renderResults()
+    fireEvent.click(screen.getByRole("button", { name: "Bowtie 1 analysis" }))
+
+    expect(JSON.parse(sessionStorage.getItem(BOWTIE_ANALYSIS_STORAGE_KEY))).toEqual({
+      left: "ACGTACGTACGTACGTACGT",
+      right: "TGCATGCATGCATGCATGCA",
+      genome_id: null,
+      coordinate_seqid: null,
+      coordinate_position: null,
+    })
+    expect(window.location.hash).toBe("#/specificity")
+  })
+
+  it("forwards genome context to the Bowtie handoff when the result has it", () => {
+    renderResults({
+      result: {
+        ...result,
+        genome_id: "genome-1",
+        coordinate_seqid: "chr1",
+        coordinate_position: 500,
+      },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Bowtie 1 analysis" }))
+
+    expect(JSON.parse(sessionStorage.getItem(BOWTIE_ANALYSIS_STORAGE_KEY))).toMatchObject({
+      genome_id: "genome-1",
+      coordinate_seqid: "chr1",
+      coordinate_position: 500,
+    })
   })
 })
 

@@ -8,6 +8,7 @@ afterEach(cleanup)
 const translate = (key, values = {}) => ({
   "jobs.unknownType": "Unknown type",
   "jobs.type.batchDesign": "Batch design",
+  "jobs.type.geneCdsExtract": "Extract gene CDS",
   "jobs.durationSeconds": values.count + " sec",
   "jobs.durationMinutes": values.count + " min",
   "jobs.durationMinutesSeconds": values.minutes + " min " + values.seconds + " sec",
@@ -31,6 +32,7 @@ describe("job history helpers", () => {
 
   it("translates known job types and formats unknown ones", () => {
     expect(formatJobType("batch_design", translate)).toBe("Batch design")
+    expect(formatJobType("gene_cds_extract", translate)).toBe("Extract gene CDS")
     expect(formatJobType("custom_job", translate)).toBe("custom job")
   })
 

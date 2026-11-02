@@ -1,0 +1,39 @@
+=== A2: ls -l /dev/fuse ===
+ls: cannot access '/dev/fuse': No such file or directory
+exit=2
+
+=== A2: stat /dev/fuse ===
+stat: cannot statx '/dev/fuse': No such file or directory
+exit=1
+
+=== A2: /dev/fuse in /proc/filesystems ===
+3
+	fuseblk
+nodev	fuse
+nodev	fusectl
+
+=== A2: /proc/misc (fuse) ===
+229 fuse
+exit=0
+
+=== A2: current user device access test (python open /dev/fuse) ===
+OPEN_FAIL FileNotFoundError [Errno 2] No such file or directory: '/dev/fuse'
+
+=== A2: fusermount availability ===
+/usr/bin/fusermount
+/usr/bin/fusermount3
+exit=0
+fusermount3 version: 3.18.2
+exit=0
+
+=== A2: mkfs.fuse / tmpfs mount capability ===
+/usr/bin/mount
+
+=== A2: unprivileged tmpfs mount attempt (unshare -Ur) ===
+unshare: unshare 失败: 不允许的操作
+exit=1
+
+=== A2: unprivileged fuse mount attempt (sandboxed: cannot install new pkgs) ===
+libfuse present via ctypes? try dlopen
+find_library(fuse3)= libfuse3.so.4
+find_library(fuse)= None

@@ -1,0 +1,35 @@
+{
+  "python": "3.14.6",
+  "dependencies": "../2026-10-16-followup/environment.json",
+  "source_sha256": {
+    "primer3/web/genome/fasta_stream.py": "fa9507880df137ec0cc9ae881ddd2cd24cdb236ed78ac0bc3094d8b5b7f22d7e",
+    "primer3/web/api/v1/genome.py": "17a9ea3dc508e4ecebe55e3e65c8d166fab709bfd21efe994941c66812023ed9",
+    "primer3/web/workers/executor.py": "dca0ae0e35986562fe851c0ec6152d54ce1ecd5bb63248bbc87875f2477dfb4a",
+    "tests/test_fasta_indexer.py": "8bd2f766a083f7883f4ecb7187629b5771712478ccbaaafd09c9c2434b1e73b9",
+    "tests/test_p1_upload_complete_async.py": "e5d57ea056a51dbc2a5075dfb356724bab222e7f5bf24abe89114ba118dea7f5",
+    "tests/test_upload_chunk_api.py": "7b0e65ad6688e45654bcd0cbee63a2e880ac7dcca2d7c11ee37af1eafce28109",
+    "tests/test_job_executor_scheduler.py": "b1709be418c26b706b0fd3687eafaa2a280c5ce394f7bc0de6fa4e5f05b85fda"
+  },
+  "exit_codes": {
+    "before_fix": 1,
+    "focused": 0,
+    "ruff": 0,
+    "benchmark": 0,
+    "api": 0,
+    "build": 0,
+    "verify_wheel": 0,
+    "verify_sdist": 0,
+    "package_content": 0,
+    "git_diff_check": 0,
+    "full_before_upload_race_fix": 1,
+    "upload_race_reproduction": 1,
+    "upload_race_focused": 0,
+    "ruff_final": 0,
+    "build_final": 0,
+    "verify_wheel_final": 0,
+    "verify_sdist_final": 0,
+    "package_content_final": 0,
+    "wheel_smoke": 0,
+    "full_final": 0
+  }
+}

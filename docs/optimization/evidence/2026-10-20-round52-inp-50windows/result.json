@@ -1,0 +1,1935 @@
+{
+ "generated_at": "2026-10-20 10:26:30 CST",
+ "generator": "analyze_inp.py",
+ "algorithm": {
+  "step_1": "keep Event Timing entries with interactionId > 0 (trusted input only)",
+  "step_2": "one interaction per interactionId, latency = max entry duration",
+  "step_3": "windows: new window when idle time between adjacent interactions > 4000 ms",
+  "step_4": "window value = longest interaction in the window",
+  "step_5": "CUSTOM window P98, NOT INP; nearest-rank ceil(0.98*n)",
+  "cross_check": "web-vitals v5 InteractionManager: min(len(ten longest)-1, floor(n/50)) index"
+ },
+ "environment": {
+  "generated_at": "2026-10-20T10:01:13+08:00",
+  "head_commit": "52cc21f739e7d9631c2b84e4bd8f333b6a468ea3",
+  "head_subject": "docs(evidence): round 51 real cold cache, NIC gzip crossover, >500k CDS, keyboard/repeat paging, lab INP",
+  "host": "HPC20D509",
+  "kernel": "Linux 7.0.0-38-generic",
+  "cpu_model": "AMD EPYC 7763 64-Core Processor",
+  "cpu_count": 256,
+  "mem_total_kB": 1051887600,
+  "python": "3.14.8",
+  "websockets": "17.1",
+  "chrome_binary": "/mnt/data02/T25ronglin/.agent-browser/browsers/chrome-154.0.8037.92/chrome",
+  "data_dir": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data",
+  "data_dir_resolved": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data",
+  "backend_port": 8834,
+  "web_assets_newest_mtime": "1792313685.8538560380"
+ },
+ "scenarios": [
+  {
+   "scenario": "normal-50-windows",
+   "throttle": null,
+   "interaction_phase_wall_s": 461.6,
+   "entries": {
+    "raw_event_entries": 1739,
+    "trusted_entries_interactionId_gt_0": 451,
+    "dropped_entries_without_interaction_id": 1288,
+    "longtasks": 1,
+    "longtask_max_ms": 53
+   },
+   "interactions": {
+    "count": 153,
+    "duration_ms": {
+     "n": 153,
+     "min": 16,
+     "p50": 24,
+     "p95": 40,
+     "max": 64,
+     "mean": 26.1,
+     "stdev": 8.8,
+     "non_multiple_of_8ms": 0
+    },
+    "first_start_ms": 3199.6,
+    "last_start_ms": 464427.8,
+    "active_span_s": 461.2,
+    "mean_gap_ms": 3034.4
+   },
+   "windows_idle_gap_rule": {
+    "rule": "new window when idle time (prev end -> next start) > 4000 ms",
+    "count": 80,
+    "values_ms": [
+     24,
+     32,
+     32,
+     32,
+     32,
+     24,
+     40,
+     24,
+     32,
+     24,
+     24,
+     32,
+     32,
+     32,
+     24,
+     24,
+     32,
+     16,
+     32,
+     32,
+     32,
+     24,
+     32,
+     32,
+     32,
+     32,
+     24,
+     32,
+     16,
+     32,
+     32,
+     24,
+     32,
+     16,
+     32,
+     16,
+     32,
+     24,
+     32,
+     32,
+     32,
+     16,
+     32,
+     32,
+     32,
+     24,
+     32,
+     24,
+     32,
+     32,
+     24,
+     16,
+     32,
+     24,
+     32,
+     32,
+     32,
+     32,
+     32,
+     56,
+     24,
+     32,
+     24,
+     32,
+     64,
+     24,
+     32,
+     40,
+     40,
+     48,
+     48,
+     40,
+     48,
+     40,
+     40,
+     32,
+     40,
+     32,
+     40,
+     32
+    ],
+    "interactions_per_window": [
+     3,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     1,
+     2,
+     2,
+     2,
+     2,
+     2,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "p98_nearest_rank_ms": 56,
+    "p50_nearest_rank_ms": 32,
+    "p95_nearest_rank_ms": 48,
+    "max_ms": 64,
+    "details": [
+     {
+      "i": 0,
+      "firstStart": 3199.6,
+      "lastStart": 3795.6,
+      "nInteractions": 3,
+      "value_ms": 24
+     },
+     {
+      "i": 1,
+      "firstStart": 9247.1,
+      "lastStart": 9528.6,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 2,
+      "firstStart": 14981.7,
+      "lastStart": 15261.9,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 3,
+      "firstStart": 20711.2,
+      "lastStart": 20995,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 4,
+      "firstStart": 26445.5,
+      "lastStart": 26728.5,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 5,
+      "firstStart": 32195,
+      "lastStart": 32477.9,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 6,
+      "firstStart": 37930.9,
+      "lastStart": 38211.3,
+      "nInteractions": 2,
+      "value_ms": 40
+     },
+     {
+      "i": 7,
+      "firstStart": 43663.2,
+      "lastStart": 43943.9,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 8,
+      "firstStart": 49396.8,
+      "lastStart": 49677.5,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 9,
+      "firstStart": 55144.3,
+      "lastStart": 55427.3,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 10,
+      "firstStart": 60894.1,
+      "lastStart": 61176.9,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 11,
+      "firstStart": 66627.8,
+      "lastStart": 66909.8,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 12,
+      "firstStart": 72360.9,
+      "lastStart": 72643.1,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 13,
+      "firstStart": 78093.3,
+      "lastStart": 78376.7,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 14,
+      "firstStart": 83843.2,
+      "lastStart": 84126,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 15,
+      "firstStart": 89592.5,
+      "lastStart": 89875.2,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 16,
+      "firstStart": 95324.8,
+      "lastStart": 95608.6,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 17,
+      "firstStart": 101075.6,
+      "lastStart": 101358.6,
+      "nInteractions": 2,
+      "value_ms": 16
+     },
+     {
+      "i": 18,
+      "firstStart": 106810.6,
+      "lastStart": 107091,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 19,
+      "firstStart": 112541.9,
+      "lastStart": 112825,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 20,
+      "firstStart": 118275.6,
+      "lastStart": 118558,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 21,
+      "firstStart": 124024.3,
+      "lastStart": 124307.5,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 22,
+      "firstStart": 129758,
+      "lastStart": 130041,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 23,
+      "firstStart": 135491.1,
+      "lastStart": 135773.5,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 24,
+      "firstStart": 141224.2,
+      "lastStart": 141506.8,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 25,
+      "firstStart": 146957,
+      "lastStart": 147240.2,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 26,
+      "firstStart": 152706.9,
+      "lastStart": 152990,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 27,
+      "firstStart": 158439.7,
+      "lastStart": 158722.8,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 28,
+      "firstStart": 164177.2,
+      "lastStart": 164458.9,
+      "nInteractions": 2,
+      "value_ms": 16
+     },
+     {
+      "i": 29,
+      "firstStart": 169906.4,
+      "lastStart": 170189.3,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 30,
+      "firstStart": 175639.6,
+      "lastStart": 175922.2,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 31,
+      "firstStart": 181389,
+      "lastStart": 181672,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 32,
+      "firstStart": 187122.2,
+      "lastStart": 187405.3,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 33,
+      "firstStart": 192871.7,
+      "lastStart": 193155,
+      "nInteractions": 2,
+      "value_ms": 16
+     },
+     {
+      "i": 34,
+      "firstStart": 198605,
+      "lastStart": 198887.9,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 35,
+      "firstStart": 204338.4,
+      "lastStart": 204621.1,
+      "nInteractions": 2,
+      "value_ms": 16
+     },
+     {
+      "i": 36,
+      "firstStart": 210070.8,
+      "lastStart": 210354.1,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 37,
+      "firstStart": 215820.7,
+      "lastStart": 216104,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 38,
+      "firstStart": 221555,
+      "lastStart": 221836.9,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 39,
+      "firstStart": 227287,
+      "lastStart": 227569.8,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 40,
+      "firstStart": 233019.8,
+      "lastStart": 233303.5,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 41,
+      "firstStart": 238770.1,
+      "lastStart": 239053.2,
+      "nInteractions": 2,
+      "value_ms": 16
+     },
+     {
+      "i": 42,
+      "firstStart": 244503.5,
+      "lastStart": 244786.3,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 43,
+      "firstStart": 250236.2,
+      "lastStart": 250519.1,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 44,
+      "firstStart": 255973.7,
+      "lastStart": 256251.9,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 45,
+      "firstStart": 261704.2,
+      "lastStart": 261985.8,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 46,
+      "firstStart": 267436.7,
+      "lastStart": 267718.6,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 47,
+      "firstStart": 273185,
+      "lastStart": 273468.2,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 48,
+      "firstStart": 278917.4,
+      "lastStart": 279200.9,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 49,
+      "firstStart": 284652.3,
+      "lastStart": 284934.6,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 50,
+      "firstStart": 290401.1,
+      "lastStart": 290683.9,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 51,
+      "firstStart": 296133.8,
+      "lastStart": 296417.5,
+      "nInteractions": 2,
+      "value_ms": 16
+     },
+     {
+      "i": 52,
+      "firstStart": 301867.4,
+      "lastStart": 302150.5,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 53,
+      "firstStart": 307617,
+      "lastStart": 307900.2,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 54,
+      "firstStart": 313350.6,
+      "lastStart": 313633.1,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 55,
+      "firstStart": 319348.4,
+      "lastStart": 319348.4,
+      "nInteractions": 1,
+      "value_ms": 32
+     },
+     {
+      "i": 56,
+      "firstStart": 325245.2,
+      "lastStart": 325514.2,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 57,
+      "firstStart": 331410.7,
+      "lastStart": 331685.6,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 58,
+      "firstStart": 337584.4,
+      "lastStart": 337853.4,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 59,
+      "firstStart": 343762.7,
+      "lastStart": 344031.5,
+      "nInteractions": 2,
+      "value_ms": 56
+     },
+     {
+      "i": 60,
+      "firstStart": 349968.9,
+      "lastStart": 350237.3,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 61,
+      "firstStart": 356413.9,
+      "lastStart": 356413.9,
+      "nInteractions": 1,
+      "value_ms": 32
+     },
+     {
+      "i": 62,
+      "firstStart": 362591.9,
+      "lastStart": 362591.9,
+      "nInteractions": 1,
+      "value_ms": 24
+     },
+     {
+      "i": 63,
+      "firstStart": 368501.3,
+      "lastStart": 368770.4,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 64,
+      "firstStart": 374687.9,
+      "lastStart": 374959.2,
+      "nInteractions": 2,
+      "value_ms": 64
+     },
+     {
+      "i": 65,
+      "firstStart": 380914.3,
+      "lastStart": 381197.1,
+      "nInteractions": 2,
+      "value_ms": 24
+     },
+     {
+      "i": 66,
+      "firstStart": 387098.7,
+      "lastStart": 387379.9,
+      "nInteractions": 2,
+      "value_ms": 32
+     },
+     {
+      "i": 67,
+      "firstStart": 393283.2,
+      "lastStart": 393562.9,
+      "nInteractions": 2,
+      "value_ms": 40
+     },
+     {
+      "i": 68,
+      "firstStart": 399496.1,
+      "lastStart": 399779.5,
+      "nInteractions": 2,
+      "value_ms": 40
+     },
+     {
+      "i": 69,
+      "firstStart": 405696.7,
+      "lastStart": 405979.1,
+      "nInteractions": 2,
+      "value_ms": 48
+     },
+     {
+      "i": 70,
+      "firstStart": 411912.2,
+      "lastStart": 412195.8,
+      "nInteractions": 2,
+      "value_ms": 48
+     },
+     {
+      "i": 71,
+      "firstStart": 418130,
+      "lastStart": 418412.1,
+      "nInteractions": 2,
+      "value_ms": 40
+     },
+     {
+      "i": 72,
+      "firstStart": 424345.8,
+      "lastStart": 424628.5,
+      "nInteractions": 2,
+      "value_ms": 48
+     },
+     {
+      "i": 73,
+      "firstStart": 430564.4,
+      "lastStart": 430844.8,
+      "nInteractions": 2,
+      "value_ms": 40
+     },
+     {
+      "i": 74,
+      "firstStart": 436779.7,
+      "lastStart": 437061.3,
+      "nInteractions": 2,
+      "value_ms": 40
+     },
+     {
+      "i": 75,
+      "firstStart": 442988.9,
+      "lastStart": 442988.9,
+      "nInteractions": 1,
+      "value_ms": 32
+     },
+     {
+      "i": 76,
+      "firstStart": 448346.9,
+      "lastStart": 448346.9,
+      "nInteractions": 1,
+      "value_ms": 40
+     },
+     {
+      "i": 77,
+      "firstStart": 453711.9,
+      "lastStart": 453711.9,
+      "nInteractions": 1,
+      "value_ms": 32
+     },
+     {
+      "i": 78,
+      "firstStart": 459070,
+      "lastStart": 459070,
+      "nInteractions": 1,
+      "value_ms": 40
+     },
+     {
+      "i": 79,
+      "firstStart": 464427.8,
+      "lastStart": 464427.8,
+      "nInteractions": 1,
+      "value_ms": 32
+     }
+    ]
+   },
+   "windows_start_to_start_rule": {
+    "note": "cross-check only; treats 4 s as start-to-start distance",
+    "count": 80,
+    "p98_nearest_rank_ms": 56,
+    "max_ms": 64
+   },
+   "single_burst_reference": {
+    "note": "what the number would be with no idle gap at all (one window)",
+    "p98_nearest_rank_ms": 64,
+    "max_ms": 64
+   },
+   "upstream_web_vitals_v5_formula": {
+    "nInteractions": 153,
+    "value": 48,
+    "index_used": 3,
+    "tenLongest": [
+     64,
+     56,
+     48,
+     48,
+     48,
+     40,
+     40,
+     40,
+     40,
+     40
+    ]
+   },
+   "rounds": {
+    "total": 80,
+    "valid": 80,
+    "invalid": 0,
+    "expected_trusted_clicks": 155,
+    "by_kind": {
+     "annotation-type-filter": 55,
+     "context-window-size": 10,
+     "context-zoom": 5,
+     "feature-page-size": 10
+    },
+    "invalid_reasons": [],
+    "kinds": [
+     "annotation-type-filter",
+     "context-window-size",
+     "context-zoom",
+     "feature-page-size"
+    ]
+   },
+   "verdict": {
+    "p98_of_windows_ms": 56,
+    "n_windows": 80,
+    "n_interactions": 153,
+    "p98_rank": 79,
+    "p98_collapsed_onto_the_max": false,
+    "statistic_label": "nearest-rank P98 of 80 window value(s) from 153 trusted interactions",
+    "constitutes_inp": false,
+    "custom_sampling_gate_met": true,
+    "why": "P98 of idle-separated window maxima is a custom statistic, not standard INP. Meeting the custom 50-interaction/50-window gate does not change that. Standard INP has no 50-window requirement.",
+    "how_to_read": "Lab-only custom statistic. The upstream-formula estimate uses observed IDs, not a verified total page interaction count; durationThreshold=16 hides fast interactions. No field INP claim."
+   }
+  },
+  {
+   "scenario": "throttled-50-windows",
+   "throttle": {
+    "after_throttle": {
+     "cpu": {
+      "ms": 45.8,
+      "x": true
+     },
+     "net": {
+      "ms": 56.7,
+      "status": 200
+     }
+    },
+    "baseline": {
+     "cpu": {
+      "ms": 11.6,
+      "x": true
+     },
+     "net": {
+      "ms": 1.9,
+      "status": 200
+     }
+    },
+    "applied": {
+     "cpu_rate": 4.0,
+     "latency_ms": 50.0,
+     "mbps": 10.0,
+     "downloadThroughput_Bps": 1310720.0
+    }
+   },
+   "interaction_phase_wall_s": 469.9,
+   "entries": {
+    "raw_event_entries": 2957,
+    "trusted_entries_interactionId_gt_0": 463,
+    "dropped_entries_without_interaction_id": 2494,
+    "longtasks": 65,
+    "longtask_max_ms": 206
+   },
+   "interactions": {
+    "count": 155,
+    "duration_ms": {
+     "n": 155,
+     "min": 16,
+     "p50": 48,
+     "p95": 184,
+     "max": 232,
+     "mean": 73.5,
+     "stdev": 58.1,
+     "non_multiple_of_8ms": 0
+    },
+    "first_start_ms": 471913.7,
+    "last_start_ms": 941365.1,
+    "active_span_s": 469.5,
+    "mean_gap_ms": 3048.4
+   },
+   "windows_idle_gap_rule": {
+    "rule": "new window when idle time (prev end -> next start) > 4000 ms",
+    "count": 80,
+    "values_ms": [
+     168,
+     128,
+     64,
+     56,
+     224,
+     112,
+     96,
+     64,
+     152,
+     128,
+     96,
+     80,
+     80,
+     112,
+     216,
+     80,
+     168,
+     176,
+     72,
+     72,
+     232,
+     96,
+     64,
+     72,
+     160,
+     128,
+     72,
+     72,
+     80,
+     80,
+     184,
+     56,
+     144,
+     168,
+     64,
+     48,
+     200,
+     72,
+     64,
+     48,
+     136,
+     128,
+     56,
+     56,
+     64,
+     64,
+     168,
+     64,
+     168,
+     152,
+     64,
+     64,
+     168,
+     64,
+     72,
+     40,
+     40,
+     56,
+     112,
+     168,
+     80,
+     112,
+     112,
+     120,
+     176,
+     48,
+     48,
+     152,
+     184,
+     184,
+     184,
+     192,
+     176,
+     144,
+     184,
+     208,
+     152,
+     168,
+     144,
+     144
+    ],
+    "interactions_per_window": [
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "p98_nearest_rank_ms": 224,
+    "p50_nearest_rank_ms": 112,
+    "p95_nearest_rank_ms": 200,
+    "max_ms": 232,
+    "details": [
+     {
+      "i": 0,
+      "firstStart": 471913.7,
+      "lastStart": 472213.8,
+      "nInteractions": 2,
+      "value_ms": 168
+     },
+     {
+      "i": 1,
+      "firstStart": 477799.7,
+      "lastStart": 478098.7,
+      "nInteractions": 2,
+      "value_ms": 128
+     },
+     {
+      "i": 2,
+      "firstStart": 483667.2,
+      "lastStart": 483963.8,
+      "nInteractions": 2,
+      "value_ms": 64
+     },
+     {
+      "i": 3,
+      "firstStart": 489464.5,
+      "lastStart": 489761.6,
+      "nInteractions": 2,
+      "value_ms": 56
+     },
+     {
+      "i": 4,
+      "firstStart": 495290.8,
+      "lastStart": 495603.3,
+      "nInteractions": 2,
+      "value_ms": 224
+     },
+     {
+      "i": 5,
+      "firstStart": 501299.1,
+      "lastStart": 501611.8,
+      "nInteractions": 2,
+      "value_ms": 112
+     },
+     {
+      "i": 6,
+      "firstStart": 507209.9,
+      "lastStart": 507510.7,
+      "nInteractions": 2,
+      "value_ms": 96
+     },
+     {
+      "i": 7,
+      "firstStart": 513028.8,
+      "lastStart": 513330.6,
+      "nInteractions": 2,
+      "value_ms": 64
+     },
+     {
+      "i": 8,
+      "firstStart": 518831.1,
+      "lastStart": 519125.7,
+      "nInteractions": 2,
+      "value_ms": 152
+     },
+     {
+      "i": 9,
+      "firstStart": 524697.6,
+      "lastStart": 524995.1,
+      "nInteractions": 2,
+      "value_ms": 128
+     },
+     {
+      "i": 10,
+      "firstStart": 530576.9,
+      "lastStart": 530871.8,
+      "nInteractions": 2,
+      "value_ms": 96
+     },
+     {
+      "i": 11,
+      "firstStart": 536429.4,
+      "lastStart": 536747.3,
+      "nInteractions": 2,
+      "value_ms": 80
+     },
+     {
+      "i": 12,
+      "firstStart": 542263.2,
+      "lastStart": 542584.7,
+      "nInteractions": 2,
+      "value_ms": 80
+     },
+     {
+      "i": 13,
+      "firstStart": 548116.7,
+      "lastStart": 548429.5,
+      "nInteractions": 2,
+      "value_ms": 112
+     },
+     {
+      "i": 14,
+      "firstStart": 553976.1,
+      "lastStart": 554294.3,
+      "nInteractions": 2,
+      "value_ms": 216
+     },
+     {
+      "i": 15,
+      "firstStart": 559939.5,
+      "lastStart": 560235.2,
+      "nInteractions": 2,
+      "value_ms": 80
+     },
+     {
+      "i": 16,
+      "firstStart": 565756.1,
+      "lastStart": 566058.6,
+      "nInteractions": 2,
+      "value_ms": 168
+     },
+     {
+      "i": 17,
+      "firstStart": 571679.3,
+      "lastStart": 572001.6,
+      "nInteractions": 2,
+      "value_ms": 176
+     },
+     {
+      "i": 18,
+      "firstStart": 577609.7,
+      "lastStart": 577923.7,
+      "nInteractions": 2,
+      "value_ms": 72
+     },
+     {
+      "i": 19,
+      "firstStart": 583429.3,
+      "lastStart": 583747.9,
+      "nInteractions": 2,
+      "value_ms": 72
+     },
+     {
+      "i": 20,
+      "firstStart": 589268.2,
+      "lastStart": 589561.8,
+      "nInteractions": 2,
+      "value_ms": 232
+     },
+     {
+      "i": 21,
+      "firstStart": 595224.1,
+      "lastStart": 595534,
+      "nInteractions": 2,
+      "value_ms": 96
+     },
+     {
+      "i": 22,
+      "firstStart": 601076.4,
+      "lastStart": 601380.4,
+      "nInteractions": 2,
+      "value_ms": 64
+     },
+     {
+      "i": 23,
+      "firstStart": 606892.8,
+      "lastStart": 607195,
+      "nInteractions": 2,
+      "value_ms": 72
+     },
+     {
+      "i": 24,
+      "firstStart": 612704.9,
+      "lastStart": 613008.2,
+      "nInteractions": 2,
+      "value_ms": 160
+     },
+     {
+      "i": 25,
+      "firstStart": 618614.4,
+      "lastStart": 618910.1,
+      "nInteractions": 2,
+      "value_ms": 128
+     },
+     {
+      "i": 26,
+      "firstStart": 624482.6,
+      "lastStart": 624795.1,
+      "nInteractions": 2,
+      "value_ms": 72
+     },
+     {
+      "i": 27,
+      "firstStart": 630313.3,
+      "lastStart": 630604.7,
+      "nInteractions": 2,
+      "value_ms": 72
+     },
+     {
+      "i": 28,
+      "firstStart": 636109.4,
+      "lastStart": 636404.9,
+      "nInteractions": 2,
+      "value_ms": 80
+     },
+     {
+      "i": 29,
+      "firstStart": 641924.2,
+      "lastStart": 642225.2,
+      "nInteractions": 2,
+      "value_ms": 80
+     },
+     {
+      "i": 30,
+      "firstStart": 647740,
+      "lastStart": 648036.8,
+      "nInteractions": 2,
+      "value_ms": 184
+     },
+     {
+      "i": 31,
+      "firstStart": 653638.6,
+      "lastStart": 653937.7,
+      "nInteractions": 2,
+      "value_ms": 56
+     },
+     {
+      "i": 32,
+      "firstStart": 659438.9,
+      "lastStart": 659726,
+      "nInteractions": 2,
+      "value_ms": 144
+     },
+     {
+      "i": 33,
+      "firstStart": 665309.4,
+      "lastStart": 665622.3,
+      "nInteractions": 2,
+      "value_ms": 168
+     },
+     {
+      "i": 34,
+      "firstStart": 671223.4,
+      "lastStart": 671524.1,
+      "nInteractions": 2,
+      "value_ms": 64
+     },
+     {
+      "i": 35,
+      "firstStart": 677026.1,
+      "lastStart": 677321.5,
+      "nInteractions": 2,
+      "value_ms": 48
+     },
+     {
+      "i": 36,
+      "firstStart": 682825.6,
+      "lastStart": 683120,
+      "nInteractions": 2,
+      "value_ms": 200
+     },
+     {
+      "i": 37,
+      "firstStart": 688742.8,
+      "lastStart": 689042.3,
+      "nInteractions": 2,
+      "value_ms": 72
+     },
+     {
+      "i": 38,
+      "firstStart": 694553.4,
+      "lastStart": 694836.5,
+      "nInteractions": 2,
+      "value_ms": 64
+     },
+     {
+      "i": 39,
+      "firstStart": 700336.2,
+      "lastStart": 700614.5,
+      "nInteractions": 2,
+      "value_ms": 48
+     },
+     {
+      "i": 40,
+      "firstStart": 706107,
+      "lastStart": 706401.4,
+      "nInteractions": 2,
+      "value_ms": 136
+     },
+     {
+      "i": 41,
+      "firstStart": 711965.8,
+      "lastStart": 712271.2,
+      "nInteractions": 2,
+      "value_ms": 128
+     },
+     {
+      "i": 42,
+      "firstStart": 717857.8,
+      "lastStart": 718152.4,
+      "nInteractions": 2,
+      "value_ms": 56
+     },
+     {
+      "i": 43,
+      "firstStart": 723654.5,
+      "lastStart": 723934.6,
+      "nInteractions": 2,
+      "value_ms": 56
+     },
+     {
+      "i": 44,
+      "firstStart": 729433.1,
+      "lastStart": 729720,
+      "nInteractions": 2,
+      "value_ms": 64
+     },
+     {
+      "i": 45,
+      "firstStart": 735210.7,
+      "lastStart": 735500.6,
+      "nInteractions": 2,
+      "value_ms": 64
+     },
+     {
+      "i": 46,
+      "firstStart": 741009.2,
+      "lastStart": 741300.5,
+      "nInteractions": 2,
+      "value_ms": 168
+     },
+     {
+      "i": 47,
+      "firstStart": 746889.9,
+      "lastStart": 747186.1,
+      "nInteractions": 2,
+      "value_ms": 64
+     },
+     {
+      "i": 48,
+      "firstStart": 752705.6,
+      "lastStart": 753016.8,
+      "nInteractions": 2,
+      "value_ms": 168
+     },
+     {
+      "i": 49,
+      "firstStart": 758620.2,
+      "lastStart": 758916.1,
+      "nInteractions": 2,
+      "value_ms": 152
+     },
+     {
+      "i": 50,
+      "firstStart": 764485.6,
+      "lastStart": 764798.8,
+      "nInteractions": 2,
+      "value_ms": 64
+     },
+     {
+      "i": 51,
+      "firstStart": 770299.8,
+      "lastStart": 770599,
+      "nInteractions": 2,
+      "value_ms": 64
+     },
+     {
+      "i": 52,
+      "firstStart": 776108.4,
+      "lastStart": 776398,
+      "nInteractions": 2,
+      "value_ms": 168
+     },
+     {
+      "i": 53,
+      "firstStart": 782003.9,
+      "lastStart": 782302.8,
+      "nInteractions": 2,
+      "value_ms": 64
+     },
+     {
+      "i": 54,
+      "firstStart": 787814.8,
+      "lastStart": 788115.3,
+      "nInteractions": 2,
+      "value_ms": 72
+     },
+     {
+      "i": 55,
+      "firstStart": 793615.8,
+      "lastStart": 793897.6,
+      "nInteractions": 2,
+      "value_ms": 40
+     },
+     {
+      "i": 56,
+      "firstStart": 799824.6,
+      "lastStart": 800110.7,
+      "nInteractions": 2,
+      "value_ms": 40
+     },
+     {
+      "i": 57,
+      "firstStart": 806044,
+      "lastStart": 806329.7,
+      "nInteractions": 2,
+      "value_ms": 56
+     },
+     {
+      "i": 58,
+      "firstStart": 812282.8,
+      "lastStart": 812566.1,
+      "nInteractions": 2,
+      "value_ms": 112
+     },
+     {
+      "i": 59,
+      "firstStart": 818558.9,
+      "lastStart": 818842,
+      "nInteractions": 2,
+      "value_ms": 168
+     },
+     {
+      "i": 60,
+      "firstStart": 824881.7,
+      "lastStart": 825168.2,
+      "nInteractions": 2,
+      "value_ms": 80
+     },
+     {
+      "i": 61,
+      "firstStart": 831127.7,
+      "lastStart": 831409,
+      "nInteractions": 2,
+      "value_ms": 112
+     },
+     {
+      "i": 62,
+      "firstStart": 837402.7,
+      "lastStart": 837686.4,
+      "nInteractions": 2,
+      "value_ms": 112
+     },
+     {
+      "i": 63,
+      "firstStart": 843667.9,
+      "lastStart": 843946.4,
+      "nInteractions": 2,
+      "value_ms": 120
+     },
+     {
+      "i": 64,
+      "firstStart": 849939.4,
+      "lastStart": 850228,
+      "nInteractions": 2,
+      "value_ms": 176
+     },
+     {
+      "i": 65,
+      "firstStart": 856287.7,
+      "lastStart": 856579.8,
+      "nInteractions": 2,
+      "value_ms": 48
+     },
+     {
+      "i": 66,
+      "firstStart": 862514.1,
+      "lastStart": 862791.8,
+      "nInteractions": 2,
+      "value_ms": 48
+     },
+     {
+      "i": 67,
+      "firstStart": 868738,
+      "lastStart": 869028.8,
+      "nInteractions": 2,
+      "value_ms": 152
+     },
+     {
+      "i": 68,
+      "firstStart": 875045.9,
+      "lastStart": 875330.8,
+      "nInteractions": 2,
+      "value_ms": 184
+     },
+     {
+      "i": 69,
+      "firstStart": 881394.4,
+      "lastStart": 881668.4,
+      "nInteractions": 2,
+      "value_ms": 184
+     },
+     {
+      "i": 70,
+      "firstStart": 887729.4,
+      "lastStart": 888027.5,
+      "nInteractions": 2,
+      "value_ms": 184
+     },
+     {
+      "i": 71,
+      "firstStart": 894082,
+      "lastStart": 894359.5,
+      "nInteractions": 2,
+      "value_ms": 192
+     },
+     {
+      "i": 72,
+      "firstStart": 900430.5,
+      "lastStart": 900705.3,
+      "nInteractions": 2,
+      "value_ms": 176
+     },
+     {
+      "i": 73,
+      "firstStart": 906767.4,
+      "lastStart": 907040.9,
+      "nInteractions": 2,
+      "value_ms": 144
+     },
+     {
+      "i": 74,
+      "firstStart": 913064.6,
+      "lastStart": 913347.1,
+      "nInteractions": 2,
+      "value_ms": 184
+     },
+     {
+      "i": 75,
+      "firstStart": 919398.6,
+      "lastStart": 919398.6,
+      "nInteractions": 1,
+      "value_ms": 208
+     },
+     {
+      "i": 76,
+      "firstStart": 924935.7,
+      "lastStart": 924935.7,
+      "nInteractions": 1,
+      "value_ms": 152
+     },
+     {
+      "i": 77,
+      "firstStart": 930409.1,
+      "lastStart": 930409.1,
+      "nInteractions": 1,
+      "value_ms": 168
+     },
+     {
+      "i": 78,
+      "firstStart": 935897.6,
+      "lastStart": 935897.6,
+      "nInteractions": 1,
+      "value_ms": 144
+     },
+     {
+      "i": 79,
+      "firstStart": 941365.1,
+      "lastStart": 941365.1,
+      "nInteractions": 1,
+      "value_ms": 144
+     }
+    ]
+   },
+   "windows_start_to_start_rule": {
+    "note": "cross-check only; treats 4 s as start-to-start distance",
+    "count": 80,
+    "p98_nearest_rank_ms": 224,
+    "max_ms": 232
+   },
+   "single_burst_reference": {
+    "note": "what the number would be with no idle gap at all (one window)",
+    "p98_nearest_rank_ms": 232,
+    "max_ms": 232
+   },
+   "upstream_web_vitals_v5_formula": {
+    "nInteractions": 155,
+    "value": 208,
+    "index_used": 3,
+    "tenLongest": [
+     232,
+     224,
+     216,
+     208,
+     200,
+     192,
+     184,
+     184,
+     184,
+     184
+    ]
+   },
+   "rounds": {
+    "total": 80,
+    "valid": 80,
+    "invalid": 0,
+    "expected_trusted_clicks": 155,
+    "by_kind": {
+     "annotation-type-filter": 55,
+     "context-window-size": 10,
+     "context-zoom": 5,
+     "feature-page-size": 10
+    },
+    "invalid_reasons": [],
+    "kinds": [
+     "annotation-type-filter",
+     "context-window-size",
+     "context-zoom",
+     "feature-page-size"
+    ]
+   },
+   "verdict": {
+    "p98_of_windows_ms": 224,
+    "n_windows": 80,
+    "n_interactions": 155,
+    "p98_rank": 79,
+    "p98_collapsed_onto_the_max": false,
+    "statistic_label": "nearest-rank P98 of 80 window value(s) from 155 trusted interactions",
+    "constitutes_inp": false,
+    "custom_sampling_gate_met": true,
+    "why": "P98 of idle-separated window maxima is a custom statistic, not standard INP. Meeting the custom 50-interaction/50-window gate does not change that. Standard INP has no 50-window requirement.",
+    "how_to_read": "Lab-only custom statistic. The upstream-formula estimate uses observed IDs, not a verified total page interaction count; durationThreshold=16 hides fast interactions. No field INP claim."
+   }
+  },
+  {
+   "scenario": "throttle-probe-normal",
+   "throttle": null,
+   "interaction_phase_wall_s": 2.9,
+   "entries": {
+    "raw_event_entries": 89,
+    "trusted_entries_interactionId_gt_0": 24,
+    "dropped_entries_without_interaction_id": 65,
+    "longtasks": 0,
+    "longtask_max_ms": null
+   },
+   "interactions": {
+    "count": 8,
+    "duration_ms": {
+     "n": 8,
+     "min": 16,
+     "p50": 16,
+     "p95": 24,
+     "max": 24,
+     "mean": 20.0,
+     "stdev": 4.0,
+     "non_multiple_of_8ms": 0
+    },
+    "first_start_ms": 465066.6,
+    "last_start_ms": 467560.6,
+    "active_span_s": 2.5,
+    "mean_gap_ms": 356.3
+   },
+   "windows_idle_gap_rule": {
+    "rule": "new window when idle time (prev end -> next start) > 4000 ms",
+    "count": 1,
+    "values_ms": [
+     24
+    ],
+    "interactions_per_window": [
+     8
+    ],
+    "p98_nearest_rank_ms": 24,
+    "p50_nearest_rank_ms": 24,
+    "p95_nearest_rank_ms": 24,
+    "max_ms": 24,
+    "details": [
+     {
+      "i": 0,
+      "firstStart": 465066.6,
+      "lastStart": 467560.6,
+      "nInteractions": 8,
+      "value_ms": 24
+     }
+    ]
+   },
+   "windows_start_to_start_rule": {
+    "note": "cross-check only; treats 4 s as start-to-start distance",
+    "count": 1,
+    "p98_nearest_rank_ms": 24,
+    "max_ms": 24
+   },
+   "single_burst_reference": {
+    "note": "what the number would be with no idle gap at all (one window)",
+    "p98_nearest_rank_ms": 24,
+    "max_ms": 24
+   },
+   "upstream_web_vitals_v5_formula": {
+    "nInteractions": 8,
+    "value": 24,
+    "index_used": 0,
+    "tenLongest": [
+     24,
+     24,
+     24,
+     24,
+     16,
+     16,
+     16,
+     16
+    ]
+   },
+   "rounds": {
+    "total": 4,
+    "valid": 4,
+    "invalid": 0,
+    "expected_trusted_clicks": 8,
+    "by_kind": {
+     "annotation-type-filter": 4
+    },
+    "invalid_reasons": [],
+    "kinds": [
+     "annotation-type-filter"
+    ]
+   },
+   "verdict": {
+    "p98_of_windows_ms": 24,
+    "n_windows": 1,
+    "n_interactions": 8,
+    "p98_rank": 1,
+    "p98_collapsed_onto_the_max": true,
+    "statistic_label": "nearest-rank P98 of 1 window value(s) from 8 trusted interactions — rank lands on the last element, so this number IS the run's worst interaction, not a tail percentile",
+    "constitutes_inp": false,
+    "custom_sampling_gate_met": false,
+    "why": "P98 of idle-separated window maxima is a custom statistic, not standard INP. Meeting the custom 50-interaction/50-window gate does not change that. Standard INP has no 50-window requirement.",
+    "how_to_read": "Lab-only custom statistic. The upstream-formula estimate uses observed IDs, not a verified total page interaction count; durationThreshold=16 hides fast interactions. No field INP claim."
+   }
+  },
+  {
+   "scenario": "throttle-probe-throttled",
+   "throttle": {
+    "after_throttle": {
+     "cpu": {
+      "ms": 42.5,
+      "x": true
+     },
+     "net": {
+      "ms": 56.9,
+      "status": 200
+     }
+    },
+    "baseline": {
+     "cpu": {
+      "ms": 10.4,
+      "x": true
+     },
+     "net": {
+      "ms": 1.7,
+      "status": 200
+     }
+    },
+    "applied": {
+     "cpu_rate": 4.0,
+     "latency_ms": 50.0,
+     "mbps": 10.0,
+     "downloadThroughput_Bps": 1310720.0
+    }
+   },
+   "interaction_phase_wall_s": 3.3,
+   "entries": {
+    "raw_event_entries": 163,
+    "trusted_entries_interactionId_gt_0": 24,
+    "dropped_entries_without_interaction_id": 139,
+    "longtasks": 3,
+    "longtask_max_ms": 109
+   },
+   "interactions": {
+    "count": 8,
+    "duration_ms": {
+     "n": 8,
+     "min": 16,
+     "p50": 32,
+     "p95": 136,
+     "max": 136,
+     "mean": 63.0,
+     "stdev": 44.8,
+     "non_multiple_of_8ms": 0
+    },
+    "first_start_ms": 468314,
+    "last_start_ms": 471110.9,
+    "active_span_s": 2.8,
+    "mean_gap_ms": 399.6
+   },
+   "windows_idle_gap_rule": {
+    "rule": "new window when idle time (prev end -> next start) > 4000 ms",
+    "count": 1,
+    "values_ms": [
+     136
+    ],
+    "interactions_per_window": [
+     8
+    ],
+    "p98_nearest_rank_ms": 136,
+    "p50_nearest_rank_ms": 136,
+    "p95_nearest_rank_ms": 136,
+    "max_ms": 136,
+    "details": [
+     {
+      "i": 0,
+      "firstStart": 468314,
+      "lastStart": 471110.9,
+      "nInteractions": 8,
+      "value_ms": 136
+     }
+    ]
+   },
+   "windows_start_to_start_rule": {
+    "note": "cross-check only; treats 4 s as start-to-start distance",
+    "count": 1,
+    "p98_nearest_rank_ms": 136,
+    "max_ms": 136
+   },
+   "single_burst_reference": {
+    "note": "what the number would be with no idle gap at all (one window)",
+    "p98_nearest_rank_ms": 136,
+    "max_ms": 136
+   },
+   "upstream_web_vitals_v5_formula": {
+    "nInteractions": 8,
+    "value": 136,
+    "index_used": 0,
+    "tenLongest": [
+     136,
+     128,
+     80,
+     64,
+     32,
+     24,
+     24,
+     16
+    ]
+   },
+   "rounds": {
+    "total": 4,
+    "valid": 4,
+    "invalid": 0,
+    "expected_trusted_clicks": 8,
+    "by_kind": {
+     "annotation-type-filter": 4
+    },
+    "invalid_reasons": [],
+    "kinds": [
+     "annotation-type-filter"
+    ]
+   },
+   "verdict": {
+    "p98_of_windows_ms": 136,
+    "n_windows": 1,
+    "n_interactions": 8,
+    "p98_rank": 1,
+    "p98_collapsed_onto_the_max": true,
+    "statistic_label": "nearest-rank P98 of 1 window value(s) from 8 trusted interactions — rank lands on the last element, so this number IS the run's worst interaction, not a tail percentile",
+    "constitutes_inp": false,
+    "custom_sampling_gate_met": false,
+    "why": "P98 of idle-separated window maxima is a custom statistic, not standard INP. Meeting the custom 50-interaction/50-window gate does not change that. Standard INP has no 50-window requirement.",
+    "how_to_read": "Lab-only custom statistic. The upstream-formula estimate uses observed IDs, not a verified total page interaction count; durationThreshold=16 hides fast interactions. No field INP claim."
+   }
+  }
+ ]
+}

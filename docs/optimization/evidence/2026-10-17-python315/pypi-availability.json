@@ -1,0 +1,173 @@
+[
+  {
+    "name": "pandas",
+    "version": "3.0.6",
+    "requires_python": ">=3.11",
+    "cp315_wheels": [
+      "pandas-3.0.6-cp315-cp315-macosx_10_15_x86_64.whl",
+      "pandas-3.0.6-cp315-cp315-macosx_11_0_arm64.whl",
+      "pandas-3.0.6-cp315-cp315-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+      "pandas-3.0.6-cp315-cp315-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+      "pandas-3.0.6-cp315-cp315-musllinux_1_2_aarch64.whl",
+      "pandas-3.0.6-cp315-cp315-musllinux_1_2_x86_64.whl",
+      "pandas-3.0.6-cp315-cp315t-macosx_10_15_x86_64.whl",
+      "pandas-3.0.6-cp315-cp315t-macosx_11_0_arm64.whl",
+      "pandas-3.0.6-cp315-cp315t-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+      "pandas-3.0.6-cp315-cp315t-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+      "pandas-3.0.6-cp315-cp315t-musllinux_1_2_aarch64.whl",
+      "pandas-3.0.6-cp315-cp315t-musllinux_1_2_x86_64.whl",
+      "pandas-3.0.6-cp315-cp315t-win_amd64.whl",
+      "pandas-3.0.6-cp315-cp315t-win_arm64.whl",
+      "pandas-3.0.6-cp315-cp315-win_amd64.whl",
+      "pandas-3.0.6-cp315-cp315-win_arm64.whl"
+    ]
+  },
+  {
+    "name": "numpy",
+    "version": "2.5.4",
+    "requires_python": ">=3.12",
+    "cp315_wheels": [
+      "numpy-2.5.4-cp315-cp315-macosx_10_15_x86_64.whl",
+      "numpy-2.5.4-cp315-cp315-macosx_11_0_arm64.whl",
+      "numpy-2.5.4-cp315-cp315-macosx_14_0_arm64.whl",
+      "numpy-2.5.4-cp315-cp315-macosx_14_0_x86_64.whl",
+      "numpy-2.5.4-cp315-cp315-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "numpy-2.5.4-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "numpy-2.5.4-cp315-cp315-musllinux_1_2_aarch64.whl",
+      "numpy-2.5.4-cp315-cp315-musllinux_1_2_x86_64.whl",
+      "numpy-2.5.4-cp315-cp315t-macosx_10_15_x86_64.whl",
+      "numpy-2.5.4-cp315-cp315t-macosx_11_0_arm64.whl",
+      "numpy-2.5.4-cp315-cp315t-macosx_14_0_arm64.whl",
+      "numpy-2.5.4-cp315-cp315t-macosx_14_0_x86_64.whl",
+      "numpy-2.5.4-cp315-cp315t-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "numpy-2.5.4-cp315-cp315t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "numpy-2.5.4-cp315-cp315t-musllinux_1_2_aarch64.whl",
+      "numpy-2.5.4-cp315-cp315t-musllinux_1_2_x86_64.whl",
+      "numpy-2.5.4-cp315-cp315t-win32.whl",
+      "numpy-2.5.4-cp315-cp315t-win_amd64.whl",
+      "numpy-2.5.4-cp315-cp315t-win_arm64.whl",
+      "numpy-2.5.4-cp315-cp315-win32.whl",
+      "numpy-2.5.4-cp315-cp315-win_amd64.whl",
+      "numpy-2.5.4-cp315-cp315-win_arm64.whl"
+    ]
+  },
+  {
+    "name": "Cython",
+    "version": "3.3.0",
+    "requires_python": ">=3.9",
+    "cp315_wheels": [
+      "cython-3.3.0-cp315-cp315-macosx_11_0_arm64.whl",
+      "cython-3.3.0-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+      "cython-3.3.0-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "cython-3.3.0-cp315-cp315-win_amd64.whl"
+    ]
+  },
+  {
+    "name": "pyinstaller",
+    "version": "6.22.3",
+    "requires_python": "<3.16,>=3.8",
+    "cp315_wheels": []
+  },
+  {
+    "name": "biopython",
+    "version": "1.88",
+    "requires_python": ">=3.10",
+    "cp315_wheels": [
+      "biopython-1.88-cp315-cp315-macosx_11_0_arm64.whl",
+      "biopython-1.88-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+      "biopython-1.88-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "biopython-1.88-cp315-cp315t-macosx_11_0_arm64.whl",
+      "biopython-1.88-cp315-cp315t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+      "biopython-1.88-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "biopython-1.88-cp315-cp315t-win32.whl",
+      "biopython-1.88-cp315-cp315t-win_amd64.whl",
+      "biopython-1.88-cp315-cp315-win32.whl",
+      "biopython-1.88-cp315-cp315-win_amd64.whl"
+    ]
+  },
+  {
+    "name": "scipy",
+    "version": "1.18.1",
+    "requires_python": ">=3.12",
+    "cp315_wheels": [
+      "scipy-1.18.1-cp315-cp315-macosx_10_15_x86_64.whl",
+      "scipy-1.18.1-cp315-cp315-macosx_12_0_arm64.whl",
+      "scipy-1.18.1-cp315-cp315-macosx_14_0_arm64.whl",
+      "scipy-1.18.1-cp315-cp315-macosx_14_0_x86_64.whl",
+      "scipy-1.18.1-cp315-cp315-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "scipy-1.18.1-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "scipy-1.18.1-cp315-cp315-musllinux_1_2_aarch64.whl",
+      "scipy-1.18.1-cp315-cp315-musllinux_1_2_x86_64.whl",
+      "scipy-1.18.1-cp315-cp315t-macosx_10_15_x86_64.whl",
+      "scipy-1.18.1-cp315-cp315t-macosx_12_0_arm64.whl",
+      "scipy-1.18.1-cp315-cp315t-macosx_14_0_arm64.whl",
+      "scipy-1.18.1-cp315-cp315t-macosx_14_0_x86_64.whl",
+      "scipy-1.18.1-cp315-cp315t-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "scipy-1.18.1-cp315-cp315t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "scipy-1.18.1-cp315-cp315t-musllinux_1_2_aarch64.whl",
+      "scipy-1.18.1-cp315-cp315t-musllinux_1_2_x86_64.whl",
+      "scipy-1.18.1-cp315-cp315t-win_amd64.whl",
+      "scipy-1.18.1-cp315-cp315t-win_arm64.whl",
+      "scipy-1.18.1-cp315-cp315-win_amd64.whl",
+      "scipy-1.18.1-cp315-cp315-win_arm64.whl"
+    ]
+  },
+  {
+    "name": "matplotlib",
+    "version": "3.11.2",
+    "requires_python": ">=3.11",
+    "cp315_wheels": [
+      "matplotlib-3.11.2-cp315-cp315-macosx_10_15_x86_64.whl",
+      "matplotlib-3.11.2-cp315-cp315-macosx_11_0_arm64.whl",
+      "matplotlib-3.11.2-cp315-cp315-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
+      "matplotlib-3.11.2-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "matplotlib-3.11.2-cp315-cp315-musllinux_1_2_x86_64.whl",
+      "matplotlib-3.11.2-cp315-cp315t-macosx_10_15_x86_64.whl",
+      "matplotlib-3.11.2-cp315-cp315t-macosx_11_0_arm64.whl",
+      "matplotlib-3.11.2-cp315-cp315t-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
+      "matplotlib-3.11.2-cp315-cp315t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "matplotlib-3.11.2-cp315-cp315t-musllinux_1_2_x86_64.whl",
+      "matplotlib-3.11.2-cp315-cp315t-win_amd64.whl",
+      "matplotlib-3.11.2-cp315-cp315t-win_arm64.whl",
+      "matplotlib-3.11.2-cp315-cp315-win_amd64.whl",
+      "matplotlib-3.11.2-cp315-cp315-win_arm64.whl"
+    ]
+  },
+  {
+    "name": "pydantic-core",
+    "version": "2.50.1",
+    "requires_python": ">=3.10",
+    "cp315_wheels": [
+      "pydantic_core-2.50.1-cp315-cp315-macosx_10_12_x86_64.whl",
+      "pydantic_core-2.50.1-cp315-cp315-macosx_11_0_arm64.whl",
+      "pydantic_core-2.50.1-cp315-cp315-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+      "pydantic_core-2.50.1-cp315-cp315-manylinux_2_17_armv7l.manylinux2014_armv7l.whl",
+      "pydantic_core-2.50.1-cp315-cp315-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl",
+      "pydantic_core-2.50.1-cp315-cp315-manylinux_2_17_s390x.manylinux2014_s390x.whl",
+      "pydantic_core-2.50.1-cp315-cp315-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "pydantic_core-2.50.1-cp315-cp315-manylinux_2_31_riscv64.whl",
+      "pydantic_core-2.50.1-cp315-cp315-manylinux_2_5_i686.manylinux1_i686.whl",
+      "pydantic_core-2.50.1-cp315-cp315-musllinux_1_1_aarch64.whl",
+      "pydantic_core-2.50.1-cp315-cp315-musllinux_1_1_armv7l.whl",
+      "pydantic_core-2.50.1-cp315-cp315-musllinux_1_1_x86_64.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-macosx_10_12_x86_64.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-macosx_11_0_arm64.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-manylinux_2_17_armv7l.manylinux2014_armv7l.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-manylinux_2_17_s390x.manylinux2014_s390x.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-manylinux_2_31_riscv64.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-manylinux_2_5_i686.manylinux1_i686.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-musllinux_1_1_aarch64.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-musllinux_1_1_armv7l.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-musllinux_1_1_x86_64.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-win32.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-win_amd64.whl",
+      "pydantic_core-2.50.1-cp315-cp315t-win_arm64.whl",
+      "pydantic_core-2.50.1-cp315-cp315-win32.whl",
+      "pydantic_core-2.50.1-cp315-cp315-win_amd64.whl",
+      "pydantic_core-2.50.1-cp315-cp315-win_arm64.whl"
+    ]
+  }
+]

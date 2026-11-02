@@ -1,0 +1,104 @@
+{
+  "schema": "primer3-remote-rtt-upload-finalize/1",
+  "date": "2026-10-18",
+  "base": "http://127.0.0.1:8827",
+  "payload_bytes": 49152,
+  "chunks": 12,
+  "chunk_bytes": 4096,
+  "workers": 4,
+  "contigs": 4,
+  "contig_length": 12288,
+  "seed": 20261018,
+  "reverse_order": true,
+  "init_s": 0.087,
+  "upload_id": "211b6615-e9f4-4d44-ab92-5724154a80f4",
+  "chunk_phase_s": 0.6627,
+  "chunk_status_counts": {
+    "200": 12
+  },
+  "arrival_order": [
+    8,
+    10,
+    9,
+    11,
+    7,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1,
+    0
+  ],
+  "arrival_out_of_order": true,
+  "complete_status": 202,
+  "complete_s": 0.197,
+  "complete_body": {
+    "job_id": "3ca91108-0493-4646-b25a-c32b4ed06b83",
+    "status": "queued",
+    "upload_id": "211b6615-e9f4-4d44-ab92-5724154a80f4",
+    "phase": "finalizing"
+  },
+  "job_id": "3ca91108-0493-4646-b25a-c32b4ed06b83",
+  "job_status": "completed",
+  "job_result": {
+    "genome_id": "8e653d8a40e55445f74403eeb9d0223cb7bd9e48a4ee68e7b7bddfe842f524c3",
+    "upload": {
+      "upload_id": "211b6615-e9f4-4d44-ab92-5724154a80f4",
+      "file_hash": "8e653d8a40e55445f74403eeb9d0223cb7bd9e48a4ee68e7b7bddfe842f524c3",
+      "stored_path": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/rtt-data/uploads/8e/8e653d8a40e55445f74403eeb9d0223cb7bd9e48a4ee68e7b7bddfe842f524c3/rtt_finalize_check.fasta",
+      "file_size": 49152,
+      "filename": "rtt_finalize_check.fasta",
+      "content_type": null,
+      "detected_format": "fasta"
+    },
+    "index": {
+      "genome_id": "8e653d8a40e55445f74403eeb9d0223cb7bd9e48a4ee68e7b7bddfe842f524c3",
+      "name": "rtt_finalize_check.fasta",
+      "file_size": 49152,
+      "sequence_count": 4,
+      "total_length": 49097,
+      "gc_percent": 50.13,
+      "indexed": true,
+      "has_gff": false,
+      "has_bed": false,
+      "has_fai": true,
+      "index_backend": "samtools",
+      "index_format": "fai",
+      "index_tool": "samtools",
+      "index_tool_version": "1.24",
+      "index_fallback_reason": null,
+      "seqids": [
+        "synthetic_0",
+        "synthetic_1",
+        "synthetic_2",
+        "synthetic_3"
+      ],
+      "features_count": 0,
+      "specificity_indexes": {
+        "bowtie": {
+          "status": "not_prepared",
+          "engine": "Bowtie 1"
+        },
+        "blast": {
+          "status": "ready",
+          "engine": "NCBI BLAST+",
+          "scope": "whole_genome",
+          "source": "cache",
+          "version": "2.17.0+",
+          "prefix": "genome",
+          "format": "v5"
+        }
+      }
+    },
+    "recovered": false
+  },
+  "job_error": null,
+  "genome_id": "8e653d8a40e55445f74403eeb9d0223cb7bd9e48a4ee68e7b7bddfe842f524c3",
+  "genome_delete": {
+    "status": 200,
+    "s": 0.0795,
+    "body": "{\"genome_id\":\"8e653d8a40e55445f74403eeb9d0223cb7bd9e48a4ee68e7b7bddfe842f524c3\",\"deleted\":true}"
+  },
+  "genomes_after_cleanup": 0
+}

@@ -12,6 +12,7 @@ dist/
 .coverage
 htmlcov/
 .venv/
+.venv315/
 venv/
 env/
 # 云原生开发在 .venv 内落下的解释器记录 / 备份（运行时产物）
@@ -37,13 +38,20 @@ primer3/src/libprimer3/long_seq_tm_test
 *.tar.gz
 *.zip
 
-# Frontend products and npm state
+# Frontend products and pnpm state
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
 .npm/
 .npm-cache/
 .npmrc
+# pnpm keeps its content-addressable store inside the checkout so a
+# read-only user-level store never blocks an install. Only the repo-local
+# store path is ignored; the lockfile stays tracked.
+.pnpm-store/
+/node_modules/
+# pnpm creates a lock directory next to the workspace it operates on.
+pnpm-store-operation-locks/
 
 # Runtime data (never commit biological uploads or job state)
 primer-data*/

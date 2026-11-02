@@ -1,0 +1,11 @@
+{
+  "server": "uvicorn 127.0.0.1:8821 with PRIMER_MAX_WORKERS=1 PRIMER_JOB_QUEUE_SIZE=1 PRIMER_JOB_IO_WORKERS=1",
+  "request": "POST /api/v1/genomes/{B73}/cds/extract (3 concurrent)",
+  "responses": [
+    {"gene": "Zm00001eb000010", "status": 429, "retry_after": "1", "error_code": "job_queue_full"},
+    {"gene": "Zm00001eb100000", "status": 202, "job_status": "queued"},
+    {"gene": "Zm00001eb300000", "status": 202, "job_status": "queued"}
+  ],
+  "cleanup": "accepted jobs cancelled; queue queued=0 running=0 in_flight=0 accepting=true",
+  "before": "429 responses carried no Retry-After header (verified in round 42 run)"
+}

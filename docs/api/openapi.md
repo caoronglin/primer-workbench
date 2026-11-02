@@ -23,14 +23,20 @@ All errors follow problem+json style:
 
 ## Request and upload limits
 
-- `PRIMER_MAX_UPLOAD_SIZE` defaults to 4 GiB for persisted uploads.
-- `PRIMER_MAX_PARSE_SIZE` defaults to 64 MiB for sequence, batch, and annotation; genome files larger than the parser limit use chunked upload
+- `PRIMER_MAX_UPLOAD_SIZE` defaults to 8 GiB for persisted uploads.
+- `PRIMER_MAX_PARSE_SIZE` defaults to 256 MiB for sequence, batch, and annotation; genome files larger than the parser limit use chunked upload
   parser inputs. Inputs are consumed in bounded chunks and requests exceeding
   this limit receive HTTP 413; the parse limit must not exceed the upload limit.
+- Compressed uploads are additionally bounded by `PRIMER_MAX_EXPANDED_SIZE` (default 8 GiB of decompressed output) and `PRIMER_MAX_COMPRESSION_RATIO` (default 200 expanded/compressed bytes); the expanded limit must not be smaller than the parse limit.
 - Chunked and direct multipart uploads enforce the configured upload limit.
 - Job admission is bounded by `PRIMER_MAX_WORKERS + PRIMER_JOB_QUEUE_SIZE`; a saturated queue returns HTTP 429 with error code `job_queue_full`.
 - `PRIMER_JOB_IO_WORKERS` and `PRIMER_JOB_EXTERNAL_WORKERS` limit indexing/upload and Bowtie/BLAST lanes independently.
 
+
+> 2026-10-09 复核提示：本页为精选端点摘要，并非完整 OpenAPI 导出。
+> 已核对字段/错误/异步状态请参见 [runtime-contract.md](runtime-contract.md)，
+> 所有真实运行时 OpenAPI 路由以服务当下提供的 `/openapi.json` 与对应 Schema 为准。
+> 尤其当前 `screen_specificity=false` 未在单设计 API 禁止自动排队，已列 S0/P0 待修，不得按理想文档误述。
 
 ## v1 Endpoints
 
@@ -95,6 +101,7 @@ High thermodynamic-risk candidates are always excluded from specificity screenin
 | GET | `/api/v1/genomes/{id}` | Get genome info |
 | POST | `/api/v1/genomes/{id}/scan-cds` | Start CDS/ORF scan job |
 | GET | `/api/v1/genomes/{id}/features` | Paginated features (CDS/ORF/annotations) |
+| POST | `/api/v1/genomes/{id}/cds/extract` | Extract longest annotated CDS by exact `gene_id`; optional `transcript_id`; HTTP 202 and cancellable job |
 | POST | `/api/v1/genomes/{id}/annotations` | Upload GFF/BED annotation |
 | POST | `/api/v1/promoters/design` | Design promoter primers for a CDS |
 
@@ -146,12 +153,15 @@ data: {"percent": 45, "stage": "Scanning sequence 3/10"}
 : keepalive
 
 event: completed
-data: {"job_id": "...", "status": "completed", "result": {...}}
+data: {"job_id": "...", "job_type": "...", "status": "completed", "progress": {"percent": 100, ...}, "error": null, "error_code": null, ...}
 ```
 
 The initial frame is `status`; terminal frames are exactly one of `completed`,
-`failed`, `cancelled`, or `interrupted`, followed by stream closure. The stream does not
-currently provide event IDs or replay missed progress after reconnect.
+`failed`, `cancelled`, or `interrupted`, followed by stream closure. Terminal frames carry the
+same lifecycle snapshot as `GET /api/v1/jobs/{id}` but do **not** inline the result payload
+(regression-locked by `tests/test_jobs_sse.py`); fetch the result and its archive metadata from
+`GET /api/v1/jobs/{id}` after the terminal event. The stream does not currently provide event
+IDs or replay missed progress after reconnect.
 
 ## Legacy API
 
@@ -168,3 +178,30 @@ shapes are not guaranteed; migrate integrations to the corresponding v1 endpoint
 | POST | `/api/sequence/reverse-complement` | `/api/v1/sequence/reverse-complement` |
 | POST | `/api/sequence/extract` | `/api/v1/sequence/extract` |
 | POST | `/api/sequence/filter` | `/api/v1/sequence/filter` |
+
+
+## Circular outward amplification
+
+`POST /api/v1/cloning/outward-design/jobs` returns **202** with `{job_id, status}`.
+Read the owned task at `GET /api/v1/jobs/{job_id}` or subscribe to `/events`;
+`POST /api/v1/jobs/{job_id}/cancel` requests cooperative cancellation.
+Cancellation is checked before and after the native call; a native call already
+in progress runs to its next safe boundary. A task completed before cancellation
+remains completed and cancellation returns false.
+
+Provide exactly one source: `sequence` (ACGTN, up to 500,000 bases), or
+`template_id` and optional `seqid` (required for a multi-record reference).
+Declare circular topology through `operation`: `delete` with `start` and `end`,
+or `linearize` with only `start`. Coordinates are **0-based half-open**;
+`start > end` deletes clockwise across the origin. `forward_window` and
+`reverse_window` default to 60 bp (20–5,000); `num_return` defaults to 3 (1–10).
+Optional `forward_tail`, `reverse_tail` are literal 5′ tails; no overlap is inferred.
+`product_size_range` accepts a single `min-max` range. The synchronous
+`POST /api/v1/cloning/outward-design` remains available.
+
+Results include `coordinate_system`, `transformation`, actual amplicon lengths,
+original-circle segments, binding regions, annealing sequences and full oligos.
+`position_constraint_enforced` describes the Primer3 window constraint only;
+it does not represent whole-genome specificity screening. Engine coordinates
+outside the windows or inconsistent binding sequences fail the task. Raw sequence,
+coordinate, file access and form-controlled argument overrides are rejected.

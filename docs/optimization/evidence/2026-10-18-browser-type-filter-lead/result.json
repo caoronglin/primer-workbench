@@ -1,0 +1,13 @@
+{
+  "dataset": "primer-data B73 v5 (real)",
+  "browser": "Chromium HeadlessChrome 154 via agent-browser 0.27.0",
+  "flow": "primer-design -> B73 -> coordinate mode chr1:100000 -> extract region -> annotation type combobox",
+  "sequence_length": 1001,
+  "features_before_filter": 6,
+  "filter_trigger_selector": "button[role=combobox][aria-label=\"注释类型\"]",
+  "filter_options": ["全部", "exon (68,813)", "CDS (61,506)", "five_prime_UTR (14,313)", "three_prime_UTR (12,482)", "mRNA (10,967)", "gene (5,892)", "chromosome (1)"],
+  "option_count": 8,
+  "selected_option": "exon (68,813)",
+  "features_after_filter": 5,
+  "note": "The filter is a custom SearchableSelect combobox, not a native <select>; the delegated agent's driver waited for select[aria-label] and therefore reported a false-negative."
+}

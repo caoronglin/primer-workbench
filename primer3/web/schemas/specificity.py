@@ -6,7 +6,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 MAX_SPECIFICITY_PRIMER_LENGTH = 1000
-MAX_SPECIFICITY_PAIR_PAYLOAD_CHARS = 1_000_000
+MAX_SPECIFICITY_PAIR_PAYLOAD_CHARS = 10_000_000
 
 
 def validate_blast_expected_target(value: Any, *, pair_index: int) -> None:

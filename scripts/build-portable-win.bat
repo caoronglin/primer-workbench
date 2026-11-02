@@ -4,7 +4,8 @@ REM
 REM Prerequisites:
 REM   * Windows x64
 REM   * Python 3.14+ (from python.org, on PATH)
-REM   * Node.js 22+ and npm
+REM   * Node.js 22+ and pnpm (the only supported package manager; `corepack
+REM     enable` provisions the version pinned in frontend/package.json)
 REM   * Visual Studio Build Tools with the C++ workload
 REM   * GNU make from MSYS2 (CI supplies it with msys2/setup-msys2)
 REM
@@ -28,8 +29,9 @@ where node >nul 2>nul || (
   echo ERROR: Node.js was not found on PATH.
   exit /b 1
 )
-where npm >nul 2>nul || (
-  echo ERROR: npm was not found on PATH.
+where pnpm >nul 2>nul || (
+  echo ERROR: pnpm was not found on PATH.
+  echo        pnpm is the only supported package manager; run "corepack enable" first.
   exit /b 1
 )
 REM The CI build deliberately runs MSYS2 make separately: MSVC builds the
@@ -50,9 +52,9 @@ if errorlevel 1 goto :fail
 REM ---- 2. Build frontend -------------------------------------------------
 echo ==^> [2/8] Building frontend
 pushd frontend
-call npm ci --no-audit --no-fund
+call pnpm install --frozen-lockfile
 if errorlevel 1 goto :fail
-call npm run build
+call pnpm run build
 if errorlevel 1 goto :fail
 popd
 node scripts\sync-web-assets.mjs
@@ -67,7 +69,7 @@ if errorlevel 1 goto :fail
 
 REM ---- 4. Install PyInstaller -------------------------------------------
 echo ==^> [4/8] Ensuring PyInstaller
-if not defined PYINSTALLER_VERSION set "PYINSTALLER_VERSION=6.22.1"
+if not defined PYINSTALLER_VERSION set "PYINSTALLER_VERSION=6.22.3"
 %PYTHON% -m pip install "pyinstaller==%PYINSTALLER_VERSION%" --quiet --disable-pip-version-check
 if errorlevel 1 goto :fail
 
@@ -113,26 +115,10 @@ copy /y packaging\icons\primer-workbench.ico "%PORT%\icon.ico" >nul || goto :fai
   echo Set PRIMER_DATA_DIR, PRIMER_PORT, or PRIMER_HOST before launch to override it.
 )
 
-REM ---- 7. Smoke test -----------------------------------------------------
-echo ==^> [7/8] Smoke-testing backend
-set "PRIMER_DATA_DIR=%TEMP%\primer-workbench-smoke"
-rmdir /s /q "%PRIMER_DATA_DIR%" 2>nul
-start "Primer3 portable smoke test" /b "%PORT%\primer-backend\primer-backend.exe" --no-browser --host 127.0.0.1 --port 18792
-set "SMOKE_OK="
-for /l %%I in (1,1,30) do (
-  powershell -NoProfile -Command "try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://127.0.0.1:18792/api/v1/ready; if ($r.StatusCode -eq 200) { exit 0 } } catch { exit 1 }" >nul 2>nul
-  if not errorlevel 1 (
-    set "SMOKE_OK=1"
-    goto :smoke_done
-  )
-  timeout /t 1 /nobreak >nul
-)
-:smoke_done
-taskkill /f /t /im primer-backend.exe >nul 2>nul
-if not defined SMOKE_OK (
-  echo ERROR: portable backend failed readiness smoke test.
-  goto :fail
-)
+REM ---- 7. Frozen feature smoke (owns only its own child PID) --------------
+echo ==^> [7/8] Smoke-testing real backend features
+%PYTHON% scripts\smoke-portable.py --binary "%PORT%\primer-backend\primer-backend.exe" --output "dist\portable\primer-workbench-windows-x86_64.smoke.json"
+if errorlevel 1 goto :fail
 
 REM ---- 8. ZIP + checksum -------------------------------------------------
 echo ==^> [8/8] Creating ZIP and checksum

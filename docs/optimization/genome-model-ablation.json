@@ -1,0 +1,107 @@
+{
+  "baseline_commit": "4d18630",
+  "baseline_component_sha256": "a6df0e77219b7e8eca1cd7e0a23be5142875d96ca3e645206a7b67cb9c79b608",
+  "current_component_sha256": "aaf0733a414891d96472738c0b798e7550987baeb1e83f9c51938fdf065c7ef8",
+  "machine": {
+    "hostname": "HPC20D509",
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "logical_cpus": 256
+  },
+  "versions": {
+    "node": "v24.19.0",
+    "react": "18.3.1",
+    "vitest": "2.1.9",
+    "jsdom": "25.0.1"
+  },
+  "measurement": "jsdom React mount+commit only; no real-browser paint/network/memory; n=7, one warm-up per variant; alternating variant order; nearest-rank P50/P95",
+  "cohorts": [
+    {
+      "models": 13,
+      "features": 39,
+      "dataset_sha256": "e13778727a630cdea7f3e7c8bb931214285629f5f8d9941052136f37f5e215a0",
+      "variants": {
+        "clipped": {
+          "anchors": 13,
+          "exons": 12,
+          "missing_models": 1,
+          "svg_descendants": 190,
+          "n": 7,
+          "samples_ms": [
+            16.320062999999664,
+            15.454525000000103,
+            12.076947000000018,
+            14.911910000000262,
+            12.448853000000327,
+            14.48192599999993,
+            14.8180440000001
+          ],
+          "p50_ms": 14.8180440000001,
+          "p95_ms": 16.320062999999664
+        },
+        "complete": {
+          "anchors": 13,
+          "exons": 13,
+          "missing_models": 0,
+          "svg_descendants": 191,
+          "n": 7,
+          "samples_ms": [
+            13.367872000000261,
+            14.946754000000055,
+            37.83843900000011,
+            12.748473999999987,
+            13.645861999999852,
+            13.623039000000063,
+            26.51704400000017
+          ],
+          "p50_ms": 13.645861999999852,
+          "p95_ms": 37.83843900000011
+        }
+      }
+    },
+    {
+      "models": 166,
+      "features": 498,
+      "dataset_sha256": "f1cd916c38bc5cd4cce069fcc3a43e8b53ee8aee8f3178ea50d3bae842e88a9f",
+      "variants": {
+        "clipped": {
+          "anchors": 166,
+          "exons": 12,
+          "missing_models": 154,
+          "svg_descendants": 1873,
+          "n": 7,
+          "samples_ms": [
+            104.06659500000023,
+            104.43153699999993,
+            103.65772000000015,
+            94.33600599999954,
+            112.41670200000044,
+            96.32924299999922,
+            114.32879799999955
+          ],
+          "p50_ms": 104.06659500000023,
+          "p95_ms": 114.32879799999955
+        },
+        "complete": {
+          "anchors": 166,
+          "exons": 166,
+          "missing_models": 0,
+          "svg_descendants": 2027,
+          "n": 7,
+          "samples_ms": [
+            113.4599830000002,
+            113.01958000000013,
+            119.6108979999999,
+            110.66174899999987,
+            107.66805999999997,
+            108.69172499999968,
+            126.70355199999995
+          ],
+          "p50_ms": 113.01958000000013,
+          "p95_ms": 126.70355199999995
+        }
+      }
+    }
+  ]
+}

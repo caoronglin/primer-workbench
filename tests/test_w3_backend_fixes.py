@@ -19,8 +19,10 @@ class TestRawArgumentGuard:
 
 class TestLocalSpecificityBounds:
     def test_rejects_oversized_primer(self, client):
+        from primer3.web.schemas.common import MAX_REQUEST_SEQUENCE_LENGTH
+
         r = client.post("/api/v1/specificity/local", json={
-            "primer_seq": "A" * 1_000_001,
+            "primer_seq": "A" * (MAX_REQUEST_SEQUENCE_LENGTH + 1),
             "template_seq": "ACGTACGTACGT",
         })
         assert r.status_code == 422, r.status_code

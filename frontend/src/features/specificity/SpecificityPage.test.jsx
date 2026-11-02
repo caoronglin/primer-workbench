@@ -5,9 +5,10 @@ import { LanguageProvider } from "@/shared/lib/i18n"
 
 // Mutation mock + a mutable pending state so a single mock module can serve
 // both the empty/save journey and the pair-mode loading regression.
-const { saveTemplateMock, localState } = vi.hoisted(() => ({
+const { saveTemplateMock, localState, bowtieState } = vi.hoisted(() => ({
   saveTemplateMock: vi.fn(),
   localState: { pairPending: false, singlePending: false },
+  bowtieState: { available: false, mutateAsync: vi.fn() },
 }))
 
 vi.mock("@/shared/api/hooks", () => ({
@@ -15,8 +16,8 @@ vi.mock("@/shared/api/hooks", () => ({
   useLocalPairSpecificity: () => ({ mutateAsync: vi.fn(), isPending: localState.pairPending, data: null }),
   useBlastAvailability: () => ({ data: { available: false }, isLoading: false }),
   useBlastSpecificity: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useBowtieAvailability: () => ({ data: { available: false }, isLoading: false }),
-  useBowtieSpecificity: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useBowtieAvailability: () => ({ data: { available: bowtieState.available }, isLoading: false }),
+  useBowtieSpecificity: () => ({ mutateAsync: bowtieState.mutateAsync, isPending: false }),
   useGenomes: () => ({ data: [] }),
   useJob: () => ({ data: null }),
   useSaveTemplate: () => ({ mutateAsync: saveTemplateMock, isPending: false }),
@@ -40,6 +41,9 @@ describe("SpecificityPage save as template", () => {
     saveTemplateMock.mockResolvedValue({ genome_id: "g1" })
     localState.pairPending = false
     localState.singlePending = false
+    bowtieState.available = false
+    bowtieState.mutateAsync.mockReset()
+    sessionStorage.clear()
   })
   afterEach(() => cleanup())
 
@@ -103,6 +107,9 @@ describe("SpecificityPage pair-mode loading", () => {
     saveTemplateMock.mockReset()
     localState.pairPending = true
     localState.singlePending = false
+    bowtieState.available = false
+    bowtieState.mutateAsync.mockReset()
+    sessionStorage.clear()
   })
   afterEach(() => cleanup())
 
@@ -117,5 +124,70 @@ describe("SpecificityPage pair-mode loading", () => {
 
     // Old code keyed off specMutation.isPending and left this enabled.
     expect(screen.getByRole("button", { name: /Checking/i }).disabled).toBe(true)
+  })
+})
+
+describe("SpecificityPage Bowtie handoff", () => {
+  beforeEach(() => {
+    saveTemplateMock.mockReset()
+    localState.pairPending = false
+    localState.singlePending = false
+    bowtieState.mutateAsync.mockReset()
+    bowtieState.mutateAsync.mockResolvedValue({ job_id: "bowtie-job" })
+    bowtieState.available = true
+    sessionStorage.clear()
+  })
+  afterEach(() => cleanup())
+
+  it("prefills and auto-runs a complete Bowtie handoff exactly once", async () => {
+    sessionStorage.setItem("primer3-bowtie-analysis", JSON.stringify({
+      left: "ACGTACGTACGT",
+      right: "TGCATGCATGCA",
+      genome_id: "g1",
+      coordinate_seqid: "chr1",
+      coordinate_position: 500,
+    }))
+    renderPage()
+
+    await waitFor(() => expect(bowtieState.mutateAsync).toHaveBeenCalledTimes(1))
+    expect(bowtieState.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
+      genome_id: "g1",
+      seqid: "chr1",
+      position: 500,
+    }))
+    // The handoff key is consumed so a remount cannot replay it.
+    expect(sessionStorage.getItem("primer3-bowtie-analysis")).toBeNull()
+    expect(screen.getByDisplayValue("ACGTACGTACGT")).toBeTruthy()
+    expect(screen.getByDisplayValue("TGCATGCATGCA")).toBeTruthy()
+  })
+
+  it("only prefills an incomplete handoff instead of fabricating a run", async () => {
+    sessionStorage.setItem("primer3-bowtie-analysis", JSON.stringify({
+      left: "ACGTACGTACGT",
+      right: "TGCATGCATGCA",
+      genome_id: "g1",
+      coordinate_seqid: "",
+      coordinate_position: null,
+    }))
+    renderPage()
+
+    expect(await screen.findByDisplayValue("ACGTACGTACGT")).toBeTruthy()
+    expect(bowtieState.mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it("shows Bowtie as unavailable without pretending it ran", async () => {
+    bowtieState.available = false
+    sessionStorage.setItem("primer3-bowtie-analysis", JSON.stringify({
+      left: "ACGTACGTACGT",
+      right: "TGCATGCATGCA",
+      genome_id: "g1",
+      coordinate_seqid: "chr1",
+      coordinate_position: 500,
+    }))
+    renderPage()
+
+    expect(await screen.findByDisplayValue("ACGTACGTACGT")).toBeTruthy()
+    expect(screen.getAllByText("Bowtie 1 is unavailable").length).toBeGreaterThan(0)
+    expect(bowtieState.mutateAsync).not.toHaveBeenCalled()
   })
 })

@@ -1,0 +1,169 @@
+{
+  "fingerprint": {
+    "python": "3.14.8",
+    "python_build": "main",
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+    "kernel": "7.0.0-38-generic",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "cpu_count_logical": 256,
+    "mem_total": "1051887600 kB",
+    "scratch_fs_type": "ext2/ext3",
+    "measured_at": "2026-10-18T00:52:37+0800",
+    "git_head": "0d7c117"
+  },
+  "target": "7_export_csv_xlsx",
+  "synthetic": true,
+  "dataset": {
+    "generator": "random.Random(20261018)",
+    "pairs": 1000,
+    "note": "20 of 1000 pairs carry '=' / '+' leading template names to exercise escaping"
+  },
+  "rows": 1000,
+  "columns": 60,
+  "pairs_to_dataframe": {
+    "wall_ms": {
+      "n": 10,
+      "unit": "ms",
+      "p50": 7.3072,
+      "p95": 10.6402,
+      "min": 7.2615,
+      "max": 10.6402,
+      "mean": 7.7324
+    },
+    "cpu_ms": {
+      "n": 10,
+      "unit": "ms",
+      "p50": 7.3084,
+      "p95": 10.6407,
+      "min": 7.2628,
+      "max": 10.6407,
+      "mean": 7.7338
+    }
+  },
+  "escape_spreadsheet_frame": {
+    "wall_ms": {
+      "n": 10,
+      "unit": "ms",
+      "p50": 5.9262,
+      "p95": 6.4936,
+      "min": 5.896,
+      "max": 6.4936,
+      "mean": 6.0244
+    },
+    "cpu_ms": {
+      "n": 10,
+      "unit": "ms",
+      "p50": 5.9274,
+      "p95": 6.4947,
+      "min": 5.8973,
+      "max": 6.4947,
+      "mean": 6.0237
+    }
+  },
+  "to_csv_total": {
+    "wall_ms": {
+      "n": 10,
+      "unit": "ms",
+      "p50": 49.2848,
+      "p95": 54.1485,
+      "min": 46.1364,
+      "max": 54.1485,
+      "mean": 49.3632
+    },
+    "cpu_ms": {
+      "n": 10,
+      "unit": "ms",
+      "p50": 49.2893,
+      "p95": 54.1506,
+      "min": 46.1411,
+      "max": 54.1506,
+      "mean": 49.3634
+    }
+  },
+  "to_csv_bytes": 2817468,
+  "to_tsv_total": {
+    "wall_ms": {
+      "n": 10,
+      "unit": "ms",
+      "p50": 49.4754,
+      "p95": 51.8407,
+      "min": 44.0038,
+      "max": 51.8407,
+      "mean": 49.1775
+    },
+    "cpu_ms": {
+      "n": 10,
+      "unit": "ms",
+      "p50": 49.4774,
+      "p95": 51.8208,
+      "min": 44.0057,
+      "max": 51.8208,
+      "mean": 49.1737
+    }
+  },
+  "to_tsv_bytes": 2817468,
+  "to_xlsx_total": {
+    "wall_ms": {
+      "n": 10,
+      "unit": "ms",
+      "p50": 2663.8975,
+      "p95": 2723.6577,
+      "min": 2579.6024,
+      "max": 2723.6577,
+      "mean": 2647.3275
+    },
+    "cpu_ms": {
+      "n": 10,
+      "unit": "ms",
+      "p50": 2663.1811,
+      "p95": 2722.8502,
+      "min": 2578.8693,
+      "max": 2722.8502,
+      "mean": 2646.5902
+    }
+  },
+  "to_xlsx_bytes": 509411,
+  "to_xlsx_repeat": {
+    "wall_ms": {
+      "n": 3,
+      "unit": "ms",
+      "p50": 2630.0802,
+      "p95": 2645.2788,
+      "min": 2614.4407,
+      "max": 2645.2788,
+      "mean": 2629.9332
+    },
+    "cpu_ms": {
+      "n": 3,
+      "unit": "ms",
+      "p50": 2629.5232,
+      "p95": 2644.4157,
+      "min": 2613.5424,
+      "max": 2644.4157,
+      "mean": 2629.1605
+    }
+  },
+  "pandas_to_csv_no_escaping_baseline": {
+    "wall_ms": {
+      "n": 10,
+      "unit": "ms",
+      "p50": 42.7126,
+      "p95": 45.3536,
+      "min": 40.2543,
+      "max": 45.3536,
+      "mean": 42.8724
+    },
+    "cpu_ms": {
+      "n": 10,
+      "unit": "ms",
+      "p50": 42.6319,
+      "p95": 45.359,
+      "min": 40.2557,
+      "max": 45.359,
+      "mean": 42.8664
+    }
+  },
+  "escaping_share_of_csv_pct_p50": 12.0,
+  "xlsx_bytes": 509411,
+  "escaped_frame_equals_input_shape": true
+}

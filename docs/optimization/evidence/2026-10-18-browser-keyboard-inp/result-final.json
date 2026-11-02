@@ -1,0 +1,1461 @@
+{
+  "audit": "注释类型 combobox keyboard accessibility + multi-round TRUSTED interaction INP proxy (real B73, headless Chromium)",
+  "round": 45,
+  "date": "2026-10-18",
+  "generated_at": "2026-10-18T18:59:16+08:00",
+  "environment": {
+    "git_head": "606cf5fcbeedf83979761d8d3d7bc30de3fd42c8",
+    "git_dirty_files": 4,
+    "task_baseline_head": "e9fe0e8",
+    "head_note": "The lead agent committed 606cf5f / 1372c52 / b4dcc9e while this run was in flight; the final run recorded 606cf5f. The served UI comes from primer3/web_assets as built, not from the source tree read for this analysis.",
+    "chrome": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+    "browser_binary": "/mnt/data02/T25ronglin/.agent-browser/browsers/chrome-154.0.8037.92/chrome (headless, --no-sandbox)",
+    "driver": "agent-browser CLI via .tool-tmp/ab.sh --session kb (CDP Input domain = trusted events)",
+    "backend_health": 200,
+    "backend_endpoint": "http://127.0.0.1:8824/api/v1/genomes",
+    "backend_port": 8824,
+    "data_dir": "/mnt/data02/T25ronglin/code/primer/.tool-tmp/real-check/data",
+    "uploads_symlink": "/mnt/data02/T25ronglin/code/primer/primer-data/uploads",
+    "host_kernel": "Linux 7.0.0-38-generic",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "python": "Python 3.14.8",
+    "started_at": "2026-10-18T18:58:10+08:00",
+    "run_config": {
+      "TAB_LIMIT": 1,
+      "EXTRA_KEYBOARD": 1,
+      "LOGSUBDIR": ".tool-tmp/kb-inp-final",
+      "note": "TAB_LIMIT=1 skips the 120-press Tab walk in THIS run; that walk is recorded in result.json from a separate run."
+    }
+  },
+  "dataset": {
+    "data_dir": null,
+    "genome": "real B73 v5 (primer-data/uploads)"
+  },
+  "page": {
+    "url": "http://127.0.0.1:8824/#/primer-design",
+    "template_matched": "mazie_b73_v5_gnome",
+    "template_option_count": 3,
+    "coordinate_position": "1000000",
+    "chr1_selected": "chr1",
+    "extract_button_disabled": false,
+    "region_extracted": true,
+    "waited_ms": 0,
+    "design_sequence_length": 1001,
+    "feature_nodes_after_extract": 49,
+    "native_select_present": false,
+    "type_combobox_present": true
+  },
+  "keyboard": {
+    "tab_presses_to_reach_trigger": 1,
+    "tab_limit_configured": 1,
+    "reached_trigger_by_trusted_tab": false,
+    "tab_stop_after_reaching": null,
+    "tab_walk_length": 1,
+    "tab_walk_full": [
+      {
+        "active": {
+          "ariaLabel": "参考序列",
+          "id": null,
+          "inputType": null,
+          "isTypeCombobox": false,
+          "role": "button",
+          "tag": "g",
+          "text": ""
+        },
+        "activeIsBody": false,
+        "ariaExpanded": "false",
+        "listboxOpen": false,
+        "optionCount": 0,
+        "reached": false,
+        "tab": 1
+      }
+    ],
+    "theoretical_dom_tab_index": 68,
+    "focusable_elements_in_dom": 123,
+    "focus_before_walk": "BODY",
+    "trigger_state_before_arrowdown": {
+      "ariaExpanded": null,
+      "optionCount": null
+    },
+    "after_trusted_arrowdown": {
+      "ariaExpanded": "false",
+      "listboxPresent": false,
+      "optionCount": 0,
+      "options": [],
+      "triggerAriaActiveDescendant": null,
+      "activeElement": {
+        "ariaLabel": "参考序列",
+        "id": null,
+        "inListbox": false,
+        "isTrigger": false,
+        "placeholder": null,
+        "role": "button",
+        "tag": "g"
+      },
+      "activeOption": null,
+      "wall_ms": 169
+    },
+    "after_trusted_enter": {
+      "activeElement": {
+        "isTrigger": false,
+        "role": null,
+        "tag": "BUTTON"
+      },
+      "ariaExpanded": "false",
+      "featuresNow": 49,
+      "filterChip": null,
+      "focusReturnedToTrigger": false,
+      "listboxOpen": false,
+      "selectedValue": "",
+      "triggerText": "全部",
+      "wall_ms": 192
+    },
+    "after_reopen_arrowdown": {
+      "activeElementIsTrigger": false,
+      "ariaExpanded": "false",
+      "optionCount": 0,
+      "wall_ms": 174
+    },
+    "after_trusted_escape": {
+      "activeElement": {
+        "ariaLabel": "参考序列",
+        "isTrigger": false,
+        "role": "button",
+        "tag": "g"
+      },
+      "ariaExpanded": "false",
+      "featuresNow": 49,
+      "focusReturnedToTrigger": false,
+      "listboxOpen": false,
+      "selectedValueKept": "",
+      "wall_ms": 184
+    },
+    "verdict": "fail",
+    "checks": {
+      "trusted_tab_reaches_trigger": false,
+      "arrowdown_opens_listbox": false,
+      "arrowdown_exposes_options": false,
+      "enter_commits_a_selection": true,
+      "enter_closes_listbox": true,
+      "enter_returns_focus_to_trigger": false,
+      "escape_closes_listbox": true,
+      "escape_returns_focus_to_trigger": false
+    },
+    "failed_checks": [
+      "trusted_tab_reaches_trigger",
+      "arrowdown_opens_listbox",
+      "arrowdown_exposes_options",
+      "enter_returns_focus_to_trigger",
+      "escape_returns_focus_to_trigger"
+    ],
+    "extra_probes": {
+      "non_default_type_via_keyboard": {
+        "after_first_arrowdown": {
+          "optionCount": 8,
+          "focusIsSearchInput": true,
+          "searchAriaActiveDescendant": ":r1p:-option-0",
+          "activeOption": {
+            "id": ":r1p:-option-0",
+            "selected": "true",
+            "text": "全部"
+          }
+        },
+        "after_second_arrowdown": {
+          "activeElement": {
+            "ariaLabel": null,
+            "isSearchInput": true,
+            "role": null,
+            "tag": "INPUT"
+          },
+          "activeOption": {
+            "id": ":r1p:-option-1",
+            "selected": "false",
+            "text": "exon (68,813)"
+          },
+          "listboxOpen": true,
+          "optionCount": 8,
+          "searchAriaActiveDescendant": ":r1p:-option-1"
+        },
+        "after_enter": {
+          "ariaExpanded": "false",
+          "featuresNow": 25,
+          "filterChip": "仅显示 exon",
+          "focusReturnedToTrigger": true,
+          "selectedValue": "exon",
+          "triggerText": "exon (68,813)",
+          "wall_ms": 175
+        },
+        "committed_a_non_default_type": true,
+        "applied_the_filter": true
+      },
+      "searchable_type_to_filter_then_enter": {
+        "before_enter": {
+          "activeElement": {
+            "isSearchInput": true,
+            "tag": "INPUT",
+            "value": "exon"
+          },
+          "activeOption": {
+            "id": ":r1p:-option-0",
+            "text": "exon (68,813)"
+          },
+          "optionCount": 1,
+          "options": [
+            {
+              "i": 0,
+              "text": "exon (68,813)"
+            }
+          ]
+        },
+        "after_enter": {
+          "ariaExpanded": "false",
+          "featuresNow": 25,
+          "filterChip": "仅显示 exon",
+          "focusReturnedToTrigger": true,
+          "selectedValue": "exon",
+          "triggerText": "exon (68,813)",
+          "wall_ms": 173
+        },
+        "committed": true
+      },
+      "escape_focus_contention": {
+        "open_dialogs_before": [],
+        "context_help_triggers": [
+          {
+            "ariaLabel": "查看说明: 区间坐标",
+            "expanded": "false"
+          },
+          {
+            "ariaLabel": "查看说明: 区间坐标",
+            "expanded": "false"
+          }
+        ],
+        "escape_with_popovers_open": {
+          "activeElement": {
+            "ariaLabel": "注释类型",
+            "isTrigger": true,
+            "role": "combobox",
+            "tag": "BUTTON"
+          },
+          "ariaExpanded": "false",
+          "focusReturnedToTrigger": true,
+          "listboxOpen": false,
+          "openDialogsAfter": [],
+          "wall_ms": 175
+        },
+        "escape_after_closing_help": {
+          "activeElement": {
+            "ariaLabel": "注释类型",
+            "isTrigger": true,
+            "role": "combobox",
+            "tag": "BUTTON"
+          },
+          "ariaExpanded": "false",
+          "focusReturnedToTrigger": true,
+          "listboxOpen": false,
+          "openDialogsAfter": [],
+          "wall_ms": 174
+        }
+      }
+    }
+  },
+  "inp_proxy": {
+    "method": "Event Timing API via PerformanceObserver({type:'event', durationThreshold:16, buffered:true}); only TRUSTED (real CDP input) events are reported by Chromium.",
+    "observer_supported": true,
+    "longtask_observer_supported": true,
+    "trusted_interaction_entries_total": 40,
+    "rounds_requested": 5,
+    "rounds_with_at_least_one_entry": 5,
+    "per_round_max_ms": [
+      16,
+      16,
+      16,
+      16,
+      24
+    ],
+    "per_round_max_summary": {
+      "n": 5,
+      "min": 16,
+      "p50": 16.0,
+      "p95": 22.4,
+      "max": 24,
+      "all": [
+        16,
+        16,
+        16,
+        16,
+        24
+      ]
+    },
+    "all_trusted_entry_durations_summary": {
+      "n": 40,
+      "min": 16,
+      "p50": 16.0,
+      "p95": 24.4,
+      "max": 32,
+      "all": [
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        16,
+        24,
+        24,
+        24,
+        32,
+        32
+      ]
+    },
+    "keyboard_phase_trusted_durations_summary": {
+      "n": 6,
+      "min": 16,
+      "p50": 16.0,
+      "p95": 32.0,
+      "max": 32,
+      "all": [
+        16,
+        16,
+        16,
+        16,
+        32,
+        32
+      ]
+    },
+    "trusted_click_wall_clock_open_ms": {
+      "n": 5,
+      "min": 175,
+      "p50": 176.0,
+      "p95": 177.0,
+      "max": 177,
+      "all": [
+        175,
+        176,
+        176,
+        177,
+        177
+      ]
+    },
+    "trusted_click_wall_clock_select_ms": {
+      "n": 5,
+      "min": 177,
+      "p50": 185.0,
+      "p95": 190.6,
+      "max": 192,
+      "all": [
+        177,
+        181,
+        185,
+        185,
+        192
+      ]
+    },
+    "rounds_committed": 5,
+    "longtask_summary": {
+      "n": 0
+    },
+    "longtask_count": 0,
+    "caveats": [
+      "durationThreshold=16 ms: interactions faster than 16 ms are never reported, so this is an upper-tail proxy only and systematically misses fast interactions.",
+      "Chromium quantizes Event Timing durations to 8 ms.",
+      "Event Timing duration covers event timestamp -> next paint after processing, which is the INP definition for that interaction, but it is NOT the full lab-grade INP (no 50-interaction / 98th-percentile-per-page, no 4s-grouping, no mobile/CPU-throttling Lab tooling).",
+      "Per-round 'max' over a single round is one interaction sample; n=5 rounds is below the web-vitals n>=50 requirement and must not be read as a page-level INP.",
+      "trusted click wall-clock includes the agent-browser CDP round trip from Node, so it is an upper bound on the in-page interaction, not the interaction itself."
+    ],
+    "rounds": [
+      {
+        "round": 1,
+        "key": "exon",
+        "rule_matched_a_known_key": true,
+        "option_found": true,
+        "option_label": "exon (68,813)",
+        "option_count_when_open": 8,
+        "option_fully_inside_listbox_clip": true,
+        "listbox_rect": {
+          "bottom": 295.3,
+          "height": 200,
+          "top": 95.3
+        },
+        "target_rect": {
+          "bottom": 168.9,
+          "height": 36.8,
+          "top": 132.1
+        },
+        "menu_closed_before_open": true,
+        "selected_value": "exon",
+        "filter_chip": "仅显示 exon",
+        "feature_nodes_after": 25,
+        "repeat_nodes_after": 4,
+        "listbox_closed_after_select": true,
+        "focus_is_trigger_after_select": true,
+        "committed": true,
+        "trusted_click_open_wall_ms": 177,
+        "trusted_click_select_wall_ms": 177,
+        "trusted_event_entries": [
+          {
+            "duration": 16,
+            "interactionId": 4220,
+            "name": "pointerdown",
+            "processingEnd": 18123.9,
+            "processingStart": 18123.8,
+            "startTime": 18123.1,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4220,
+            "name": "pointerup",
+            "processingEnd": 18125.2,
+            "processingStart": 18125.2,
+            "startTime": 18125,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4220,
+            "name": "click",
+            "processingEnd": 18127.1,
+            "processingStart": 18125.3,
+            "startTime": 18125,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4227,
+            "name": "pointerup",
+            "processingEnd": 19239.7,
+            "processingStart": 19239.7,
+            "startTime": 19238.6,
+            "target": null
+          },
+          {
+            "duration": 16,
+            "interactionId": 4227,
+            "name": "click",
+            "processingEnd": 19240.5,
+            "processingStart": 19239.8,
+            "startTime": 19238.6,
+            "target": null
+          }
+        ],
+        "max_event_duration_ms": 16
+      },
+      {
+        "round": 2,
+        "key": "CDS",
+        "rule_matched_a_known_key": true,
+        "option_found": true,
+        "option_label": "CDS (61,506)",
+        "option_count_when_open": 8,
+        "option_fully_inside_listbox_clip": true,
+        "listbox_rect": {
+          "bottom": 295.3,
+          "height": 200,
+          "top": 95.3
+        },
+        "target_rect": {
+          "bottom": 205.7,
+          "height": 36.8,
+          "top": 168.9
+        },
+        "menu_closed_before_open": true,
+        "selected_value": "CDS",
+        "filter_chip": "仅显示 CDS",
+        "feature_nodes_after": 23,
+        "repeat_nodes_after": 4,
+        "listbox_closed_after_select": true,
+        "focus_is_trigger_after_select": true,
+        "committed": true,
+        "trusted_click_open_wall_ms": 176,
+        "trusted_click_select_wall_ms": 185,
+        "trusted_event_entries": [
+          {
+            "duration": 16,
+            "interactionId": 4234,
+            "name": "keyup",
+            "processingEnd": 21958.2,
+            "processingStart": 21958.2,
+            "startTime": 21957.4,
+            "target": "注释类型"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4241,
+            "name": "pointerdown",
+            "processingEnd": 22322.8,
+            "processingStart": 22322.8,
+            "startTime": 22322.5,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4241,
+            "name": "pointerup",
+            "processingEnd": 22324,
+            "processingStart": 22323.9,
+            "startTime": 22323.9,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4241,
+            "name": "click",
+            "processingEnd": 22325.9,
+            "processingStart": 22324,
+            "startTime": 22323.9,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4248,
+            "name": "pointerdown",
+            "processingEnd": 23452.2,
+            "processingStart": 23452.2,
+            "startTime": 23451.6,
+            "target": null
+          },
+          {
+            "duration": 16,
+            "interactionId": 4248,
+            "name": "pointerup",
+            "processingEnd": 23453.9,
+            "processingStart": 23453.8,
+            "startTime": 23453.8,
+            "target": null
+          },
+          {
+            "duration": 16,
+            "interactionId": 4248,
+            "name": "click",
+            "processingEnd": 23462.7,
+            "processingStart": 23453.9,
+            "startTime": 23453.8,
+            "target": null
+          }
+        ],
+        "max_event_duration_ms": 16
+      },
+      {
+        "round": 3,
+        "key": "gene",
+        "rule_matched_a_known_key": true,
+        "option_found": true,
+        "option_label": "gene (5,892)",
+        "option_count_when_open": 8,
+        "option_fully_inside_listbox_clip": false,
+        "listbox_rect": {
+          "bottom": 295.3,
+          "height": 200,
+          "top": 95.3
+        },
+        "target_rect": {
+          "bottom": 352.9,
+          "height": 36.8,
+          "top": 316.1
+        },
+        "menu_closed_before_open": true,
+        "selected_value": "gene",
+        "filter_chip": "仅显示 gene",
+        "feature_nodes_after": 4,
+        "repeat_nodes_after": 4,
+        "listbox_closed_after_select": true,
+        "focus_is_trigger_after_select": true,
+        "committed": true,
+        "trusted_click_open_wall_ms": 175,
+        "trusted_click_select_wall_ms": 181,
+        "trusted_event_entries": [
+          {
+            "duration": 16,
+            "interactionId": 4262,
+            "name": "pointerdown",
+            "processingEnd": 26539.8,
+            "processingStart": 26539.8,
+            "startTime": 26539.5,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4262,
+            "name": "pointerup",
+            "processingEnd": 26540.8,
+            "processingStart": 26540.8,
+            "startTime": 26540.7,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4262,
+            "name": "click",
+            "processingEnd": 26542.8,
+            "processingStart": 26540.8,
+            "startTime": 26540.7,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4269,
+            "name": "pointerdown",
+            "processingEnd": 27665.5,
+            "processingStart": 27665.4,
+            "startTime": 27665,
+            "target": null
+          },
+          {
+            "duration": 16,
+            "interactionId": 4269,
+            "name": "pointerup",
+            "processingEnd": 27667.2,
+            "processingStart": 27667.2,
+            "startTime": 27667.1,
+            "target": null
+          },
+          {
+            "duration": 16,
+            "interactionId": 4269,
+            "name": "click",
+            "processingEnd": 27673.3,
+            "processingStart": 27667.3,
+            "startTime": 27667.1,
+            "target": null
+          }
+        ],
+        "max_event_duration_ms": 16
+      },
+      {
+        "round": 4,
+        "key": "mRNA",
+        "rule_matched_a_known_key": true,
+        "option_found": true,
+        "option_label": "mRNA (10,967)",
+        "option_count_when_open": 8,
+        "option_fully_inside_listbox_clip": true,
+        "listbox_rect": {
+          "bottom": 295.3,
+          "height": 200,
+          "top": 95.3
+        },
+        "target_rect": {
+          "bottom": 258.1,
+          "height": 36.8,
+          "top": 221.3
+        },
+        "menu_closed_before_open": true,
+        "selected_value": "mRNA",
+        "filter_chip": "仅显示 mRNA",
+        "feature_nodes_after": 4,
+        "repeat_nodes_after": 4,
+        "listbox_closed_after_select": true,
+        "focus_is_trigger_after_select": true,
+        "committed": true,
+        "trusted_click_open_wall_ms": 177,
+        "trusted_click_select_wall_ms": 185,
+        "trusted_event_entries": [
+          {
+            "duration": 16,
+            "interactionId": 4276,
+            "name": "keyup",
+            "processingEnd": 30392,
+            "processingStart": 30391.9,
+            "startTime": 30391.6,
+            "target": "注释类型"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4283,
+            "name": "pointerdown",
+            "processingEnd": 30762.2,
+            "processingStart": 30762.2,
+            "startTime": 30761.8,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4290,
+            "name": "pointerdown",
+            "processingEnd": 31883.5,
+            "processingStart": 31883.4,
+            "startTime": 31883.1,
+            "target": null
+          },
+          {
+            "duration": 16,
+            "interactionId": 4290,
+            "name": "pointerup",
+            "processingEnd": 31885.3,
+            "processingStart": 31885.1,
+            "startTime": 31885,
+            "target": null
+          },
+          {
+            "duration": 16,
+            "interactionId": 4290,
+            "name": "click",
+            "processingEnd": 31894.2,
+            "processingStart": 31885.3,
+            "startTime": 31885,
+            "target": null
+          }
+        ],
+        "max_event_duration_ms": 16
+      },
+      {
+        "round": 5,
+        "key": "all",
+        "rule_matched_a_known_key": true,
+        "option_found": true,
+        "option_label": "全部",
+        "option_count_when_open": 8,
+        "option_fully_inside_listbox_clip": false,
+        "listbox_rect": {
+          "bottom": 295.3,
+          "height": 200,
+          "top": 95.3
+        },
+        "target_rect": {
+          "bottom": 111.1,
+          "height": 36.8,
+          "top": 74.3
+        },
+        "menu_closed_before_open": true,
+        "selected_value": "",
+        "filter_chip": null,
+        "feature_nodes_after": 49,
+        "repeat_nodes_after": 4,
+        "listbox_closed_after_select": true,
+        "focus_is_trigger_after_select": true,
+        "committed": true,
+        "trusted_click_open_wall_ms": 176,
+        "trusted_click_select_wall_ms": 192,
+        "trusted_event_entries": [
+          {
+            "duration": 16,
+            "interactionId": 4297,
+            "name": "keyup",
+            "processingEnd": 34623.5,
+            "processingStart": 34623.4,
+            "startTime": 34622.9,
+            "target": "注释类型"
+          },
+          {
+            "duration": 24,
+            "interactionId": 4311,
+            "name": "pointerdown",
+            "processingEnd": 36101.2,
+            "processingStart": 36101.1,
+            "startTime": 36100.7,
+            "target": null
+          },
+          {
+            "duration": 24,
+            "interactionId": 4311,
+            "name": "pointerup",
+            "processingEnd": 36102.8,
+            "processingStart": 36102.8,
+            "startTime": 36102.6,
+            "target": null
+          },
+          {
+            "duration": 24,
+            "interactionId": 4311,
+            "name": "click",
+            "processingEnd": 36118.5,
+            "processingStart": 36102.8,
+            "startTime": 36102.6,
+            "target": null
+          },
+          {
+            "duration": 16,
+            "interactionId": 4318,
+            "name": "pointerdown",
+            "processingEnd": 38888.7,
+            "processingStart": 38888.7,
+            "startTime": 38888.3,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4318,
+            "name": "pointerup",
+            "processingEnd": 38889.9,
+            "processingStart": 38889.8,
+            "startTime": 38889.6,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4318,
+            "name": "click",
+            "processingEnd": 38892,
+            "processingStart": 38889.9,
+            "startTime": 38889.6,
+            "target": "SPAN"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4325,
+            "name": "keyup",
+            "processingEnd": 39443.5,
+            "processingStart": 39443.4,
+            "startTime": 39442.3,
+            "target": "注释类型"
+          },
+          {
+            "duration": 16,
+            "interactionId": 4339,
+            "name": "pointerdown",
+            "processingEnd": 40330.5,
+            "processingStart": 40330.5,
+            "startTime": 40330,
+            "target": null
+          },
+          {
+            "duration": 16,
+            "interactionId": 4339,
+            "name": "pointerup",
+            "processingEnd": 40331.9,
+            "processingStart": 40331.9,
+            "startTime": 40331.7,
+            "target": null
+          },
+          {
+            "duration": 16,
+            "interactionId": 4339,
+            "name": "click",
+            "processingEnd": 40337.4,
+            "processingStart": 40331.9,
+            "startTime": 40331.7,
+            "target": null
+          }
+        ],
+        "max_event_duration_ms": 24
+      }
+    ]
+  },
+  "repeat_track": {
+    "type_option_count": 8,
+    "type_options": [
+      {
+        "dataValue": null,
+        "i": 0,
+        "selected": "true",
+        "text": "全部"
+      },
+      {
+        "dataValue": null,
+        "i": 1,
+        "selected": "false",
+        "text": "exon (68,813)"
+      },
+      {
+        "dataValue": null,
+        "i": 2,
+        "selected": "false",
+        "text": "CDS (61,506)"
+      },
+      {
+        "dataValue": null,
+        "i": 3,
+        "selected": "false",
+        "text": "five_prime_UTR (14,313)"
+      },
+      {
+        "dataValue": null,
+        "i": 4,
+        "selected": "false",
+        "text": "three_prime_UTR (12,482)"
+      },
+      {
+        "dataValue": null,
+        "i": 5,
+        "selected": "false",
+        "text": "mRNA (10,967)"
+      },
+      {
+        "dataValue": null,
+        "i": 6,
+        "selected": "false",
+        "text": "gene (5,892)"
+      },
+      {
+        "dataValue": null,
+        "i": 7,
+        "selected": "false",
+        "text": "chromosome (1)"
+      }
+    ],
+    "repeat_listed_as_a_type_option": false,
+    "type_options_matching_repeat": [],
+    "repeat_page_summary_50kb_window": "TE / 重复序列：第 1 / 1 页 · 本页 25 条 · 窗口共 25 条",
+    "repeat_page_next_disabled_50kb_window": null,
+    "repeat_feature_nodes_in_dom": 25,
+    "feature_nodes_in_dom": 213,
+    "feature_page_summary": "第 1 / 1 页 · 本页 148 条注释（另含 0 条祖先记录）· 窗口共 148 条",
+    "context_window_widened_to_50kb": true,
+    "context_window_before": {
+      "text": "10 kb",
+      "value": "10000"
+    },
+    "context_window_options": [
+      {
+        "i": 0,
+        "text": "10 kb"
+      },
+      {
+        "i": 1,
+        "text": "20 kb"
+      },
+      {
+        "i": 2,
+        "text": "50 kb"
+      }
+    ],
+    "pagination_probe": {
+      "pagination": "not_reachable_in_this_window",
+      "reason": "repeat page count <= 1"
+    },
+    "pagination": "not_reachable: repeat page count <= 1 in the widest (50 kb) window measured"
+  },
+  "browser_errors": null,
+  "browser_console": null,
+  "wall_clock": {
+    "open": {
+      "tag": "open",
+      "rc": 0,
+      "wall_ms": 607
+    },
+    "open-err": {
+      "tag": "open-err",
+      "rc": 0,
+      "wall_ms": 12
+    },
+    "eval-boot-check": {
+      "tag": "eval-boot-check",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "eval-setup": {
+      "tag": "eval-setup",
+      "rc": 0,
+      "wall_ms": 1404
+    },
+    "eval-extract-wait": {
+      "tag": "eval-extract-wait",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "eval-tab-prep": {
+      "tag": "eval-tab-prep",
+      "rc": 0,
+      "wall_ms": 176
+    },
+    "press-tab-1": {
+      "tag": "press-tab-1",
+      "rc": 0,
+      "wall_ms": 191
+    },
+    "eval-tab-1": {
+      "tag": "eval-tab-1",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "press-arrowdown-open": {
+      "tag": "press-arrowdown-open",
+      "rc": 0,
+      "wall_ms": 169
+    },
+    "eval-kbd-open": {
+      "tag": "eval-kbd-open",
+      "rc": 0,
+      "wall_ms": 473
+    },
+    "shot-kbd-open": {
+      "tag": "shot-kbd-open",
+      "rc": 0,
+      "wall_ms": 228
+    },
+    "press-enter": {
+      "tag": "press-enter",
+      "rc": 0,
+      "wall_ms": 192
+    },
+    "eval-kbd-enter": {
+      "tag": "eval-kbd-enter",
+      "rc": 0,
+      "wall_ms": 1673
+    },
+    "press-arrowdown-2": {
+      "tag": "press-arrowdown-2",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "eval-kbd-reopen": {
+      "tag": "eval-kbd-reopen",
+      "rc": 0,
+      "wall_ms": 477
+    },
+    "press-escape": {
+      "tag": "press-escape",
+      "rc": 0,
+      "wall_ms": 184
+    },
+    "eval-kbd-escape": {
+      "tag": "eval-kbd-escape",
+      "rc": 0,
+      "wall_ms": 570
+    },
+    "focus-trigger": {
+      "tag": "focus-trigger",
+      "rc": 0,
+      "wall_ms": 184
+    },
+    "press-arrowdown-3": {
+      "tag": "press-arrowdown-3",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "eval-kbd-open-2": {
+      "tag": "eval-kbd-open-2",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-arrowdown-4": {
+      "tag": "press-arrowdown-4",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "eval-kbd-open-3": {
+      "tag": "eval-kbd-open-3",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "press-enter-2": {
+      "tag": "press-enter-2",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "eval-kbd-enter-2": {
+      "tag": "eval-kbd-enter-2",
+      "rc": 0,
+      "wall_ms": 2674
+    },
+    "shot-kbd-nondefault": {
+      "tag": "shot-kbd-nondefault",
+      "rc": 0,
+      "wall_ms": 222
+    },
+    "focus-trigger-2": {
+      "tag": "focus-trigger-2",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "press-arrowdown-7": {
+      "tag": "press-arrowdown-7",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "type-exon": {
+      "tag": "type-exon",
+      "rc": 0,
+      "wall_ms": 180
+    },
+    "eval-kbd-typed": {
+      "tag": "eval-kbd-typed",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "press-enter-3": {
+      "tag": "press-enter-3",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "eval-kbd-typed-enter": {
+      "tag": "eval-kbd-typed-enter",
+      "rc": 0,
+      "wall_ms": 2674
+    },
+    "eval-help-state": {
+      "tag": "eval-help-state",
+      "rc": 0,
+      "wall_ms": 178
+    },
+    "press-arrowdown-5": {
+      "tag": "press-arrowdown-5",
+      "rc": 0,
+      "wall_ms": 177
+    },
+    "press-escape-2": {
+      "tag": "press-escape-2",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "eval-kbd-escape-2": {
+      "tag": "eval-kbd-escape-2",
+      "rc": 0,
+      "wall_ms": 674
+    },
+    "eval-tag-help-close": {
+      "tag": "eval-tag-help-close",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "press-arrowdown-6": {
+      "tag": "press-arrowdown-6",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "press-escape-3": {
+      "tag": "press-escape-3",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "eval-kbd-escape-3": {
+      "tag": "eval-kbd-escape-3",
+      "rc": 0,
+      "wall_ms": 673
+    },
+    "eval-round1-start": {
+      "tag": "eval-round1-start",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "round1-ensure-closed": {
+      "tag": "round1-ensure-closed",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "eval-round1-closed-probe": {
+      "tag": "eval-round1-closed-probe",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "round1-click-open": {
+      "tag": "round1-click-open",
+      "rc": 0,
+      "wall_ms": 177
+    },
+    "eval-round1-tag": {
+      "tag": "eval-round1-tag",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "round1-scroll-opt": {
+      "tag": "round1-scroll-opt",
+      "rc": 0,
+      "wall_ms": 169
+    },
+    "round1-settle": {
+      "tag": "round1-settle",
+      "rc": 0,
+      "wall_ms": 570
+    },
+    "round1-click-select": {
+      "tag": "round1-click-select",
+      "rc": 0,
+      "wall_ms": 177
+    },
+    "eval-round1-end": {
+      "tag": "eval-round1-end",
+      "rc": 0,
+      "wall_ms": 2173
+    },
+    "eval-round2-start": {
+      "tag": "eval-round2-start",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "round2-ensure-closed": {
+      "tag": "round2-ensure-closed",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "eval-round2-closed-probe": {
+      "tag": "eval-round2-closed-probe",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "round2-click-open": {
+      "tag": "round2-click-open",
+      "rc": 0,
+      "wall_ms": 176
+    },
+    "eval-round2-tag": {
+      "tag": "eval-round2-tag",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "round2-scroll-opt": {
+      "tag": "round2-scroll-opt",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "round2-settle": {
+      "tag": "round2-settle",
+      "rc": 0,
+      "wall_ms": 572
+    },
+    "round2-click-select": {
+      "tag": "round2-click-select",
+      "rc": 0,
+      "wall_ms": 185
+    },
+    "eval-round2-end": {
+      "tag": "eval-round2-end",
+      "rc": 0,
+      "wall_ms": 2171
+    },
+    "eval-round3-start": {
+      "tag": "eval-round3-start",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "round3-ensure-closed": {
+      "tag": "round3-ensure-closed",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "eval-round3-closed-probe": {
+      "tag": "eval-round3-closed-probe",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "round3-click-open": {
+      "tag": "round3-click-open",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "eval-round3-tag": {
+      "tag": "eval-round3-tag",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "round3-scroll-opt": {
+      "tag": "round3-scroll-opt",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "round3-settle": {
+      "tag": "round3-settle",
+      "rc": 0,
+      "wall_ms": 572
+    },
+    "round3-click-select": {
+      "tag": "round3-click-select",
+      "rc": 0,
+      "wall_ms": 181
+    },
+    "eval-round3-end": {
+      "tag": "eval-round3-end",
+      "rc": 0,
+      "wall_ms": 2175
+    },
+    "eval-round4-start": {
+      "tag": "eval-round4-start",
+      "rc": 0,
+      "wall_ms": 169
+    },
+    "round4-ensure-closed": {
+      "tag": "round4-ensure-closed",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "eval-round4-closed-probe": {
+      "tag": "eval-round4-closed-probe",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "round4-click-open": {
+      "tag": "round4-click-open",
+      "rc": 0,
+      "wall_ms": 177
+    },
+    "eval-round4-tag": {
+      "tag": "eval-round4-tag",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "round4-scroll-opt": {
+      "tag": "round4-scroll-opt",
+      "rc": 0,
+      "wall_ms": 171
+    },
+    "round4-settle": {
+      "tag": "round4-settle",
+      "rc": 0,
+      "wall_ms": 571
+    },
+    "round4-click-select": {
+      "tag": "round4-click-select",
+      "rc": 0,
+      "wall_ms": 185
+    },
+    "eval-round4-end": {
+      "tag": "eval-round4-end",
+      "rc": 0,
+      "wall_ms": 2175
+    },
+    "eval-round5-start": {
+      "tag": "eval-round5-start",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "round5-ensure-closed": {
+      "tag": "round5-ensure-closed",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "eval-round5-closed-probe": {
+      "tag": "eval-round5-closed-probe",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "round5-click-open": {
+      "tag": "round5-click-open",
+      "rc": 0,
+      "wall_ms": 176
+    },
+    "eval-round5-tag": {
+      "tag": "eval-round5-tag",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "round5-scroll-opt": {
+      "tag": "round5-scroll-opt",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "round5-settle": {
+      "tag": "round5-settle",
+      "rc": 0,
+      "wall_ms": 570
+    },
+    "round5-click-select": {
+      "tag": "round5-click-select",
+      "rc": 0,
+      "wall_ms": 192
+    },
+    "eval-round5-end": {
+      "tag": "eval-round5-end",
+      "rc": 0,
+      "wall_ms": 2173
+    },
+    "shot-filtered": {
+      "tag": "shot-filtered",
+      "rc": 0,
+      "wall_ms": 228
+    },
+    "repeat-check-open": {
+      "tag": "repeat-check-open",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "eval-repeat-check-open-probe": {
+      "tag": "eval-repeat-check-open-probe",
+      "rc": 0,
+      "wall_ms": 170
+    },
+    "eval-repeat-check": {
+      "tag": "eval-repeat-check",
+      "rc": 0,
+      "wall_ms": 174
+    },
+    "repeat-check-close": {
+      "tag": "repeat-check-close",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "window-select-exists": {
+      "tag": "window-select-exists",
+      "rc": 0,
+      "wall_ms": 168
+    },
+    "widen-click-open": {
+      "tag": "widen-click-open",
+      "rc": 0,
+      "wall_ms": 175
+    },
+    "eval-widen-tag": {
+      "tag": "eval-widen-tag",
+      "rc": 0,
+      "wall_ms": 173
+    },
+    "widen-click-50": {
+      "tag": "widen-click-50",
+      "rc": 0,
+      "wall_ms": 178
+    },
+    "wait-widen": {
+      "tag": "wait-widen",
+      "rc": 0,
+      "wall_ms": 6175
+    },
+    "eval-after-widen": {
+      "tag": "eval-after-widen",
+      "rc": 0,
+      "wall_ms": 177
+    },
+    "shot-repeat": {
+      "tag": "shot-repeat",
+      "rc": 0,
+      "wall_ms": 220
+    },
+    "page-errors": {
+      "tag": "page-errors",
+      "rc": 0,
+      "wall_ms": 172
+    },
+    "page-console": {
+      "tag": "page-console",
+      "rc": 0,
+      "wall_ms": 168
+    },
+    "eval-final": {
+      "tag": "eval-final",
+      "rc": 0,
+      "wall_ms": 173
+    }
+  },
+  "failed_steps": [
+    "STEP 3 keyboard track: trusted_tab_reaches_trigger, arrowdown_opens_listbox, arrowdown_exposes_options, enter_returns_focus_to_trigger, escape_returns_focus_to_trigger"
+  ],
+  "headline": {
+    "keyboard_verdict": "fail",
+    "tab_presses_to_trigger": 1,
+    "tab_limit_configured": 1,
+    "theoretical_dom_tab_index": 68,
+    "trusted_interaction_entries": 40,
+    "inp_proxy_per_round_max_p50_ms": 16.0,
+    "inp_proxy_per_round_max_p95_ms": 22.4,
+    "inp_proxy_per_round_max_max_ms": 24,
+    "repeat_is_a_type_option": false,
+    "repeat_pagination": "not_reachable: repeat page count <= 1 in the widest (50 kb) window measured"
+  }
+}

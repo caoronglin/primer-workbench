@@ -1,0 +1,29 @@
+[
+  {
+    "genome_id": "52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+    "seqid": "chr1",
+    "index_sha256_fingerprint": false,
+    "cold_read_ms": 3.3,
+    "cached_read_ms": 0.28,
+    "cached_read2_ms": 0.25,
+    "reads_equal_length": true
+  },
+  {
+    "genome_id": "dd3af60fd17f4c4c0a50d0d0e849ea6c226b6732b0f8b80836192fe7fc85c1ec",
+    "seqid": "Chr01",
+    "index_sha256_fingerprint": true,
+    "cold_read_ms": 3923.2,
+    "cached_read_ms": 0.31,
+    "cached_read2_ms": 0.23,
+    "reads_equal_length": true
+  },
+  {
+    "genome_id": "fdc8c5db423929d9a959505284c21d82e9834ee90679636a786c26d13525ee2b",
+    "seqid": "Gm01",
+    "index_sha256_fingerprint": false,
+    "cold_read_ms": 0.4,
+    "cached_read_ms": 0.23,
+    "cached_read2_ms": 0.24,
+    "reads_equal_length": true
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "active": {
+    "ariaLabel": "参考序列",
+    "id": null,
+    "inputType": null,
+    "isTypeCombobox": false,
+    "role": "button",
+    "tag": "g",
+    "text": ""
+  },
+  "activeIsBody": false,
+  "ariaExpanded": "false",
+  "listboxOpen": false,
+  "optionCount": 0,
+  "reached": false,
+  "tab": 1
+}

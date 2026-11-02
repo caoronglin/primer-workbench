@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import {
-  Upload, Dna, FileUp, FolderSearch,
+  Upload, Dna, FileUp,
   Loader2, CheckCircle2, X, Pencil,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -8,19 +9,73 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import { useT, useI18n } from "@/shared/lib/i18n"
+import { useT } from "@/shared/lib/i18n"
 import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import StatusMessage from "@/shared/components/feedback/StatusMessage"
 import {
-  useUploadGenome, useGenome, useGenomes, useUploadGenomeSupportingFiles, useRenameGenome,
-  useJob, useReferenceResources, useInstallReferenceResource, useLocalDataCatalog,
+  useUploadGenome, useGenome, useGenomes, useUploadGenomeSupportingFiles, useRenameGenome, useDeleteGenome,
+  useJob, useReferenceResources, useInstallReferenceResource,
+  genomeJobErrorMessage, queryKeys,
 } from "@/shared/api/hooks"
 import { useCancelJob } from "@/features/jobs/useJobHistory"
 import { formatBytes, MAX_GENOME_UPLOAD_SIZE, validateUploadFile } from "@/shared/lib/upload-utils"
+import GenomeLibraryPanel from "./GenomeLibraryPanel"
+import GeneCdsExtractor from "./GeneCdsExtractor"
+import LocalDataCatalogPanel from "./LocalDataCatalogPanel"
+import BundledReferenceResources from "./BundledReferenceResources"
+
+// Accepted bio-file extensions. BGZF (`.bgz` / `.bgzf`) is a block-level gzip
+// variant that the backend can seek inside without expanding the whole payload,
+// so it is accepted everywhere plain gzip (`.gz`) is accepted. Keep the
+// `accept` attributes and the client-side validation on these single sources.
+export const GENOME_FASTA_EXTENSIONS = [
+  ".fasta", ".fa", ".fna", ".fnn", ".ffn", ".fas",
+  ".fasta.gz", ".fa.gz", ".fna.gz", ".gz",
+  ".bgz", ".bgzf",
+]
+export const ANNOTATION_EXTENSIONS = [
+  ".gff", ".gff3", ".gtf", ".bed",
+  ".gff.gz", ".gff3.gz", ".gtf.gz", ".bed.gz", ".gz",
+  ".bgz", ".bgzf",
+]
+export const GENOME_FASTA_ACCEPT = GENOME_FASTA_EXTENSIONS.join(",")
+export const ANNOTATION_ACCEPT = ANNOTATION_EXTENSIONS.join(",")
+
+/** Human-readable upload type for the reference card (gzip / BGZF / plain). */
+export function uploadTypeLabel(name, t) {
+  const lower = String(name || "").toLowerCase()
+  if (lower.endsWith(".bgz") || lower.endsWith(".bgzf")) return t("genome.uploadTypeFastaBgzf")
+  if (lower.endsWith(".gz")) return t("genome.uploadTypeFastaGzip")
+  return t("genome.uploadTypeFasta")
+}
 
 function formatNumber(n) {
   if (n == null) return "—"
   return new Intl.NumberFormat().format(n)
+}
+
+/**
+ * Human-readable upload stage. ``finalizing`` is intentionally indeterminate:
+ * it covers "upload complete, server is validating and storing the payload" and
+ * no honest percentage exists for that work. ``indexing`` is driven by the
+ * tracked job's real indexer progress. Both stages run in the backend scheduler
+ * now, so a stall must not look like a failure and a refresh no longer throws
+ * the upload away (the job id is persisted and polling resumes).
+ */
+function uploadStageLabel(progress, t) {
+  if (progress?.message) return progress.message
+  if (progress?.phase === "finalizing") return t("genome.finalizing")
+  if (progress?.phase === "indexing") return t("genome.indexing")
+  if (progress?.phase === "supporting") return t("genome.supportingFiles")
+  if (progress?.retrying) {
+    return t("upload.chunkRetrying", {
+      index: progress.chunkIndex,
+      count: progress.chunkCount,
+      attempt: progress.attempt,
+      attempts: progress.maxAttempts,
+    })
+  }
+  return t("genome.uploading")
 }
 
 
@@ -64,6 +119,11 @@ function CapabilityRow({ title, detail, status, available, error = false }) {
   )
 }
 
+// Keyed separately from the index-progress key: a reference install and an
+// index build are different jobs and a stale record from one must never be
+// read as the other.
+const RESOURCE_INSTALL_STORAGE_KEY = "primer3-genome-resource-install-v1"
+
 const INDEXER_NAMES = {
   samtools: "samtools",
   seqkit: "SeqKit",
@@ -106,9 +166,7 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
   const isBundled = Boolean(genomeInfo.is_demo_resource || genomeInfo.resource_id)
   const indexer = indexerAttribution(genomeInfo, t)
   const sequenceGroups = sequenceIdGroups(genomeInfo.seqids)
-  const uploadType = String(genomeInfo.name || "").toLowerCase().endsWith(".gz")
-    ? t("genome.uploadTypeFastaGzip")
-    : t("genome.uploadTypeFasta")
+  const uploadType = uploadTypeLabel(genomeInfo.name, t)
   const specificityIndexes = genomeInfo.specificity_indexes || {}
   const annotationFormats = [genomeInfo.has_gff && "GFF/GTF", genomeInfo.has_bed && "BED", genomeInfo.has_repeat && t("genome.repeatAnnotationShort")].filter(Boolean)
   const averageLength = genomeInfo.sequence_count > 0 && genomeInfo.total_length > 0
@@ -174,6 +232,9 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
           <Metric label={t("genome.featuresCount")} value={formatNumber(genomeInfo.features_count)} detail={annotationFormats.join(" · ") || t("genome.noAttachedFiles")} />
         </div>
 
+        <details>
+          <summary className="min-h-11 cursor-pointer rounded py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">{t("genome.resourceDetails")}</summary>
+          <div className="mt-3 space-y-4">
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)]">
           <section className="rounded-xl border bg-muted/[0.18] p-3 sm:p-4" aria-labelledby="reference-assets-title">
             <div className="mb-3 flex items-center justify-between gap-2">
@@ -234,6 +295,8 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
           <span className="shrink-0 font-medium uppercase tracking-wide text-muted-foreground">{t("genome.referenceId")}</span>
           <span className="min-w-0 flex-1 truncate font-mono text-foreground" title={genomeInfo.genome_id}>{genomeInfo.genome_id}</span>
         </div>
+          </div>
+        </details>
       </CardContent>
     </Card>
   )
@@ -241,7 +304,6 @@ export function GenomeOverviewCard({ genomeInfo, t }) {
 
 export default function GenomeWorkspace() {
   const t = useT()
-  const { language } = useI18n()
   const fileInputRef = useRef(null)
   const annotationInputRef = useRef(null)
   const repeatAnnotationInputRef = useRef(null)
@@ -263,7 +325,6 @@ export default function GenomeWorkspace() {
   const [supportFiles, setSupportFiles] = useState({ annotation: null, repeatAnnotation: null, fai: null })
   const [renameOpen, setRenameOpen] = useState(false)
   const [renameValue, setRenameValue] = useState("")
-  const [localDataDirectory, setLocalDataDirectory] = useState("")
 
 
   // Indexing state is persisted so a refresh can resume polling the Host job.
@@ -273,17 +334,76 @@ export default function GenomeWorkspace() {
       return raw ? JSON.parse(raw)?.jobId || null : null
     } catch { return null }
   })
-  const [resourceJobId, setResourceJobId] = useState(null)
+  // A reference install runs on the server and can take minutes. Without a
+  // persisted id, a page refresh left the job running with nothing tracking
+  // it: no progress, no result, and an install button that looked free again.
+  // The `terminal` flag is what stops the opposite mistake — a job that already
+  // finished before the refresh would otherwise re-select its genome on the
+  // next load and take the selection back from whatever the user moved on to.
+  // Called once the job has delivered its outcome, so the next page load does
+  // not re-claim a finished install.
+  const markResourceInstallFinished = useCallback(() => {
+    try { window.localStorage.removeItem(RESOURCE_INSTALL_STORAGE_KEY) } catch {
+      // Local storage is optional; the install itself is server-authoritative.
+    }
+  }, [])
+
+  const [resourceJobId, setResourceJobId] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem(RESOURCE_INSTALL_STORAGE_KEY)
+      if (!raw) return null
+      const parsed = JSON.parse(raw)
+      if (typeof parsed?.jobId !== "string" || !parsed.jobId) return null
+      if (parsed.terminal === true) {
+        // The job was already finished when the page was last closed. Its
+        // result was delivered then; re-delivering it now would override a
+        // selection the user has since changed.
+        window.localStorage.removeItem(RESOURCE_INSTALL_STORAGE_KEY)
+        return null
+      }
+      return parsed.jobId
+    } catch { return null }
+  })
 
   const uploadMutation = useUploadGenome()
   const cancelJobMutation = useCancelJob()
   const supportingFilesMutation = useUploadGenomeSupportingFiles()
   const renameMutation = useRenameGenome()
+  const queryClient = useQueryClient()
   const { data: genomeInfo, refetch: refetchGenome } = useGenome(genomeId)
-  const { data: genomesList } = useGenomes()
+  // The library is fetched one page at a time: a 10,000-row library would
+  // otherwise ship a multi-megabyte response on every page open.  Keeping the
+  // old `useGenomes()` (array) shape as a fallback also keeps the test doubles
+  // that return a plain array working.
+  const [libraryPage, setLibraryPage] = useState(0)
+  const [librarySearch, setLibrarySearch] = useState("")
+  const [librarySource, setLibrarySource] = useState("all")
+  const [debouncedLibrarySearch, setDebouncedLibrarySearch] = useState("")
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedLibrarySearch(librarySearch.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [librarySearch])
+  const libraryQuery = useGenomes({
+    limit: 50,
+    offset: libraryPage * 50,
+    q: debouncedLibrarySearch || undefined,
+    source: librarySource,
+  })
+  const libraryRaw = libraryQuery.data
+  const pagedLibrary = libraryRaw && !Array.isArray(libraryRaw) ? libraryRaw : null
+  const genomesList = pagedLibrary ? pagedLibrary.genomes : (Array.isArray(libraryRaw) ? libraryRaw : [])
+  const libraryTotal = pagedLibrary ? Number(pagedLibrary.total) || 0 : genomesList.length
+  const libraryPending = libraryQuery.isPending
+  const libraryError = libraryQuery.error
+  const refetchLibrary = libraryQuery.refetch
+  useEffect(() => {
+    if (!pagedLibrary) return
+    const pages = Math.max(1, Math.ceil(libraryTotal / 50))
+    setLibraryPage((current) => Math.min(current, pages - 1))
+  }, [pagedLibrary, libraryTotal])
   const { data: referenceResources = [] } = useReferenceResources()
   const installResourceMutation = useInstallReferenceResource()
-  const localDataMutation = useLocalDataCatalog()
+  const deleteGenome = useDeleteGenome()
 
   // Job queries are refetched by TanStack Query and receive an AbortSignal so
   // changing the job id or unmounting this page cancels stale requests.
@@ -303,25 +423,53 @@ export default function GenomeWorkspace() {
     if (!indexJobId || !indexJob) return
 
     if (indexJob.status === "completed" || indexJob.status === "succeeded") {
+      // The tracked job now owns finalize *and* indexing, so this result is the
+      // only place the published genome id appears: the 202 upload response
+      // cannot carry one (the genome does not exist yet when it is sent).
+      const finalizedGenomeId = indexJob.result?.genome_id
+      if (finalizedGenomeId) {
+        setGenomeId(finalizedGenomeId)
+        try {
+          window.localStorage.setItem("primer3-current-genome", finalizedGenomeId)
+        } catch {
+          // Persisting the recent genome is optional when storage is unavailable.
+        }
+      }
       setUploadProgress(null)
       setIndexJobId(null)
+      setStatus({ type: "success", message: t("genome.indexedReady") })
+      // The upload mutation resolved at 202, before this genome was published.
+      queryClient.invalidateQueries({ queryKey: queryKeys.genomes() })
       refetchGenome()
       return
     }
 
     if (indexJob.status === "failed" || indexJob.status === "cancelled" || indexJob.status === "interrupted") {
       setUploadProgress(null)
-      setStatus({ type: "error", message: indexJob.error || "Indexing failed" })
       setIndexJobId(null)
+      // A failed finalize keeps the staged chunks on the server, so the upload is
+      // retryable and must NOT be deleted here. Only an explicit user cancel
+      // releases them (see uploadGenomeInChunks).
+      setStatus({ type: "error", message: genomeJobErrorMessage(indexJob.error, t) })
       return
     }
 
+    const stage = indexJob.progress?.stage === "indexing" ? "indexing" : "finalizing"
     const percent = indexJob.progress?.percent
     setUploadProgress((previous) => {
-      if (!previous || previous.phase !== "indexing" || previous.jobId !== indexJobId) return previous
-      return percent == null ? previous : { ...previous, percent, message: indexJob.progress?.message || previous.message, stage: indexJob.progress?.stage || "indexing" }
+      if (!previous || previous.jobId !== indexJobId) return previous
+      // Only the tracked stages may be overwritten; an upload that is still
+      // transferring chunks keeps its own phase.
+      if (previous.phase !== "indexing" && previous.phase !== "finalizing") return previous
+      // The job reports coarse stage estimates (10/60/100) and the true indexer
+      // percentage inside the indexing stage; show those as they are rather than
+      // inventing a smoother curve. Bail out when nothing changed so a poll that
+      // returns the same snapshot cannot churn the progress panel.
+      const nextPercent = stage === "indexing" ? (percent ?? previous.percent) : 0
+      if (previous.phase === stage && previous.percent === nextPercent) return previous
+      return { ...previous, phase: stage, percent: nextPercent, stage }
     })
-  }, [indexJobId, indexJob, refetchGenome])
+  }, [indexJobId, indexJob, queryClient, refetchGenome, t])
 
   useEffect(() => {
     if (!genomeId || !genomeInfo?.indexed) return
@@ -364,14 +512,19 @@ export default function GenomeWorkspace() {
       setResourceJobId(null)
       setUploadProgress(null)
       setStatus(null)
+      markResourceInstallFinished()
       return
     }
     if (["failed", "cancelled", "interrupted"].includes(resourceJob.status)) {
-      setStatus({ type: "error", message: resourceJob.error || t("genome.resourceInstallFailed") })
+      // `job.error` is the API error object `{code, message, details, request_id}`;
+      // putting the object itself in `message` renders an object as a React
+      // child, which throws instead of showing the failure.
+      setStatus({ type: "error", message: resourceJob.error?.message || t("genome.resourceInstallFailed") })
       setResourceJobId(null)
       setUploadProgress(null)
+      markResourceInstallFinished()
     }
-  }, [resourceJobId, resourceJob, t])
+  }, [resourceJobId, resourceJob, t, markResourceInstallFinished])
 
   useEffect(() => () => {
     // Prevent an upload that resolves after unmount from mutating page state.
@@ -383,11 +536,11 @@ export default function GenomeWorkspace() {
   const handleFile = useCallback(async (file) => {
     if (!file) return
     const validation = validateUploadFile(file, {
-      extensions: [".fasta", ".fa", ".fna", ".fnn", ".ffn", ".fas", ".gz"],
+      extensions: GENOME_FASTA_EXTENSIONS,
       maxBytes: MAX_GENOME_UPLOAD_SIZE,
     })
     if (validation) {
-      setStatus({ type: "error", message: validation === "too_large" ? t("upload.fileTooLarge", { size: formatBytes(MAX_GENOME_UPLOAD_SIZE) }) : validation === "empty" ? t("upload.fileEmpty") : t("upload.fileType", { extensions: ".fasta, .fa, .fna, .gz" }) })
+      setStatus({ type: "error", message: validation === "too_large" ? t("upload.fileTooLarge", { size: formatBytes(MAX_GENOME_UPLOAD_SIZE) }) : validation === "empty" ? t("upload.fileEmpty") : t("upload.fileType", { extensions: GENOME_FASTA_EXTENSIONS.join(", ") }) })
       return
     }
 
@@ -406,22 +559,43 @@ export default function GenomeWorkspace() {
       const result = await uploadMutation.mutateAsync({
         signal: controller.signal,
         file,
+        messages: {
+          // The chunk uploader runs outside React, so it receives the formatter
+          // instead of importing the translation hook.
+          chunkFailed: (index, count, detail) => t("upload.chunkFailed", { index, count, message: detail }),
+        },
         uploadProgress: (e) => {
-          if (isCurrentOperation()) setUploadProgress((previous) => ({ ...previous, ...e, phase: "uploading", fileName: file.name }))
+          if (isCurrentOperation()) setUploadProgress((previous) => ({ ...previous, ...e, phase: e.phase || "uploading", fileName: file.name }))
         },
       })
       if (!isCurrentOperation()) return
       if (uploadAbortControllerRef.current === controller) uploadAbortControllerRef.current = null
 
-      const idxJobId = result.index_job?.job_id
-      setUploadProgress(idxJobId ? { percent: 0, phase: "indexing", jobId: idxJobId, fileName: file.name, message: t("genome.indexingStarted") } : null)
-      setGenomeId(result.genome_id)
-      try {
-        window.localStorage.setItem("primer3-current-genome", result.genome_id)
-      } catch {
-        // Persisting the recent genome is optional when storage is unavailable.
+      // Normalised upload contract (see ``normalizeGenomeUploadResult``):
+      //   * 202 -> ``job_id`` set, ``genome_id`` unknown until that job completes;
+      //   * already-finalized 200 / small-file 200 -> ``genome_id`` set now.
+      const finalizeJobId = result?.job_id || null
+      if (result?.genome_id) {
+        setGenomeId(result.genome_id)
+        try {
+          window.localStorage.setItem("primer3-current-genome", result.genome_id)
+        } catch {
+          // Persisting the recent genome is optional when storage is unavailable.
+        }
       }
-      if (idxJobId) setIndexJobId(idxJobId)
+      if (finalizeJobId) {
+        setUploadProgress({
+          percent: 0,
+          phase: "finalizing",
+          stage: "finalizing",
+          jobId: finalizeJobId,
+          fileName: file.name,
+        })
+        setIndexJobId(finalizeJobId)
+      } else {
+        setUploadProgress(null)
+        if (result?.phase === "finalized") setStatus({ type: "success", message: t("genome.indexedReady") })
+      }
     } catch (err) {
       if (!isCurrentOperation()) return
       if (uploadAbortControllerRef.current === controller) uploadAbortControllerRef.current = null
@@ -458,21 +632,13 @@ export default function GenomeWorkspace() {
     e.target.value = ""
   }
 
-  const scanLocalData = async () => {
-    try {
-      await localDataMutation.mutateAsync(localDataDirectory.trim() || null)
-    } catch (err) {
-      setStatus({ type: "error", message: err.message || String(err) })
-    }
-  }
-
   const onSupportingFileChange = (kind, event) => {
     const file = event.target.files?.[0] || null
     if (!file) {
       event.target.value = ""
       return
     }
-    const extensions = kind === "fai" ? [".fai"] : [".gff", ".gff3", ".gtf", ".bed", ".gz"]
+    const extensions = kind === "fai" ? [".fai"] : ANNOTATION_EXTENSIONS
     const validation = validateUploadFile(file, { extensions, maxBytes: MAX_GENOME_UPLOAD_SIZE })
     if (validation) {
       setStatus({ type: "error", message: validation === "too_large" ? t("upload.fileTooLarge", { size: formatBytes(MAX_GENOME_UPLOAD_SIZE) }) : validation === "empty" ? t("upload.fileEmpty") : t("upload.fileType", { extensions: extensions.join(", ") }) })
@@ -515,6 +681,7 @@ export default function GenomeWorkspace() {
     try {
       const result = await installResourceMutation.mutateAsync(resourceId)
       setResourceJobId(result.job_id)
+      try { window.localStorage.setItem(RESOURCE_INSTALL_STORAGE_KEY, JSON.stringify({ jobId: result.job_id })) } catch { /* optional storage */ }
       setUploadProgress({ percent: 0, phase: "resource", jobId: result.job_id })
     } catch (err) {
       setStatus({ type: "error", message: err.message || String(err) })
@@ -533,24 +700,40 @@ export default function GenomeWorkspace() {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,440px)_1fr]">
         {/* Left column */}
-        <div className="space-y-4">
-          <Card className="border-primary/20 bg-primary/5">
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-sm"><FolderSearch className="h-4 w-4" />{t("localData.title")}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-xs leading-relaxed text-muted-foreground">{t("localData.hint")}</p>
-              <div className="flex gap-2">
-                <Input value={localDataDirectory} onChange={(event) => setLocalDataDirectory(event.target.value)} placeholder={t("localData.directoryPlaceholder")} aria-label={t("localData.directory")} />
-                <Button type="button" variant="outline" className="shrink-0 gap-1.5 bg-background" onClick={scanLocalData} disabled={localDataMutation.isPending}><FolderSearch className="h-3.5 w-3.5" />{localDataMutation.isPending ? t("localData.scanning") : t("localData.scan")}</Button>
-              </div>
-              {localDataMutation.data && <div className="space-y-2 text-xs">
-                <div className="truncate text-muted-foreground" title={localDataMutation.data.root}>{t("localData.root")}: {localDataMutation.data.root}</div>
-                <div className="flex flex-wrap gap-1.5">{Object.entries(localDataMutation.data.counts || {}).map(([kind, count]) => <span key={kind} className="rounded border bg-background px-1.5 py-0.5">{t("localData.kind." + kind)} {count}</span>)}</div>
-                {localDataMutation.data.files?.length > 0 ? <div className="max-h-28 space-y-1 overflow-y-auto rounded border bg-background/60 p-2">{localDataMutation.data.files.slice(0, 12).map((file) => <div key={file.relative_path} className="flex items-center justify-between gap-2"><span className="truncate" title={file.relative_path}>{file.relative_path}</span><span className="shrink-0 text-muted-foreground">{t("localData.kind." + file.kind)}</span></div>)}</div> : <div className="rounded border border-dashed p-2 text-muted-foreground">{t("localData.empty")}</div>}
-              </div>}
-            </CardContent>
-          </Card>
+        <div className="min-w-0 space-y-4">
+          <GenomeLibraryPanel genomes={genomesList} selectedGenomeId={genomeId}
+            serverPaged={Boolean(pagedLibrary)} total={libraryTotal}
+            page={libraryPage} pageSize={50}
+            search={librarySearch} source={librarySource}
+            onSearchChange={(value) => { setLibrarySearch(value); setLibraryPage(0) }}
+            onSourceChange={(value) => { setLibrarySource(value); setLibraryPage(0) }}
+            onPageChange={setLibraryPage}
+            isPending={libraryPending} error={libraryError} onRetry={refetchLibrary}
+            busy={Boolean(uploadMutation.isPending || supportingFilesMutation.isPending || indexJobId || resourceJobId)}
+            onSelect={(id) => {
+              if (id === genomeId) return
+              setGenomeId(id)
+              setRenameOpen(false)
+              setSupportFiles({ annotation: null, repeatAnnotation: null, fai: null })
+              for (const ref of [annotationInputRef, repeatAnnotationInputRef, faiInputRef]) {
+                if (ref.current) ref.current.value = ""
+              }
+              setStatus(null)
+              try { window.localStorage.setItem("primer3-current-genome", id) } catch { /* Persistence is optional. */ }
+            }}
+            onDeleteGenome={deleteGenome.mutate}
+            onDeleted={(id) => {
+              // Clear any local view of the removed genome so the workspace
+              // cannot keep showing annotations for something that is gone.
+              if (genomeId === id) {
+                setGenomeId("")
+                setSupportFiles({ annotation: null, repeatAnnotation: null, fai: null })
+                setStatus(null)
+                try { window.localStorage.removeItem("primer3-current-genome") } catch { /* Persistence is optional. */ }
+              }
+              refetchLibrary()
+            }} />
+          <LocalDataCatalogPanel />
 
           {/* Upload panel */}
           <Card>
@@ -563,44 +746,10 @@ export default function GenomeWorkspace() {
             <CardContent className="space-y-3">
               <p className="text-xs text-muted-foreground">{t("genome.uploadHint")}</p>
 
-              {referenceResources.length > 0 && !genomeInfo?.indexed && (
-                <div className="rounded-md border border-primary/20 bg-primary/5 p-3">
-                  <div className="mb-2 text-xs font-semibold">{t("genome.bundledResources")}</div>
-                  <div className="space-y-2">
-                    {referenceResources.map((resource) => (
-                      <div key={resource.id} className="rounded border bg-background/70 p-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="truncate text-xs font-medium">{language === "zh" ? resource.name_zh : resource.name}</div>
-                            <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                              {language === "zh" ? resource.description_zh : resource.description}
-                            </div>
-                            <div className="mt-1 font-mono text-xs text-muted-foreground">FASTA {formatBytes(resource.fasta_size)} · GFF3 {resource.has_annotation ? "included" : "—"}</div>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-7 shrink-0 text-xs"
-                            disabled={installResourceMutation.isPending || resourceJobId != null}
-                            onClick={() => installReference(resource.id)}
-                          >
-                            {installResourceMutation.isPending && installResourceMutation.variables === resource.id
-                              ? <Loader2 className="h-3 w-3 animate-spin" />
-                              : t("genome.installResource")}
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {resourceJobId && (
-                    <div className="mt-2 space-y-1 text-xs text-muted-foreground">
-                      <div className="flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />{t("genome.installingResource")}</div>
-                      <ProgressBar value={resourceJob?.progress?.percent ?? null} />
-                    </div>
-                  )}
-                </div>
-              )}
+              <BundledReferenceResources resources={referenceResources} mutation={installResourceMutation}
+                jobId={resourceJobId} job={resourceJob}
+                disabled={Boolean(installResourceMutation.isPending || resourceJobId || uploadMutation.isPending || supportingFilesMutation.isPending || indexJobId)}
+                onInstall={installReference} />
 
               {!genomeInfo?.indexed && (
                 <div
@@ -625,7 +774,7 @@ export default function GenomeWorkspace() {
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".fasta,.fa,.fna,.fnn,.ffn,.fasta.gz,.fa.gz,.fna.gz,.gz"
+                    accept={GENOME_FASTA_ACCEPT}
                     className="hidden"
                     onChange={onFileInputChange}
                   />
@@ -637,9 +786,9 @@ export default function GenomeWorkspace() {
                   <div className="flex items-start justify-between gap-2 text-xs">
                     <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
                       <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
-                      <span className="truncate">{uploadProgress?.message || (uploadProgress?.phase === "indexing" ? t("genome.indexing") : uploadProgress?.phase === "supporting" ? t("genome.supportingFiles") : t("genome.uploading"))}</span>
+                      <span className="truncate">{uploadStageLabel(uploadProgress, t)}</span>
                     </div>
-                    {["uploading", "supporting", "indexing"].includes(uploadProgress?.phase) && (
+                    {["uploading", "supporting", "finalizing", "indexing"].includes(uploadProgress?.phase) && (
                       <Button type="button" variant="ghost" size="sm" className="-mr-2 -mt-2 h-7 shrink-0 gap-1 px-2 text-xs text-destructive" onClick={cancelUpload} disabled={cancelJobMutation.isPending}>
                         <X className="h-3 w-3" />{t("upload.cancel")}
                       </Button>
@@ -647,10 +796,13 @@ export default function GenomeWorkspace() {
                   </div>
                   {uploadProgress?.fileName && <div className="truncate font-mono text-xs text-muted-foreground" title={uploadProgress.fileName}>{uploadProgress.fileName}</div>}
                   <div className="flex items-center gap-2">
-                    <ProgressBar value={uploadProgress?.percent ?? null} label={t("upload.progress")} className="flex-1" />
-                    {uploadProgress?.percent != null && <span className="w-9 text-right text-xs font-medium text-muted-foreground">{Math.round(uploadProgress.percent)}%</span>}
+                    <ProgressBar value={uploadProgress?.phase === "finalizing" ? null : (uploadProgress?.percent ?? null)} label={t("upload.progress")} className="flex-1" />
+                    {uploadProgress?.percent != null && uploadProgress?.phase !== "finalizing" && <span className="w-9 text-right text-xs font-medium text-muted-foreground">{Math.round(uploadProgress.percent)}%</span>}
                   </div>
-                  {uploadProgress?.loaded != null && uploadProgress?.total > 0 && uploadProgress.phase !== "indexing" && <div className="text-xs text-muted-foreground">{formatBytes(uploadProgress.loaded)} / {formatBytes(uploadProgress.total)}</div>}
+                  {uploadProgress?.loaded != null && uploadProgress?.total > 0 && !["indexing", "finalizing"].includes(uploadProgress.phase) && <div className="text-xs text-muted-foreground">{formatBytes(uploadProgress.loaded)} / {formatBytes(uploadProgress.total)}</div>}
+                  {uploadProgress?.jobId && ["finalizing", "indexing"].includes(uploadProgress.phase) && (
+                    <div className="text-xs text-muted-foreground">{t("genome.jobBackgroundHint")}</div>
+                  )}
                 </div>
               ) : null}
 
@@ -714,12 +866,12 @@ export default function GenomeWorkspace() {
                         <span>{t("genome.annotationFile")}</span>
                         <span className="max-w-[170px] truncate font-mono text-muted-foreground">{supportFiles.annotation?.name || (genomeInfo.annotation_filename || t("genome.chooseFile"))}</span>
                       </button>
-                      <input ref={annotationInputRef} type="file" accept=".gff,.gff3,.gtf,.bed,.gff.gz,.gff3.gz,.gtf.gz,.bed.gz" className="hidden" onChange={(event) => onSupportingFileChange("annotation", event)} />
+                      <input ref={annotationInputRef} type="file" accept={ANNOTATION_ACCEPT} className="hidden" onChange={(event) => onSupportingFileChange("annotation", event)} />
                       <button type="button" className="flex w-full items-center justify-between rounded border px-2 py-1.5 text-left text-xs hover:bg-muted/40" onClick={() => repeatAnnotationInputRef.current?.click()}>
                         <span>{t("genome.repeatAnnotationFile")}</span>
                         <span className="max-w-[170px] truncate font-mono text-muted-foreground">{supportFiles.repeatAnnotation?.name || (genomeInfo.annotation_filenames?.repeat || t("genome.optionalFile"))}</span>
                       </button>
-                      <input ref={repeatAnnotationInputRef} type="file" accept=".gff,.gff3,.gtf,.bed,.gff.gz,.gff3.gz,.gtf.gz,.bed.gz" className="hidden" onChange={(event) => onSupportingFileChange("repeatAnnotation", event)} />
+                      <input ref={repeatAnnotationInputRef} type="file" accept={ANNOTATION_ACCEPT} className="hidden" onChange={(event) => onSupportingFileChange("repeatAnnotation", event)} />
                       <button type="button" className="flex w-full items-center justify-between rounded border px-2 py-1.5 text-left text-xs hover:bg-muted/40" onClick={() => faiInputRef.current?.click()}>
                         <span>{t("genome.faiFile")}</span>
                         <span className="max-w-[170px] truncate font-mono text-muted-foreground">{supportFiles.fai?.name || (genomeInfo.fai_filename || t("genome.chooseFile"))}</span>
@@ -733,32 +885,7 @@ export default function GenomeWorkspace() {
                 </div>
               )}
 
-              {genomesList && genomesList.length > 0 && !genomeInfo && (
-                <div className="space-y-1">
-                  <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Recent</div>
-                  {genomesList.slice(0, 5).map((g) => (
-                    <button
-                      key={g.genome_id}
-                      type="button"
-                      onClick={() => {
-                        setGenomeId(g.genome_id)
-                                                                setIndexJobId(null)
-                        try {
-                          window.localStorage.setItem("primer3-current-genome", g.genome_id)
-                        } catch {
-                          // Persisting the recent genome is optional when storage is unavailable.
-                        }
-                      }}
-                      className="flex w-full items-center justify-between rounded border px-2 py-1.5 text-left text-xs hover:bg-muted/50"
-                    >
-                      <span className="truncate font-mono">{g.name}</span>
-                      <span className="ml-2 shrink-0 text-muted-foreground">
-                        {formatNumber(g.sequence_count)} seq
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
+
             </CardContent>
           </Card>
 
@@ -771,9 +898,13 @@ export default function GenomeWorkspace() {
         </div>
 
         {/* Right column */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {genomeInfo?.indexed ? (
-            <GenomeOverviewCard genomeInfo={genomeInfo} t={t} />
+            <>
+              <GenomeOverviewCard genomeInfo={genomeInfo} t={t} />
+              <GeneCdsExtractor key={`${genomeInfo.genome_id}:${supportingFilesMutation.submittedAt || 0}`} genomeId={genomeInfo.genome_id}
+                hasAnnotation={Boolean(genomeInfo.has_gff) && !supportingFilesMutation.isPending} />
+            </>
           ) : genomeId ? (
             <Card>
               <CardContent className="flex min-h-56 items-center justify-center gap-2 py-12 text-sm text-muted-foreground">

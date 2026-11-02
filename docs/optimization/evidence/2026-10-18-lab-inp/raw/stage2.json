@@ -1,0 +1,32 @@
+{
+  "appMounted": true,
+  "chr1Selected": "chr1",
+  "coordinateControls": {
+    "posTag": "INPUT",
+    "seqidTag": "BUTTON"
+  },
+  "extractDisabled": false,
+  "extractFound": true,
+  "extractWaitMs": 501,
+  "featurePageSummary": "第 1 / 1 页 · 本页 34 条注释（另含 0 条祖先记录）· 窗口共 34 条",
+  "features": 49,
+  "nativeSelectPresent": false,
+  "ok": true,
+  "position": "1000000",
+  "repeatSummary": "TE / 重复序列：第 1 / 1 页 · 本页 4 条 · 窗口共 4 条",
+  "seqLen": 1001,
+  "seqidOptionCount": 685,
+  "stage": "stage2-setup",
+  "switchFound": true,
+  "t0": 697,
+  "t1": 2474,
+  "templateMatched": "mazie_b73_v5_gnome",
+  "templateOptionCount": 3,
+  "templateOptions": [
+    "Gmax_880_v6.0.fa",
+    "Ntabacumvar_NtaSR1v1.0.fa",
+    "mazie_b73_v5_gnome"
+  ],
+  "typeComboboxPresent": true,
+  "typeComboboxValue": ""
+}

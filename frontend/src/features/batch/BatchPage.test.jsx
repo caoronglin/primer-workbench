@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, waitFor, cleanup } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, cleanup } from "@testing-library/react"
 import { LanguageProvider } from "@/shared/lib/i18n"
 import BatchPage from "./BatchPage"
 import { findA11yViolations } from "@/test-utils/a11y"
@@ -71,5 +71,34 @@ describe("batch page accessibility", () => {
     fireEvent.click(screen.getByRole("button", { name: "Text input" }))
     const violations = await findA11yViolations(container)
     expect(violations).toEqual([])
+  })
+})
+
+describe("batch queue backoff", () => {
+  afterEach(() => { cleanup(); vi.useRealTimers() })
+  it("keeps text editable and retries only on request after Retry-After", async () => {
+    mocks.mutateAsync.mockReset()
+    mocks.mutateAsync.mockRejectedValueOnce(Object.assign(new Error("Queue full"), { status: 429, retryAfter: 2 }))
+    mocks.mutateAsync.mockResolvedValue({ job_id: "batch-retry" })
+    renderBatch()
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole("button", { name: "Text input" }))
+    const input = screen.getByRole("textbox", { name: "Paste sequences" })
+    fireEvent.change(input, { target: { value: ">seq1\nACGTACGT" } })
+    const button = screen.getByRole("button", { name: "Start batch design" })
+    await act(async () => { fireEvent.click(button) })
+    expect(screen.getByText("The job queue is busy. Wait 2 seconds before submitting again.")).toBeTruthy()
+    fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0])
+    fireEvent.change(input, { target: { value: ">seq2\nTTTTAAAA" } })
+    expect(input.disabled).toBe(false)
+    expect(button.disabled).toBe(true)
+    fireEvent.click(button)
+    expect(mocks.mutateAsync).toHaveBeenCalledTimes(1)
+    act(() => vi.advanceTimersByTime(2000))
+    expect(button.disabled).toBe(false)
+    expect(mocks.mutateAsync).toHaveBeenCalledTimes(1)
+    await act(async () => { fireEvent.click(button) })
+    expect(mocks.mutateAsync).toHaveBeenCalledTimes(2)
+    expect(mocks.mutateAsync.mock.calls[1][0].designs).toEqual([{ name: "seq2", sequence: "TTTTAAAA" }])
   })
 })

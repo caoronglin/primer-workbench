@@ -22,6 +22,8 @@ class JobType(StrEnum):
     GENOME_UPLOAD = "genome_upload"
     GENOME_RESOURCE_INSTALL = "genome_resource_install"
     GENOME_SCAN_CDS = "genome_scan_cds"
+    OUTWARD_DESIGN = "outward_design"
+    GENE_CDS_EXTRACT = "gene_cds_extract"
     PRIMER_DESIGN = "primer_design"
     ANNOTATION_UPLOAD = "annotation_upload"
     SPECIFICITY_CHECK = "specificity_check"
@@ -50,6 +52,10 @@ class JobInfo(BaseModel):
     completed_at: datetime | None = None
     result: Any = None
     error: str | None = None
+    # Machine-readable companion to `error`. Without it a client can only show
+    # the message, which cannot distinguish "your constraints are impossible"
+    # from "the solver ran out of time" from an unexpected crash.
+    error_code: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
     resource_class: str = "cpu"
     queue_position: int | None = None

@@ -3,6 +3,7 @@ from fastapi import APIRouter
 
 from . import (
     batch,
+    cloning,
     design,
     engine,
     genome,
@@ -14,6 +15,7 @@ from . import (
     primer3,
     sequence,
     specificity,
+    synthesis,
     thermo,
 )
 
@@ -32,3 +34,5 @@ api_router.include_router(presets.router)
 api_router.include_router(jobs.router)
 api_router.include_router(local_data.router)
 api_router.include_router(methylation.router)
+api_router.include_router(cloning.router)
+api_router.include_router(synthesis.router)

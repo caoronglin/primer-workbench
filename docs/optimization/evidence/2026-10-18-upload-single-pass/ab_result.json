@@ -1,0 +1,166 @@
+{
+  "meta": {
+    "plain_sha256": "f57eee3ee3962deca9dad5e536257ba6f8aa05639953f871e25e5589ea508297",
+    "plain_bytes": 137520767,
+    "packed_bytes": 48245607,
+    "packed_sha256": "e03a3dc778c4878d6a75b976eb9795ea3dee2cb36bad76583dfde33fade8a04e"
+  },
+  "rounds": [
+    {
+      "mode": "old",
+      "samples": [
+        {
+          "wall_ms": 954.2385920649394,
+          "cpu_ms": 954.0454509999998,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1497.397538041696,
+          "cpu_ms": 955.1709430000006,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1921.1210269713774,
+          "cpu_ms": 956.4091309999991,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1426.693833898753,
+          "cpu_ms": 934.0862199999993,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1931.184993009083,
+          "cpu_ms": 937.4875219999997,
+          "stored_ok": true,
+          "rss_kib": 689004
+        }
+      ]
+    },
+    {
+      "mode": "new",
+      "samples": [
+        {
+          "wall_ms": 881.1352399643511,
+          "cpu_ms": 880.2401949999999,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1965.16206394881,
+          "cpu_ms": 897.0331060000003,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1643.0981770390645,
+          "cpu_ms": 897.5701249999996,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1986.479512997903,
+          "cpu_ms": 909.0828060000007,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1706.2400749418885,
+          "cpu_ms": 906.4176180000007,
+          "stored_ok": true,
+          "rss_kib": 689004
+        }
+      ]
+    },
+    {
+      "mode": "old",
+      "samples": [
+        {
+          "wall_ms": 941.506644943729,
+          "cpu_ms": 941.2834310000004,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1471.7115780804306,
+          "cpu_ms": 938.993695999999,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1932.2880579857156,
+          "cpu_ms": 953.5330470000006,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1472.109591937624,
+          "cpu_ms": 950.7908480000004,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 2015.4575519263744,
+          "cpu_ms": 956.3840169999995,
+          "stored_ok": true,
+          "rss_kib": 689004
+        }
+      ]
+    },
+    {
+      "mode": "new",
+      "samples": [
+        {
+          "wall_ms": 918.7839180231094,
+          "cpu_ms": 918.3886930000007,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1634.4974380917847,
+          "cpu_ms": 926.2236690000005,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1346.5343409916386,
+          "cpu_ms": 903.2739230000004,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1636.0472169471905,
+          "cpu_ms": 899.233508,
+          "stored_ok": true,
+          "rss_kib": 689004
+        },
+        {
+          "wall_ms": 1402.2461399435997,
+          "cpu_ms": 891.3799600000001,
+          "stored_ok": true,
+          "rss_kib": 689004
+        }
+      ]
+    }
+  ],
+  "old": {
+    "wall_p50_ms": 1484.8,
+    "wall_min_ms": 941.5,
+    "wall_max_ms": 2015.5,
+    "cpu_p50_ms": 952.2,
+    "rss_kib": 689004
+  },
+  "new": {
+    "wall_p50_ms": 1635.3,
+    "wall_min_ms": 881.1,
+    "wall_max_ms": 1986.5,
+    "cpu_p50_ms": 901.3,
+    "rss_kib": 689004
+  },
+  "speedup_p50": 0.908,
+  "cpu_ratio": 1.056
+}

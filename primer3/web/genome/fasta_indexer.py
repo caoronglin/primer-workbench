@@ -18,7 +18,8 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
-from .fasta_stream import FastaIndex, FastaIndexEntry
+from .bgzf import is_bgzf
+from .fasta_stream import FastaIndex, FastaIndexEntry, payload_sha256
 from .fasta_stream import index_fasta as python_index_fasta
 
 logger = logging.getLogger(__name__)
@@ -28,9 +29,33 @@ class FastaIndexBackendError(RuntimeError):
     """Raised when an explicitly selected external indexer cannot run."""
 
 
-def _source_state(path: Path) -> dict[str, int]:
+def _source_state(path: Path) -> dict[str, Any]:
+    """Describe the bytes an index was built from, including a content digest.
+
+    ``size`` + ``mtime_ns`` alone cannot detect an in-place edit that restores
+    mtime, and for BGZF such an edit (a rewritten ``ISIZE`` trailer, which the
+    member CRC32 does not cover) silently shifts every later random-access read
+    -- see ``.ai-memory/20260926/ablation/verify-BGZF-V12.md`` S1.  The
+    ``sha256`` recorded here is the SHA-256 of the stored payload, i.e. exactly
+    the digest the content-addressed upload store already computes
+    (``uploads._sha256_file``, stored as ``file_hash``/genome id).
+
+    Tradeoff: the hash is recomputed from the payload rather than trusted from
+    the upload record.  ``index_fasta_with_backend`` is called by
+    ``GenomeService`` with a path only, so the already-known ``file_hash`` is
+    not available here, and trusting a recorded digest without reading the bytes
+    would not detect the same-size in-place tamper this fix is about.  Cost is
+    one extra sequential read per index build: for BGZF it is fused with the
+    verified block-table scan and reads only the compressed payload; measured
+    35.7 ms for a 50 MB plain FASTA and 0 ms extra for a 16 MB / 51 MB BGZF at
+    index time.  Nothing is paid per read.
+    """
     stat = path.stat()
-    return {"size": stat.st_size, "mtime_ns": stat.st_mtime_ns}
+    return {
+        "size": stat.st_size,
+        "mtime_ns": stat.st_mtime_ns,
+        "sha256": payload_sha256(path),
+    }
 
 
 def _bundled_binary_candidates(tool: str, name: str) -> Iterator[Path]:
@@ -102,19 +127,23 @@ def _parse_fai(fai_path: Path, fasta_path: Path) -> FastaIndex:
             if seqid in entries:
                 raise FastaIndexBackendError(f"Duplicate sequence ID in .fai: {seqid}")
             try:
-                length, offset, line_width, line_bytes = (int(value) for value in fields[1:5])
+                # samtools .fai columns: NAME, LENGTH, OFFSET, LINEBASES, LINEWIDTH.
+                # LINEBASES counts bases per line; LINEWIDTH counts bytes per line
+                # (including embedded whitespace and the newline).  They differ
+                # whenever a sequence line carries intra-line spaces/tabs.
+                length, offset, line_bases, line_bytes = (int(value) for value in fields[1:5])
             except ValueError as exc:
                 raise FastaIndexBackendError(f"Invalid numeric value in .fai line {line_number}") from exc
-            if min(length, offset, line_width, line_bytes) < 0:
+            if min(length, offset, line_bases, line_bytes) < 0:
                 raise FastaIndexBackendError(f"Negative value in .fai line {line_number}")
-            if length and (line_width <= 0 or line_bytes < line_width):
+            if length and (line_bases <= 0 or line_bytes < line_bases):
                 raise FastaIndexBackendError(f"Invalid line geometry in .fai line {line_number}")
             entries[seqid] = FastaIndexEntry(
                 seqid=seqid,
                 description="",
                 length=length,
                 offset=offset,
-                line_width=line_width,
+                line_width=line_bases,
                 line_bytes=line_bytes,
             )
     if not entries:
@@ -226,6 +255,30 @@ def index_fasta_with_backend(
         requested = "seqkit"
     if requested not in {"auto", "python", "samtools", "seqkit"}:
         raise FastaIndexBackendError(f"Unsupported FASTA indexer: {requested}")
+
+    if requested == "auto" and is_bgzf(path):
+        # A BGZF FASTA is random-accessed through its block index in
+        # ``fasta_stream``, whose offsets are uncompressed-stream coordinates.
+        # Auto mode deliberately keeps the deterministic in-process indexer for
+        # it instead of an external tool: samtools/seqkit would need a sibling
+        # ``.gzi`` for their own reads, and auto mode must stay fail-soft on a
+        # host without htslib.  An explicit backend selection below is still
+        # honored.
+        if progress_callback:
+            progress_callback(5.0, "Building FASTA index from BGZF blocks...")
+        index = python_index_fasta(path, progress_callback=progress_callback)
+        metadata = {
+            "requested_backend": requested,
+            "backend": "python",
+            "format": "json",
+            "source": _source_state(path),
+            "tool": "python",
+            "tool_version": platform.python_version(),
+            "fallback_reason": "BGZF input uses the in-process block-index reader",
+            "compression": "bgzf",
+        }
+        index.metadata = metadata
+        return index, metadata
 
     candidates: list[tuple[str, Path | None]] = []
     if requested in {"auto", "samtools"}:

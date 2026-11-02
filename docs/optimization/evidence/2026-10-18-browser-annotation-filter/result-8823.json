@@ -1,0 +1,328 @@
+{
+  "schema": "primer3-browser-verification/1",
+  "date": "2026-10-18",
+  "written_by": "read-only verification subagent (session-6f34128f-2b2c-4eda-9be1-3015ed679792)",
+  "filename_note": "Recorded alongside (not on top of) README.md / result.json in this directory, which a concurrent agent wrote for the same check on port 8822. Nothing pre-existing was overwritten.",
+  "status": "verified",
+  "verdict": {
+    "health_check_200": true,
+    "reached_page": true,
+    "coordinate_flow_ok": true,
+    "annotation_type_filter_present": true,
+    "annotation_type_filter_works": true,
+    "runbook_correction": "The type filter is NOT a native <select>. frontend/src/components/ui/select.jsx renders every dropdown through components/ui/searchable-select.jsx, so the control is <button role=\"combobox\" aria-label=\"注释类型\" data-select-value=...> and its choices are <button role=\"option\"> rows inside <div role=\"listbox\">. The runbook selector select[aria-label=\"注释类型\"] never matches (verified: hasNativeSelect=false).",
+    "inp": "Trusted-input INP proxy obtained from Event Timing entries carrying an interactionId; see performance.inpNote."
+  },
+  "environment": {
+    "backend_url": "http://127.0.0.1:8823",
+    "backend_command": "env -u ALL_PROXY -u all_proxy -u HTTP_PROXY -u http_proxy -u HTTPS_PROXY -u https_proxy PRIMER_DATA_DIR=$PWD/.tool-tmp/real-check/data PRIMER_OPEN_BROWSER=false OPENBLAS_NUM_THREADS=1 .venv/bin/python -m primer3.web --no-browser --host 127.0.0.1 --port 8823",
+    "health_check": {
+      "command": "curl -s -o /dev/null -w '%{http_code}' --noproxy '*' http://127.0.0.1:8823/api/v1/health",
+      "http_code": 200,
+      "attempts_until_200": 1,
+      "body": {
+        "status": "ok",
+        "service": "primer-web"
+      }
+    },
+    "workbench_version": "V3.9.0 (server startup log)",
+    "python": "3.14.8",
+    "primer3_py": "2.3.0",
+    "git_head": "0d7c117",
+    "host": "Linux 7.0.0-38-generic x86_64, 256 CPUs",
+    "browser": "agent-browser 0.27.0 driving Google Chrome for Testing 154.0.8037.92, headless, --no-sandbox, wrapper .tool-tmp/ab.sh",
+    "dataset": {
+      "genome_name": "mazie_b73_v5_gnome",
+      "genome_id": "52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+      "reference_fasta": "Zm-B73-REFERENCE-NAM-5.0.fa",
+      "annotation": "Zm-B73-REFERENCE-NAM-5.0_Zm00001eb.1.gff3.gz",
+      "repeat_annotation": "repeat-Zm-B73-REFERENCE-NAM-5.0.TE.gff3.gz",
+      "file_hash": "52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+      "sequence_count": 685,
+      "total_length": 2182075994,
+      "selection": "chr1:100000 (1-based); context window +/-5000 bp; design sequence +/-500 bp"
+    }
+  },
+  "ui_flow": {
+    "template_options": null,
+    "template_selected": "mazie_b73_v5_gnome",
+    "coordinate_switch_aria_label": "按染色体坐标设计",
+    "coordinate_controls": {
+      "pos": "INPUT",
+      "seqid": "BUTTON"
+    },
+    "seqid_options_visible": 685,
+    "chr1_selected": "chr1",
+    "position_value": "100000",
+    "extract_button_disabled_at_tag_time": false,
+    "region_extracted": {
+      "ok": true,
+      "seqLen": 1001,
+      "featuresNow": 6,
+      "waitedMs": 0
+    },
+    "annotation_select": {
+      "ariaExpanded": "false",
+      "currentValue": "",
+      "featuresBefore": 6,
+      "found": true,
+      "triggerText": "全部"
+    },
+    "annotation_options": [
+      {
+        "i": 0,
+        "id": ":r13:-option-0",
+        "selected": "true",
+        "text": "全部"
+      },
+      {
+        "i": 1,
+        "id": ":r13:-option-1",
+        "selected": "false",
+        "text": "exon (68,813)"
+      },
+      {
+        "i": 2,
+        "id": ":r13:-option-2",
+        "selected": "false",
+        "text": "CDS (61,506)"
+      },
+      {
+        "i": 3,
+        "id": ":r13:-option-3",
+        "selected": "false",
+        "text": "five_prime_UTR (14,313)"
+      },
+      {
+        "i": 4,
+        "id": ":r13:-option-4",
+        "selected": "false",
+        "text": "three_prime_UTR (12,482)"
+      },
+      {
+        "i": 5,
+        "id": ":r13:-option-5",
+        "selected": "false",
+        "text": "mRNA (10,967)"
+      },
+      {
+        "i": 6,
+        "id": ":r13:-option-6",
+        "selected": "false",
+        "text": "gene (5,892)"
+      },
+      {
+        "i": 7,
+        "id": ":r13:-option-7",
+        "selected": "false",
+        "text": "chromosome (1)"
+      }
+    ],
+    "catalog": {
+      "available": true,
+      "total": 173974,
+      "types": [
+        {
+          "count": 68813,
+          "type": "exon"
+        },
+        {
+          "count": 61506,
+          "type": "CDS"
+        },
+        {
+          "count": 14313,
+          "type": "five_prime_UTR"
+        },
+        {
+          "count": 12482,
+          "type": "three_prime_UTR"
+        },
+        {
+          "count": 10967,
+          "type": "mRNA"
+        },
+        {
+          "count": 5892,
+          "type": "gene"
+        },
+        {
+          "count": 1,
+          "type": "chromosome"
+        }
+      ]
+    },
+    "filter_after": {
+      "ariaExpanded": "false",
+      "delta": -1,
+      "featuresAfter": 5,
+      "featuresBefore": 6,
+      "filterChip": "仅显示 exon",
+      "triggerTextAfter": "exon (68,813)",
+      "valueAfter": "exon"
+    }
+  },
+  "filter_measurement": {
+    "mechanism": "TRUSTED click on the listbox option row (CDP Input.dispatchMouseEvent via agent-browser)",
+    "selected_option_text": "exon (68,813)",
+    "selected_value": "exon",
+    "features_before": 6,
+    "features_after": 5,
+    "delta": -1,
+    "filter_chip_text": "仅显示 exon",
+    "counter_element_confirmed_by_screenshot": "TE / 重复序列: 第 1/1 页 · 本页 5 条 · 窗口共 5 条",
+    "note_on_visible_counter": "The visible 'TE / 重复序列: 第 1/1 页 · 本页 5 条 · 窗口共 5 条' counter reads 5 both BEFORE and AFTER the filter, because it counts the repeat (TE) track while the annotation-type filter applies to the reference track. It therefore does NOT corroborate the 6 -> 5 DOM delta; the DOM count does.",
+    "note_on_option_counts": "Option labels like 'exon (68,813)' come from the whole-selection catalog (all 68813 exons on chr1), not the current 10 kb window. This is intentional per GenomeContextPanel.jsx."
+  },
+  "performance": {
+    "observers": {
+      "event_durationThreshold_ms": 16,
+      "event_buffered": true,
+      "longtask_buffered": true,
+      "events_supported": true,
+      "longtask_supported": true
+    },
+    "inpNote": "Event Timing only reports TRUSTED input; events synthesized with el.click()/dispatchEvent() are never reported, so the '提取区域' click was deliberately dispatched synthetically (a trusted click on it crashed the renderer on this host) and contributes long tasks only, never INP. The annotation-type filter change itself WAS a trusted click and is the measured interaction.",
+    "trusted_event_summary": {
+      "count": 29,
+      "max": 32,
+      "min": 16,
+      "p50": 16,
+      "sum": 544
+    },
+    "trusted_interactions_by_interactionId": [
+      {
+        "interactionId": 3614,
+        "startTime_ms": 4324.5,
+        "maxDuration_ms": 32,
+        "events": [
+          {
+            "name": "pointerdown",
+            "duration_ms": 24
+          },
+          {
+            "name": "pointerup",
+            "duration_ms": 32
+          },
+          {
+            "name": "click",
+            "duration_ms": 32
+          }
+        ]
+      },
+      {
+        "interactionId": 3621,
+        "startTime_ms": 4962.8,
+        "maxDuration_ms": 24,
+        "events": [
+          {
+            "name": "pointerdown",
+            "duration_ms": 24
+          },
+          {
+            "name": "pointerup",
+            "duration_ms": 16
+          },
+          {
+            "name": "click",
+            "duration_ms": 16
+          }
+        ]
+      }
+    ],
+    "inp_proxy_ms": 32,
+    "duration_threshold_caveat": "durationThreshold=16 omits sub-16ms interactions entirely and quantizes reported durations to 8ms steps. So max=32ms means 'no trusted interaction was reported above 32ms', not a precise P95.",
+    "longtask_summary": {
+      "count": 0
+    },
+    "longtasks": [],
+    "longtask_count_ge_50ms": 0,
+    "navigation": {
+      "domContentLoaded": 50.4,
+      "loadEventEnd": 51.4
+    },
+    "api_resource_count": 10,
+    "api_resources": [
+      {
+        "duration": 8.9,
+        "name": "/api/v1/genomes?view=summary",
+        "startTime": 184.7,
+        "transferSize": 78729
+      },
+      {
+        "duration": 8.3,
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11",
+        "startTime": 967,
+        "transferSize": 8698
+      },
+      {
+        "duration": 38.9,
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?page=1&page_size=100&type=cds&seqid=chr1&start=99500&end=100500",
+        "startTime": 1634.9,
+        "transferSize": 403
+      },
+      {
+        "duration": 23.9,
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=100000&upstream=4999&downstream=5000",
+        "startTime": 1635.3,
+        "transferSize": 10571
+      },
+      {
+        "duration": 21.6,
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/feature-types?seqid=chr1&track=reference",
+        "startTime": 1635.7,
+        "transferSize": 785
+      },
+      {
+        "duration": 46.3,
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?page=1&page_size=500&seqid=chr1&start=95001&end=105000&track=reference&include_ancestors=true",
+        "startTime": 1635.9,
+        "transferSize": 772
+      },
+      {
+        "duration": 15.8,
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?page=1&page_size=500&seqid=chr1&start=95001&end=105000&track=repeat",
+        "startTime": 1737.1,
+        "transferSize": 2371
+      },
+      {
+        "duration": 6,
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/region?seqid=chr1&position=100000&upstream=500&downstream=500",
+        "startTime": 1883.4,
+        "transferSize": 1568
+      },
+      {
+        "duration": 8.3,
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/feature-types?seqid=chr1&track=reference",
+        "startTime": 4774.5,
+        "transferSize": 785
+      },
+      {
+        "duration": 13,
+        "name": "/api/v1/genomes/52f0663221e46f562eb0923c6dfa1bb43537abb7f13e0f637b5def2571de2c11/features?page=1&page_size=500&type=exon&seqid=chr1&start=95001&end=105000&track=reference&include_ancestors=true",
+        "startTime": 4973.5,
+        "transferSize": 403
+      }
+    ],
+    "sample_size": "N=1 interaction per step. Single-run smoke measurement, NOT a P50/P95 benchmark; do not quote it as a percentile."
+  },
+  "reproduce": {
+    "driver_script": ".tool-tmp/flow7.sh (scratch; one invocation by design - the agent-browser daemon does not survive between Bash tool calls because each call is its own PID namespace)",
+    "session_log": "browser-session.log",
+    "known_host_instability": "fork()/pthread_create() intermittently return EAGAIN on this host ('资源暂时不可用'), killing the Chrome renderer; observed GLib-GIO g_task_thread_pool_init assertion failed and pthread_create errors. Mitigations: few long evals instead of many short ones, AGENT_BROWSER_DEFAULT_TIMEOUT=600000, explicit close --all teardown, synthetic click for the heavy step."
+  },
+  "artifacts": {
+    "annotation-filter-exon.png": {
+      "sha256": "ef87f85d537f87547f579107ee9bbaab01007c0f5bc1e7adc65a91e2b92b78d0",
+      "bytes": 117914
+    },
+    "annotation-type-options-open.png": {
+      "sha256": "a4e367359ea2266d40b45a83284f0a12c351692b6d7e3beae3c66a87f6399b19",
+      "bytes": 122095
+    },
+    "browser-session.log": {
+      "sha256": "de8b2e99254317eb864218869d98fbf7888b3e93d3743e4cc6052a256bc64503",
+      "bytes": 17844
+    }
+  }
+}

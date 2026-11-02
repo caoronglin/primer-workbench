@@ -20,7 +20,7 @@ python -m pip install --upgrade "setuptools>=84.0.0" "wheel>=0.48.0"
 python scripts/prepare_tools.py
 python -m pip install -e ".[dev]"
 python -m pytest tests/ -q
-(cd frontend && npm ci && npm run lint && npm run test:run && npm run build)
+(cd frontend && pnpm install --frozen-lockfile && pnpm run lint && pnpm run test:run --pool=threads --maxWorkers=1 && pnpm run build)
 node scripts/sync-web-assets.mjs
 python -m build
 python scripts/verify-wheel.py "$(find dist -maxdepth 1 -name '*.whl' -print -quit)"
@@ -77,6 +77,11 @@ See [CI/CD operations](ci-cd.md) for runner, artifact, and release details.
   platform.
 
 
-> Version note (2026-10-09): the repository's current code declares `3.8.5`. The existing documentation records that GitHub binary assets were last published for `3.8.3`; `3.8.5` was a local release and must not be treated as publicly distributable without a successful tag-run release.
+> Version note (2026-10-09): this branch proposes `3.9.0`. The last verified public binaries before this request were `v3.8.3`; `v3.9.0` becomes published only if the annotated tag release pipeline finishes with all six assets and a non-draft GitHub Release.
 
 New tag safeguard: the release workflow refuses a tag that differs from `pyproject.toml`, is not annotated, points outside of `main`, or no longer matches the triggering commit. A complete tag release also requires the same Ruff/version/B1/pytest/frontend asset gates used by PRs. See [CI/CD operations](ci-cd.md).
+
+
+## One-time main-branch release intent
+
+When an explicit version upgrade is reviewed, commit `.github/release-intent.json` as `{"version": "3.9.0"}` along with all synchronized version sources. The portable workflow runs after merge to main and checks versions, science benchmarks, frontend, Docker and native package matrix before publishing. It rejects a stale main head; the release-write job creates an **annotated** tag only when the matching tag is absent, and the release remains draft until all Linux/Windows/macOS archives and SHA-256 files exist. The same intent cannot publish twice: future main builds skip tag creation when that tag already exists. Do not declare publication before verifying the GitHub Release page is public with all six assets.

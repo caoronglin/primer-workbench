@@ -11,11 +11,14 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
-PYINSTALLER_VERSION="${PYINSTALLER_VERSION:-6.22.1}"
+PYINSTALLER_VERSION="${PYINSTALLER_VERSION:-6.22.3}"
 
-# Keep npm's cache inside the checkout when the user-level cache is read-only
-# (for example in a sandboxed build); `.npm-cache/` is ignored by Git.
-export npm_config_cache="${npm_config_cache:-${NPM_CONFIG_CACHE:-$ROOT/.npm-cache}}"
+# pnpm is the only supported package manager (frontend/package.json pins
+# `packageManager`). The shared helper keeps pnpm's store and runtime locks
+# inside the checkout when the user-level directories are read-only.
+# shellcheck source=scripts/pnpm-env.sh
+. "$ROOT/scripts/pnpm-env.sh"
+primer_pnpm_env "$ROOT"
 
 # The portable launcher opens a browser itself when a graphical session exists.
 # Keep the old flag harmless for callers while avoiding a second browser launch.
@@ -32,7 +35,7 @@ echo "==> [1/8] Preparing bundled BLAST+ tools"
 
 # ---- 2. Build frontend -------------------------------------------------
 echo "==> [2/8] Building frontend"
-(cd frontend && npm ci --no-audit --no-fund && npm run build) 2>&1 | tail -8
+(cd frontend && pnpm install --frozen-lockfile && pnpm run build) 2>&1 | tail -8
 node scripts/sync-web-assets.mjs
 
 # ---- 3. Build Primer3 binaries and C extensions from source ------------
@@ -105,41 +108,12 @@ Command-line options for the binary:
   ./primer-backend/primer-backend --port 9000 --open-browser
 EOF
 
-# Quick smoke test (release gate)
-echo "==> [7/8] Smoke test"
-rm -rf /tmp/primer-portable-smoke && mkdir -p /tmp/primer-portable-smoke
-cleanup() {
-  if [[ -n "${PID:-}" ]]; then
-    kill "$PID" 2>/dev/null || true
-    wait "$PID" 2>/dev/null || true
-    PID=""
-  fi
-}
-trap cleanup EXIT
-PRIMER_DATA_DIR=/tmp/primer-portable-smoke \
-  "$PORT/primer-backend/primer-backend" --port 18792 --no-browser &
-PID=$!
-SMOKE_OK=0
-for _ in $(seq 1 30); do
-  if curl -sf http://127.0.0.1:18792/api/v1/ready >/dev/null 2>&1; then
-    echo "    readiness OK: $(curl -s http://127.0.0.1:18792/api/v1/ready)"
-    curl -fsS http://127.0.0.1:18792/api/v1/health | grep -q '"status":"ok"'
-    curl -fsS http://127.0.0.1:18792/api/v1/engine | grep -q '"version"'
-    curl -fsS -X POST http://127.0.0.1:18792/api/v1/design \
-      -H 'content-type: application/json' \
-      --data '{"sequence":"ATGCGTACGATCGATCGTAGCGTACGTAGCTAGCGATCGTAGCTAGCTACGATCGATCGTAGCTAGCATCGATCGTAGCTAGC","num_return":1}' \
-      | grep -q '"pairs"'
-    SMOKE_OK=1
-    break
-  fi
-  sleep 1
-done
-cleanup
-trap - EXIT
-if [[ "$SMOKE_OK" -ne 1 ]]; then
-  echo "ERROR: portable backend failed readiness smoke test" >&2
-  exit 1
-fi
+# Real feature smoke: readiness alone misses lazy scientific package resources.
+# The harness owns its child PID and unique data directory (no shared /tmp wipe).
+echo "==> [7/8] Frozen feature smoke test"
+"$PYTHON_BIN" scripts/smoke-portable.py \
+  --binary "$PORT/primer-backend/primer-backend" \
+  --output "$ROOT/dist/portable/primer-workbench-linux-x86_64.smoke.json"
 
 # ---- 8. Tarball --------------------------------------------------------
 echo ""

@@ -1,17 +1,22 @@
 # ==============================================================================
 # Stage 1: Build frontend assets
 # ==============================================================================
-FROM node:22-alpine AS node-builder
+FROM node:26.13.0-alpine AS node-builder
 
 WORKDIR /app/frontend
 
+# pnpm is the only supported package manager (frontend/package.json pins
+# `packageManager`). It is installed explicitly so the image uses exactly the
+# pinned version instead of whatever the base image ships.
+RUN npm install -g pnpm@12.14.0
+
 # Install dependencies first (better layer caching)
-COPY frontend/package.json frontend/package-lock.json* ./
-RUN if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
 # Copy source and build
 COPY frontend/ ./
-RUN npm run build
+RUN pnpm run build
 
 
 # ==============================================================================
@@ -46,7 +51,37 @@ RUN if [ "$TARGETARCH" = "amd64" ]; then \
         python /build/scripts/prepare_tools.py --platform linux-x86_64 --dest /build/bin; \
     else \
         echo "Skipping x86_64 BLAST+ archive for Docker target $TARGETARCH"; \
-        find /build/bin/blast -type f \( -name "*.gz" -o -name "*.tgz" \) -delete; \
+    fi
+
+# Prune every BLAST+ platform archive this image cannot use, for *every*
+# TARGETARCH (previously the amd64 branch kept all of them). Archive names
+# follow the same convention as BlastService._archive_name_matches in
+# primer3/web/services/blast_service.py -- "linux" / "macosx"|"darwin" /
+# "win64"|"windows". Only the x86_64 Linux build is pinned in
+# scripts/tool_checksums.json, so amd64 keeps the `-x64-linux` archive and
+# every other target (arm64, ...) keeps none, matching the previous non-amd64
+# behaviour.
+#
+# The amd64 keep pattern is architecture-precise (`*x64-linux*`), not the
+# coarser `*linux*`: BlastService._find_archive selects
+# `sorted(candidates)[0]`, and "aarch64-linux" sorts before "x64-linux", so a
+# pattern that kept both would let an aarch64 archive win on an amd64 image
+# and fail at runtime with "Exec format error". Keeping the pattern precise
+# here is the only defence until _find_archive also filters by architecture.
+# Phrasing it as "delete everything that is not the target archive" means a
+# platform archive added later is pruned by default instead of silently
+# riding into the runtime image through `COPY --from=python-builder
+# /build/bin/` in the runtime stage.
+RUN set -eu; \
+    if [ "$TARGETARCH" = "amd64" ]; then keep_glob="*x64-linux*"; else keep_glob=""; fi; \
+    if [ -d /build/bin/blast ]; then \
+        if [ -n "$keep_glob" ]; then \
+            find /build/bin/blast -type f \( -name "*.gz" -o -name "*.tgz" \) -not -name "$keep_glob" -delete; \
+        else \
+            find /build/bin/blast -type f \( -name "*.gz" -o -name "*.tgz" \) -delete; \
+        fi; \
+        echo "BLAST+ archives kept in the builder stage:"; \
+        find /build/bin/blast -type f \( -name "*.gz" -o -name "*.tgz" \) -print; \
     fi
 
 # Copy requirements and install Python dependencies into an isolated prefix
@@ -75,7 +110,7 @@ FROM python:3.14-slim AS runtime
 
 LABEL maintainer="Primer3 Web Workbench" \
       description="Local web-based primer design tool powered by Primer3" \
-      version="3.8.5"
+      version="3.9.0"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

@@ -1,0 +1,26 @@
+{
+  "english_theme": {
+    "controls": [
+      {
+        "label": "Genome context window",
+        "height": 32,
+        "overflow": 0,
+        "cardOverflow": 0
+      },
+      {
+        "label": "Records per page",
+        "height": 32,
+        "overflow": 0,
+        "cardOverflow": 0
+      },
+      {
+        "label": "Annotation type",
+        "height": 32,
+        "overflow": 0,
+        "cardOverflow": 0
+      }
+    ],
+    "dark": true
+  },
+  "keyboard": "open/Escape/focus passed"
+}

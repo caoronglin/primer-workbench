@@ -1,0 +1,43 @@
+{
+  "dataset": "primer-data B73 v5 (real)",
+  "machine": "AMD EPYC 7763 / Linux 7.0.0-38 / Python 3.14.8",
+  "rows": [
+    {
+      "gene": "Zm00001eb000010",
+      "same_result": true,
+      "before_ms": 12491.1,
+      "after_ms": 8695.0,
+      "speedup": 1.44
+    },
+    {
+      "gene": "Zm00001eb100000",
+      "same_result": true,
+      "before_ms": 12432.5,
+      "after_ms": 8653.5,
+      "speedup": 1.44
+    },
+    {
+      "gene": "Zm00001eb300000",
+      "same_result": true,
+      "before_ms": 12460.8,
+      "after_ms": 8697.3,
+      "speedup": 1.43
+    },
+    {
+      "gene": "Zm00001eb500000",
+      "same_result": true,
+      "before_ms": 12311.7,
+      "after_ms": 8601.8,
+      "speedup": 1.43
+    },
+    {
+      "gene": "Zm00001eb700000",
+      "same_result": true,
+      "before_ms": 12332.5,
+      "after_ms": 8544.7,
+      "speedup": 1.44
+    }
+  ],
+  "rss_after_mb": 122.7,
+  "note": "two scans instead of three; transcript/gene rows collected in the first scan"
+}

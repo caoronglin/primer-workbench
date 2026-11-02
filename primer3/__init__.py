@@ -26,13 +26,14 @@ import os
 from typing import List
 
 # Per PEP-440 https://peps.python.org/pep-0440/#public-version-identifiers
-# primer3-py 2.3.0 API; the Workbench application version is tracked separately.
-__version__ = '2.3.0'
+# primer3-py 2.3.1 API (upstream 2.3.1 plus the Workbench thread-safety
+# patch); the Workbench application version is tracked separately.
+__version__ = '2.3.1'
 __author__ = 'Ben Pruitt, Nick Conway'
 __copyright__ = (
     'Copyright 2014-2026, Ben Pruitt & Nick Conway; 2014-2018 Wyss Institute'
 )
-__license__ = 'GPLv2'
+__license__ = 'GPL-2.0-or-later'
 DESCRIPTION = 'Python bindings for Primer3'
 
 LOCAL_DIR = os.path.dirname(os.path.realpath(__file__))

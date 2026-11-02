@@ -214,12 +214,24 @@ def _risk_score(report: dict[str, Any] | None, dg: float | None = None) -> tuple
     return _dg_score(dg)
 
 
-def _end_stability_score(value: float | None, structure_found: bool | None = None) -> tuple[float, str]:
-    """Score positive Primer3 end-disruption energy against its 9 kcal cutoff."""
+def _end_stability_score(
+    value: float | None,
+    structure_found: bool | None = None,
+    available: bool | None = None,
+) -> tuple[float, str]:
+    """Score positive Primer3 end-disruption energy against its 9 kcal cutoff.
+
+    Evidence order is deliberate: an unavailable measurement is scored as
+    ``unknown`` *before* the "no structure" shortcut, so a failed calculation
+    can never inherit the full-weight pass of a clean result. ``available`` is
+    the explicit engine-availability flag from the thermo report; ``None``
+    means the caller predates that contract and only ``value`` is inspected.
+    ``structure_found is None`` means the evidence was not determined.
+    """
+    if available is False or value is None:
+        return 0.5, "unknown"
     if structure_found is False:
         return 1.0, "pass"
-    if value is None:
-        return 0.5, "unknown"
     value = abs(float(value))
     if value > QUALITY_THRESHOLDS["end_stability_max_kcal_per_mol"]:
         return 0.0, "high"
@@ -437,8 +449,22 @@ class QualityService:
         right_found = thermo.get("end_stability_right_structure_found")
         end_found = thermo.get("end_stability_structure_found")
         if left_found is not None or right_found is not None:
-            end_found = bool(left_found or right_found)
-        end_score, end_label = _end_stability_score(end_value, end_found)
+            # Keep "not determined" tri-state: one unavailable side must not be
+            # folded into the measured False ("no structure found").
+            if any(found is True for found in (left_found, right_found)):
+                end_found = True
+            elif any(found is None for found in (left_found, right_found)):
+                end_found = None
+            else:
+                end_found = False
+        # A mixed outcome (one side unavailable) is incomplete evidence, not a
+        # clean pass, so it is scored through the same unknown convention.
+        left_status = thermo.get("end_stability_left_status")
+        right_status = thermo.get("end_stability_right_status")
+        end_available: bool | None = None
+        if left_status is not None or right_status is not None:
+            end_available = all(status == "available" for status in (left_status, right_status))
+        end_score, end_label = _end_stability_score(end_value, end_found, end_available)
 
         metrics = {
             "mismatch_rate": {"score": 1.0 - mismatch_rate, "label": f"{mismatch_rate * 100:.1f}%", "weight": SCORE_WEIGHTS["mismatch_rate"], "value": mismatch_rate},
@@ -450,7 +476,7 @@ class QualityService:
             "hairpin": {"score": (l_hp_score + r_hp_score) / 2, "label": f"L:{l_hp_label}/R:{r_hp_label}", "weight": SCORE_WEIGHTS["hairpin"], "left_dg": l_hp_dg, "right_dg": r_hp_dg, "left_tm": left_thermo.get("hairpin_tm"), "right_tm": right_thermo.get("hairpin_tm")},
             "homodimer": {"score": (l_hd_score + r_hd_score) / 2, "label": f"L:{l_hd_label}/R:{r_hd_label}", "weight": SCORE_WEIGHTS["homodimer"], "left_dg": l_hd_dg, "right_dg": r_hd_dg, "left_tm": left_thermo.get("homodimer_tm"), "right_tm": right_thermo.get("homodimer_tm")},
             "heterodimer": {"score": het_score, "label": het_label, "weight": SCORE_WEIGHTS["heterodimer"], "dg": het_dg, "tm": thermo.get("heterodimer_tm")},
-            "end_stability": {"score": end_score, "label": end_label, "weight": SCORE_WEIGHTS["end_stability"], "dg": thermo.get("end_stability_left"), "value": end_value, "left_value": end_left_value, "right_value": end_right_value, "left_risk": thermo.get("end_stability_left_risk"), "right_risk": thermo.get("end_stability_right_risk")},
+            "end_stability": {"score": end_score, "label": end_label, "weight": SCORE_WEIGHTS["end_stability"], "dg": thermo.get("end_stability_left"), "value": end_value, "left_value": end_left_value, "right_value": end_right_value, "left_risk": thermo.get("end_stability_left_risk"), "right_risk": thermo.get("end_stability_right_risk"), "available": end_available},
         }
 
         primer_weight = sum(metric["weight"] for metric in metrics.values())
@@ -502,9 +528,17 @@ class QualityService:
 
     def _generate_recommendations(self, metrics: dict[str, Any], features: dict[str, Any], validation: dict[str, Any]) -> list[str]:
         recs: list[str] = []
-        if metrics["tm_match"]["score"] < 0.5:
+        tm_match = metrics["tm_match"]
+        if tm_match["label"] == "unknown":
+            # Tm unavailable: do not assert that the difference exceeds the
+            # 2°C range when no difference could be computed at all.
+            recs.append(
+                "Primer Tm difference could not be computed (Tm was unavailable); "
+                "verify both primer Tm values before judging the 2°C window."
+            )
+        elif tm_match["score"] < 0.5:
             recs.append("Primer Tm difference is above 3°C; redesign one primer or use a validated annealing strategy.")
-        elif metrics["tm_match"]["score"] < 0.85:
+        elif tm_match["score"] < 0.85:
             recs.append("Primer Tm difference is above the preferred 2°C range; a small redesign may improve co-annealing.")
         gc = metrics["gc_content"]
         if gc["score"] < 0.5:

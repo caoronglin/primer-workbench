@@ -1,7 +1,11 @@
 import pytest
 from pydantic import ValidationError
 
-from primer3.web.schemas.specificity import BlastSpecificityRequest, BowtieSpecificityRequest
+from primer3.web.schemas.specificity import (
+    MAX_SPECIFICITY_PAIR_PAYLOAD_CHARS,
+    BlastSpecificityRequest,
+    BowtieSpecificityRequest,
+)
 
 GENOME_ID = "a" * 64
 PAIRS = [{"left_sequence": "ACGTACGT", "right_sequence": "TGCATGCA"}]
@@ -30,7 +34,7 @@ def test_specificity_schema_rejects_oversized_primer_sequences(schema):
 def test_specificity_schema_rejects_oversized_nested_pair_payload():
     pairs = [{
         "left_sequence": "ACGTACGT", "right_sequence": "TGCATGCA",
-        "untrusted_metadata": "x" * 1_000_001,
+        "untrusted_metadata": "x" * (MAX_SPECIFICITY_PAIR_PAYLOAD_CHARS + 1),
     }]
     with pytest.raises(ValidationError, match="pair payload must not exceed"):
         BlastSpecificityRequest(genome_id=GENOME_ID, pairs=pairs)
@@ -62,12 +66,15 @@ def test_blast_accepts_complete_expected_target():
 
 
 def test_local_pair_specificity_rejects_unbounded_nested_payload(client):
+    # Derive the probe from the configured bound rather than pinning a literal:
+    # upload-limits-and-bgzf-2026-09-27.md raised it 1,000,000 -> 10,000,000, and
+    # what must stay true is that a payload past the bound is refused.
     response = client.post("/api/v1/specificity/local", json={
         "sequence": "ACGT" * 20,
         "pairs": [{
             "left_seq": "ACGTACGT",
             "right_seq": "TGCATGCA",
-            "metadata": "x" * 1_000_001,
+            "metadata": "x" * (MAX_SPECIFICITY_PAIR_PAYLOAD_CHARS + 1),
         }],
     })
     assert response.status_code == 422

@@ -1,0 +1,12 @@
+{
+  "http_submit_to_terminal_s": 4.545,
+  "status": "completed",
+  "transcript_id": "Zm00001eb000010_T001",
+  "length": 1842,
+  "segments": 7,
+  "selection": "longest_cds",
+  "strand": "+",
+  "seqid": "chr1",
+  "error": null
+}
+payload matches the benchmark reference: Zm00001eb000010_T001 1842 bp 7 segments

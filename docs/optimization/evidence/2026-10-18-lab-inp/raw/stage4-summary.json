@@ -1,0 +1,1 @@
+{"scenario": "throttled", "rounds": 27, "valid_rounds": 26, "expected_trusted_clicks": 30, "raw_event_entries": 860, "trusted_entries": 137, "longtasks": 14, "forced_escapes": 0, "aborted_with_error": null, "wall_s": 44.3}

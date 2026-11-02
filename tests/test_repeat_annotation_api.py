@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from io import BytesIO
 from types import SimpleNamespace
 
@@ -120,7 +121,10 @@ def test_annotation_endpoints_use_upload_limit_instead_of_parse_limit(client, mo
         "get_settings",
         lambda: SimpleNamespace(max_parse_size=8, max_upload_size=len(payload) + 1),
     )
-    service = GenomeService(upload_repo=SimpleNamespace(get_genome_dir=lambda _genome_id: genome_dir))
+    service = GenomeService(upload_repo=SimpleNamespace(
+        genome_dir=lambda _genome_id: genome_dir,
+        get_genome_dir=lambda _genome_id: genome_dir,
+    ))
     monkeypatch.setattr(genome_api, "get_genome_service", lambda: service)
 
     direct = client.post(
@@ -244,6 +248,68 @@ def test_feature_route_rejects_invalid_legacy_pagination_and_track(client):
     assert client.get("/api/v1/genomes/genome-1/features", params={"offset": -1}).status_code == 422
     assert client.get("/api/v1/genomes/genome-1/features", params={"limit": 501}).status_code == 422
     assert client.get("/api/v1/genomes/genome-1/features", params={"track": "unknown"}).status_code == 422
+
+
+def test_features_endpoint_filters_unscoped_repeat_track_to_the_requested_window(client, monkeypatch, tmp_path):
+    """`start`/`end` without `seqid` must still narrow a repeat/TE page.
+
+    `test_feature_route_forwards_repeat_track_alias` only checks that the route
+    forwards the arguments, so it cannot see what the service then does with
+    them. This one runs the real service behind the real endpoint.
+    """
+    genome_dir = tmp_path / "genome"
+    genome_dir.mkdir()
+    (genome_dir / "repeat_features.json").write_text(json.dumps({"features": [
+        {"feature_id": "inside", "seqid": "chr1", "type": "repeat_region", "start": 150, "end": 220},
+        {"feature_id": "touches-left-edge", "seqid": "chr1", "type": "repeat_region", "start": 20, "end": 100},
+        {"feature_id": "touches-right-edge", "seqid": "chr1", "type": "repeat_region", "start": 300, "end": 380},
+        {"feature_id": "before-window", "seqid": "chr1", "type": "repeat_region", "start": 10, "end": 99},
+        {"feature_id": "far-other-chromosome", "seqid": "chr9", "type": "repeat_region", "start": 9901, "end": 9950},
+    ]}), encoding="utf-8")
+    monkeypatch.setattr(genome_api, "get_genome_service", lambda: GenomeService(upload_repo=SimpleNamespace(
+        genome_dir=lambda _genome_id: genome_dir,
+        get_genome_dir=lambda _genome_id: genome_dir,
+    )))
+
+    repeat_response = client.get(
+        "/api/v1/genomes/genome-1/features",
+        params={"start": 100, "end": 300, "track": "repeat"},
+    )
+    te_response = client.get(
+        "/api/v1/genomes/genome-1/features",
+        params={"start": 100, "end": 300, "track": "te"},
+    )
+    second_page = client.get(
+        "/api/v1/genomes/genome-1/features",
+        params={"start": 100, "end": 300, "track": "repeat", "page": 2, "page_size": 2},
+    )
+    first_of_two = client.get(
+        "/api/v1/genomes/genome-1/features",
+        params={"start": 100, "end": 300, "track": "repeat", "page": 1, "page_size": 2},
+    )
+
+    assert repeat_response.status_code == 200
+    body = repeat_response.json()
+    assert [item["feature_id"] for item in body["items"]] == [
+        "inside", "touches-left-edge", "touches-right-edge",
+    ]
+    assert body["total"] == 3
+    # The route's default page_size is 50, so three matches fit on one page.
+    assert body["page"] == 1
+    assert body["page_size"] == 50
+    assert body["total_pages"] == 1
+    assert body["has_more"] is False
+    assert all(item["annotation_track"] == "repeat" for item in body["items"])
+    # The TE alias reaches the same unscoped page.
+    assert [item["feature_id"] for item in te_response.json()["items"]] == [
+        "inside", "touches-left-edge", "touches-right-edge",
+    ]
+    assert first_of_two.json()["has_more"] is True
+    assert first_of_two.json()["total_pages"] == 2
+    assert second_page.status_code == 200
+    assert [item["feature_id"] for item in second_page.json()["items"]] == ["touches-right-edge"]
+    assert second_page.json()["total"] == 3
+    assert second_page.json()["has_more"] is False
 
 
 def test_openapi_documents_repeat_upload_and_track(client):

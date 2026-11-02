@@ -1,0 +1,32 @@
+{
+  "viewport_375_page_width": 375,
+  "viewport_768_page_width": 768,
+  "fasta_wrap": "off",
+  "fasta_font_size": "13px",
+  "button_font_size": "15px",
+  "light_primary_bg": [
+    15,
+    118,
+    110
+  ],
+  "light_primary_fg": [
+    255,
+    255,
+    255
+  ],
+  "light_primary_contrast": 5.47,
+  "dark_primary_bg": [
+    57,
+    214,
+    192
+  ],
+  "dark_primary_fg": [
+    6,
+    43,
+    40
+  ],
+  "dark_primary_contrast": 8.35,
+  "before_light_primary_contrast": 2.98,
+  "verified": "real browser styles and layout; main design page smoke; original dark theme and viewport restored",
+  "viewport_768_scope": "after disclosure simplification, before final base-layer correction"
+}

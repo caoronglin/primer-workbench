@@ -17,6 +17,8 @@ import platform
 import sys
 from pathlib import Path
 
+from PyInstaller.utils.hooks import collect_data_files
+
 ROOT = Path(SPECPATH).parent
 
 # Ensure the root is importable so PyInstaller can see primer3.*
@@ -59,7 +61,10 @@ hiddenimports = [
     "primer3.analysis",
 ]
 
-datas = []
+# These engines load CSV tables via package-relative paths at import/runtime.
+# Collecting Python modules alone yields a healthy server but a broken synthesis
+# endpoint (missing dnachisel/biotools/data/complements.csv).
+datas = collect_data_files("dnachisel") + collect_data_files("python_codon_tables")
 
 # Bundle the compiled web_assets directory if present
 web_assets = ROOT / "primer3" / "web_assets"

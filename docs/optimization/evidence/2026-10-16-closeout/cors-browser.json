@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "origin": "http://127.0.0.1:5173",
+  "api": "http://127.0.0.1:18765",
+  "credentials": true,
+  "post_status": 202,
+  "sse_terminal": "completed",
+  "job_id": "2d71379c-699b-4c24-b3ae-d86b1cd6c771",
+  "sequence": "ATGAAAGGGTAA",
+  "verification": "real in-app browser; click then inspect DOM status; allowed loopback origin"
+}

@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-18",
+  "baseline_commit": "573ed9c",
+  "method": "single long eval, corrected selectors (#coordinate-position, #coordinate-seqid), DOM clicks for non-trusted setup, synthetic 提取区域 click",
+  "position": 1000000,
+  "sequence_length": 1001,
+  "feature_nodes_before_filter": 49,
+  "reference_window_summary": "本页 34 条注释（另含 0 条祖先记录）· 窗口共 34 条",
+  "repeat_window_summary": "本页 4 条 · 窗口共 4 条",
+  "type_filter_trigger_found": true,
+  "type_options": ["全部", "exon (68,813)", "CDS (61,506)", "five_prime_UTR (14,313)", "three_prime_UTR (12,482)", "mRNA (10,967)", "gene (5,892)", "chromosome (1)"],
+  "selected_type": "gene (5,892)",
+  "feature_nodes_after_filter": 4,
+  "notes": "Dense-locus retest and type filtering verified at chr1:1,000,000. Repeat track shows 4 records (no paging at this window); repeat is a track, not a type. Keyboard a11y and formal INP were not obtained (see README)."
+}

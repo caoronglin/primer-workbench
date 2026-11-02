@@ -1,0 +1,9 @@
+{
+  "appMounted": true,
+  "chr1": "chr1",
+  "features": 49,
+  "ok": true,
+  "seqLen": 1001,
+  "stage": "smoke-setup",
+  "template": "mazie_b73_v5_gnome"
+}

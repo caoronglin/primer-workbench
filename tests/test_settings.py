@@ -8,8 +8,36 @@ def test_default_upload_limit_supports_large_genomes(monkeypatch):
 
     settings = Settings(_env_file=None)
 
-    assert settings.max_upload_size == 4 * 1024 * 1024 * 1024
+    assert settings.max_upload_size == 8 * 1024 * 1024 * 1024
     assert settings.max_upload_size > 2148532224
+
+
+def test_default_parse_and_decompression_limits(monkeypatch):
+    import pytest
+
+    monkeypatch.delenv("PRIMER_MAX_PARSE_SIZE", raising=False)
+    monkeypatch.delenv("PRIMER_MAX_EXPANDED_SIZE", raising=False)
+    monkeypatch.delenv("PRIMER_MAX_COMPRESSION_RATIO", raising=False)
+
+    from primer3.web.settings import Settings
+
+    settings = Settings(_env_file=None)
+
+    assert settings.max_parse_size == 256 * 1024 * 1024
+    assert settings.max_expanded_size == 8 * 1024 * 1024 * 1024
+    assert settings.max_compression_ratio == 200
+    # Layered budget: upload >= expanded >= parse.
+    assert settings.max_parse_size <= settings.max_expanded_size
+    assert settings.max_parse_size <= settings.max_upload_size
+
+    for field in ("max_expanded_size", "max_compression_ratio"):
+        with pytest.raises(ValueError, match=field):
+            Settings(_env_file=None, **{field: 0})
+        with pytest.raises(ValueError, match=field):
+            Settings(_env_file=None, **{field: -1})
+
+    with pytest.raises(ValueError, match="max_expanded_size"):
+        Settings(_env_file=None, max_expanded_size=settings.max_parse_size - 1)
 
 
 def test_bowtie_build_timeout_is_configurable_and_finite(monkeypatch):
@@ -72,3 +100,91 @@ def test_scheduler_settings_have_safe_defaults_and_validate_bounds():
         Settings(_env_file=None, max_workers=0)
     with pytest.raises(ValueError):
         Settings(_env_file=None, job_queue_size=-1)
+
+
+class TestDataDirPrecedence:
+    """``PRIMER_DATA_DIR`` from ``.env`` must survive the CLI default rule.
+
+    ``main()`` calls ``_resolve_data_dir()`` *before* ``Settings()``, and it
+    injects a CWD-derived path into ``os.environ``.  Settings ranks
+    ``os.environ`` above its dotenv source, so the injection outranked the
+    operator's ``.env`` entry: with ``PRIMER_DATA_DIR=/opt/from-dotenv`` in
+    ``.env`` the workbench still resolved to ``$CWD/primer-data`` and created a
+    fresh empty tree there, making the previous uploads look deleted.
+    """
+
+    def test_dotenv_value_wins_over_the_cwd_default(self, tmp_path, monkeypatch):
+        import os
+
+        from primer3.web import _resolve_data_dir
+        from primer3.web.settings import Settings
+
+        work = tmp_path / "work"
+        work.mkdir()
+        (work / ".env").write_text(
+            f"PRIMER_DATA_DIR={tmp_path / 'from-dotenv'}\n", encoding="utf-8"
+        )
+        monkeypatch.delenv("PRIMER_DATA_DIR", raising=False)
+        monkeypatch.chdir(work)
+
+        _resolve_data_dir()
+        settings = Settings()
+
+        assert str(settings.data_dir) == str(tmp_path / "from-dotenv")
+        # The resolved value is also what main() prints.
+        assert os.environ["PRIMER_DATA_DIR"] == str(tmp_path / "from-dotenv")
+
+    def test_real_environment_still_wins_over_dotenv(self, tmp_path, monkeypatch):
+        import os
+
+        from primer3.web import _resolve_data_dir
+        from primer3.web.settings import Settings
+
+        work = tmp_path / "work"
+        work.mkdir()
+        (work / ".env").write_text(
+            f"PRIMER_DATA_DIR={tmp_path / 'from-dotenv'}\n", encoding="utf-8"
+        )
+        monkeypatch.setenv("PRIMER_DATA_DIR", str(tmp_path / "from-env"))
+        monkeypatch.chdir(work)
+
+        _resolve_data_dir()
+        settings = Settings()
+
+        assert str(settings.data_dir) == str(tmp_path / "from-env")
+        assert os.environ["PRIMER_DATA_DIR"] == str(tmp_path / "from-env")
+
+    def test_cwd_default_still_applies_without_any_configuration(self, tmp_path, monkeypatch):
+        import os
+
+        from primer3.web import _resolve_data_dir
+        from primer3.web.settings import Settings
+
+        work = tmp_path / "work"
+        work.mkdir()
+        monkeypatch.delenv("PRIMER_DATA_DIR", raising=False)
+        monkeypatch.chdir(work)
+
+        _resolve_data_dir()
+        settings = Settings()
+
+        assert str(settings.data_dir) == str(work / "primer-data")
+        assert os.environ["PRIMER_DATA_DIR"] == str(work / "primer-data")
+
+    def test_blank_dotenv_value_does_not_win(self, tmp_path, monkeypatch):
+        import os
+
+        from primer3.web import _resolve_data_dir
+        from primer3.web.settings import Settings
+
+        work = tmp_path / "work"
+        work.mkdir()
+        (work / ".env").write_text("PRIMER_DATA_DIR=   \n", encoding="utf-8")
+        monkeypatch.delenv("PRIMER_DATA_DIR", raising=False)
+        monkeypatch.chdir(work)
+
+        _resolve_data_dir()
+        settings = Settings()
+
+        assert str(settings.data_dir) == str(work / "primer-data")
+        assert os.environ["PRIMER_DATA_DIR"] == str(work / "primer-data")

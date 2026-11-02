@@ -48,6 +48,7 @@ const Select = React.forwardRef(function Select({
   disabled = false,
   id,
   className,
+  triggerClassName,
   placeholder,
   searchable,
   onBlur,
@@ -71,6 +72,7 @@ const Select = React.forwardRef(function Select({
       options={options}
       disabled={Boolean(disabled)}
       className={className}
+      triggerClassName={triggerClassName}
       placeholder={resolvedPlaceholder}
       searchable={searchable ?? options.length > 5}
       aria-label={ariaLabel}

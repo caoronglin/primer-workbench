@@ -20,6 +20,7 @@ from time import monotonic
 from typing import Any
 
 from ..errors import AppError, JobQueueFullError
+from ..genome.references import get_genome_reference_registry
 from ..job_owner import current_job_owner
 from ..settings import get_settings
 from ..storage import get_jobs_dir
@@ -59,6 +60,8 @@ _RESOURCE_BY_JOB_TYPE = {
     "specificity_check": "external",
     "genome_upload": "io",
     "genome_resource_install": "io",
+    "gene_cds_extract": "io",
+    "outward_design": "cpu",
     "annotation_upload": "io",
 }
 
@@ -218,6 +221,11 @@ class Job:
         self.result_storage: dict[str, Any] | None = None
         self._result_loader: Callable[[], Any] | None = None
         self.error: str | None = None
+        # The machine-readable companion to `error`. A bare message is enough to
+        # read but not to act on: the client can show "infeasible" differently
+        # from "timed out" only if the code is on the payload, and `error` is a
+        # plain string that `error.message` can never read.
+        self.error_code: str | None = None
         self.metadata: dict = metadata or {}
         self.resource_class = resource_class
         self.priority = priority
@@ -326,6 +334,7 @@ class Job:
                 "started_at": self.started_at.isoformat() if self.started_at else None,
                 "completed_at": self.completed_at.isoformat() if self.completed_at else None,
                 "error": self.error,
+                "error_code": self.error_code,
                 "resource_class": self.resource_class,
                 "priority": self.priority,
                 "queue_position": self.queue_position,
@@ -376,6 +385,7 @@ class Job:
                 "result_summary": summary,
                 "result_storage": dict(self.result_storage) if self.result_storage else None,
                 "error": self.error,
+                "error_code": self.error_code,
                 "metadata": dict(self.metadata),
                 "resource_class": self.resource_class,
                 "priority": self.priority,
@@ -401,6 +411,7 @@ class Job:
                 "result_summary": summary,
                 "result_storage": dict(self.result_storage) if self.result_storage else None,
                 "error": self.error,
+                "error_code": self.error_code,
                 "metadata": dict(self.metadata),
                 "resource_class": self.resource_class,
                 "priority": self.priority,
@@ -492,8 +503,15 @@ class JobExecutor:
         progress_persist_interval: float | None = None,
         resource_limits: dict[str, int] | None = None,
         priority_aging_seconds: float = _DEFAULT_PRIORITY_AGING_SECONDS,
+        genome_references=None,
     ):
         settings = get_settings()
+        # A job that names a genome in its metadata holds a reader reference on
+        # that genome for as long as it runs, so a concurrent delete returns 409
+        # instead of pulling indexed bytes out from under the reader.
+        self.genome_references = (
+            get_genome_reference_registry() if genome_references is None else genome_references
+        )
         self._max_workers = settings.max_workers if max_workers is None else int(max_workers)
         self._queue_size = settings.job_queue_size if queue_size is None else int(queue_size)
         self._progress_persist_interval = (
@@ -633,7 +651,13 @@ class JobExecutor:
         max_records = getattr(self, "_history_max_records", 0)
         terminal: list[tuple[datetime, str]] = []
         expired: set[str] = set()
-        with getattr(self, "_history_cleanup_lock", nullcontext()):
+        # Global lock order is ``_lock`` -> ``_history_cleanup_lock``. Callers
+        # already holding ``_lock`` (``_persist`` on a terminal job, reached
+        # from ``submit``/``_take_item`` under ``_condition``) would otherwise
+        # race a cleanup that took the history lock first and deadlock AB-BA.
+        # ``_lock`` is an RLock, so the nested acquisition in the pop loop and
+        # the glob/header scan stay reentrant for those callers.
+        with getattr(self, "_lock", nullcontext()), getattr(self, "_history_cleanup_lock", nullcontext()):
             for job_file in self._jobs_dir.glob("*.json"):
                 try:
                     header = self._history_header(job_file)
@@ -711,6 +735,7 @@ class JobExecutor:
                         job.result_summary = dict(summary or _history_summary(job.result))
                         job.result_storage = dict(storage) if isinstance(storage, dict) else None
                     job.error = data.get("error")
+                    job.error_code = data.get("error_code")
                     try:
                         job.deduplicated_submissions = max(0, int(data.get("deduplicated_submissions") or 0))
                     except (TypeError, ValueError):
@@ -924,6 +949,10 @@ class JobExecutor:
             else:
                 job.status = "failed"
                 job.error = str(error)
+                # Only an AppError carries a code. An unexpected exception must
+                # not borrow one, or a crash would reach the client dressed as a
+                # tidy business outcome it can branch on.
+                job.error_code = error.error_code if isinstance(error, AppError) else None
                 cancelled = False
             job.completed_at = datetime.now(UTC)
             job.queue_position = None
@@ -969,8 +998,17 @@ class JobExecutor:
                 continue
             job = item.job
             future = job._future
+            # Hold the genome reader reference across the whole job body, and
+            # release it on every exit path including a raise.
+            genome_id = self.genome_references.genome_id_from_metadata(job.metadata)
+            reference = (
+                self.genome_references.reference(genome_id, job.job_type, job_id=job.job_id)
+                if genome_id
+                else nullcontext()
+            )
             try:
-                result = item.func(job=job, **item.kwargs)
+                with reference:
+                    result = item.func(job=job, **item.kwargs)
             except Exception as exc:
                 is_failure = self._finish_failure(job, exc)
                 self._persist(job)
@@ -1112,6 +1150,22 @@ class JobExecutor:
             self._jobs[job.job_id] = job
         self._persist(job)
         return job
+
+    def reuse_active(self, job_type: str, dedupe_key: str) -> Job | None:
+        """复用当前所有者的活动任务，供请求在检查易变文件前调用。"""
+        owner_id = current_job_owner()
+        if not owner_id:
+            return None
+        key = (owner_id, job_type, hashlib.sha256(dedupe_key.strip().encode("utf-8")).hexdigest())
+        with self._condition:
+            job_id = self._active_dedupe.get(key)
+            job = self._jobs.get(job_id) if job_id else None
+            if not self._accepting or job is None or job.status in _TERMINAL_STATUSES:
+                return None
+            job.deduplicated_submissions += 1
+            self._deduplicated_submissions += 1
+            self._persist(job)
+            return job
 
     def get(self, job_id: str, owner_id: str | None = None) -> Job | None:
         with self._lock:

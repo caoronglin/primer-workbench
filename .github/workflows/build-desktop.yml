@@ -1,8 +1,8 @@
 name: Portable packages
 
 on:
-  # A push to main verifies every supported host. Candidate artifacts are kept
-  # for explicit manual dispatches; tag releases upload directly to a draft
+  # A push to main runs the release gate. Host packages are built on manual
+  # dispatch or release intent; tag releases upload directly to a draft
   # GitHub Release so final assets do not depend on Actions artifact storage.
   push:
     branches: [main]
@@ -11,7 +11,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: portable-packages-${{ github.ref }}
+  # Keep a newer push from replacing an explicitly requested pending build.
+  group: portable-packages-${{ github.ref }}-${{ github.event_name }}
   # Never cancel a release candidate merely because another run starts.
   cancel-in-progress: false
 
@@ -22,6 +23,8 @@ jobs:
   verify:
     name: Portable release gate
     runs-on: ubuntu-22.04
+    outputs:
+      release_tag: ${{ steps.release_intent.outputs.release_tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -42,20 +45,57 @@ jobs:
             pyproject.toml
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          node-version: 26.13.0
+      # pnpm is the only supported package manager (frontend/package.json pins
+      # `packageManager`); it is installed explicitly so the version matches
+      # the pin exactly and the store path can be resolved before the cache
+      # restore.
+      - name: Install pnpm
+        run: npm install -g pnpm@12.14.0
+      - name: Resolve pnpm store path
+        id: pnpm-store
+        shell: bash
+        run: echo "path=$(cd frontend && pnpm store path)" >> "$GITHUB_OUTPUT"
+      - name: Cache pnpm store
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - name: Upgrade Python build tooling
         run: python -m pip install --upgrade pip "setuptools>=84.0.0" "wheel>=0.48.0"
       - name: Install pinned runtime plus development dependencies
         run: |
           python -m pip install -r requirements.txt
           python -m pip install -e ".[dev]"
+          # Setuptools leaves source metadata that shadows installed dist-info.
+          # Keep the editable installation; remove only its build intermediate.
+          python -c "import shutil; shutil.rmtree('primer_web.egg-info', ignore_errors=True)"
           python -m pip check
       - name: Ruff and version sources
         run: |
           python -m ruff check primer3 tests
           python scripts/check-version-sync.py
+          python scripts/release-intent.py > /dev/null
+      # Main pushes require a reviewed, version-matched release-intent marker.
+      # The first successful build produces one annotated tag, while later
+      # ordinary main pushes remain build-only once that tag exists.
+      - name: Evaluate explicit main release request
+        id: release_intent
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$(python scripts/release-intent.py)"
+          if [ -z "$tag" ]; then
+            echo "No release request; building candidates only"
+            exit 0
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "Release tag $tag already exists; not publishing again"
+            exit 0
+          fi
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Provision Bowtie 1.3.1 for the B1 benchmark
         uses: mamba-org/setup-micromamba@add3a49764cedee8ee24e82dfde87f5bc2914462 # v2
         with:
@@ -81,6 +121,8 @@ jobs:
           make -C primer3/src/libprimer3 clean all
           python setup.py build_ext --inplace
           python -c "import primer3.p3helpers, primer3.thermoanalysis"
+      - name: Fast API smoke and scientific ablation
+        run: python -m pytest tests/test_ci_gates.py -q
       - name: Required real Bowtie benchmark
         env:
           PRIMER_REQUIRE_B1_ENGINE: "1"
@@ -91,10 +133,10 @@ jobs:
       - name: Frontend gates
         working-directory: frontend
         run: |
-          npm ci --no-audit --no-fund
-          npm run lint
-          npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true
-          npm run build
+          pnpm install --frozen-lockfile
+          pnpm run lint
+          pnpm run test:run --pool=threads --maxWorkers=1
+          pnpm run build
       - name: Verify bundle budget and canonical assets
         run: |
           node scripts/check-frontend-budget.mjs
@@ -106,23 +148,47 @@ jobs:
   prepare_release:
     name: Prepare draft GitHub Release
     needs: verify
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: ${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && needs.verify.outputs.release_tag != '')) }}
     runs-on: ubuntu-22.04
     permissions:
       contents: write
     steps:
+      - name: Checkout reviewed main for annotated tag creation
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Create annotated tag from fully verified main HEAD
+        if: ${{ github.ref == 'refs/heads/main' && needs.verify.outputs.release_tag != '' }}
+        env:
+          RELEASE_TAG: ${{ needs.verify.outputs.release_tag }}
+          EXPECTED_COMMIT: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$EXPECTED_COMMIT" || {
+            echo "::error::main has moved since release validation; refusing stale tag"
+            exit 1
+          }
+          test -z "$(git ls-remote --tags origin "refs/tags/$RELEASE_TAG")" || {
+            echo "::error::release tag already exists; refusing overwrite"
+            exit 1
+          }
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' tag -a "$RELEASE_TAG" -m "Release $RELEASE_TAG (reviewed main $EXPECTED_COMMIT)"
+          git push origin "refs/tags/$RELEASE_TAG"
       - name: Create draft release
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: Primer Web Workbench ${{ github.ref_name }}
+          tag_name: ${{ needs.verify.outputs.release_tag || github.ref_name }}
+          name: Primer Web Workbench ${{ needs.verify.outputs.release_tag || github.ref_name }}
           draft: true
           generate_release_notes: true
 
   package:
     name: Portable ${{ matrix.label }}
     needs: [verify, prepare_release]
-    if: ${{ always() && needs.verify.result == 'success' && (needs.prepare_release.result == 'success' || github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/v')) }}
+    if: ${{ always() && needs.verify.result == 'success' && (needs.prepare_release.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.verify.outputs.release_tag == '' && !startsWith(github.ref, 'refs/tags/v'))) }}
     permissions:
       contents: write
     strategy:
@@ -172,9 +238,19 @@ jobs:
             pyproject.toml
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          node-version: 26.13.0
+      - name: Install pnpm
+        run: npm install -g pnpm@12.14.0
+      - name: Resolve pnpm store path
+        id: pnpm-store
+        shell: bash
+        run: echo "path=$(cd frontend && pnpm store path)" >> "$GITHUB_OUTPUT"
+      - name: Cache pnpm store
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - name: Configure MSVC build environment
         if: matrix.id == 'windows-x86_64'
         uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
@@ -195,6 +271,9 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
           python -m pip install -e ".[dev]"
+          # Setuptools leaves source metadata that shadows installed dist-info.
+          # Keep the editable installation; remove only its build intermediate.
+          python -c "import shutil; shutil.rmtree('primer_web.egg-info', ignore_errors=True)"
           python -m pip check
       - name: Build Windows Primer3 command binaries
         if: matrix.id == 'windows-x86_64'
@@ -234,6 +313,8 @@ jobs:
           $expected = (Get-Content '${{ matrix.checksum }}' -Raw).Trim().Split()[0].ToLower()
           $actual = (Get-FileHash -Algorithm SHA256 '${{ matrix.archive }}').Hash.ToLower()
           if ($expected -ne $actual) { throw "SHA-256 mismatch: expected $expected, got $actual" }
+      - name: Exercise extracted frozen candidate (not source imports)
+        run: python scripts/smoke-portable.py --archive "${{ matrix.archive }}" --output "dist/portable/${{ matrix.id }}.archive-smoke.json"
       # Branch candidates are optional and should not consume the release
       # repository's long-lived Actions artifact quota. Manual dispatch keeps
       # the candidate artifact path available for maintainers who need it.
@@ -247,16 +328,18 @@ jobs:
           path: |
             ${{ matrix.archive }}
             ${{ matrix.checksum }}
+            dist/portable/${{ matrix.id }}.archive-smoke.json
 
       # Tag releases upload directly to the draft GitHub Release, avoiding
       # Actions artifact storage quotas for the final distribution files.
       - name: Upload release files
-        if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || needs.verify.outputs.release_tag != '') }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.verify.outputs.release_tag || github.ref_name }}
         run: |
-          gh release upload "$GITHUB_REF_NAME" \
+          gh release upload "$RELEASE_TAG" \
             "${{ matrix.archive }}" \
             "${{ matrix.checksum }}" \
             --clobber \
@@ -265,7 +348,7 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: [verify, prepare_release, package]
-    if: ${{ always() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.verify.result == 'success' && needs.prepare_release.result == 'success' && needs.package.result == 'success' }}
+    if: ${{ always() && github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || needs.verify.outputs.release_tag != '') && needs.verify.result == 'success' && needs.prepare_release.result == 'success' && needs.package.result == 'success' }}
     runs-on: ubuntu-22.04
     permissions:
       contents: write
@@ -274,9 +357,10 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.verify.outputs.release_tag || github.ref_name }}
         run: |
           set -euo pipefail
-          names="$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          names="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
           for expected in \
             primer-workbench-linux-x86_64.tar.gz \
             primer-workbench-linux-x86_64.tar.gz.sha256 \
@@ -290,4 +374,5 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest --repo "$GITHUB_REPOSITORY"
+          RELEASE_TAG: ${{ needs.verify.outputs.release_tag || github.ref_name }}
+        run: gh release edit "$RELEASE_TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"

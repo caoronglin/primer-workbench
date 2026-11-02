@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 from pathlib import Path
 from typing import Any, BinaryIO
 
@@ -121,9 +122,18 @@ class UploadRepository:
         """Resolve stored file path by canonical hash or a unique legacy name."""
         return self._storage.get_path(self.resolve_genome_id(file_hash))
 
-    def get_genome_dir(self, genome_id: str) -> Path:
-        """Get (create if needed) the directory for genome data."""
-        return self._storage.get_genome_dir(self.resolve_genome_id(genome_id))
+    def genome_dir(self, genome_id: str) -> Path:
+        """Resolve the genome directory for a read; never creates it."""
+        return self._storage.genome_dir(self.resolve_genome_id(genome_id))
+
+    def get_genome_dir(self, genome_id: str, *, create: bool = True) -> Path:
+        """Resolve the genome directory, creating it unless ``create=False``.
+
+        ``create`` mirrors :meth:`UploadStorage.get_genome_dir`: it stays True by
+        default so index/annotation writes keep working, while read callers use
+        :meth:`genome_dir` or pass ``create=False``.
+        """
+        return self._storage.get_genome_dir(self.resolve_genome_id(genome_id), create=create)
 
     def delete_genome(self, genome_id: str) -> bool:
         """Delete a genome payload and its derived sidecars."""
@@ -140,12 +150,21 @@ class UploadRepository:
         return self._storage
 
 
-# Singleton
+# Process-local repository for the currently configured data root. TestClient and
+# embedded callers may construct sequential apps with different PRIMER_DATA_DIR
+# values in one Python process, so the singleton must not retain the first app's
+# storage paths after the environment changes.
 _repo: UploadRepository | None = None
+_repo_data_dir: Path | None = None
+_repo_lock = threading.Lock()
 
 
 def get_upload_repository() -> UploadRepository:
-    global _repo
-    if _repo is None:
-        _repo = UploadRepository()
+    global _repo, _repo_data_dir
+    data_dir = get_settings().data_dir.resolve()
+    if _repo is None or _repo_data_dir != data_dir:
+        with _repo_lock:
+            if _repo is None or _repo_data_dir != data_dir:
+                _repo = UploadRepository()
+                _repo_data_dir = data_dir
     return _repo

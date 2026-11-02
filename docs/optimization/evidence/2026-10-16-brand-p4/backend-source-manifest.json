@@ -1,0 +1,10 @@
+{
+  "primer3/web/services/outward_design_service.py": "78cad5215caecd8d6bf77305359647b16342d0e83a9a8033abb8d8f2068bca59",
+  "primer3/web/schemas/cloning.py": "48f0e9da39482194b4734325810df33b16376ee7cbaa5430bdeea24dc60e0fac",
+  "primer3/web/api/v1/cloning.py": "fed6ad5eb5d5c5e29d1a5a8d4d9233678957249345ba26e778f72f63ff477b06",
+  "primer3/web/schemas/jobs.py": "b8864277bf7295124c4e4c0d7baacb1b2f82ea35c3ef2228961411b4393e4e40",
+  "primer3/web/workers/executor.py": "8d54ce1ebb2a335b378f5ecf409c0845ecc80de0d55e7f61ba98d37c7dd5bcb7",
+  "primer3/web/storage/uploads.py": "e87c1701f1b828bbebbb910e2f322c1d823445f19dce96593841eed3cfc38998",
+  "tests/test_outward_design.py": "3edd6e920dae903842ab2e85df5eabeeffcf876d924d361dfe2bb73834679d73",
+  "tests/test_upload_storage_batch_persistence.py": "fa4e5f41b1a1a4de9a22bb0fa77b84b684225b4aabe25def035f1c8b591a5daf"
+}

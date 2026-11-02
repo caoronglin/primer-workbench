@@ -1,0 +1,8 @@
+{
+  "python": "3.15.0 (main, Oct 16 2026, 16:29:48) [GCC 15.2.0]",
+  "lazy_before_access": false,
+  "loaded_after_access": true,
+  "tm": 59.597489972131314,
+  "pair_count": 3,
+  "scope": "isolated native probe only; runtime dependency/full gate not passed"
+}

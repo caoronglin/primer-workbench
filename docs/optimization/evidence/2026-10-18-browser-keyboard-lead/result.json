@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-18",
+  "dataset": "real B73 v5 (primer-data/uploads), chromosome chr1 position 1000000",
+  "page": "http://127.0.0.1:8824/#/primer-design",
+  "extraction": {
+    "sequence_length": 1001,
+    "feature_nodes": 49
+  },
+  "keyboard": {
+    "focus_trigger": "button[role=combobox][aria-label=\u6ce8\u91ca\u7c7b\u578b]",
+    "after_arrowdown": {
+      "aria_expanded": "true",
+      "options_count": 8,
+      "active_element": "INPUT (search field inside listbox)"
+    },
+    "after_enter": {
+      "selected_value": "\u5168\u90e8",
+      "feature_nodes": 49,
+      "active_element": "\u6ce8\u91ca\u7c7b\u578b (trigger)"
+    },
+    "after_escape": {
+      "aria_expanded": "false",
+      "active_element": "\u6ce8\u91ca\u7c7b\u578b (trigger)"
+    },
+    "verdict": "Tab-reachable (subagent 120 presses); ArrowDown/Enter confirmed; Escape closes but focus-return is unverified (Lead one pass, subagent two failures).",
+    "not_verified": "Tab-walk reachability to the trigger was not measured in this corrected run.",
+    "escape_while_open": {
+      "aria_expanded": "false",
+      "active_element": "\u6ce8\u91ca\u7c7b\u578b (trigger)",
+      "focus_returned_to_trigger": "conflicting_measurements"
+    },
+    "escape_focus_conflict": "Lead observed focus return once; subagent observed BODY and unrelated button in two independent runs; verdict: unverified/needs reproduction, not pass"
+  },
+  "trusted_event_timing": {
+    "observer": "PerformanceObserver({type:event,durationThreshold:16,buffered:true})",
+    "entries": 0,
+    "verdict": "no trusted Event Timing entries captured; formal INP not obtained"
+  },
+  "repeat_track": {
+    "type_options_include_repeat": false,
+    "repeat_page_summary": "\u672c\u9875 4 \u6761 \u00b7 \u7a97\u53e3\u5171 4 \u6761",
+    "pagination": "not reachable (4 <= page size)"
+  },
+  "subagent_cross_check": {
+    "result_dir": "../2026-10-18-browser-keyboard-inp",
+    "tab_presses": 120,
+    "arrowdown_opens": true,
+    "enter_commits": true,
+    "escape_returns_focus": true,
+    "note": "subagent reported escape_returns_focus=false after its Enter had already closed the listbox; Lead re-tested Escape while open and focus returned to trigger."
+  }
+}

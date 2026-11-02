@@ -1,0 +1,43 @@
+{
+  "dataset": "primer-data B73 v5 (real)",
+  "machine": "AMD EPYC 7763 / Linux 7.0.0-38 / Python 3.14.8",
+  "rows": [
+    {
+      "gene": "Zm00001eb000010",
+      "same_result": true,
+      "two_pass_ms": 8695.0,
+      "single_pass_ms": 5877.3,
+      "speedup": 1.48
+    },
+    {
+      "gene": "Zm00001eb100000",
+      "same_result": true,
+      "two_pass_ms": 8653.5,
+      "single_pass_ms": 5718.9,
+      "speedup": 1.51
+    },
+    {
+      "gene": "Zm00001eb300000",
+      "same_result": true,
+      "two_pass_ms": 8697.3,
+      "single_pass_ms": 5810.4,
+      "speedup": 1.5
+    },
+    {
+      "gene": "Zm00001eb500000",
+      "same_result": true,
+      "two_pass_ms": 8601.8,
+      "single_pass_ms": 5661.9,
+      "speedup": 1.52
+    },
+    {
+      "gene": "Zm00001eb700000",
+      "same_result": true,
+      "two_pass_ms": 8544.7,
+      "single_pass_ms": 5582.3,
+      "speedup": 1.53
+    }
+  ],
+  "max_rss_mb": 441.7,
+  "note": "single scan; compact CDS records retained in memory"
+}

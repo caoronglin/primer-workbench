@@ -64,6 +64,9 @@ Path(sys.argv[sys.argv.index("-out") + 1]).write_text("", encoding="utf-8")
         def get_path(self, _genome_id):
             return fasta_path
 
+        def genome_dir(self, _genome_id):
+            return genome_dir
+
         def get_genome_dir(self, _genome_id):
             return genome_dir
 
