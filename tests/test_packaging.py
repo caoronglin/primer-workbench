@@ -18,6 +18,8 @@ def test_current_pyinstaller_spec_requires_runtime_data_and_platform_binaries():
     assert "primer3.web" in spec
     assert "bin/blast" in spec
     assert "tool_payloads" in spec
+    assert 'collect_data_files("dnachisel")' in spec
+    assert 'collect_data_files("python_codon_tables")' in spec
 
 
 def test_current_packaged_entry_sets_runtime_data_dir_and_starts_app():
@@ -120,7 +122,9 @@ def test_platform_scripts_keep_platform_specific_native_boundaries():
     assert "for %%F in (primer3_core ntthal ntdpal oligotm amplicon3_core long_seq_tm_test)" in windows
     assert "%%F.exe" in windows
     assert "Get-FileHash -Algorithm SHA256" in windows
-    assert "/api/v1/ready" in windows
+    assert "smoke-portable.py" in windows
+    assert "taskkill /f /t /im" not in windows
+    assert "smoke-portable.py" in linux
 
 
 def test_release_gate_prepares_platform_blast_assets():
