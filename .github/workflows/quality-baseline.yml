@@ -69,6 +69,8 @@ jobs:
         run: python setup.py build_ext --inplace
       - name: Verify native extensions
         run: python -c "import primer3.p3helpers, primer3.thermoanalysis"
+      - name: Fast API smoke and scientific ablation
+        run: python -m pytest tests/test_ci_gates.py -q
       - name: Run required B1 real-engine benchmark gate
         env:
           PRIMER_REQUIRE_B1_ENGINE: "1"
