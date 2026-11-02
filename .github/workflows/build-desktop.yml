@@ -36,7 +36,7 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
           TRIGGER_SHA: ${{ github.sha }}
         run: python scripts/verify-release-ref.py --tag "$RELEASE_TAG" --expected-sha "$TRIGGER_SHA"
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
           cache: pip
@@ -229,7 +229,7 @@ jobs:
           key: blast-2.17.0-${{ runner.os }}-${{ matrix.blast_platform }}
           restore-keys: |
             blast-2.17.0-${{ runner.os }}-${{ matrix.blast_platform }}-
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
           cache: pip
