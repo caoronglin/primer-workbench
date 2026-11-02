@@ -1202,9 +1202,12 @@ BUG/性能加固轮；Docker/跨平台项继续关闭。工作树仍未提交、
 - **仍开放**：Windows x64 包（账户计费）、macOS 包、更老 Linux 发行版兼容、联网路径（在线 NCBI / Bowtie）、CNB 红流水线根因（需只读 scope）。详见[本轮交付记录](docs/optimization/2026-10-29-portable-release.md)与[证据目录](docs/optimization/evidence/2026-10-29-portable-reverification/)。
 
 
-## 78. 2026-11-02 Node 26 LTS 与剩余功能收口（进行中）
+## 79. 2026-11-02 Node 26 LTS 与剩余功能收口（最终产物待下载）
 
-- Node入口统一26.13.0 LTS，远端quality首轮前端87files/638tests、lint/build/预算通过；产物43文件下载并同步。整体仍有后端5失败，portable门禁失败，无新便携包。
-- §67剩余功能：批处理/外向引物提交429倒计时与退避已实现，HTTP-date解析加入服务端Date时钟校正；其它入口未接入。新功能测试待下一轮远端执行，不冒称完成验收。
-- 键盘Home/End和分页焦点以§74已完成状态为准；科学判据与新克隆设计不在本次改动中。
-- 当前证据：[Node与CI](docs/optimization/2026-11-02-node26-frontend-ci.md)、[任务退避](docs/optimization/2026-11-02-job-submit-retry-after.md)。最终状态待远端回归更新。
+- Node入口统一26.13.0 LTS，前端663tests/88files、lint/build/预算通过；44文件远端产物已下载同步，资源对账已绿。最新产品源码7e40119的最终回归正在执行。
+- §67剩余功能：批处理/外向引物提交429倒计时与退避、HTTP-date与服务端Date校时已实施并通过全量前端回归。其它任务入口退避未接入，不宣称全任务统一；真实浏览器/屏幕阅读器/跨浏览器仍开放。
+- 重命名元数据发布原子失效分页快照，防止同序ID列表重建后复用旧同名冲突计数；新增先失败后通过的定向测试。
+- Windows缓存步骤固定Bash；普通main执行release gate，手动/tag/发布意图才构三平台包；手动/push独立并发组，避免新推送替换显式等待任务。
+- 旧bfcc53f三平台均已构建并通过冻结冒烟，仅用于流水线验证；最终7e40119的候选包以run41425350708为准，不以旧包替代。
+- 键盘Home/End和分页焦点以§74已完成状态为准；科学判据与新克隆设计不在本次改动中。标准INP、慢盘/跨主机测量、CNB根因与其它任务入口仍开放。
+- 当前证据：[Node与CI](docs/optimization/2026-11-02-node26-frontend-ci.md)、[任务退避](docs/optimization/2026-11-02-job-submit-retry-after.md)。

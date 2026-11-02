@@ -1,8 +1,8 @@
 # 文档索引
 
-> 2026-11-02：[任务提交等待与退避](optimization/2026-11-02-job-submit-retry-after.md)：批处理与外向引物两个入口接入 Retry-After，支持HTTP日期解析与服务端时钟；新功能运行时回归待远端执行，其余任务入口仍开放。
+> 2026-11-02：[任务提交等待与退避](optimization/2026-11-02-job-submit-retry-after.md)：批处理与外向引物两个入口接入 Retry-After，支持HTTP日期解析与服务端时钟；新功能已通过远端663项前端全量回归，其余任务入口仍开放。
 
-> 2026-11-02：[Node 26 LTS 与远端构建交付](optimization/2026-11-02-node26-frontend-ci.md)：运行时入口统一 26.13.0、手机端上传入口和远端前端产物留存已实施；首轮 Node 26.13.0 远端前端638测试/lint/build/预算通过，43文件产物已下载；后端5失败正在修复，便携构建仍被门禁阻断。
+> 2026-11-02：[Node 26 LTS 与远端构建交付](optimization/2026-11-02-node26-frontend-ci.md)：运行时入口统一 26.13.0、手机端上传入口和远端前端产物留存已实施；首轮 Node 26.13.0 远端前端638测试/lint/build/预算通过，43文件产物已下载；第二轮后端/wheel/docker通过，前端663测试通过；最新编译资源下载同步，最终对账与便携包待重跑。
 
 > 2026-10-29（Linux 已交付，Windows 仍外部阻塞）：[优化版核查、双远端确认与便携包复验](optimization/2026-10-29-portable-release.md)。当前源码 `fd016b0` 实跑于 `0.0.0.0:8000`（http://10.133.20.92:8000/），真实 HTTP 核查 8 项全通过（health/ready/首页资源/设计 2 对含热力学/EcoRI 1 切 5+9 bp/合成 MKT* 终止密码子不变/上传索引区域序列/6 原生 companion + BLAST+ 离线）。Linux 便携包 **408304823 B**，SHA-256 `dd4025548c69477092920550b7e0f9f13b7678d68800cc8798f4225a34d003ae`，侧车 `sha256sum -c` OK；冻结冒烟 **10/10 passed**（exit 0）、独立解压直启 design/合成均正常、`/proc/<pid>/maps` 对仓库 venv **0 命中**（依赖来自包内）；负控证明 `complements.csv`/密码子表载荷必需。打包提交 `e5cb9d4` 与当前 HEAD **差异仅文档**，故不重建。发布前确认双远端分支均为 `main`，推送 `fd016b0..12fd073` 普通快进后远端 SHA 同为 `12fd073724fc9707a5bc1b11af8432a71e7eb832`；未强推、未动 tag。**Windows x64 未交付**：间隔 5 天后单次派发 run 40899242441 仍因账户付款/额度限制**未启动 runner**，artifacts=0；**CNB 远端流水线为红**（main-verify / main-package-linux 均 `state=error`，无候选包附件），在 `e5cb9d4`/`fd016b0`/`12fd073` **三次连续推送稳定复现**，根因因 token scope 不足不可读。
 > 2026-10-24（部分交付）：[CNB / GitHub 同步与 Windows、Linux 便携版交付](optimization/2026-10-24-portable-delivery.md)。优化/打包修复已普通推送到两端 main；补齐 frozen 合成引擎 CSV，Linux 本地包解压后 10 项真实功能/内置原生工具通过（glibc 2.43，非 Ubuntu 22.04 兼容承诺）；后端 1955 passed、新增 gate 回归另 27 passed。**Windows 尚未交付**：本次 GitHub push/dispatch 均因账户付款/额度限制未启动 runner，artifacts=0；CNB 只核验了远端提交，不宣称远端 CI 通过。
@@ -337,3 +337,15 @@
 - [长行 FASTA 区间读取与上传幂等性优化](optimization/2026-10-16-region-read-optimization.md) — 区间内存与上传清理竞态修复完成；后端 1622 通过/4 跳过，API、测量与最终打包通过。
 
 - [Python 3.15 依赖升级迁移](optimization/2026-10-17-python315-dependency-migration.md) — 依赖升级完成；正式 3.15 与 3.14 各 1622 通过/4 跳过，Linux wheel/冻结程序及真实 HTTP 验证通过；远端 CI/跨平台待验。
+
+
+## 2026-10-09 设计与审计资料（历史基线）
+
+以下资料保留为设计/审计快照；其中的状态与基线提交按文档日期理解，不代表 2026-11-02 的最新实现状态。
+
+- [简约平台设计](roadmap/2026-10-09-platform-design.md) 与 [分阶段执行计划](roadmap/2026-10-09-PLAN.md)
+- [代码审计与 CI 门禁](optimization/2026-10-09-code-audit-ci-gates.md)、[文档审计](optimization/2026-10-09-doc-audit.md) 与 [最小布局复核](optimization/2026-10-09-minimal-layout-review.md)
+- [API / 前端运行时契约快照](api/runtime-contract.md)
+- [架构可视化指南](architecture/visual-guide.md)（含 Mermaid 与 SVG）
+- [Agent 系统提示词](agents/primer-workbench-system-prompt.md) 与 [Subagent 协作约束](agents/subagent-policy.md)
+- [Caoslab 图标设计概念](optimization/2026-10-09-caoslab-icon-design.md)

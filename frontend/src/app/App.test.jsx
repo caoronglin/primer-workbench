@@ -157,6 +157,18 @@ describe("app shell navigation accessibility", () => {
     expect(await findA11yViolations(expanded.container)).toEqual([])
   })
 
+  it("offers a keyboard skip link to the scrollable content area", async () => {
+    setLocation("/#/thermo")
+    const { container } = render(withLanguage("en", <App />))
+    expect(screen.getByRole("link", { name: "Skip to main content" }).getAttribute("href")).toBe("#workbench-main")
+    const main = container.querySelector("main#workbench-main")
+    expect(main).toBeTruthy()
+    fireEvent.click(screen.getByRole("link", { name: "Skip to main content" }))
+    expect(document.activeElement).toBe(main)
+    expect(readHashView()).toBe("thermo")
+    expect(await findA11yViolations(container)).toEqual([])
+  })
+
   it("starts with the sidebar collapsed and can expand it", async () => {
     window.innerWidth = 1280
     setLocation("/#/primer-design")

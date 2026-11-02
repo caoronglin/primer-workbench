@@ -66,9 +66,13 @@ def test_annotation_partition_created_outside_the_metadata_is_refreshed(tmp_path
     service.list_genomes()
     # A partition published by a job that did not bump genome_meta.json still
     # changes the genome directory mtime and must refresh the derived counts.
+    previous_stat = genome_dir.stat()
     partition = genome_dir / "gff_features_by_seqid"
     partition.mkdir()
     (partition / "manifest.json").write_text(json.dumps({"feature_count": 7}), encoding="utf-8")
+    # Ensure a distinct directory version even on coarse-timestamp CI filesystems.
+    os.utime(genome_dir, ns=(previous_stat.st_atime_ns, previous_stat.st_mtime_ns + 2_000_000_000))
+    assert genome_dir.stat().st_mtime_ns != previous_stat.st_mtime_ns
     entry = service.list_genomes()[0]
     assert entry["features_count"] == 7
     assert entry["annotation_feature_counts"]["gff"] == 7
@@ -215,6 +219,33 @@ def test_page_cache_reuses_records_within_ttl_and_service_mutation_invalidates(t
     service.rename_genome(genome_id, "renamed-through-service")
     renamed, _ = service.list_genomes_page(limit=50)
     assert renamed[0]["name"] == "renamed-through-service"
+
+
+def test_metadata_publish_invalidates_page_cache_after_full_list_rebuild(tmp_path):
+    service = _service(tmp_path)
+    first_id, second_id = _ids(2)
+    _write_genome(tmp_path / "data", first_id, "first")
+    _write_genome(tmp_path / "data", second_id, "second")
+
+    # Populate the page snapshot before the rename.
+    page, _ = service.list_genomes_page(limit=50)
+    assert all(row["name_conflict_count"] == 1 for row in page)
+
+    service.rename_genome(second_id, "first")
+    # A concurrent/full-list reader can repopulate _list_cache with the same
+    # ids before the next page request. The page snapshot must still be gone.
+    full = service.list_genomes()
+    assert [row["name"] for row in full] == ["first", "first"]
+    # Model the concurrent reader rebuilding the same id order while the old
+    # page snapshot is still live. This is the interleaving that makes merely
+    # clearing _list_cache insufficient.
+    with service._meta_lock:
+        service._list_cache = [first_id, second_id]
+    page, _ = service.list_genomes_page(limit=50)
+    assert {row["genome_id"]: row["name_conflict_count"] for row in page} == {
+        first_id: 2,
+        second_id: 2,
+    }
 
 
 def test_full_list_stays_eager_while_page_is_cached(tmp_path, monkeypatch):

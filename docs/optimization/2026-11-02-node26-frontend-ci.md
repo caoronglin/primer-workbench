@@ -1,7 +1,7 @@
 # Node 26 LTS 与远端构建交付
 
 > 日期：2026-11-02
-> 状态：Node 26.13.0 远端前端回归通过；全量后端失败待修复，便携构建被门禁阻断
+> 状态：功能与CI修复已推送；全量回归已通过，最新7e40119最终候选包验证/下载进行中
 > 基线提交：0b07858（TaskStartSnapshot：工作树干净）
 
 Change Necessity：开发环境、GitHub Actions 与 CNB 的 Node 固定版本不同；手机端缺少序列导入入口。
@@ -30,3 +30,14 @@ Portable手动run [41406123828](https://github.com/caoronglin/primer-workbench/a
 压缩测试改为隔离的5条真实metadata fixture，避免依赖开发机残留数据；TTL用例从首请求前固定单调时钟，并显式递增等长重写的mtime（缓存契约仍是mtime_ns+size）；GitHub三个工作流的editable安装后仅删除生成的 `primer_web.egg-info` 中间产物，保持严格元数据测试。定向 `pytest tests/test_api_response_compression.py tests/test_genome_list_pagination.py tests/test_version_sync.py -q`：35 passed（exit 0）；定向Ruff和diff检查exit 0。首轮3压缩失败在空数据目录可复现，修后5项通过。全量仍以远端后续结果为准。
 
 新增client HTTP-date解析含服务端Date校时、过期归零和非法值处理；本地独立8边界断言通过（Node26.12.1），9个变动JS/JSX Babel语法解析通过。与任务退避一并送远端全量。
+
+
+2026-11-02 第二轮远端：提交3cc9a9d，Quality run [41412693608](https://github.com/caoronglin/primer-workbench/actions/runs/41412693608) 的backend/wheel/docker通过；Node26.13.0前端88files/663tests、lint/build/预算通过，仅编译资源对账失败。远端新产物已下载并逐文件对齐同步，本次资源提交后重跑最终门禁。真实浏览器视觉与其它任务入口退避仍未验收。
+
+## 后续功能与流水线收口
+
+- `f4a1d66` 的Quality [41419794638](https://github.com/caoronglin/primer-workbench/actions/runs/41419794638) 与Python3.15 [41419794449](https://github.com/caoronglin/primer-workbench/actions/runs/41419794449)通过。核心后端1953passed/10skipped，B1真实引擎4passed；前端663tests/88files，预算增量2386B。
+- Windows cache输出步骤显式使用Bash，修复PowerShell没有写入GITHUB_OUTPUT导致cache path缺失；普通main只执行发布门禁，手动/tag/release intent才构建三平台包；手动与push独立并发组避免显式构建被新推送替换。
+- 目录版本fixture显式推进mtime；保留mtime的FASTA篡改测试分隔ctime时钟刻度并断言ctime变化，不放宽内容指纹检测。
+- 元数据发布在同一锁内清空分页快照/冲突计数及其版本，修复重命名后全量列表重建同ID顺序可能重新使用旧分页快照。新增先失败后通过的纯metadata回归，修后1passed（0.69s）、Ruff通过。该路径验证了缓存缺口；不宣称捕获了所有远端偶发失败的具体线程时序。
+- 先前时间戳碰撞属于源码契约和测试前提风险，远端无stat证据，不能表述为已捕获实际碰撞。浏览器视觉/INP与其它任务入口退避仍开放。

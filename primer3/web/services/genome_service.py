@@ -621,7 +621,15 @@ class GenomeService:
                 version,
                 _directory_mtime_ns(meta_path.parent),
             )
+            # Any metadata publication changes the page-visible record and its
+            # derived name-conflict counts. Drop both list indexes atomically;
+            # clearing only _list_cache leaves a still-fresh page snapshot that
+            # can be served after another operation repopulates the id index.
             self._list_cache = None
+            self._page_records_cache = None
+            self._page_records_cache_at = 0.0
+            self._page_records_cache_ids = None
+            self._page_records_versions = {}
         return deepcopy(payload)
 
     # ------------------------------------------------------------------

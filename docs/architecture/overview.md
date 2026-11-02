@@ -8,7 +8,7 @@ Primer3 Web Workbench uses a **modular monolith** architecture: a FastAPI backen
 ┌──────────────────────────────────────────────────────────┐
 │                     Browser / Desktop                    │
 │  ┌────────────────────────────────────────────────────┐  │
-│  │              React 19 SPA (Vite-built)            │  │
+│  │              React 18 SPA (Vite-built)            │  │
 │  │  ┌─────────┐ ┌──────────┐ ┌─────────┐ ┌────────┐  │  │
 │  │  │  Primer │ │  Genome  │ │  Batch  │ │ Thermo │  │  │
 │  │  │ Design  │ │ Workspace│ │ Design  │ │        │  │  │
