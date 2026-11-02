@@ -35,6 +35,9 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
           python -m pip install -e ".[dev]"
+          # Setuptools leaves source metadata that shadows installed dist-info.
+          # Keep the editable installation; remove only its build intermediate.
+          python -c "import shutil; shutil.rmtree('primer_web.egg-info', ignore_errors=True)"
           python -m pip check
       - name: Run Ruff
         run: python -m ruff check primer3 tests

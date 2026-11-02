@@ -31,6 +31,9 @@ jobs:
           python -m pip install --upgrade pip "setuptools>=84.0.0" "wheel>=0.48.0"
           python -m pip install -r requirements.txt
           python -m pip install -e ".[dev]"
+          # Setuptools leaves source metadata that shadows installed dist-info.
+          # Keep the editable installation; remove only its build intermediate.
+          python -c "import shutil; shutil.rmtree('primer_web.egg-info', ignore_errors=True)"
           python -m pip check
       - name: Provision Bowtie for the real-engine benchmark
         uses: mamba-org/setup-micromamba@add3a49764cedee8ee24e82dfde87f5bc2914462 # v2

@@ -1,5 +1,6 @@
 """Genome list cache correctness and paginated/filtered list API."""
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -184,6 +185,8 @@ def test_service_page_applies_query_source_and_pagination(tmp_path):
 def test_page_cache_reuses_records_within_ttl_and_service_mutation_invalidates(tmp_path, monkeypatch):
     from primer3.web.services import genome_service as module
 
+    clock = {"now": module.time.monotonic()}
+    monkeypatch.setattr(module.time, "monotonic", lambda: clock["now"])
     service = _service(tmp_path)
     genome_id = _ids(1)[0]
     _write_genome(tmp_path / "data", genome_id, "cached-name")
@@ -191,15 +194,19 @@ def test_page_cache_reuses_records_within_ttl_and_service_mutation_invalidates(t
     assert total == 1 and first[0]["name"] == "cached-name"
 
     # A direct on-disk edit without a service call may lag by the short TTL.
-    metadata = json.loads((tmp_path / "data" / genome_id[:2] / genome_id / "genome_meta.json").read_text(encoding="utf-8"))
+    meta_path = tmp_path / "data" / genome_id[:2] / genome_id / "genome_meta.json"
+    previous_stat = meta_path.stat()
+    metadata = json.loads(meta_path.read_text(encoding="utf-8"))
     metadata["name"] = "disk-edited"
-    (tmp_path / "data" / genome_id[:2] / genome_id / "genome_meta.json").write_text(json.dumps(metadata), encoding="utf-8")
+    meta_path.write_text(json.dumps(metadata), encoding="utf-8")
+    # The cache uses (mtime_ns, size). These equal-length names must have a
+    # distinct file version even on filesystems with coarse timestamp resolution.
+    os.utime(meta_path, ns=(previous_stat.st_atime_ns, previous_stat.st_mtime_ns + 2_000_000_000))
+    assert meta_path.stat().st_mtime_ns != previous_stat.st_mtime_ns
     cached, _ = service.list_genomes_page(limit=50)
     assert cached[0]["name"] == "cached-name"
 
     # Advance monotonic time past the TTL: the next page sees the disk edit.
-    clock = {"now": module.time.monotonic()}
-    monkeypatch.setattr(module.time, "monotonic", lambda: clock["now"])
     clock["now"] += module._PAGE_RECORDS_TTL_SECONDS + 0.1
     refreshed, _ = service.list_genomes_page(limit=50)
     assert refreshed[0]["name"] == "disk-edited"

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { LanguageProvider } from "@/shared/lib/i18n"
 import { apiClient } from "@/shared/api/client"
@@ -111,4 +111,27 @@ it("updates the editor when a new sequence arrives from the shell", () => {  con
   expect(onSequenceChange).toHaveBeenCalledWith("TTAA")
   view.rerender(page("GGCC"))
   expect(screen.getByLabelText("Circular DNA sequence").value).toBe("GGCC")
+})
+
+it("honors queue backoff even after editing and only retries on a fresh submission", async () => {
+  apiClient.post.mockRejectedValueOnce(Object.assign(new Error("Queue full"), { status: 429, retryAfter: 2 }))
+  mount()
+  vi.useFakeTimers()
+  try {
+    fireEvent.click(screen.getByLabelText("I confirm this is circular DNA"))
+    const button = screen.getByRole("button", { name: "Design primers" })
+    await act(async () => { fireEvent.click(button) })
+    expect(screen.getByText("The job queue is busy. Wait 2 seconds before submitting again.")).toBeTruthy()
+    expect(button.disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText("Start / breakpoint"), { target: { value: "1" } })
+    expect(button.disabled).toBe(true)
+    await act(async () => { fireEvent.submit(button.closest("form")) })
+    expect(apiClient.post).toHaveBeenCalledTimes(1)
+    act(() => vi.advanceTimersByTime(2000))
+    expect(button.disabled).toBe(false)
+    expect(apiClient.post).toHaveBeenCalledTimes(1)
+    await act(async () => { fireEvent.click(button) })
+    expect(apiClient.post).toHaveBeenCalledTimes(2)
+    expect(apiClient.post.mock.calls[1][1].start).toBe(1)
+  } finally { cleanup(); vi.useRealTimers() }
 })

@@ -36,10 +36,21 @@ class ApiError extends Error {
 }
 
 function parseRetryAfterSeconds(headers) {
-  const raw = headers?.get?.("Retry-After")
+  const raw = headers?.get?.("Retry-After")?.trim()
   if (!raw) return null
-  const seconds = Number(raw)
-  return Number.isFinite(seconds) && seconds >= 0 ? seconds : null
+  // Retry-After permits either integer delay-seconds or an HTTP-date.
+  // Reject malformed numeric values before Date.parse can reinterpret them.
+  if (/^\d+$/.test(raw)) {
+    const seconds = Number(raw)
+    return Number.isFinite(seconds) ? seconds : null
+  }
+  if (!/[A-Za-z]/.test(raw) || !raw.includes(":")) return null
+  const retryAt = Date.parse(raw)
+  if (!Number.isFinite(retryAt)) return null
+  // Prefer the server clock when Date is available, avoiding client clock skew.
+  const serverDate = Date.parse(headers?.get?.("Date") || "")
+  const now = Number.isFinite(serverDate) ? serverDate : Date.now()
+  return Math.max(0, Math.ceil((retryAt - now) / 1000))
 }
 
 function isJsonContentType(contentType) {
