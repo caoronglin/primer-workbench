@@ -33,3 +33,11 @@ Portable手动run [41406123828](https://github.com/caoronglin/primer-workbench/a
 
 
 2026-11-02 第二轮远端：提交3cc9a9d，Quality run [41412693608](https://github.com/caoronglin/primer-workbench/actions/runs/41412693608) 的backend/wheel/docker通过；Node26.13.0前端88files/663tests、lint/build/预算通过，仅编译资源对账失败。远端新产物已下载并逐文件对齐同步，本次资源提交后重跑最终门禁。真实浏览器视觉与其它任务入口退避仍未验收。
+
+## 后续功能与流水线收口
+
+- `f4a1d66` 的Quality [41419794638](https://github.com/caoronglin/primer-workbench/actions/runs/41419794638) 与Python3.15 [41419794449](https://github.com/caoronglin/primer-workbench/actions/runs/41419794449)通过。核心后端1953passed/10skipped，B1真实引擎4passed；前端663tests/88files，预算增量2386B。
+- Windows cache输出步骤显式使用Bash，修复PowerShell没有写入GITHUB_OUTPUT导致cache path缺失；普通main只执行发布门禁，手动/tag/release intent才构建三平台包；手动与push独立并发组避免显式构建被新推送替换。
+- 目录版本fixture显式推进mtime；保留mtime的FASTA篡改测试分隔ctime时钟刻度并断言ctime变化，不放宽内容指纹检测。
+- 元数据发布在同一锁内清空分页快照/冲突计数及其版本，修复重命名后全量列表重建同ID顺序可能重新使用旧分页快照。新增先失败后通过的纯metadata回归，修后1passed（0.69s）、Ruff通过。该路径验证了缓存缺口；不宣称捕获了所有远端偶发失败的具体线程时序。
+- 先前时间戳碰撞属于源码契约和测试前提风险，远端无stat证据，不能表述为已捕获实际碰撞。浏览器视觉/INP与其它任务入口退避仍开放。

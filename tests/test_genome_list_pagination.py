@@ -221,6 +221,33 @@ def test_page_cache_reuses_records_within_ttl_and_service_mutation_invalidates(t
     assert renamed[0]["name"] == "renamed-through-service"
 
 
+def test_metadata_publish_invalidates_page_cache_after_full_list_rebuild(tmp_path):
+    service = _service(tmp_path)
+    first_id, second_id = _ids(2)
+    _write_genome(tmp_path / "data", first_id, "first")
+    _write_genome(tmp_path / "data", second_id, "second")
+
+    # Populate the page snapshot before the rename.
+    page, _ = service.list_genomes_page(limit=50)
+    assert all(row["name_conflict_count"] == 1 for row in page)
+
+    service.rename_genome(second_id, "first")
+    # A concurrent/full-list reader can repopulate _list_cache with the same
+    # ids before the next page request. The page snapshot must still be gone.
+    full = service.list_genomes()
+    assert [row["name"] for row in full] == ["first", "first"]
+    # Model the concurrent reader rebuilding the same id order while the old
+    # page snapshot is still live. This is the interleaving that makes merely
+    # clearing _list_cache insufficient.
+    with service._meta_lock:
+        service._list_cache = [first_id, second_id]
+    page, _ = service.list_genomes_page(limit=50)
+    assert {row["genome_id"]: row["name_conflict_count"] for row in page} == {
+        first_id: 2,
+        second_id: 2,
+    }
+
+
 def test_full_list_stays_eager_while_page_is_cached(tmp_path, monkeypatch):
     service = _service(tmp_path)
     genome_id = _ids(1)[0]
