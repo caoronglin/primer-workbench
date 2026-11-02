@@ -35,6 +35,9 @@ jobs:
         run: |
           python -m pip install -r requirements.txt
           python -m pip install -e ".[dev]"
+          # Setuptools leaves source metadata that shadows installed dist-info.
+          # Keep the editable installation; remove only its build intermediate.
+          python -c "import shutil; shutil.rmtree('primer_web.egg-info', ignore_errors=True)"
           python -m pip check
       - name: Run Ruff
         run: python -m ruff check primer3 tests
@@ -66,6 +69,8 @@ jobs:
         run: python setup.py build_ext --inplace
       - name: Verify native extensions
         run: python -c "import primer3.p3helpers, primer3.thermoanalysis"
+      - name: Fast API smoke and scientific ablation
+        run: python -m pytest tests/test_ci_gates.py -q
       - name: Run required B1 real-engine benchmark gate
         env:
           PRIMER_REQUIRE_B1_ENGINE: "1"
@@ -80,33 +85,54 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci --no-audit --no-fund
+          node-version: 26.13.0
+      # pnpm is the only supported package manager (frontend/package.json pins
+      # `packageManager`). It is installed explicitly so the version matches
+      # the pin exactly and the store path can be resolved before the cache
+      # restore.
+      - name: Install pnpm
+        run: npm install -g pnpm@12.14.0
+      - name: Resolve pnpm store path
+        id: pnpm-store
+        run: echo "path=$(cd frontend && pnpm store path)" >> "$GITHUB_OUTPUT"
+      - name: Cache pnpm store
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
         working-directory: frontend
-      - run: npm run lint
+      - run: pnpm run lint
         working-directory: frontend
-      - run: npm run test:run -- --pool=threads --poolOptions.threads.singleThread=true
+      - run: pnpm run test:run --pool=threads --maxWorkers=1
         working-directory: frontend
-      - run: npm run build
+      - run: pnpm run build
         working-directory: frontend
       - name: Check frontend bundle budget
         run: node scripts/check-frontend-budget.mjs
       - name: Generate canonical assets
         run: node scripts/sync-web-assets.mjs
-      # This reviewed in-repository PR can have its compiled web bundle written
-      # back by a separate isolated job. The build/test job holds read-only token.
+      - name: Upload verified frontend bundle for local retrieval
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frontend-node26-${{ github.sha }}
+          path: primer3/web_assets/
+          if-no-files-found: error
+          retention-days: 7
+      # Same-repository PRs sync compiled assets through an isolated job.
+      # Build/test code only receives read-only credentials; forks and
+      # Dependabot PRs cannot write. Bot dependency updates require review.
       - name: Upload compiled assets for safe branch-only sync
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/core-specificity-integrity-20261009' }}
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: compiled-web-assets
           path: primer3/web_assets/
           if-no-files-found: error
           retention-days: 1
-      - name: Verify tracked assets outside dedicated sync branch
-        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.head.ref != 'fix/core-specificity-integrity-20261009' }}
+      - name: Verify tracked assets when automatic sync is unavailable
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login == 'dependabot[bot]' }}
         run: git diff --exit-code -- primer3/web_assets
 
   wheel:
@@ -116,10 +142,19 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci --no-audit --no-fund && npm run build
+          node-version: 26.13.0
+      - name: Install pnpm
+        run: npm install -g pnpm@12.14.0
+      - name: Resolve pnpm store path
+        id: pnpm-store
+        run: echo "path=$(cd frontend && pnpm store path)" >> "$GITHUB_OUTPUT"
+      - name: Cache pnpm store
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile && pnpm run build
         working-directory: frontend
       - run: node scripts/sync-web-assets.mjs
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -147,9 +182,10 @@ jobs:
   assets-sync:
     name: Sync reviewed PR web assets
     needs: frontend
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/core-specificity-integrity-20261009' }}
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
     runs-on: ubuntu-22.04
-    # A separate write-capable job never runs npm, Python, or repository scripts.
+    # The write-capable job never runs npm, Python, or repository scripts.
+    # Fork PRs are excluded and the original PR head SHA is checked before push.
     permissions:
       contents: write
     steps:
