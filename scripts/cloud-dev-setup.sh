@@ -40,14 +40,15 @@ log "Installing system packages (git / build toolchain / node / pnpm)"
 if command -v apt-get >/dev/null 2>&1; then
   apt-get update -qq
   # 不装发行版的 nodejs/npm：版本过低，满足不了 frontend/package.json 的
-  # engines，也装不了 pnpm 12。改用官方 Node 22 LTS 归档。
+  # engines，也装不了 pnpm 12。改用官方 Node 26 LTS 归档。
   apt-get install -y -qq --no-install-recommends \
-    build-essential ca-certificates curl git unzip xz-utils \
+    build-essential ca-certificates curl git libatomic1 unzip xz-utils \
     >/dev/null
   rm -rf /var/lib/apt/lists/*
 fi
-NODE_VERSION="${PRIMER_CI_NODE_VERSION:-v22.23.3}"
-if ! command -v pnpm >/dev/null 2>&1 || [ "$(pnpm --version 2>/dev/null)" != "12.14.0" ]; then
+NODE_VERSION="${PRIMER_CI_NODE_VERSION:-v26.13.0}"
+if ! command -v node >/dev/null 2>&1 || [ "$(node --version 2>/dev/null)" != "$NODE_VERSION" ] || \
+   ! command -v pnpm >/dev/null 2>&1 || [ "$(pnpm --version 2>/dev/null)" != "12.14.0" ]; then
   log "Installing Node $NODE_VERSION and pnpm 12.14.0"
   curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-linux-x64.tar.xz" -o /tmp/node.tar.xz
   tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1
