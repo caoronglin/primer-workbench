@@ -11,7 +11,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: portable-packages-${{ github.ref }}
+  # Keep a newer push from replacing an explicitly requested pending build.
+  group: portable-packages-${{ github.ref }}-${{ github.event_name }}
   # Never cancel a release candidate merely because another run starts.
   cancel-in-progress: false
 
