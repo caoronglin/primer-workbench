@@ -66,9 +66,13 @@ def test_annotation_partition_created_outside_the_metadata_is_refreshed(tmp_path
     service.list_genomes()
     # A partition published by a job that did not bump genome_meta.json still
     # changes the genome directory mtime and must refresh the derived counts.
+    previous_stat = genome_dir.stat()
     partition = genome_dir / "gff_features_by_seqid"
     partition.mkdir()
     (partition / "manifest.json").write_text(json.dumps({"feature_count": 7}), encoding="utf-8")
+    # Ensure a distinct directory version even on coarse-timestamp CI filesystems.
+    os.utime(genome_dir, ns=(previous_stat.st_atime_ns, previous_stat.st_mtime_ns + 2_000_000_000))
+    assert genome_dir.stat().st_mtime_ns != previous_stat.st_mtime_ns
     entry = service.list_genomes()[0]
     assert entry["features_count"] == 7
     assert entry["annotation_feature_counts"]["gff"] == 7
