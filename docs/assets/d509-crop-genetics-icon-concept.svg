@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">D509 crop genetics concept icon</title>
+  <desc id="desc">Gold crop grain emerging from a teal DNA helix, with paired primer marks</desc>
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="#0F766E"/>
+  <path d="M29 50C24 44 23 39 29 33C35 27 36 21 30 15" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M35 50C41 44 41 39 35 33C29 27 28 21 34 15" stroke="#F4BD52" stroke-width="4" stroke-linecap="round"/>
+  <path d="M28 45H36M28 36H36M28 27H36M29 18H35" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M32 12V5" stroke="#F4BD52" stroke-width="2" stroke-linecap="round"/>
+  <path d="M32 8C28 3 24 6 28 11M32 8C36 3 40 6 36 11M32 14C27 9 23 12 28 17M32 14C37 9 41 12 36 17" fill="#F4BD52"/>
+  <path d="M23 19C18 13 15 17 17 23C19 27 24 28 28 26M41 19C46 13 49 17 47 23C45 27 40 28 36 26" fill="#84CCB0"/>
+  <path d="M13 39V47H19M51 39V47H45" stroke="#F4BD52" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
