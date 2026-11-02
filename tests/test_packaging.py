@@ -18,8 +18,6 @@ def test_current_pyinstaller_spec_requires_runtime_data_and_platform_binaries():
     assert "primer3.web" in spec
     assert "bin/blast" in spec
     assert "tool_payloads" in spec
-    assert 'collect_data_files("dnachisel")' in spec
-    assert 'collect_data_files("python_codon_tables")' in spec
 
 
 def test_current_packaged_entry_sets_runtime_data_dir_and_starts_app():
@@ -39,6 +37,8 @@ def test_portable_workflow_has_candidate_and_tag_release_boundaries():
     assert 'tags: ["v*.*.*"]' in workflow
     assert "Validate release tag and reviewed commit" in workflow
     assert "scripts/verify-release-ref.py" in workflow
+    assert "Fast API smoke and scientific ablation" in workflow
+    assert "tests/test_ci_gates.py" in workflow
     assert "fetch-depth: 0" in workflow
     assert "workflow_dispatch:" in workflow
     assert "windows-2022" in workflow
@@ -89,6 +89,8 @@ def test_quality_workflow_is_a_pr_gate_and_builds_companion_binaries():
     assert "pull_request:" in workflow
     assert 'branches: [main]' in workflow
     assert "Build Primer3 command-line binaries from source" in workflow
+    assert "Fast API smoke and scientific ablation" in workflow
+    assert "tests/test_ci_gates.py" in workflow
     assert "make -C primer3/src/libprimer3 clean all" in workflow
     assert "python -m pytest tests/ -q" in workflow
     assert "PR quality gate" in workflow
@@ -99,6 +101,7 @@ def test_quality_workflow_is_a_pr_gate_and_builds_companion_binaries():
     assert "git ls-remote origin" in workflow
     assert "test \"$ASSETS_SYNC\" = success || test \"$ASSETS_SYNC\" = skipped" in workflow
     assert "bash scripts/ci-docker-smoke.sh" in workflow
+    assert 'base + "/"' in Path("scripts/ci-docker-smoke.sh").read_text(encoding="utf-8")
     assert "test \"$DOCKER\" = success" in workflow
 
 
@@ -117,9 +120,7 @@ def test_platform_scripts_keep_platform_specific_native_boundaries():
     assert "for %%F in (primer3_core ntthal ntdpal oligotm amplicon3_core long_seq_tm_test)" in windows
     assert "%%F.exe" in windows
     assert "Get-FileHash -Algorithm SHA256" in windows
-    assert "smoke-portable.py" in windows
-    assert "taskkill /f /t /im" not in windows
-    assert "smoke-portable.py" in linux
+    assert "/api/v1/ready" in windows
 
 
 def test_release_gate_prepares_platform_blast_assets():

@@ -13,7 +13,6 @@ import {
   ChevronRight,
   ListStart,
   FileSpreadsheet,
-  Clock,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -25,13 +24,10 @@ import { Select } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { useT } from "@/shared/lib/i18n"
-import { parseRegions, regionsToPairs } from "@/shared/lib/regions"
 import ProgressBar from "@/shared/components/feedback/ProgressBar"
 import AlertDialog from "@/shared/components/feedback/AlertDialog"
 import { useSubmitBatch, useBatchJob, useGenomes, downloadExport } from "@/shared/api/hooks"
-import { isActiveJobStatus, normalizeJobStatus } from "@/features/jobs/useJobHistory"
 import { cn } from "@/lib/utils"
-import { useRetryAfter } from "@/shared/hooks/useRetryAfter"
 import { useDebouncedStorage } from "@/shared/hooks/useDebouncedStorage"
 import { formatBytes, validateUploadFile } from "@/shared/lib/upload-utils"
 
@@ -76,38 +72,19 @@ function parseSequenceText(text) {
   return designs
 }
 
-// Presentation tones for the status badge. The status vocabulary and its
-// active/terminal classification come from the shared jobs module
-// (`@/features/jobs/useJobHistory`, mirroring JobHistoryPage); the batch result
-// rows additionally use the local `ok`/`error` tokens, aliased below.
-const STATUS_BADGE_TONES = {
-  success: { cls: "bg-emerald-100 text-emerald-800", Icon: CheckCircle2, spin: false },
-  destructive: { cls: "bg-red-100 text-red-800", Icon: XCircle, spin: false },
-  warning: { cls: "bg-amber-100 text-amber-800", Icon: AlertTriangle, spin: false },
-  running: { cls: "bg-blue-100 text-blue-800", Icon: Loader2, spin: true },
-  pending: { cls: "bg-muted text-muted-foreground", Icon: Clock, spin: false },
-}
-const STATUS_BADGE_LABEL_KEYS = { ok: "batch.successful" }
-
-function statusBadgeTone(status) {
-  if (["ok", "completed", "succeeded"].includes(status)) return "success"
-  if (["error", "failed"].includes(status)) return "destructive"
-  if (["cancelled", "interrupted"].includes(status)) return "warning"
-  // pending/queued count as active for polling but must not spin like running.
-  if (isActiveJobStatus(status) && status !== "pending" && status !== "queued") return "running"
-  return "pending"
-}
-
 function StatusBadge({ status }) {
-  const t = useT()
-  const normalized = normalizeJobStatus(status) || "pending"
-  const tone = STATUS_BADGE_TONES[statusBadgeTone(normalized)] || STATUS_BADGE_TONES.pending
-  const Icon = tone.Icon
-  const label = t(STATUS_BADGE_LABEL_KEYS[normalized] || `status.${normalized}`)
+  const config = {
+    ok: { cls: "bg-emerald-100 text-emerald-800", Icon: CheckCircle2 },
+    error: { cls: "bg-red-100 text-red-800", Icon: XCircle },
+    pending: { cls: "bg-muted text-muted-foreground", Icon: Loader2 },
+    running: { cls: "bg-blue-100 text-blue-800", Icon: Loader2 },
+  }
+  const c = config[status] || config.pending
+  const Icon = c.Icon
   return (
-    <Badge className={cn("gap-1 border-transparent", tone.cls)}>
-      <Icon className={cn("h-3 w-3", tone.spin && "animate-spin")} />
-      {label === `status.${normalized}` ? normalized : label}
+    <Badge className={cn("gap-1 border-transparent", c.cls)}>
+      <Icon className={cn("h-3 w-3", status === "running" && "animate-spin")} />
+      {status}
     </Badge>
   )
 }
@@ -176,7 +153,6 @@ function ResultRow({ row }) {
 
 export default function BatchPage() {
   const t = useT()
-  const retryAfter = useRetryAfter()
   const fileRef = useRef(null)
   const [batchDraft, setBatchDraft] = useDebouncedStorage("primer3-batch-draft-v1", { inputMode: "file", textInput: "", genomeId: "", taskMode: "pick_pcr_primers", primerType: "pair", numReturn: 3, primerSize: "18-20-27", primerTm: "56-60-64", primerGc: "30-70", productSize: "80-400", includedRegions: "", targetRegion: "", excludedRegions: "", autoOptimize: false, explainResults: false, boundaryProtection: false, screenSpecificity: false, specificityMaxMismatches: 0, preferTerminalGc: false })
   const [inputMode, setInputMode] = useState(() => batchDraft.inputMode || "file") // "file" | "text"
@@ -230,49 +206,32 @@ export default function BatchPage() {
   const summary = jobData?.batch_summary
   const rows = jobData?.result?.rows || []
 
-  // NumberRangeInput stores a slot-positional value: clearing a slot leaves it in
-  // place as an empty segment ("-20-27" = min unset, opt 20, max 27). Split by
-  // position and return `undefined` for an unset slot so the fallback applies to
-  // that slot alone; compacting the array first would slide opt into min and max
-  // into opt and silently rewrite the submitted Primer3 parameters (W2 review
-  // finding #11; see shared/components/forms/NumberRangeInput.jsx).
-  function splitRangeSlots(value) {
-    const text = String(value ?? "")
-    if (text.trim() === "") return []
-    const segments = text.includes("-") ? text.split("-") : text.split(/[，,\s]+/)
-    return segments.map((segment) => {
-      const trimmed = String(segment).trim()
-      if (trimmed === "") return undefined
-      const parsed = Number(trimmed)
-      return Number.isFinite(parsed) ? parsed : undefined
-    })
-  }
-
   function parseRangeValue(value, fallback) {
-    const slots = splitRangeSlots(value)
-    return [slots[0] ?? fallback[0], slots[1] ?? fallback[1]]
+    const parts = String(value || "").split(/[-,，\s]+/).filter(Boolean).map(Number).filter(Number.isFinite)
+    return [parts[0] ?? fallback[0], parts[parts.length - 1] ?? fallback[1]]
   }
 
-  function parseTripleRangeValue(value, fallback) {
-    const slots = splitRangeSlots(value)
-    return [slots[0] ?? fallback[0], slots[1] ?? fallback[1], slots[2] ?? fallback[2]]
+  function parseRegions(value) {
+    return String(value || "").split(/[;；]/).map((item) => item.trim()).filter(Boolean).map((item) => {
+      const parts = item.split(/[-,，\s]+/).filter(Boolean).map(Number)
+      return parts.length >= 2 && parts[0] >= 0 && parts[1] >= 1 && parts.every(Number.isFinite) ? [parts[0], parts[1]] : null
+    }).filter(Boolean)
   }
 
   function buildDesignParams() {
     const [productMin, productMax] = parseRangeValue(productSize, [80, 400])
-    const [primerSizeMin, primerSizeOpt, primerSizeMax] = parseTripleRangeValue(primerSize, [18, 20, 27])
-    const [tmMin, tmOpt, tmMax] = parseTripleRangeValue(primerTm, [56, 60, 64])
+    const [primerSizeMin, primerSizeOpt, primerSizeMax] = String(primerSize || "18-20-27").split(/[-,，\s]+/).filter(Boolean).map(Number)
+    const [tmMin, tmOpt, tmMax] = String(primerTm || "56-60-64").split(/[-,，\s]+/).filter(Boolean).map(Number)
     const [gcMin, gcMax] = parseRangeValue(primerGc, [30, 70])
-    const states = [includedRegions, targetRegion, excludedRegions].map((value) => parseRegions(value))
-    if (states.some((state) => state.invalid)) throw new Error(t("design.regionInputError"))
-    if (states[0].regions.length > 1) throw new Error(t("design.singleIncludedRegion"))
-    const [included, target, excluded] = states.map((state) => regionsToPairs(state.regions))
+    const included = parseRegions(includedRegions)
+    const target = parseRegions(targetRegion)
+    const excluded = parseRegions(excludedRegions)
     return {
       genome_id: genomeId || null,
       task_mode: taskMode,
       primer_type: primerType,
       included_region: included[0] || null,
-      target_region: target.length ? target : null,
+      target_region: target[0] || null,
       excluded_regions: excluded,
       auto_optimize: autoOptimize,
       boundary_protection: boundaryProtection ? { enabled: true } : null,
@@ -300,7 +259,6 @@ export default function BatchPage() {
   }
 
   async function handleSubmit() {
-    if (submitBatch.isPending || retryAfter.isBlocked()) return
     setSubmitError(null)
     setUploadNotice(null)
     const controller = inputMode === "file" ? new AbortController() : null
@@ -320,7 +278,6 @@ export default function BatchPage() {
       setUploadProgress(null)
       setJobId(res.job_id)
     } catch (err) {
-      retryAfter.deferRetry(err)
       if (err?.name === "AbortError") setUploadNotice(t("upload.cancelled"))
       else setSubmitError(err.message || String(err))
     } finally {
@@ -372,16 +329,16 @@ export default function BatchPage() {
   }
 
   function canSubmit() {
-    if (submitBatch.isPending || retryAfter.remainingSeconds > 0) return false
+    if (submitBatch.isPending) return false
     if (inputMode === "file") return !!file
     return parsedDesigns.length > 0
   }
 
   return (
-    <div className="grid gap-4 p-6 lg:grid-cols-[minmax(0,420px)_1fr]">
+    <div className="mx-auto grid w-full max-w-[1680px] min-w-0 gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)] xl:gap-5 xl:p-6">
       <AlertDialog open={Boolean(submitError)} title={t("status.error")} description={submitError || ""} onClose={() => setSubmitError(null)} />
       {/* Left: Input panel */}
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -543,8 +500,6 @@ export default function BatchPage() {
               )}
               {submitBatch.isPending ? t("batch.processing") : t("batch.run")}
             </Button>
-
-            {retryAfter.remainingSeconds > 0 && <p role="status" className="text-xs text-muted-foreground">{t("jobs.retryAfter", { count: retryAfter.remainingSeconds })}</p>}
 
             {submitBatch.isError && (
               <div className="rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-700">

@@ -121,6 +121,8 @@ jobs:
           make -C primer3/src/libprimer3 clean all
           python setup.py build_ext --inplace
           python -c "import primer3.p3helpers, primer3.thermoanalysis"
+      - name: Fast API smoke and scientific ablation
+        run: python -m pytest tests/test_ci_gates.py -q
       - name: Required real Bowtie benchmark
         env:
           PRIMER_REQUIRE_B1_ENGINE: "1"

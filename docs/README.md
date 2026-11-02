@@ -337,3 +337,15 @@
 - [长行 FASTA 区间读取与上传幂等性优化](optimization/2026-10-16-region-read-optimization.md) — 区间内存与上传清理竞态修复完成；后端 1622 通过/4 跳过，API、测量与最终打包通过。
 
 - [Python 3.15 依赖升级迁移](optimization/2026-10-17-python315-dependency-migration.md) — 依赖升级完成；正式 3.15 与 3.14 各 1622 通过/4 跳过，Linux wheel/冻结程序及真实 HTTP 验证通过；远端 CI/跨平台待验。
+
+
+## 2026-10-09 设计与审计资料（历史基线）
+
+以下资料保留为设计/审计快照；其中的状态与基线提交按文档日期理解，不代表 2026-11-02 的最新实现状态。
+
+- [简约平台设计](roadmap/2026-10-09-platform-design.md) 与 [分阶段执行计划](roadmap/2026-10-09-PLAN.md)
+- [代码审计与 CI 门禁](optimization/2026-10-09-code-audit-ci-gates.md)、[文档审计](optimization/2026-10-09-doc-audit.md) 与 [最小布局复核](optimization/2026-10-09-minimal-layout-review.md)
+- [API / 前端运行时契约快照](api/runtime-contract.md)
+- [架构可视化指南](architecture/visual-guide.md)（含 Mermaid 与 SVG）
+- [Agent 系统提示词](agents/primer-workbench-system-prompt.md) 与 [Subagent 协作约束](agents/subagent-policy.md)
+- [Caoslab 图标设计概念](optimization/2026-10-09-caoslab-icon-design.md)
