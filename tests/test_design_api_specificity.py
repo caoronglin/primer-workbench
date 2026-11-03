@@ -169,6 +169,52 @@ def test_design_queues_only_blast_when_screening_is_opted_in(client, monkeypatch
     assert body["blast_status"] == "pending"
 
 
+def test_opted_in_screening_without_a_reference_genome_queues_nothing(client, monkeypatch):
+    """Opting in without an indexed reference must not fabricate a screening."""
+    monkeypatch.setattr(design_api, "get_design_service", lambda: _FakeDesignService())
+    monkeypatch.setattr(design_api, "get_executor", lambda: _FakeExecutor())
+
+    response = client.post("/api/v1/design", json={"sequence": "ACGT" * 100, "screen_specificity": True})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["specificity_status"] == "not_requested"
+    assert body.get("specificity_job_id") is None
+    assert body["blast_status"] == "not_requested"
+
+
+def test_opted_in_screening_reports_unavailable_engine_instead_of_a_pass(client, monkeypatch):
+    """An unavailable BLAST engine must stay 'unavailable', never a verdict."""
+    from primer3.web.services import design_specificity_workflow as workflow
+
+    class _UnavailableBlast:
+        def availability(self):
+            return {"available": False, "error": "NCBI BLAST+ executable missing"}
+
+    monkeypatch.setattr(design_api, "get_design_service", lambda: _FakeDesignService())
+    monkeypatch.setattr(design_api, "get_executor", lambda: _FakeExecutor())
+    monkeypatch.setattr(workflow, "get_blast_service", lambda: _UnavailableBlast())
+    monkeypatch.setattr(
+        design_api,
+        "get_genome_service",
+        lambda: SimpleNamespace(
+            get_genome_info=lambda genome_id: {"genome_id": genome_id, "name": "demo", "indexed": True}
+        ),
+    )
+
+    response = client.post(
+        "/api/v1/design",
+        json={"sequence": "ACGT" * 100, "screen_specificity": True, "genome_id": "a" * 64},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["specificity_status"] == "unavailable"
+    assert body["blast_status"] == "unavailable"
+    assert body.get("specificity_job_id") is None
+    assert "pass" not in {str(body.get("specificity_status")).lower(), str(body.get("blast_status")).lower()}
+
+
 def test_design_preserves_explicit_coordinate_interval_metadata(client, monkeypatch):
     monkeypatch.setattr(design_api, "get_design_service", lambda: _FakeDesignService())
     monkeypatch.setattr(design_api, "get_executor", lambda: _FakeExecutor())

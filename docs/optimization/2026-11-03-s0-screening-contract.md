@@ -38,7 +38,8 @@ API schema 的 `specificity_max_mismatches` 早已是 `2`，单设计前端却�
 - `ruff check primer3 tests` 与 `git diff --check`：exit 0。
 - 本地后端全量：`pytest tests/ -q` → **1976 passed / 1 skipped / 1 failed（22m55s）**。失败项 `tests/test_genome_index_cache.py::test_newly_indexed_genome_skips_the_first_read_rehash`（断言“本进程刚建的索引不应重新哈希”，实际重哈希 1 次）。**该失败与本轮改动无关**：把本轮两个 Python 改动 stash 后在同环境复跑仍以同样断言失败（36.71 s），而在同一提交的干净 worktree 中通过——即它依赖本机检出的既有构建/工具状态。远端 runner 每次提交都跑该用例且在 HEAD 上为绿（quality run 41419794638：1953 passed），故以远端结论为准；本轮不放宽该断言、不改动相关产品代码。
 - 前端：本地依赖不完整（缺 `jsdom`/`@eslint/js`），lint/Vitest/build 由远端 runner 执行；本地只做 Babel 语法解析（新增与改动的 JS/JSX 全部通过）。
-- 未验证：真实浏览器交互、真实 BLAST/Bowtie 全链路（S1 范围）、批量页默认、其它任务入口。
+- S0 正负用例覆盖：`tests/test_design_api_specificity.py` 现有 18 项，含开（opt-in 排队 BLAST / BLAST+Bowtie）、关（默认与显式关闭均不排队；`bowtie_enabled` 单独不触发）、无参考（不排队、`not_requested`）、不可用（`unavailable`，绝不升格为通过）四类；定向 18 passed（exit 0）。
+- 未验证：真实浏览器交互、真实 BLAST/Bowtie 全链路（S1 范围）、批量页默认、其它任务入口、重复提交（任务去重沿用既有 `dedupe_key` 行为，本轮未新增用例）。
 
 ## 回滚单元
 
