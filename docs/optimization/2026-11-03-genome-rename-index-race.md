@@ -37,6 +37,7 @@
 - 撤回修复后：前两项**语义失败**（`assert 'ref.fa' == 'Renamed'`），修复后 3 passed（0.82 s）。
 - 定向：`pytest tests/test_genome_rename_metadata.py tests/test_genome_list_pagination.py tests/test_api_contract_docs.py tests/test_design_api_specificity.py -q` → 52 passed（exit 0）；`ruff check primer3 tests` exit 0。
 - 原本失败的文件 `tests/test_genome_name_conflict_reporting.py` → **5 passed**（639.21 s，exit 0）。
+- 远端全量（HEAD `4ac9e70`，quality run 41614072536）：后端 **1973 passed / 10 skipped**（含新增 3 项回归）、B1 真实引擎 4 passed、CI 消融门禁 5 passed；前端 89 test files 通过、bundle 增量 +2932 B（限额 15360 B）、wheel、docker、PR quality gate 全部 success；Python 3.15 兼容任务 success。
 - 未验证：真实浏览器交互、真实 BLAST/Bowtie 全链路、跨主机时序。
 
 ## 回滚单元
