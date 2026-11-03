@@ -194,13 +194,29 @@ def run(binary: Path, work: Path, checks: list) -> None:
     reference = work / "reference.fa"
     reference.write_text(">ref\n" + SEQ + "\n")
     database = work / "blast-db"
+    # The bundled BLAST must build a database and search it offline. How long
+    # that takes depends on the host: a CI container that just unpacked the
+    # archive and shares its CPU with another job needed well over 30 s, which
+    # failed the check on a machine where the tool was working. The budget is
+    # therefore configurable; the check itself is unchanged.
+    blast_timeout = _blast_timeout()
     subprocess.run([str(makeblastdb), "-in", str(reference), "-dbtype", "nucl", "-out", str(database)],
-                   cwd=work, env=env, check=True, capture_output=True, timeout=30)
+                   cwd=work, env=env, check=True, capture_output=True, timeout=blast_timeout)
     hit = subprocess.run([str(blastn), "-query", str(reference), "-db", str(database), "-outfmt", "6",
                           "-task", "blastn-short", "-dust", "no"], cwd=work, env=env,
-                         check=True, capture_output=True, timeout=30)
+                         check=True, capture_output=True, timeout=blast_timeout)
     assert b"ref\tref" in hit.stdout, hit.stdout
     checks.append({"name": "bundled_blast_offline_index_and_search", "status": "passed"})
+
+
+def _blast_timeout() -> int:
+    """Wall-clock budget for the bundled BLAST steps of the frozen smoke test."""
+    raw = os.environ.get("PRIMER_SMOKE_BLAST_TIMEOUT", "180")
+    try:
+        value = int(raw)
+    except ValueError:
+        value = 180
+    return value if value > 0 else 180
 
 
 def main():

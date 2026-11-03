@@ -81,3 +81,22 @@ def test_nonexistent_binary_writes_failed_report_and_nonzero_exit(tmp_path, monk
     assert "FileNotFoundError" in result["error"]
     assert result["checks"] == []
     assert not list(tmp_path.glob("primer-portable-*"))
+
+
+def test_blast_timeout_budget_is_configurable(monkeypatch):
+    """A slow CI container must not fail the frozen BLAST check on wall clock.
+
+    The check still requires the bundled BLAST to build a database and find the
+    reference; only the time budget adapts to the host.
+    """
+    monkeypatch.delenv("PRIMER_SMOKE_BLAST_TIMEOUT", raising=False)
+    assert _SMOKE._blast_timeout() == 180
+
+    monkeypatch.setenv("PRIMER_SMOKE_BLAST_TIMEOUT", "600")
+    assert _SMOKE._blast_timeout() == 600
+
+    monkeypatch.setenv("PRIMER_SMOKE_BLAST_TIMEOUT", "not-a-number")
+    assert _SMOKE._blast_timeout() == 180
+
+    monkeypatch.setenv("PRIMER_SMOKE_BLAST_TIMEOUT", "0")
+    assert _SMOKE._blast_timeout() == 180
