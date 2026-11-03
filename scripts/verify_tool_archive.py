@@ -33,7 +33,10 @@ def main() -> int:
         spec = manifest["blast"]["platforms"][args.platform]
         validate_blast_archive(args.archive, spec["sha256"])
 
-    print(f"Verified {args.tool} archive: {args.archive}")
+    # A log line, not machine-readable output: `prepare_bowtie.sh --print-env`
+    # is consumed by `eval "$(...)"`, so a stray stdout line would be run as a
+    # shell command and abort the pipeline with "not found".
+    print(f"Verified {args.tool} archive: {args.archive}", file=sys.stderr)
     return 0
 
 
