@@ -1,6 +1,6 @@
 # 后端函数 / API 参考
 
-> 本文件由 `scripts/docgen_backend_reference.py` 从源码 AST 生成；生成时间 2026-10-05 14:49 UTC。
+> 本文件由 `scripts/docgen_backend_reference.py` 从源码 AST 生成；生成时间 2026-11-03 07:12 UTC。
 > 状态：`参考`。无 `spec.md`，行为以当前实现为准（来源逐条标注）。
 
 ## 范围与约定
@@ -18,26 +18,28 @@
 | `POST` | `/analysis/export` | `export_analysis` | Export a completed quality or thermodynamic analysis as a workbook. | `primer3/web/api/v1/batch.py:321` |
 | `POST` | `/batch/design` | `batch_design` | Submit a batch design job. | `primer3/web/api/v1/batch.py:115` |
 | `GET` | `/batch/{job_id}` | `get_batch_job` | Get batch job status and partial results. | `primer3/web/api/v1/batch.py:255` |
-| `POST` | `/cloning/digest` | `digest` | Digest a pasted sequence or one stored template with an enzyme set. | `primer3/web/api/v1/cloning.py:47` |
-| `GET` | `/cloning/enzymes` | `list_enzymes` | Enzyme catalogue with the cut notation this build can stand behind. | `primer3/web/api/v1/cloning.py:33` |
-| `POST` | `/cloning/outward-design` | `outward_design` | Design an outward-facing pair on a circular template. | `primer3/web/api/v1/cloning.py:58` |
+| `POST` | `/cloning/digest` | `digest` | Digest a pasted sequence or one stored template with an enzyme set. | `primer3/web/api/v1/cloning.py:45` |
+| `GET` | `/cloning/enzymes` | `list_enzymes` | Enzyme catalogue with the cut notation this build can stand behind. | `primer3/web/api/v1/cloning.py:31` |
+| `POST` | `/cloning/outward-design` | `outward_design` | Design an outward-facing pair on a circular template. | `primer3/web/api/v1/cloning.py:56` |
+| `POST` | `/cloning/outward-design/jobs` | `outward_design_job` | Queue a bounded circular design; cancellation is checked before publication. | `primer3/web/api/v1/cloning.py:76` |
 | `POST` | `/design` | `design_primers` | Design primers for a given sequence. | `primer3/web/api/v1/design.py:15` |
 | `GET` | `/engine` | `engine_info` | Get information about the Primer3 engine. | `primer3/web/api/v1/engine.py:12` |
 | `GET` | `/exports/{job_id}` | `export_results` | Export job results as CSV/TSV. | `primer3/web/api/v1/batch.py:336` |
-| `GET` | `/genome/resources` | `list_reference_resources` | List packaged demo/reference manifests available for local installation. | `primer3/web/api/v1/genome.py:441` |
-| `POST` | `/genome/resources/{resource_id}/install` | `install_reference_resource` | Install and index one packaged FASTA plus its bundled annotation. | `primer3/web/api/v1/genome.py:447` |
-| `GET` | `/genomes` | `list_genomes` | List all indexed genomes. | `primer3/web/api/v1/genome.py:493` |
-| `POST` | `/genomes` | `upload_genome` | Upload a FASTA file (multipart/form-data) and immediately start indexing. | `primer3/web/api/v1/genome.py:47` |
-| `POST` | `/genomes/from-sequence` | `create_genome_from_sequence` | Save a pasted template sequence as a single-contig FASTA genome. | `primer3/web/api/v1/genome.py:84` |
-| `DELETE` | `/genomes/{genome_id}` | `delete_genome` | Delete a genome and all derived indexes/reference sidecars. | `primer3/web/api/v1/genome.py:715` |
-| `GET` | `/genomes/{genome_id}` | `get_genome` | Get genome info (metadata, stats). | `primer3/web/api/v1/genome.py:470` |
-| `PATCH` | `/genomes/{genome_id}` | `rename_genome` | Rename a genome display label without changing its content hash. | `primer3/web/api/v1/genome.py:499` |
-| `POST` | `/genomes/{genome_id}/annotations` | `upload_annotation` | Upload a reference or repeat GFF, GTF, or BED annotation. | `primer3/web/api/v1/genome.py:636` |
-| `GET` | `/genomes/{genome_id}/feature-types` | `get_feature_types` | List the annotation types a genome carries, with whole-selection counts. | `primer3/web/api/v1/genome.py:476` |
-| `GET` | `/genomes/{genome_id}/features` | `get_features` | Get paginated CDS/ORF/annotation features with optional GFF/GTF parent closure. | `primer3/web/api/v1/genome.py:506` |
-| `GET` | `/genomes/{genome_id}/region` | `extract_genome_region` | Extract sequence around a 1-based chromosome coordinate. | `primer3/web/api/v1/genome.py:701` |
-| `POST` | `/genomes/{genome_id}/repeat-annotations` | `upload_repeat_annotation` | Upload or replace the current TE/repeat overlay without replacing gene models. | `primer3/web/api/v1/genome.py:647` |
-| `POST` | `/genomes/{genome_id}/supporting-files` | `upload_supporting_files` | Attach gene annotation, the current TE/repeat overlay, and/or samtools .fai. | `primer3/web/api/v1/genome.py:657` |
+| `GET` | `/genome/resources` | `list_reference_resources` | List packaged demo/reference manifests available for local installation. | `primer3/web/api/v1/genome.py:465` |
+| `POST` | `/genome/resources/{resource_id}/install` | `install_reference_resource` | Install and index one packaged FASTA plus its bundled annotation. | `primer3/web/api/v1/genome.py:471` |
+| `GET` | `/genomes` | `list_genomes` | List indexed genomes, optionally filtered and paginated. | `primer3/web/api/v1/genome.py:517` |
+| `POST` | `/genomes` | `upload_genome` | Upload a FASTA file (multipart/form-data) and immediately start indexing. | `primer3/web/api/v1/genome.py:50` |
+| `POST` | `/genomes/from-sequence` | `create_genome_from_sequence` | Save a pasted template sequence as a single-contig FASTA genome. | `primer3/web/api/v1/genome.py:87` |
+| `DELETE` | `/genomes/{genome_id}` | `delete_genome` | Delete a genome and all derived indexes/reference sidecars. | `primer3/web/api/v1/genome.py:782` |
+| `GET` | `/genomes/{genome_id}` | `get_genome` | Get genome info (metadata, stats). | `primer3/web/api/v1/genome.py:494` |
+| `PATCH` | `/genomes/{genome_id}` | `rename_genome` | Rename a genome display label without changing its content hash. | `primer3/web/api/v1/genome.py:546` |
+| `POST` | `/genomes/{genome_id}/annotations` | `upload_annotation` | Upload a reference or repeat GFF, GTF, or BED annotation. | `primer3/web/api/v1/genome.py:683` |
+| `POST` | `/genomes/{genome_id}/cds/extract` | `extract_gene_cds` | 按精确 Gene ID 排队提取拼接 CDS；通过 jobs API 查询或取消。 | `primer3/web/api/v1/genome.py:762` |
+| `GET` | `/genomes/{genome_id}/feature-types` | `get_feature_types` | List the annotation types a genome carries, with whole-selection counts. | `primer3/web/api/v1/genome.py:500` |
+| `GET` | `/genomes/{genome_id}/features` | `get_features` | Get paginated CDS/ORF/annotation features with optional GFF/GTF parent closure. | `primer3/web/api/v1/genome.py:553` |
+| `GET` | `/genomes/{genome_id}/region` | `extract_genome_region` | Extract sequence around a 1-based chromosome coordinate. | `primer3/web/api/v1/genome.py:748` |
+| `POST` | `/genomes/{genome_id}/repeat-annotations` | `upload_repeat_annotation` | Upload or replace the current TE/repeat overlay without replacing gene models. | `primer3/web/api/v1/genome.py:694` |
+| `POST` | `/genomes/{genome_id}/supporting-files` | `upload_supporting_files` | Attach gene annotation, the current TE/repeat overlay, and/or samtools .fai. | `primer3/web/api/v1/genome.py:704` |
 | `GET` | `/health` | `health_check` | Liveness check. | `primer3/web/api/v1/health.py:11` |
 | `GET` | `/jobs` | `list_jobs` | List recent owned jobs as compact summaries by default. | `primer3/web/api/v1/jobs.py:34` |
 | `GET` | `/jobs/queue` | `get_queue_status` | Return bounded-queue telemetry scoped to this browser capability. | `primer3/web/api/v1/jobs.py:17` |
@@ -53,7 +55,7 @@
 | `PATCH` | `/presets/{preset_id}` | `update_preset` | Update a custom preset. | `primer3/web/api/v1/presets.py:33` |
 | `GET` | `/primer3/params` | `get_params` | Get Primer3 parameter registry. | `primer3/web/api/v1/primer3.py:80` |
 | `POST` | `/primer3/run` | `primer3_run` | Run a validated low-level Primer3 utility operation. | `primer3/web/api/v1/primer3.py:98` |
-| `POST` | `/promoters/design` | `design_promoter` | Design promoter primers for a CDS region. | `primer3/web/api/v1/genome.py:561` |
+| `POST` | `/promoters/design` | `design_promoter` | Design promoter primers for a CDS region. | `primer3/web/api/v1/genome.py:608` |
 | `POST` | `/quality/analyze` | `quality_analyze` | Analyze primer-pair quality and optional qPCR validation evidence. | `primer3/web/api/v1/batch.py:292` |
 | `GET` | `/ready` | `readiness_check` | Readiness check - verifies data directories exist and Primer3 engine is available. | `primer3/web/api/v1/health.py:17` |
 | `POST` | `/sequence/analyze` | `analyze_sequence` | Analyze a sequence (GC%, length, N count, windowed GC). | `primer3/web/api/v1/sequence.py:34` |
@@ -61,18 +63,19 @@
 | `POST` | `/sequence/filter` | `filter_sequence` | Preview strict base filtering (ACGTN only). | `primer3/web/api/v1/sequence.py:73` |
 | `POST` | `/sequence/reverse-complement` | `reverse_complement` | Get reverse complement of a sequence. | `primer3/web/api/v1/sequence.py:46` |
 | `POST` | `/sequence/upload` | `upload_sequence` | Upload and parse a sequence file (FASTA/FASTQ/plain). | `primer3/web/api/v1/sequence.py:64` |
-| `POST` | `/specificity/blast` | `blast_specificity` | Start a local NCBI BLAST+ Primer-BLAST-style specificity job. | `primer3/web/api/v1/specificity.py:140` |
-| `GET` | `/specificity/blast/status` | `blast_status` | Report whether local NCBI BLAST+ can be used without unpacking archives. | `primer3/web/api/v1/specificity.py:65` |
-| `POST` | `/specificity/bowtie` | `bowtie_specificity` | Start a Bowtie 1 mismatch-scoring job. | `primer3/web/api/v1/specificity.py:160` |
-| `GET` | `/specificity/bowtie/status` | `bowtie_status` | Report whether Bowtie 1 and bowtie-build are available. | `primer3/web/api/v1/specificity.py:71` |
-| `POST` | `/specificity/genome` | `genome_specificity` | Start a bounded genome-wide specificity check job. | `primer3/web/api/v1/specificity.py:106` |
-| `POST` | `/specificity/local` | `local_specificity` | Check a primer or pair within a supplied local template. | `primer3/web/api/v1/specificity.py:76` |
-| `POST` | `/synthesis/optimize` | `optimize` | Start a codon-optimisation job. | `primer3/web/api/v1/synthesis.py:21` |
+| `POST` | `/specificity/blast` | `blast_specificity` | Start a local NCBI BLAST+ Primer-BLAST-style specificity job. | `primer3/web/api/v1/specificity.py:147` |
+| `GET` | `/specificity/blast/status` | `blast_status` | Report whether local NCBI BLAST+ can be used without unpacking archives. | `primer3/web/api/v1/specificity.py:72` |
+| `POST` | `/specificity/bowtie` | `bowtie_specificity` | Start a Bowtie 1 mismatch-scoring job. | `primer3/web/api/v1/specificity.py:167` |
+| `GET` | `/specificity/bowtie/status` | `bowtie_status` | Report whether Bowtie 1 and bowtie-build are available. | `primer3/web/api/v1/specificity.py:78` |
+| `POST` | `/specificity/genome` | `genome_specificity` | Start a bounded genome-wide specificity check job. | `primer3/web/api/v1/specificity.py:113` |
+| `POST` | `/specificity/local` | `local_specificity` | Check a primer or pair within a supplied local template. | `primer3/web/api/v1/specificity.py:83` |
+| `POST` | `/synthesis/jobs/{job_id}/save-template` | `save_synthesis_template` | Persist a finished run as a new library entry derived from its source. | `primer3/web/api/v1/synthesis.py:78` |
+| `POST` | `/synthesis/optimize` | `optimize` | Start a codon-optimisation job. | `primer3/web/api/v1/synthesis.py:30` |
 | `POST` | `/thermo` | `thermo_analysis` | Run Primer3 nearest-neighbor thermodynamic analysis. | `primer3/web/api/v1/thermo.py:19` |
-| `POST` | `/uploads` | `init_or_direct_upload` | Handle uploads: small files via multipart, large via chunked init. | `primer3/web/api/v1/genome.py:284` |
-| `DELETE` | `/uploads/{upload_id}` | `cancel_upload` | Remove staged chunks when a browser cancels or fails an upload. | `primer3/web/api/v1/genome.py:434` |
-| `POST` | `/uploads/{upload_id}/chunks` | `upload_chunk` | Stream one raw chunk to disk before atomically publishing it to storage. | `primer3/web/api/v1/genome.py:322` |
-| `POST` | `/uploads/{upload_id}/complete` | `complete_upload` | Accept a finished chunked upload and queue finalize + indexing. | `primer3/web/api/v1/genome.py:359` |
+| `POST` | `/uploads` | `init_or_direct_upload` | Handle uploads: small files via multipart, large via chunked init. | `primer3/web/api/v1/genome.py:297` |
+| `DELETE` | `/uploads/{upload_id}` | `cancel_upload` | Remove staged chunks when a browser cancels or fails an upload. | `primer3/web/api/v1/genome.py:458` |
+| `POST` | `/uploads/{upload_id}/chunks` | `upload_chunk` | Stream one raw chunk to disk before atomically publishing it to storage. | `primer3/web/api/v1/genome.py:335` |
+| `POST` | `/uploads/{upload_id}/complete` | `complete_upload` | Accept a finished chunked upload and queue finalize + indexing. | `primer3/web/api/v1/genome.py:372` |
 
 ## 服务层公开 API
 
@@ -87,15 +90,15 @@ _Batch primer design service._
 - 来源：`primer3/web/services/batch_service.py:115`
 - 说明：Handles batch primer design from table input (CSV/TSV/XLSX).
 - `def process_batch(self, table_data: bytes | pd.DataFrame, params: dict[str, Any] | None = None, job = None) -> dict[str, Any]` — 来源 `primer3/web/services/batch_service.py:128`
-- `def get_result(self, job_id: str) -> dict[str, Any] | None` — 来源 `primer3/web/services/batch_service.py:382`
-- `def export_results(self, job_id: str, fmt: str = 'csv') -> tuple[bytes, str, str]` — 来源 `primer3/web/services/batch_service.py:395`
-- `def export_result_dict(self, result: dict[str, Any], fmt: str = 'csv', filename: str = 'primer3-batch-results') -> tuple[bytes, str, str]` — 来源 `primer3/web/services/batch_service.py:406`
+- `def get_result(self, job_id: str) -> dict[str, Any] | None` — 来源 `primer3/web/services/batch_service.py:385`
+- `def export_results(self, job_id: str, fmt: str = 'csv') -> tuple[bytes, str, str]` — 来源 `primer3/web/services/batch_service.py:398`
+- `def export_result_dict(self, result: dict[str, Any], fmt: str = 'csv', filename: str = 'primer3-batch-results') -> tuple[bytes, str, str]` — 来源 `primer3/web/services/batch_service.py:409`
 
 ```python
 def get_batch_service() -> BatchService
 ```
 
-- 来源：`primer3/web/services/batch_service.py:482`
+- 来源：`primer3/web/services/batch_service.py:485`
 
 ### `primer3/web/services/blast_service.py`
 
@@ -103,18 +106,18 @@ _Local NCBI BLAST+ integration used by the Primer-BLAST-style checker._
 
 #### class `BlastService`
 
-- 来源：`primer3/web/services/blast_service.py:134`
+- 来源：`primer3/web/services/blast_service.py:138`
 - 说明：Resolve, lazily extract, and run the locally bundled NCBI BLAST+ tools.
-- `def availability(self) -> dict[str, Any]` — 来源 `primer3/web/services/blast_service.py:210`
-- `def index_status(self, genome_id: str) -> dict[str, Any]` — 来源 `primer3/web/services/blast_service.py:411`
-- `def prepare_genome_database(self, genome_id: str, job = None) -> dict[str, Any]` — 来源 `primer3/web/services/blast_service.py:444`
-- `def check_genome(self, genome_id: str, pairs: list[dict[str, Any]], params: dict[str, Any] | None = None, job = None) -> dict[str, Any]` — 来源 `primer3/web/services/blast_service.py:652`
+- `def availability(self) -> dict[str, Any]` — 来源 `primer3/web/services/blast_service.py:214`
+- `def index_status(self, genome_id: str) -> dict[str, Any]` — 来源 `primer3/web/services/blast_service.py:415`
+- `def prepare_genome_database(self, genome_id: str, job = None) -> dict[str, Any]` — 来源 `primer3/web/services/blast_service.py:448`
+- `def check_genome(self, genome_id: str, pairs: list[dict[str, Any]], params: dict[str, Any] | None = None, job = None) -> dict[str, Any]` — 来源 `primer3/web/services/blast_service.py:656`
 
 ```python
 def get_blast_service() -> BlastService
 ```
 
-- 来源：`primer3/web/services/blast_service.py:864`
+- 来源：`primer3/web/services/blast_service.py:871`
 
 ### `primer3/web/services/bowtie_service.py`
 
@@ -170,8 +173,8 @@ def plan_fragments(top_cuts: Sequence[int], topology: str, length: int) -> dict[
 
 - 来源：`primer3/web/services/cloning_service.py:309`
 - 说明：Digest a pasted sequence or one stored template with an enzyme set.
-- `def catalog(self) -> dict[str, Any]` — 来源 `primer3/web/services/cloning_service.py:356`
-- `def digest(self, payload: dict[str, Any]) -> dict[str, Any]` — 来源 `primer3/web/services/cloning_service.py:370`
+- `def catalog(self) -> dict[str, Any]` — 来源 `primer3/web/services/cloning_service.py:366`
+- `def digest(self, payload: dict[str, Any]) -> dict[str, Any]` — 来源 `primer3/web/services/cloning_service.py:380`
 
 ### `primer3/web/services/design_service.py`
 
@@ -207,15 +210,15 @@ def clean_sequence_strict(sequence: str) -> tuple[str, list[str]]
 
 #### class `DesignService`
 
-- 来源：`primer3/web/services/design_service.py:1563`
+- 来源：`primer3/web/services/design_service.py:1576`
 - 说明：Primer3 design service - orchestrates primer design with preset merging, auto-optimization, and thermodynamic analysis.
-- `def design(self, request_data: dict[str, Any]) -> dict[str, Any]` — 来源 `primer3/web/services/design_service.py:1652`
+- `def design(self, request_data: dict[str, Any]) -> dict[str, Any]` — 来源 `primer3/web/services/design_service.py:1665`
 
 ```python
 def get_design_service() -> DesignService
 ```
 
-- 来源：`primer3/web/services/design_service.py:2100`
+- 来源：`primer3/web/services/design_service.py:2128`
 
 ### `primer3/web/services/design_specificity_workflow.py`
 
@@ -239,7 +242,7 @@ def queue_automatic_bowtie(*, executor: Any, design_job_id: str, genome_id: str 
 def queue_automatic_specificity(*, executor: Any, design_job_id: str, genome_id: str | None, pairs: list[dict[str, Any]], max_bowtie_mismatches: int = 2, max_blast_mismatches: int = 0, prefilter_metadata: dict[str, Any] | None = None) -> dict[str, Any]
 ```
 
-- 来源：`primer3/web/services/design_specificity_workflow.py:315`
+- 来源：`primer3/web/services/design_specificity_workflow.py:317`
 - 说明：Queue Bowtie and BLAST together for silent whole-genome verification.
 
 ### `primer3/web/services/export_service.py`
@@ -248,23 +251,23 @@ _Export service - CSV/TSV/XLSX/Boulder-IO serialization._
 
 #### class `ExportService`
 
-- 来源：`primer3/web/services/export_service.py:53`
+- 来源：`primer3/web/services/export_service.py:64`
 - 说明：Serializes primer design results to various export formats.
-- `def pairs_to_dataframe(self, pairs: list[dict[str, Any]], row_id: str | None = None, name: str | None = None, template_sequence: str | None = None) -> pd.DataFrame` — 来源 `primer3/web/services/export_service.py:56`
-- `def primers_to_dataframe(self, result: dict[str, Any]) -> pd.DataFrame` — 来源 `primer3/web/services/export_service.py:152`
-- `def design_result_to_dataframe(self, result: dict[str, Any]) -> pd.DataFrame` — 来源 `primer3/web/services/export_service.py:174`
-- `def batch_result_to_dataframe(self, batch_result: dict[str, Any]) -> pd.DataFrame` — 来源 `primer3/web/services/export_service.py:183`
-- `def to_csv(self, df: pd.DataFrame) -> bytes` — 来源 `primer3/web/services/export_service.py:219`
-- `def to_tsv(self, df: pd.DataFrame) -> bytes` — 来源 `primer3/web/services/export_service.py:222`
-- `def to_xlsx(self, df: pd.DataFrame) -> bytes` — 来源 `primer3/web/services/export_service.py:225`
-- `def to_boulder_io(self, pairs: list[dict[str, Any]], seq_args: dict[str, Any] | None = None, global_args: dict[str, Any] | None = None) -> bytes` — 来源 `primer3/web/services/export_service.py:258`
-- `def export(self, data: dict[str, Any] | list[dict[str, Any]] | pd.DataFrame, fmt: str = 'csv', filename: str = 'primer3-results') -> tuple[bytes, str, str]` — 来源 `primer3/web/services/export_service.py:291`
+- `def pairs_to_dataframe(self, pairs: list[dict[str, Any]], row_id: str | None = None, name: str | None = None, template_sequence: str | None = None) -> pd.DataFrame` — 来源 `primer3/web/services/export_service.py:67`
+- `def primers_to_dataframe(self, result: dict[str, Any]) -> pd.DataFrame` — 来源 `primer3/web/services/export_service.py:163`
+- `def design_result_to_dataframe(self, result: dict[str, Any]) -> pd.DataFrame` — 来源 `primer3/web/services/export_service.py:185`
+- `def batch_result_to_dataframe(self, batch_result: dict[str, Any]) -> pd.DataFrame` — 来源 `primer3/web/services/export_service.py:194`
+- `def to_csv(self, df: pd.DataFrame) -> bytes` — 来源 `primer3/web/services/export_service.py:230`
+- `def to_tsv(self, df: pd.DataFrame) -> bytes` — 来源 `primer3/web/services/export_service.py:233`
+- `def to_xlsx(self, df: pd.DataFrame) -> bytes` — 来源 `primer3/web/services/export_service.py:236`
+- `def to_boulder_io(self, pairs: list[dict[str, Any]], seq_args: dict[str, Any] | None = None, global_args: dict[str, Any] | None = None) -> bytes` — 来源 `primer3/web/services/export_service.py:282`
+- `def export(self, data: dict[str, Any] | list[dict[str, Any]] | pd.DataFrame, fmt: str = 'csv', filename: str = 'primer3-results') -> tuple[bytes, str, str]` — 来源 `primer3/web/services/export_service.py:315`
 
 ```python
 def get_export_service() -> ExportService
 ```
 
-- 来源：`primer3/web/services/export_service.py:353`
+- 来源：`primer3/web/services/export_service.py:377`
 
 ### `primer3/web/services/genome_service.py`
 
@@ -272,39 +275,43 @@ _Genome / CDS / promoter workflow service._
 
 #### class `GenomeService`
 
-- 来源：`primer3/web/services/genome_service.py:508`
+- 来源：`primer3/web/services/genome_service.py:557`
 - 说明：Handles genome upload, indexing, CDS scanning, and promoter primer design.
-- `def save_direct_upload(self, data: bytes, filename: str, content_type: str | None = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:549`
-- `def save_direct_stream(self, stream: BinaryIO, filename: str, content_type: str | None = None, format_hint: str | None = 'fasta') -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:553`
-- `def save_sequence_as_genome(self, name: str, sequence: str, content_type: str = 'text/plain') -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:563`
-- `def write_upload_chunk(self, upload_id: str, chunk_index: int, data: bytes, expected_sha256: str | None = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:599`
-- `def write_upload_chunk_file(self, upload_id: str, chunk_index: int, staged_path: Path, expected_sha256: str | None = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:602`
-- `def init_upload(self, filename: str, file_size: int) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:608`
-- `def complete_upload(self, upload_id: str) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:612`
-- `def install_builtin_resource(self, resource_id: str, job = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:616`
-- `def index_genome(self, file_hash: str, job = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:692`
-- `def index_uploaded_genome(self, file_hash: str, filename: str = '', stored_path: str = '', job = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:773`
-- `def get_genome_info(self, genome_id: str) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:852`
-- `def list_genomes(self) -> list[dict[str, Any]]` — 来源 `primer3/web/services/genome_service.py:909`
-- `def get_feature_types(self, genome_id: str, seqid: str | None = None, annotation_track: str | None = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:962`
-- `def rename_genome(self, genome_id: str, name: str) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:1157`
-- `def delete_genome(self, genome_id: str) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:1167`
-- `def validate_fai(cls, data: bytes) -> int` — 来源 `primer3/web/services/genome_service.py:1210`
-- `def validate_fai_stream(cls, stream: BinaryIO) -> int` — 来源 `primer3/web/services/genome_service.py:1220`
-- `def add_fai(self, genome_id: str, data: bytes, filename: str) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:1240`
-- `def add_fai_stream(self, genome_id: str, stream: BinaryIO, filename: str) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:1244`
-- `def add_annotation(self, genome_id: str, data: bytes, filename: str, fmt: str = 'auto', role: str = 'reference')` — 来源 `primer3/web/services/genome_service.py:1290`
-- `def add_annotation_stream(self, genome_id: str, stream: BinaryIO, filename: str, fmt: str = 'auto', role: str = 'reference') -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:1303`
-- `def get_features(self, genome_id: str, feature_type: str | None = None, seqid: str | None = None, search: str | None = None, min_length: int | None = None, max_length: int | None = None, offset: int = 0, limit: int = 50, page: int | None = None, page_size: int | None = None, strand: str | None = None, region_start: int | None = None, region_end: int | None = None, include_ancestors: bool = False, annotation_track: str | None = None, **_) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:1588`
-- `def design_promoter_primers(self, genome_id: str, feature_id: str | None = None, seqid: str | None = None, cds_start: int | None = None, cds_end: int | None = None, strand: str = '+', upstream: int = 2000, downstream: int = 200, design_params: dict[str, Any] | None = None, job = None, **_) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:1707`
-- `def read_sequence_region(self, genome_id: str, seqid: str, start: int, end: int) -> str` — 来源 `primer3/web/services/genome_service.py:1834`
-- `def extract_coordinate_region(self, genome_id: str, seqid: str, position: int, upstream: int = 500, downstream: int = 500) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:1843`
+- `def save_direct_upload(self, data: bytes, filename: str, content_type: str | None = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:638`
+- `def save_direct_stream(self, stream: BinaryIO, filename: str, content_type: str | None = None, format_hint: str | None = 'fasta') -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:642`
+- `def save_sequence_as_genome(self, name: str, sequence: str, content_type: str = 'text/plain') -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:652`
+- `def store_fasta(self, name: str, fasta: str) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:688`
+- `def write_upload_chunk(self, upload_id: str, chunk_index: int, data: bytes, expected_sha256: str | None = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:733`
+- `def write_upload_chunk_file(self, upload_id: str, chunk_index: int, staged_path: Path, expected_sha256: str | None = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:736`
+- `def init_upload(self, filename: str, file_size: int) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:742`
+- `def complete_upload(self, upload_id: str) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:746`
+- `def install_builtin_resource(self, resource_id: str, job = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:750`
+- `def index_genome(self, file_hash: str, job = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:833`
+- `def index_uploaded_genome(self, file_hash: str, filename: str = '', stored_path: str = '', job = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:915`
+- `def get_genome_info(self, genome_id: str, *, copy: bool = True) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:1014`
+- `def list_genomes_summary_page(self, *, limit: int | None = None, offset: int = 0, query: str | None = None, source: str | None = None) -> tuple[list[dict[str, Any]], int]` — 来源 `primer3/web/services/genome_service.py:1433`
+- `def list_genomes_page(self, *, limit: int | None = None, offset: int = 0, query: str | None = None, source: str | None = None) -> tuple[list[dict[str, Any]], int]` — 来源 `primer3/web/services/genome_service.py:1514`
+- `def list_genomes(self) -> list[dict[str, Any]]` — 来源 `primer3/web/services/genome_service.py:1534`
+- `def get_feature_types(self, genome_id: str, seqid: str | None = None, annotation_track: str | None = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:1674`
+- `def rename_genome(self, genome_id: str, name: str) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:1957`
+- `def delete_genome(self, genome_id: str) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:1967`
+- `def validate_fai(cls, data: bytes) -> int` — 来源 `primer3/web/services/genome_service.py:2013`
+- `def validate_fai_stream(cls, stream: BinaryIO) -> int` — 来源 `primer3/web/services/genome_service.py:2023`
+- `def add_fai(self, genome_id: str, data: bytes, filename: str) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:2043`
+- `def add_fai_stream(self, genome_id: str, stream: BinaryIO, filename: str) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:2047`
+- `def add_annotation(self, genome_id: str, data: bytes, filename: str, fmt: str = 'auto', role: str = 'reference')` — 来源 `primer3/web/services/genome_service.py:2096`
+- `def add_annotation_stream(self, genome_id: str, stream: BinaryIO, filename: str, fmt: str = 'auto', role: str = 'reference') -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:2109`
+- `def get_features(self, genome_id: str, feature_type: str | None = None, seqid: str | None = None, search: str | None = None, min_length: int | None = None, max_length: int | None = None, offset: int = 0, limit: int = 50, page: int | None = None, page_size: int | None = None, strand: str | None = None, region_start: int | None = None, region_end: int | None = None, include_ancestors: bool = False, annotation_track: str | None = None, **_) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:2414`
+- `def design_promoter_primers(self, genome_id: str, feature_id: str | None = None, seqid: str | None = None, cds_start: int | None = None, cds_end: int | None = None, strand: str = '+', upstream: int = 2000, downstream: int = 200, design_params: dict[str, Any] | None = None, job = None, **_) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:2531`
+- `def extract_gene_cds(self, genome_id: str, gene_id: str, transcript_id: str | None = None, job = None) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:2658`
+- `def read_sequence_region(self, genome_id: str, seqid: str, start: int, end: int) -> str` — 来源 `primer3/web/services/genome_service.py:2724`
+- `def extract_coordinate_region(self, genome_id: str, seqid: str, position: int, upstream: int = 500, downstream: int = 500) -> dict[str, Any]` — 来源 `primer3/web/services/genome_service.py:2733`
 
 ```python
 def get_genome_service() -> GenomeService
 ```
 
-- 来源：`primer3/web/services/genome_service.py:1880`
+- 来源：`primer3/web/services/genome_service.py:2770`
 
 ### `primer3/web/services/job_service.py`
 
@@ -334,7 +341,7 @@ _Safe discovery of local reference and template files._
 def catalog_local_data(directory: str | None = None) -> dict
 ```
 
-- 来源：`primer3/web/services/local_data_service.py:48`
+- 来源：`primer3/web/services/local_data_service.py:49`
 
 ### `primer3/web/services/methylation_service.py`
 
@@ -377,13 +384,13 @@ _Outward amplification on a circular template (deletion PCR / linearisation)._
 
 #### class `OutwardDesignError` (RuntimeError)
 
-- 来源：`primer3/web/services/outward_design_service.py:86`
+- 来源：`primer3/web/services/outward_design_service.py:61`
 - 说明：Primer3 could not produce a pair within the declared windows.
 
 #### class `OutwardDesignService`
 
-- 来源：`primer3/web/services/outward_design_service.py:121`
-- `def design(self, request: OutwardDesignRequest) -> OutwardDesignResponse` — 来源 `primer3/web/services/outward_design_service.py:171`
+- 来源：`primer3/web/services/outward_design_service.py:96`
+- `def design(self, request: OutwardDesignRequest, job = None) -> OutwardDesignResponse` — 来源 `primer3/web/services/outward_design_service.py:182`
 
 ### `primer3/web/services/preset_service.py`
 
@@ -516,14 +523,14 @@ _Codon and synthesis optimisation: protein to DNA, or a CDS rewritten._
 
 #### class `SynthesisEngineUnavailableError` (RuntimeError)
 
-- 来源：`primer3/web/services/synthesis_service.py:61`
+- 来源：`primer3/web/services/synthesis_service.py:100`
 - 说明：The solver is not installed, or the pinned codon table is missing.
 
 ```python
 def codon_table_snapshot() -> tuple[dict[str, dict[str, float]], str, str]
 ```
 
-- 来源：`primer3/web/services/synthesis_service.py:96`
+- 来源：`primer3/web/services/synthesis_service.py:135`
 - 说明：Return the locked table, its id and its hash.
 - 可能抛出：`SynthesisEngineUnavailableError`
 
@@ -531,15 +538,16 @@ def codon_table_snapshot() -> tuple[dict[str, dict[str, float]], str, str]
 def translate(dna: str) -> str
 ```
 
-- 来源：`primer3/web/services/synthesis_service.py:118`
+- 来源：`primer3/web/services/synthesis_service.py:162`
 - 说明：Translate with the standard code, refusing anything ambiguous.
 - 可能抛出：`SynthesisEngineUnavailableError`, `ValueError`
 
 #### class `SynthesisService`
 
-- 来源：`primer3/web/services/synthesis_service.py:212`
+- 来源：`primer3/web/services/synthesis_service.py:256`
 - 说明：Optimise a protein or CDS and re-check the result independently.
-- `def optimize(self, request: SynthesisRequest, job = None) -> SynthesisReport` — 来源 `primer3/web/services/synthesis_service.py:304`
+- `def optimize(self, request: SynthesisRequest, job = None, timeout_seconds: float | None = None) -> SynthesisReport` — 来源 `primer3/web/services/synthesis_service.py:348`
+- `def save_derived_template(self, *, job: dict[str, Any], name: str) -> dict[str, Any]` — 来源 `primer3/web/services/synthesis_service.py:470`
 
 ### `primer3/web/services/thermo_service.py`
 
@@ -615,7 +623,7 @@ Design an outward-facing pair on one circular template.
 | `product_size_range` | `str` | `''` | `max_length=64` |
 | `extra_args` | `dict[str, str]` | `factory(dict)` | `—` |
 
-#### `OriginalSegment` — 来源 `primer3/web/schemas/cloning.py:160`
+#### `OriginalSegment` — 来源 `primer3/web/schemas/cloning.py:176`
 
 One half-open interval of the original circular molecule.
 
@@ -625,7 +633,7 @@ One half-open interval of the original circular molecule.
 | `end` | `int` | `—` | `—` |
 | `length` | `int` | `—` | `—` |
 
-#### `OutwardPrimer` — 来源 `primer3/web/schemas/cloning.py:168`
+#### `OutwardPrimer` — 来源 `primer3/web/schemas/cloning.py:184`
 
 One oligo, reported both on the backbone and on the original circle.
 
@@ -641,7 +649,7 @@ One oligo, reported both on the backbone and on the original circle.
 | `gc_percent` | `float` | `0.0` | `—` |
 | `tm` | `float` | `0.0` | `—` |
 
-#### `OutwardPair` — 来源 `primer3/web/schemas/cloning.py:184`
+#### `OutwardPair` — 来源 `primer3/web/schemas/cloning.py:200`
 
 One outward-facing pair and the stretch it actually amplifies.
 
@@ -655,7 +663,7 @@ One outward-facing pair and the stretch it actually amplifies.
 | `retained_length` | `int` | `—` | `—` |
 | `covers_whole_backbone` | `bool` | `—` | `—` |
 
-#### `OutwardTransformation` — 来源 `primer3/web/schemas/cloning.py:198`
+#### `OutwardTransformation` — 来源 `primer3/web/schemas/cloning.py:214`
 
 What the circle was turned into before Primer3 saw it.
 
@@ -669,7 +677,7 @@ What the circle was turned into before Primer3 saw it.
 | `deleted_start` | `int` | `—` | `—` |
 | `deleted_end` | `int` | `—` | `—` |
 
-#### `OutwardDesignResponse` — 来源 `primer3/web/schemas/cloning.py:210`
+#### `OutwardDesignResponse` — 来源 `primer3/web/schemas/cloning.py:226`
 
 | 字段 | 类型 | 默认 | 约束 |
 |---|---|---|---|
@@ -802,7 +810,7 @@ Request body for POST /api/v1/design.
 | `global_args` | `dict[str, Any]` | `factory(dict)` | `—` |
 | `strict_bases_only` | `bool` | `True` | `—` |
 
-#### `ThermoResult` — 来源 `primer3/web/schemas/design.py:165`
+#### `ThermoResult` — 来源 `primer3/web/schemas/design.py:180`
 
 Thermodynamic analysis result for a single primer.
 
@@ -817,7 +825,7 @@ Thermodynamic analysis result for a single primer.
 | `hairpin_risk` | `str` | `'pass'` | `—` |
 | `homodimer_risk` | `str` | `'pass'` | `—` |
 
-#### `PairThermoResult` — 来源 `primer3/web/schemas/design.py:177`
+#### `PairThermoResult` — 来源 `primer3/web/schemas/design.py:192`
 
 Thermodynamic analysis for a primer pair.
 
@@ -831,7 +839,7 @@ Thermodynamic analysis for a primer pair.
 | `end_stability_left` | `float | None` | `None` | `—` |
 | `end_stability_right` | `float | None` | `None` | `—` |
 
-#### `PrimerPair` — 来源 `primer3/web/schemas/design.py:188`
+#### `PrimerPair` — 来源 `primer3/web/schemas/design.py:203`
 
 A single primer pair result.
 
@@ -907,7 +915,7 @@ A single primer pair result.
 | `bowtie` | `dict[str, Any] | None` | `None` | `—` |
 | `specificity` | `dict[str, Any] | None` | `None` | `—` |
 
-#### `DesignMetrics` — 来源 `primer3/web/schemas/design.py:272`
+#### `DesignMetrics` — 来源 `primer3/web/schemas/design.py:287`
 
 Metrics about the design run.
 
@@ -919,7 +927,7 @@ Metrics about the design run.
 | `n_count` | `int` | `0` | `—` |
 | `engine` | `str` | `'bindings'` | `—` |
 
-#### `PrimerDesignResponse` — 来源 `primer3/web/schemas/design.py:281`
+#### `PrimerDesignResponse` — 来源 `primer3/web/schemas/design.py:296`
 
 Response from POST /api/v1/design.
 
@@ -974,7 +982,7 @@ Response from POST /api/v1/design.
 | `engine` | `dict[str, Any] | None` | `None` | `—` |
 | `message` | `str | None` | `None` | `—` |
 
-#### `NoPrimersResponse` — 来源 `primer3/web/schemas/design.py:333`
+#### `NoPrimersResponse` — 来源 `primer3/web/schemas/design.py:348`
 
 Response when no primers are found.
 
@@ -1085,7 +1093,24 @@ Whole-selection type counts for a genome/seqid/track.
 |---|---|---|---|
 | `name` | `str` | `—` | `min_length=1, max_length=200` |
 
-#### `SequenceTemplateCreateRequest` — 来源 `primer3/web/schemas/genome.py:105`
+#### `GeneCdsRequest` — 来源 `primer3/web/schemas/genome.py:105`
+
+精确匹配注释 ID；默认选最长 CDS，不猜测基因别名。
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `gene_id` | `str` | `—` | `min_length=1, max_length=256, pattern='^\\S+$'` |
+| `transcript_id` | `str | None` | `None` | `min_length=1, max_length=256, pattern='^\\S+$'` |
+
+#### `GeneCdsJobResponse` — 来源 `primer3/web/schemas/genome.py:113`
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `genome_id` | `str` | `—` | `—` |
+| `job_id` | `str` | `—` | `—` |
+| `status` | `str` | `—` | `—` |
+
+#### `SequenceTemplateCreateRequest` — 来源 `primer3/web/schemas/genome.py:119`
 
 Paste a template sequence and save it as a reusable genome/template.
 
@@ -1094,7 +1119,7 @@ Paste a template sequence and save it as a reusable genome/template.
 | `name` | `str` | `—` | `min_length=1, max_length=200` |
 | `sequence` | `str` | `—` | `min_length=1, max_length=MAX_REQUEST_SEQUENCE_LENGTH` |
 
-#### `FastaSequence` — 来源 `primer3/web/schemas/genome.py:116`
+#### `FastaSequence` — 来源 `primer3/web/schemas/genome.py:130`
 
 | 字段 | 类型 | 默认 | 约束 |
 |---|---|---|---|
@@ -1103,7 +1128,7 @@ Paste a template sequence and save it as a reusable genome/template.
 | `length` | `int` | `—` | `—` |
 | `offset` | `int` | `—` | `—` |
 
-#### `CdsFeature` — 来源 `primer3/web/schemas/genome.py:123`
+#### `CdsFeature` — 来源 `primer3/web/schemas/genome.py:137`
 
 | 字段 | 类型 | 默认 | 约束 |
 |---|---|---|---|
@@ -1119,7 +1144,7 @@ Paste a template sequence and save it as a reusable genome/template.
 | `source` | `str` | `'orf'` | `—` |
 | `attributes` | `dict[str, str]` | `factory(dict)` | `—` |
 
-#### `PromoterDesignRequest` — 来源 `primer3/web/schemas/genome.py:137`
+#### `PromoterDesignRequest` — 来源 `primer3/web/schemas/genome.py:151`
 
 | 字段 | 类型 | 默认 | 约束 |
 |---|---|---|---|
@@ -1133,7 +1158,7 @@ Paste a template sequence and save it as a reusable genome/template.
 | `downstream` | `int` | `200` | `ge=0, le=5000` |
 | `design_params` | `dict[str, Any]` | `factory(dict)` | `—` |
 
-#### `PromoterRegionResult` — 来源 `primer3/web/schemas/genome.py:149`
+#### `PromoterRegionResult` — 来源 `primer3/web/schemas/genome.py:163`
 
 ``promoter_region`` block of a promoter-design result.
 
@@ -1154,7 +1179,7 @@ Paste a template sequence and save it as a reusable genome/template.
 | `coordinate_system` | `str | None` | `None` | `—` |
 | `interval_semantics` | `str | None` | `None` | `—` |
 
-#### `PromoterCdsResult` — 来源 `primer3/web/schemas/genome.py:173`
+#### `PromoterCdsResult` — 来源 `primer3/web/schemas/genome.py:187`
 
 ``cds`` block of a promoter-design result; chromosome 1-based inclusive.
 
@@ -1168,7 +1193,7 @@ Paste a template sequence and save it as a reusable genome/template.
 | `coordinate_system` | `str | None` | `None` | `—` |
 | `interval_semantics` | `str | None` | `None` | `—` |
 
-#### `PromoterDesignResult` — 来源 `primer3/web/schemas/genome.py:186`
+#### `PromoterDesignResult` — 来源 `primer3/web/schemas/genome.py:200`
 
 Result payload of a ``promoter_design`` job (read via ``GET /jobs/{id}``).
 
@@ -1184,7 +1209,7 @@ Result payload of a ``promoter_design`` job (read via ``GET /jobs/{id}``).
 | `warnings` | `list[str]` | `factory(list)` | `—` |
 | `raw` | `Any` | `None` | `—` |
 
-#### `GenomeFeatureQuery` — 来源 `primer3/web/schemas/genome.py:207`
+#### `GenomeFeatureQuery` — 来源 `primer3/web/schemas/genome.py:221`
 
 | 字段 | 类型 | 默认 | 约束 |
 |---|---|---|---|
@@ -1198,7 +1223,7 @@ Result payload of a ``promoter_design`` job (read via ``GET /jobs/{id}``).
 | `page` | `int` | `1` | `—` |
 | `page_size` | `int` | `50` | `—` |
 
-#### `LocalSpecificityRequest` — 来源 `primer3/web/schemas/genome.py:219`
+#### `LocalSpecificityRequest` — 来源 `primer3/web/schemas/genome.py:233`
 
 | 字段 | 类型 | 默认 | 约束 |
 |---|---|---|---|
@@ -1212,7 +1237,7 @@ Result payload of a ``promoter_design`` job (read via ``GET /jobs/{id}``).
 
 #### `JobType` — 来源 `primer3/web/schemas/jobs.py:21`
 
-#### `JobProgress` — 来源 `primer3/web/schemas/jobs.py:33`
+#### `JobProgress` — 来源 `primer3/web/schemas/jobs.py:35`
 
 Job progress information.
 
@@ -1224,7 +1249,7 @@ Job progress information.
 | `items_processed` | `int` | `0` | `—` |
 | `items_total` | `int` | `0` | `—` |
 
-#### `JobInfo` — 来源 `primer3/web/schemas/jobs.py:42`
+#### `JobInfo` — 来源 `primer3/web/schemas/jobs.py:44`
 
 Job metadata.
 
@@ -1239,11 +1264,12 @@ Job metadata.
 | `completed_at` | `datetime | None` | `None` | `—` |
 | `result` | `Any` | `None` | `—` |
 | `error` | `str | None` | `None` | `—` |
+| `error_code` | `str | None` | `None` | `—` |
 | `metadata` | `dict[str, Any]` | `factory(dict)` | `—` |
 | `resource_class` | `str` | `'cpu'` | `—` |
 | `queue_position` | `int | None` | `None` | `—` |
 
-#### `JobHistorySummary` — 来源 `primer3/web/schemas/jobs.py:58`
+#### `JobHistorySummary` — 来源 `primer3/web/schemas/jobs.py:64`
 
 Bounded projection returned by the default history-list endpoint.
 
@@ -1265,14 +1291,14 @@ Bounded projection returned by the default history-list endpoint.
 | `resource_class` | `str` | `'cpu'` | `—` |
 | `queue_position` | `int | None` | `None` | `—` |
 
-#### `JobCreatedResponse` — 来源 `primer3/web/schemas/jobs.py:77`
+#### `JobCreatedResponse` — 来源 `primer3/web/schemas/jobs.py:83`
 
 | 字段 | 类型 | 默认 | 约束 |
 |---|---|---|---|
 | `job_id` | `str` | `—` | `—` |
 | `status` | `JobStatus` | `—` | `—` |
 
-#### `CancelJobResponse` — 来源 `primer3/web/schemas/jobs.py:82`
+#### `CancelJobResponse` — 来源 `primer3/web/schemas/jobs.py:88`
 
 | 字段 | 类型 | 默认 | 约束 |
 |---|---|---|---|
@@ -1409,9 +1435,9 @@ Group of related parameters.
 
 ### `primer3/web/schemas/specificity.py`
 
-#### `_BoundedSpecificityPairsModel` — 来源 `primer3/web/schemas/specificity.py:54`
+#### `_BoundedSpecificityPairsModel` — 来源 `primer3/web/schemas/specificity.py:76`
 
-#### `BowtieSpecificityRequest` — 来源 `primer3/web/schemas/specificity.py:61`
+#### `BowtieSpecificityRequest` — 来源 `primer3/web/schemas/specificity.py:83`
 
 Bowtie 1 mismatch scoring request.
 
@@ -1426,7 +1452,7 @@ Bowtie 1 mismatch scoring request.
 | `site_limit` | `int` | `100` | `ge=1, le=100` |
 | `max_amplicon_length` | `int` | `2000` | `ge=1, le=100000` |
 
-#### `LegacyGenomeSpecificityRequest` — 来源 `primer3/web/schemas/specificity.py:74`
+#### `LegacyGenomeSpecificityRequest` — 来源 `primer3/web/schemas/specificity.py:96`
 
 Bounded form-compatible payload for the legacy local-scan endpoint.
 
@@ -1436,7 +1462,7 @@ Bounded form-compatible payload for the legacy local-scan endpoint.
 | `pairs` | `list[dict[str, Any]]` | `—` | `min_length=1, max_length=200` |
 | `max_mismatches` | `int` | `0` | `ge=0, le=5` |
 
-#### `BlastSpecificityRequest` — 来源 `primer3/web/schemas/specificity.py:82`
+#### `BlastSpecificityRequest` — 来源 `primer3/web/schemas/specificity.py:104`
 
 Primer-BLAST-style genome specificity request.
 
@@ -1557,6 +1583,24 @@ One codon that differs between the baseline and the product.
 | `genetic_code` | `str` | `—` | `—` |
 | `seed` | `int | None` | `—` | `—` |
 
+#### `SynthesisTemplateRequest` — 来源 `primer3/web/schemas/synthesis.py:221`
+
+Display name for the derived library entry.
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `name` | `str` | `—` | `min_length=1, max_length=200` |
+
+#### `SynthesisTemplateResponse` — 来源 `primer3/web/schemas/synthesis.py:230`
+
+| 字段 | 类型 | 默认 | 约束 |
+|---|---|---|---|
+| `genome_id` | `str` | `—` | `—` |
+| `name` | `str` | `—` | `—` |
+| `parent_sha256` | `str` | `—` | `—` |
+| `source_job_id` | `str` | `—` | `—` |
+| `optimized_sha256` | `str` | `—` | `—` |
+
 ### `primer3/web/schemas/thermo.py`
 
 #### `ThermoConditions` — 来源 `primer3/web/schemas/thermo.py:15`
@@ -1641,23 +1685,27 @@ JSON-ready thermodynamics response; fields are optional for unavailable engines.
 | `job_progress_persist_interval` | `float` | `0.25` | `primer3/web/settings.py:274` |
 | `cleanup_interval_seconds` | `float` | `3600.0` | `primer3/web/settings.py:278` |
 | `bowtie_window_cache_limit` | `int` | `64` | `primer3/web/settings.py:280` |
-| `primer3_core_path` | `str | None` | `None` | `primer3/web/settings.py:335` |
-| `bowtie_bin` | `str | None` | `None` | `primer3/web/settings.py:339` |
-| `bowtie_build` | `str | None` | `None` | `primer3/web/settings.py:340` |
-| `bowtie_build_timeout_seconds` | `int` | `4 * 60 * 60` | `primer3/web/settings.py:343` |
-| `bowtie_build_threads` | `int` | `4` | `primer3/web/settings.py:346` |
-| `fasta_indexer` | `str` | `'auto'` | `primer3/web/settings.py:349` |
-| `samtools_bin` | `str | None` | `None` | `primer3/web/settings.py:350` |
-| `seqkit_bin` | `str | None` | `None` | `primer3/web/settings.py:351` |
-| `blastn_bin` | `str | None` | `None` | `primer3/web/settings.py:357` |
-| `makeblastdb_bin` | `str | None` | `None` | `primer3/web/settings.py:361` |
-| `use_bindings` | `bool` | `True` | `primer3/web/settings.py:362` |
-| `open_browser` | `bool` | `True` | `primer3/web/settings.py:365` |
-| `thermo_cache_size` | `int` | `10000` | `primer3/web/settings.py:370` |
-| `upload_ttl_hours` | `int` | `72` | `primer3/web/settings.py:377` |
-| `job_ttl_hours` | `int` | `168` | `primer3/web/settings.py:378` |
-| `job_history_max_records` | `int` | `500` | `primer3/web/settings.py:379` |
-| `job_history_inline_result_bytes` | `int` | `64 * 1024` | `primer3/web/settings.py:380` |
+| `index_cache_ttl_seconds` | `float` | `30.0` | `primer3/web/settings.py:285` |
+| `feature_cache_max_mb` | `int` | `512` | `primer3/web/settings.py:292` |
+| `gene_cds_max_in_memory_cds_rows` | `int` | `500000` | `primer3/web/settings.py:301` |
+| `primer3_core_path` | `str | None` | `None` | `primer3/web/settings.py:366` |
+| `bowtie_bin` | `str | None` | `None` | `primer3/web/settings.py:370` |
+| `bowtie_build` | `str | None` | `None` | `primer3/web/settings.py:371` |
+| `bowtie_build_timeout_seconds` | `int` | `4 * 60 * 60` | `primer3/web/settings.py:374` |
+| `bowtie_build_threads` | `int` | `4` | `primer3/web/settings.py:377` |
+| `synthesis_timeout_seconds` | `float` | `300.0` | `primer3/web/settings.py:384` |
+| `fasta_indexer` | `str` | `'auto'` | `primer3/web/settings.py:387` |
+| `samtools_bin` | `str | None` | `None` | `primer3/web/settings.py:388` |
+| `seqkit_bin` | `str | None` | `None` | `primer3/web/settings.py:389` |
+| `blastn_bin` | `str | None` | `None` | `primer3/web/settings.py:395` |
+| `makeblastdb_bin` | `str | None` | `None` | `primer3/web/settings.py:399` |
+| `use_bindings` | `bool` | `True` | `primer3/web/settings.py:400` |
+| `open_browser` | `bool` | `True` | `primer3/web/settings.py:403` |
+| `thermo_cache_size` | `int` | `10000` | `primer3/web/settings.py:408` |
+| `upload_ttl_hours` | `int` | `72` | `primer3/web/settings.py:415` |
+| `job_ttl_hours` | `int` | `168` | `primer3/web/settings.py:416` |
+| `job_history_max_records` | `int` | `500` | `primer3/web/settings.py:417` |
+| `job_history_inline_result_bytes` | `int` | `64 * 1024` | `primer3/web/settings.py:418` |
 
 ## 资料来源
 

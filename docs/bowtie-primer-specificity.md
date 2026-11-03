@@ -30,7 +30,7 @@
 - 3′ seed 目前作为补充证据字段：记录最后 5 bp 的错配数和是否完全匹配，不改变固定主分数。
 - on_target/off_target 只有在提供预期坐标时才判定；只有序列而没有目标坐标的手动扫描显示 unclassified 或 size_match。
 - 自动设计的特异性分数只使用全基因组 BLAST 报告；Bowtie 的 pair score、目标分类和窗口规则仍可作为单独证据查看，但不参与自动设计评分或候选资格判断。BLAST 特异性分数是排序启发式，不是 PCR 成功概率校准。
-- 自动设计仍可在持久化后台 worker 中同时运行 Bowtie 1 与 BLAST；报告完成后按 BLAST 特异性分数更新候选顺序。显式的 10 KB 窗口接口仍保留给手动/兼容场景，但不会替代 BLAST 评分。
+- 自动设计在请求了全基因组筛查（`screen_specificity=true`）且显式设置 `bowtie_enabled=true` 时，才在持久化后台 worker 中同时运行 Bowtie 1 与 BLAST；报告完成后按 BLAST 特异性分数更新候选顺序。显式的 10 KB 窗口接口仍保留给手动/兼容场景，但不会替代 BLAST 评分。
 - 产物数量达到 site_limit 时，命中列表是上限截断的；导出中应结合 amplicon_count 和范围解读。
 
 ## 可复现案例

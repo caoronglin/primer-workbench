@@ -81,6 +81,18 @@ def design_primers(request: PrimerDesignRequest):
                 "specificity_engine": "Bowtie 1",
                 "specificity_message": "Legacy Bowtie 10 KB specificity scoring completed during design.",
             }
+        elif not request.screen_specificity:
+            # `screen_specificity` is the single opt-in for whole-genome
+            # verification. `bowtie_enabled` only adds Bowtie evidence to a
+            # screening the caller already asked for; it must never start one.
+            # A disabled screening reports "not_requested" rather than any
+            # verdict, so missing evidence can never read as a pass.
+            specificity = {
+                "specificity_status": "not_requested",
+                "specificity_message": "Whole-genome specificity screening was not requested.",
+                "blast_status": "not_requested",
+                "bowtie_status": "not_requested",
+            }
         elif request.bowtie_enabled:
             specificity = queue_automatic_specificity(
                 executor=executor,

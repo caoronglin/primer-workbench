@@ -41,8 +41,9 @@ def test_documented_design_defaults_match_live_schema():
     assert fields["num_return"].default == 3
 
 
-def test_api_contract_preserves_known_gap_as_open():
+def test_api_contract_records_the_closed_screening_gap():
+    """The S0/P0 gap is implemented, so the contract must state the new rule."""
     text = CONTRACT.read_text(encoding="utf-8")
-    assert "S0/P0" in text
-    assert "未用该字段控制任务排队" in text
+    assert "未用该字段控制任务排队" not in text
+    assert "唯一开关" in text
     assert "≠ 完整 BLAST 成功" in text

@@ -107,7 +107,7 @@ SeqKit 很适合 FASTA/Q 清理、统计、抽取和 faidx，但它不是短引�
 
 BLAST+ 可通过 PRIMER_BLASTN_BIN/PRIMER_MAKEBLASTDB_BIN 配置；运行时优先查找 bin/blast/ 下的 staged executable，其次使用系统 PATH、用户数据缓存或 bin/blast/ 下的官方 archive。发布脚本由 scripts/prepare_tools.py 统一下载/校验 host-platform archive，PyInstaller/Docker/portable carrier 共用这套目录。SeqKit 不参与该流程。
 
-设计请求选择已索引基因组后，默认由持久化 worker 在后台执行全基因组 BLAST；只有 API 显式设置 `bowtie_enabled=true` 时才同时采集 Bowtie 独立证据。候选评分只采用 BLAST 特异性报告。Bowtie 报告可以展示和导出，但不改变特异性分数、验证状态或候选资格。坐标字段用于目标注释、显式区间审计和独立的 10 KB 上下文图，不再在设计请求内同步运行窗口级 mismatch scoring。
+设计请求需显式设置 `screen_specificity=true`（默认 `false`）才由持久化 worker 在后台执行全基因组 BLAST；`bowtie_enabled=true` 只在该筛查已被请求时额外采集 Bowtie 独立证据，不能自行启动筛查。候选评分只采用 BLAST 特异性报告。Bowtie 报告可以展示和导出，但不改变特异性分数、验证状态或候选资格。坐标字段用于目标注释、显式区间审计和独立的 10 KB 上下文图，不再在设计请求内同步运行窗口级 mismatch scoring。
 
 ## 5. Primer3 内置能力
 

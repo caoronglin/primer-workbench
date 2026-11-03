@@ -291,7 +291,7 @@ const DESIGN_DRAFT_DEFAULTS = {
   coordinate_upstream: 500, coordinate_downstream: 500, task_mode: "pick_pcr_primers", primer_type: "pair",
   num_return: 3, primer_size: "18-20-27", primer_tm: "56-60-64", primer_gc: "30-70", product_size: "80-400",
   included_regions: "", target_regions: "", excluded_regions: "", auto_optimize: false, explain_results: false,
-  screen_specificity: false, specificity_max_mismatches: 0, specificity_prefilter_min_primer3_score: 60, specificity_prefilter_min_validation_score: 60,
+  screen_specificity: false, specificity_max_mismatches: 2, specificity_prefilter_min_primer3_score: 60, specificity_prefilter_min_validation_score: 60,
   specificity_candidate_multiplier: 10, specificity_candidate_cap: 200, boundary_protection: false, prefer_terminal_gc: false, global_args: {},
 }
 
@@ -1848,9 +1848,9 @@ export default function PrimerDesignPage({ initialSequence = "", onSequenceChang
                     <Controller
                       control={control}
                       name="screen_specificity"
-                      render={({ field }) => <Switch id="design-screen-specificity" checked={Boolean(selectedGenome?.indexed) || !!field.value} disabled={Boolean(selectedGenome?.indexed)} onCheckedChange={field.onChange} />}
+                      render={({ field }) => <Switch id="design-screen-specificity" checked={!!field.value} onCheckedChange={field.onChange} />}
                     />
-                    {(watch("screen_specificity") || selectedGenome?.indexed) && (
+                    {watch("screen_specificity") && (
                       <>
                         <Input type="number" min={0} max={5} {...register("specificity_max_mismatches")} aria-label={t("design.maxMismatches")} />
                         <details className="group rounded-md border border-primary/15 bg-primary/5 text-xs leading-relaxed">

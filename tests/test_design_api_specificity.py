@@ -54,7 +54,10 @@ def test_design_queues_combined_whole_genome_specificity_after_legacy_window_res
     monkeypatch.setattr(design_api, "queue_automatic_specificity", queue_whole_genome)
     monkeypatch.setattr(design_api, "queue_automatic_blast", unexpected_blast)
 
-    response = client.post("/api/v1/design", json={"sequence": "ACGT" * 100, "bowtie_enabled": True})
+    response = client.post(
+        "/api/v1/design",
+        json={"sequence": "ACGT" * 100, "screen_specificity": True, "bowtie_enabled": True},
+    )
 
     assert response.status_code == 200
     body = response.json()
@@ -70,7 +73,75 @@ def test_design_queues_combined_whole_genome_specificity_after_legacy_window_res
     assert body["specificity_job_id"] == "bowtie-job-test"
 
 
-def test_design_queues_only_blast_by_default(client, monkeypatch):
+@pytest.mark.parametrize(
+    "payload, expected_queue",
+    [
+        ({}, None),
+        ({"screen_specificity": False}, None),
+        ({"bowtie_enabled": True}, None),
+        ({"screen_specificity": False, "bowtie_enabled": True}, None),
+        ({"screen_specificity": True}, "blast"),
+        ({"screen_specificity": True, "bowtie_enabled": True}, "both"),
+    ],
+)
+def test_whole_genome_screening_requires_explicit_opt_in(client, monkeypatch, payload, expected_queue):
+    """`screen_specificity` is the single opt-in for whole-genome verification.
+
+    `bowtie_enabled` only adds Bowtie evidence to a screening the caller asked
+    for; it must never start a screening the caller did not.
+    """
+    monkeypatch.setattr(design_api, "get_design_service", lambda: _FakeDesignService())
+    monkeypatch.setattr(design_api, "get_executor", lambda: _FakeExecutor())
+    queued = {}
+
+    def queue_blast(**kwargs):
+        queued["engine"] = "blast"
+        queued.update(kwargs)
+        return {
+            "specificity_job_id": "blast-job-test",
+            "specificity_engine": "NCBI BLAST+",
+            "specificity_status": "pending",
+            "blast_status": "pending",
+            "blast_scope": "whole_genome",
+        }
+
+    def queue_both(**kwargs):
+        queued["engine"] = "both"
+        queued.update(kwargs)
+        return {
+            "specificity_job_id": "bowtie-job-test",
+            "specificity_engine": "Bowtie 1 + NCBI BLAST+",
+            "specificity_status": "pending",
+            "bowtie_status": "pending",
+            "bowtie_scope": "whole_genome",
+            "blast_status": "pending",
+            "blast_scope": "whole_genome",
+        }
+
+    monkeypatch.setattr(design_api, "queue_automatic_blast", queue_blast)
+    monkeypatch.setattr(design_api, "queue_automatic_specificity", queue_both)
+
+    response = client.post("/api/v1/design", json={"sequence": "ACGT" * 100, **payload})
+
+    assert response.status_code == 200
+    body = response.json()
+    if expected_queue is None:
+        # Nothing was queued, so the response must not claim screening evidence.
+        assert queued == {}
+        assert body["specificity_status"] == "not_requested"
+        assert body.get("specificity_job_id") is None
+        assert body["blast_status"] == "not_requested"
+        assert body["bowtie_status"] == "not_requested"
+        return
+    assert queued["engine"] == expected_queue
+    assert queued["design_job_id"] == "design-job-test"
+    assert body["specificity_job_id"] == (
+        "blast-job-test" if expected_queue == "blast" else "bowtie-job-test"
+    )
+    assert body["blast_status"] == "pending"
+
+
+def test_design_queues_only_blast_when_screening_is_opted_in(client, monkeypatch):
     monkeypatch.setattr(design_api, "get_design_service", lambda: _FakeDesignService())
     monkeypatch.setattr(design_api, "get_executor", lambda: _FakeExecutor())
     queued = {}
@@ -88,7 +159,7 @@ def test_design_queues_only_blast_by_default(client, monkeypatch):
     monkeypatch.setattr(design_api, "queue_automatic_blast", queue_blast)
     monkeypatch.setattr(design_api, "queue_automatic_specificity", lambda **_kwargs: pytest.fail("Bowtie was queued by default"))
 
-    response = client.post("/api/v1/design", json={"sequence": "ACGT" * 100})
+    response = client.post("/api/v1/design", json={"sequence": "ACGT" * 100, "screen_specificity": True})
 
     assert response.status_code == 200
     body = response.json()

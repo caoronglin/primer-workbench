@@ -70,7 +70,14 @@ class PrimerDesignRequest(BaseModel):
             "selected candidates, and the raw pool can exceed 700 KB per response."
         ),
     )
-    screen_specificity: bool = False
+    screen_specificity: bool = Field(
+        default=False,
+        description=(
+            "Opt in to whole-genome specificity verification. Disabled means no "
+            "whole-genome BLAST/Bowtie job is queued; `bowtie_enabled` only adds "
+            "Bowtie evidence to a screening that was already requested."
+        ),
+    )
     specificity_max_mismatches: int = Field(default=2, ge=0, le=5)
     specificity_prefilter_min_primer3_score: float = Field(
         default=60.0, ge=0.0, le=100.0,

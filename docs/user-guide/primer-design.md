@@ -4,7 +4,7 @@
 
 Open **Help & Guide** (使用帮助) from the sidebar or top-bar help icon (`#/usage`). The bilingual guide covers four-step onboarding, searchable workflows, computational versus experimental evidence, coordinate conversion, and troubleshooting.
 
-Genome-wide `screen_specificity` is **off by default**; choosing a genome alone does not prove specificity. Enable it deliberately and inspect complete BLAST evidence before drawing a reference-scoped conclusion.
+Genome-wide `screen_specificity` is **off by default**; choosing a genome alone neither enables screening nor proves specificity. Enable it deliberately and inspect complete BLAST evidence before drawing a reference-scoped conclusion. While it stays off, the design result is marked as not screened rather than as a verified pass.
 
 ## Quick Start
 

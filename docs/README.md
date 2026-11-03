@@ -1,5 +1,7 @@
 # 文档索引
 
+> 2026-11-03：[S0 契约止血——全基因组特异性筛查改为显式 opt-in](optimization/2026-11-03-s0-screening-contract.md)。`screen_specificity` 成为单设计全基因组筛查的唯一开关：默认 `false` 不再排队 BLAST/Bowtie，`bowtie_enabled` 只补充已请求的筛查；前端开关不再因已索引参考被强制点亮/禁用，请求值与界面一致；错配预算前端对齐 API 的 `2`（披露：报告更多潜在脱靶、计算量上升）。后端定向 24 passed；前端 lint/Vitest/build 以本次 HEAD 的远端 runner 为准；真实浏览器与真实 BLAST 全链路未验证。
+
 > 2026-11-02：[任务提交等待与退避](optimization/2026-11-02-job-submit-retry-after.md)：批处理与外向引物两个入口接入 Retry-After，支持HTTP日期解析与服务端时钟；新功能已通过远端663项前端全量回归，其余任务入口仍开放。
 
 > 2026-11-02：[Node 26 LTS 与远端构建交付](optimization/2026-11-02-node26-frontend-ci.md)：运行时入口统一 26.13.0、手机端上传入口和远端前端产物留存已实施；首轮 Node 26.13.0 远端前端638测试/lint/build/预算通过，43文件产物已下载；第二轮后端/wheel/docker通过，前端663测试通过；最新编译资源下载同步，最终对账与便携包待重跑。

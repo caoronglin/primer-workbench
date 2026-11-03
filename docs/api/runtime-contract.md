@@ -1,7 +1,7 @@
 # D509 v3.9.0 API / frontend boundary contract
 
 - 日期：2026-10-09
-- 状态：当前源码契约核对；S0 已知不一致项保留待修复
+- 状态：S0 排队契约已实施（单设计全基因组筛查需显式 `screen_specificity=true`）；UI/API 错配预算默认已对齐
 - 核对提交：`main@d68bf24558dc74781a713f87217354d68ef6c331`
 - 权威顺序：正在运行的 `/openapi.json`（若启用） → 当前源代码和 Pydantic schema → 本文 → 历史文档。
 - 不新增一套接口描述语言或 API 代理；采用现有 FastAPI 自动 OpenAPI 与仓库中的 AST 参考。
@@ -36,12 +36,12 @@
 ```
 
 - `sequence`：必须满足 Pydantic 的 10 bp 下限及统一的最大长度。`num_return`：1–100。
-- `screen_specificity` 模型默认 `false`；**当前 `api/v1/design.py` 未用该字段控制任务排队**。选择已索引 `genome_id` 且有配对候选时仍可自动加入 BLAST/Bowtie，不能把“默认关闭”当现有运行保证。归类为 S0/P0；在修复后同步 UI/API/文档并增加 opt-out 测试。
-- `specificity_max_mismatches`：API 默认 `2`（0–5），单设计前端当前初始 `0`，用户从 UI 提交时会显式传值。切勿未经科学评估将两者默认静默统一。
+- `screen_specificity` 模型默认 `false`，且是单设计全基因组筛查的**唯一开关**：`api/v1/design.py` 仅在该字段为 `true` 时才排队 BLAST（`bowtie_enabled=true` 时为 BLAST+Bowtie）。默认 `false` 时不排队任何全基因组任务，响应为 `specificity_status="not_requested"`、`blast_status="not_requested"`、`bowtie_status="not_requested"`；`bowtie_enabled` 只能为已请求的筛查补充 Bowtie 证据，不能自行启动筛查。显式的旧 10 KB 同步窗口模式（`bowtie_window_scoring=true`）不受影响。
+- `specificity_max_mismatches`：API 与单设计前端默认均为 `2`（0–5）。此前前端初始 `0` 会退化为精确 k-mer 搜索，使 1–2 错配的真实脱靶零召回；按 [精度计划](optimization/full-stack-accuracy-plan.md) 的既定结论对齐为 `2`。影响与代价：允许更多错配会报告更多潜在脱靶（召回更高、误判“唯一”更少），同时 BLAST 命中与计算量上升；不改 Primer3 打分、Tm 或 3′ 规则。批量页仍沿用其自身 `0` 默认，属独立待决项。
 - `bowtie_enabled`：API 默认 `false`；Bowtie 是独立辅助，不得决定权威评分。`bowtie_window_scoring` 为明确的旧 10 KB 模式，与全基因组范围不可混称。
 - `included_regions` / `target_regions` / `excluded_regions` 是 `[{start,length}]`，模板内 **0-based，半开**；参考文件 GFF3/GTF 为 1-based 闭区间，BED 为 0-based 半开；`coordinate_position` / `coordinate_start` / `coordinate_end` 是 1-based 基因组坐标，`coordinate_offset` 为 0-based。
 - 结构化设计不允许通过 `global_args.PRIMER_FIRST_BASE_INDEX` 改成非零；Primer3 手册的底层参数不等同于 D509 结构化 API 的放行范围。
-- 设计响应包含 `pairs`、`pair_count`、`job_id`、`specificity_status`（可能包含 `specificity_job_id`）、`genome_id` 等。不要根据缺失的 `specificity_job_id` 猜测“筛查已通过”。
+- 设计响应包含 `pairs`、`pair_count`、`job_id`、`specificity_status`（可能包含 `specificity_job_id`）、`genome_id` 等。未请求筛查时 `specificity_status="not_requested"`。不要根据缺失的 `specificity_job_id` 猜测“筛查已通过”。
 
 ## 3. 批量、上传、SSE 的最低契约
 
