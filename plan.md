@@ -1212,3 +1212,5 @@ BUG/性能加固轮；Docker/跨平台项继续关闭。工作树仍未提交、
 - **S0 契约止血已实施**：`screen_specificity` 成为单设计全基因组筛查唯一开关（默认 `false` 不排队），`bowtie_enabled` 只补充已请求的筛查；前端开关不再因已索引参考被强制点亮/禁用，请求值与界面一致；错配预算前端对齐 API 的 `2`（已披露影响）。证据：[S0 记录](docs/optimization/2026-11-03-s0-screening-contract.md)。
 - 键盘Home/End和分页焦点以§74已完成状态为准；科学判据与新克隆设计不在本次改动中。标准INP、慢盘/跨主机测量、CNB根因与其它任务入口仍开放。
 - 当前证据：[Node与CI](docs/optimization/2026-11-02-node26-frontend-ci.md)、[任务退避](docs/optimization/2026-11-02-job-submit-retry-after.md)。
+
+- **重命名竞争已修复**：后台索引的迟到快照曾把旧名称写回磁盘并撤销重命名（同名计数断言间歇失败）。`_publish_genome_metadata` 新增 `preserve_name`，持锁时读取当前显示名，索引流程不再决定名称。证据：[竞争修复记录](docs/optimization/2026-11-03-genome-rename-index-race.md)。

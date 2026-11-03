@@ -603,14 +603,35 @@ class GenomeService:
         resolver = getattr(self._uploads, "resolve_genome_id", None)
         return str(resolver(genome_id) if callable(resolver) else genome_id)
 
-    def _publish_genome_metadata(self, genome_id: str, info: dict[str, Any]) -> dict[str, Any]:
-        """Atomically persist and publish one canonical metadata snapshot."""
+    def _publish_genome_metadata(
+        self,
+        genome_id: str,
+        info: dict[str, Any],
+        *,
+        preserve_name: bool = False,
+    ) -> dict[str, Any]:
+        """Atomically persist and publish one canonical metadata snapshot.
+
+        ``preserve_name`` keeps the display name that is on disk right now
+        instead of the one carried by ``info``. A long-running index pass reads
+        the metadata before it starts building; publishing that snapshot later
+        would silently undo a rename that landed in between, so the index pass
+        asks for the current name to be preserved.
+        """
         genome_id = self._canonical_genome_id(genome_id)
         payload = deepcopy(info)
         payload["genome_id"] = genome_id
         meta_path = self._uploads.get_genome_dir(genome_id) / "genome_meta.json"
         temporary_path = meta_path.with_name(meta_path.name + ".tmp")
         with self._meta_lock:
+            if preserve_name and meta_path.exists():
+                try:
+                    with meta_path.open(encoding="utf-8") as handle:
+                        current = json.load(handle)
+                except (OSError, ValueError):
+                    current = {}
+                if current.get("name"):
+                    payload["name"] = current["name"]
             with temporary_path.open("w", encoding="utf-8") as handle:
                 json.dump(payload, handle, indent=2)
             temporary_path.replace(meta_path)
@@ -907,7 +928,9 @@ class GenomeService:
         # Feature counts are persisted in metadata; never deserialize a large sidecar here.
         info["features_count"] = int(existing_info.get("features_count", 0) or 0)
 
-        info = self._publish_genome_metadata(file_hash, info)
+        # The name read at the start of this pass may be stale: a rename that
+        # landed while the index was building must survive the publish.
+        info = self._publish_genome_metadata(file_hash, info, preserve_name=True)
         _progress(job, percent=100, message=f"Indexed {index.sequence_count} sequences", stage="indexing")
         return info
 
