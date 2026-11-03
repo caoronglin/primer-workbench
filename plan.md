@@ -1218,3 +1218,5 @@ BUG/性能加固轮；Docker/跨平台项继续关闭。工作树仍未提交、
 - **最终产物**（HEAD 4ac9e70）：Quality/Python3.15/portable push 门禁全绿；手动 portable run 41614078373 三平台成功，SHA-256 全部校验通过、冻结冒烟各 10/10。产物在 `dist/remote/4ac9e70/`。
 
 - **外部阻塞（非本轮改动）**：最后的两个纯文档提交 `c1f767e6`/`3948004` 的 CI 任务未获得 runner，注解为账户付款/额度限制；产品代码 HEAD `4ac9e70` 的全部门禁与三平台产物均已通过。
+
+- **CNB 流水线首次全绿**：改用 CNB CLI（OAuth 设备授权）后取得 `repo-cnb-history:r` / `repo-cnb-trigger:r` 权限，流水线真正执行并暴露三处真实缺陷——`prepare_bowtie.sh --print-env` 的 stdout 污染（eval 执行了提示行）、editable 安装的 egg-info 遮蔽版本元数据、冻结冒烟 BLAST 的 30 s 墙钟过紧。三处均已修复；`dbe23dc` 的 build 全绿（后端+前端门禁、打包、校验和、commit 附件），CNB Linux 便携包已下载并校验通过。证据：[CNB 记录](docs/optimization/2026-11-03-cnb-pipeline-unblocked.md)。

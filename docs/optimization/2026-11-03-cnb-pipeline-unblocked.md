@@ -1,7 +1,7 @@
 # CNB 流水线打通：CLI 可读构建历史后暴露并修复两处真实缺陷
 
 - 日期：2026-11-03
-- 状态：已实施；CNB 流水线由长期 `state=error` 变为真正执行，两处缺陷已修复
+- 状态：已实施；CNB 流水线由长期 `state=error` 变为**首次全绿**，三处缺陷已修复
 - 基线提交：`main@53a7c79bc5e9207f98dbf349c35dac836bec591f`
 
 ## 背景
@@ -40,9 +40,21 @@ GitHub 三个工作流早已加过同样的清理，`.cnb.yml` 没有。修复�
 - 定向：`pytest tests/test_tool_archive_cli_output.py tests/test_packaging.py -q` → 22 passed（exit 0）；`ruff check primer3 tests` exit 0。
 - 缺陷一修复后 CNB 后端门禁由 12.6 s 失败变为跑完全量 177.23 s（1974 passed / 1 failed），证明 `eval` 不再中断。
 - 缺陷二修复后的 CNB 全量与前端门禁结果以本记录更新为准；未验证项不写成通过。
-- 未验证：CNB 产出的便携包附件内容与校验和、真实浏览器交互、跨主机时序。
+- CNB 全量（HEAD `dbe23dc`，build `cnb-gdm-1k6gmhck9`）：**build = success**
+  - `main-verify`：Prepare ✓ → 工具链 ✓ → **后端质量门禁（含 B1 基准）✓** → **前端质量门禁 ✓** → End ✓
+  - `main-package-linux`：Prepare ✓ → BLAST+/Bowtie 1.3.1 ✓ → **打包 Linux 便携包（含冻结冒烟）✓** → **校验候选包 ✓** → **上传 commit 附件 ✓**
+  - 冻结冒烟 10/10 passed：frozen_help、ready_health_native_bindings、embedded_web_assets、nonempty_design_and_thermo、biopython_cloning、synthesis_csv_tables_and_translation、xlsx_export、multipart_upload_index_region、six_native_companions_load、bundled_blast_offline_index_and_search。
+  - CNB 产出的 Linux 便携包已下载到本地 `dist/remote/cnb-dbe23dc/`：364,313,302 B，侧车 `sha256sum -c` **OK**，SHA-256 `69ef64c01215b873c106f3c39e21a41ac942f7f685d261b34e281fb3f946e04e`。
+- 未验证：真实浏览器交互、跨主机时序、CNB 产物在本机的独立复跑（下载件只做了校验和核对，冒烟由 CNB 流水线自身完成）。
+
+## 缺陷三：冻结冒烟的 BLAST 步骤墙钟预算过紧
+
+打包流水线的冻结冒烟把 `makeblastdb`/`blastn` 各限时 30 s。CNB 容器刚解包 BLAST 归档、又与 verify 流水线共用 CPU，建库实际耗时超过 30 s，于是**功能正常**却因墙钟失败（`TimeoutExpired: ... makeblastdb ... timed out after 30 seconds`）。
+
+修复：`scripts/smoke-portable.py` 的 BLAST 预算改为可配置（`PRIMER_SMOKE_BLAST_TIMEOUT`，默认 180 s）。检查语义不变——仍要求离线建库成功且命中预期序列；放宽的只是时间。新增 `tests/test_portable_smoke.py::test_blast_timeout_budget_is_configurable` 锁定默认值与非法值回退。
 
 ## 回滚单元
 
 - 单元 A：`scripts/verify_tool_archive.py` 的输出流 + `tests/test_tool_archive_cli_output.py`。
 - 单元 B：`.cnb.yml` 的 `install-toolchain-script` 清理步骤。
+- 单元 C：`scripts/smoke-portable.py` 的 BLAST 时间预算 + 对应测试。
