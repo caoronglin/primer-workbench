@@ -45,6 +45,7 @@ GitHub 三个工作流早已加过同样的清理，`.cnb.yml` 没有。修复�
   - `main-package-linux`：Prepare ✓ → BLAST+/Bowtie 1.3.1 ✓ → **打包 Linux 便携包（含冻结冒烟）✓** → **校验候选包 ✓** → **上传 commit 附件 ✓**
   - 冻结冒烟 10/10 passed：frozen_help、ready_health_native_bindings、embedded_web_assets、nonempty_design_and_thermo、biopython_cloning、synthesis_csv_tables_and_translation、xlsx_export、multipart_upload_index_region、six_native_companions_load、bundled_blast_offline_index_and_search。
   - CNB 产出的 Linux 便携包已下载到本地 `dist/remote/cnb-dbe23dc/`：364,313,302 B，侧车 `sha256sum -c` **OK**，SHA-256 `69ef64c01215b873c106f3c39e21a41ac942f7f685d261b34e281fb3f946e04e`。
+- 最终 HEAD `14b2a41` 的 build `cnb-l31-1k6gna8ht` 同样 **success**（两条流水线全绿），确认修复不依赖具体提交。
 - 未验证：真实浏览器交互、跨主机时序、CNB 产物在本机的独立复跑（下载件只做了校验和核对，冒烟由 CNB 流水线自身完成）。
 
 ## 缺陷三：冻结冒烟的 BLAST 步骤墙钟预算过紧
