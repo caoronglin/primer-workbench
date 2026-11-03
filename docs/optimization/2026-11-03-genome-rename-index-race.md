@@ -43,3 +43,13 @@
 ## 回滚单元
 
 `primer3/web/services/genome_service.py` 的 `preserve_name` 开关与 `index_genome` 的调用点，加上 `tests/test_genome_rename_metadata.py`；撤销即恢复旧行为。
+
+## 交付产物（HEAD `4ac9e70`，portable run 41614078373）
+
+| 平台 | 大小 | SHA-256 | 冻结冒烟 |
+|---|---|---|---|
+| Linux x86_64 | 381,872,563 B | `fe4bf6e67ebf9088a2a9356ff3d6917468424ef2c89b08885d3c80e44e2d1f6e` | 10/10 passed |
+| macOS x86_64 | 270,474,024 B | `27c2e183a1f8969e0ea60a001f7f13746f47075d94275dda086b96cf8dbf1ac6` | 10/10 passed |
+| Windows x86_64 | 199,840,432 B | `ff489c52648cd04b6851dffbf3ac3d3e6f7e8fbc0a40d75096fb109a14bbd3a5` | 10/10 passed |
+
+三个归档侧车 `sha256sum -c` 全部通过；产物位于 `dist/remote/4ac9e70/`（仓库忽略目录）。未创建 tag、未发布 GitHub Release。

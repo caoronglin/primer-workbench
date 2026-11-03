@@ -1214,3 +1214,5 @@ BUG/性能加固轮；Docker/跨平台项继续关闭。工作树仍未提交、
 - 当前证据：[Node与CI](docs/optimization/2026-11-02-node26-frontend-ci.md)、[任务退避](docs/optimization/2026-11-02-job-submit-retry-after.md)。
 
 - **重命名竞争已修复**：后台索引的迟到快照曾把旧名称写回磁盘并撤销重命名（同名计数断言间歇失败）。`_publish_genome_metadata` 新增 `preserve_name`，持锁时读取当前显示名，索引流程不再决定名称。证据：[竞争修复记录](docs/optimization/2026-11-03-genome-rename-index-race.md)。
+
+- **最终产物**（HEAD 4ac9e70）：Quality/Python3.15/portable push 门禁全绿；手动 portable run 41614078373 三平台成功，SHA-256 全部校验通过、冻结冒烟各 10/10。产物在 `dist/remote/4ac9e70/`。
