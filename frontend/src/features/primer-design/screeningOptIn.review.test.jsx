@@ -94,7 +94,7 @@ describe("S0 screening opt-in", () => {
     // An indexed reference must not silently turn screening on, and must not
     // take the choice away from the user either.
     expect(toggle.getAttribute("aria-checked")).toBe("false")
-    expect(toggle).not.toBeDisabled()
+    expect(toggle.disabled).toBe(false)
   })
 
   it("sends screen_specificity=false and the API default mismatch budget when screening is off", async () => {
