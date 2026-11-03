@@ -53,3 +53,9 @@
 | Windows x86_64 | 199,786,782 B | `ff489c52648cd04b6851dffbf3ac3d3e6f7e8fbc0a40d75096fb109a14bbd3a5` | 10/10 passed |
 
 三个归档侧车 `sha256sum -c` 全部通过；产物位于 `dist/remote/4ac9e70/`（仓库忽略目录）。未创建 tag、未发布 GitHub Release。
+
+## 外部阻塞：最后两次文档提交的 CI 未能启动
+
+`c1f767e6` 与 `3948004`（仅 `docs/optimization/*.md` 与 `plan.md`，共 13 行新增，**不含任何产品代码或编译资源**）的 GitHub Actions 任务全部未获得 runner：注解为 `The job was not started because recent account payments have failed or your spending limit needs to be increased`，任务在 2 秒内以 `runner_name=""` 结束。
+
+这是账户计费/额度限制的外部条件，与本次改动无关：产品代码对应的 HEAD `4ac9e70` 的 quality、Python 3.15 与 portable 门禁全部通过（见上）。本仓库此前也有同一阻塞的记录（见 [便携交付记录](2026-10-29-portable-release.md)）。未改额度、未用旧产物顶替、未把该次运行写成通过。
