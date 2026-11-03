@@ -48,3 +48,13 @@ API schema 的 `specificity_max_mismatches` 早已是 `2`，单设计前端却�
 - 单元 A：后端排队分支 + schema 描述 + `tests/test_design_api_specificity.py` + `tests/test_api_contract_docs.py` + 运行时契约文档。
 - 单元 B：前端开关/默认值/文案 + `screeningOptIn.review.test.jsx`。
 - 单元 C：`docs/api/backend-reference.md` 的生成物刷新。
+
+## 交付产物（HEAD `2d1f162`，portable run 41601176125）
+
+| 平台 | 大小 | SHA-256 | 冻结冒烟 |
+|---|---|---|---|
+| Linux x86_64 | 381,758,403 B | `b3b70a3280c61dea0b9a0caff54ed86098f0e1ae1ad44dfa9eb1a05716ddb7e9` | 10/10 passed |
+| macOS x86_64 | 270,420,765 B | `1e4932492bf7895a723c1e070fa962047a605e42464e05d4cb0f175f8d227c9e` | 10/10 passed |
+| Windows x86_64 | 199,784,842 B | `4affe630f3e7d5e1a8320fa93e51a3e4ee6f81a9f118b849c2f8a90001fb9e32` | 10/10 passed |
+
+三个归档的侧车 SHA-256 均 `sha256sum -c` 通过；冒烟覆盖 frozen help、ready/health 原生绑定、内嵌前端资源、设计与热力学、克隆、合成与密码子表、XLSX 导出、分片上传与区域序列、6 个原生 companion、BLAST+ 离线索引与检索。本地产物位于 `dist/remote/2d1f162/`（仓库忽略目录）。未创建 tag、未发布 GitHub Release。
