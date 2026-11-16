@@ -22,7 +22,7 @@ RUN pnpm run build
 # ==============================================================================
 # Stage 2: Build Python dependencies and C extensions
 # ==============================================================================
-FROM python:3.14-slim AS python-builder
+FROM python:3.15-slim AS python-builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -106,7 +106,7 @@ RUN echo "=== Built extensions ===" && ls -la primer3/*.so
 # ==============================================================================
 # Stage 3: Runtime image
 # ==============================================================================
-FROM python:3.14-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 LABEL maintainer="Primer3 Web Workbench" \
       description="Local web-based primer design tool powered by Primer3" \
