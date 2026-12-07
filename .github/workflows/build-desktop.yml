@@ -178,7 +178,7 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' tag -a "$RELEASE_TAG" -m "Release $RELEASE_TAG (reviewed main $EXPECTED_COMMIT)"
           git push origin "refs/tags/$RELEASE_TAG"
       - name: Create draft release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ needs.verify.outputs.release_tag || github.ref_name }}
           name: Primer Web Workbench ${{ needs.verify.outputs.release_tag || github.ref_name }}
@@ -258,7 +258,7 @@ jobs:
           arch: x64
       - name: Configure MSYS2 command-binary toolchain
         if: matrix.id == 'windows-x86_64'
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
         with:
           msystem: MINGW64
           update: true
