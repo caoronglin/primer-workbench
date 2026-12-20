@@ -8,9 +8,6 @@ import { useActiveView } from "@/shared/hooks/useActiveView"
 
 const ROW_HEIGHT = 36
 const ROW_GAP = 2
-// First row sits under the brand header (h-8 icon + py-3) and the nav's own
-// padding; measured against the rendered rail, not derived from the CSS.
-const RAIL_TOP = 93
 
 function NavButton({ item, label, active, collapsed, onNavigate, onHover, onLeave, hoveredId }) {
   const Icon = item.icon
@@ -71,14 +68,17 @@ function NavButton({ item, label, active, collapsed, onNavigate, onHover, onLeav
  * keeps its geometry and only switches visibility, so moving it is one
  * transform transition.
  */
-function MoveBar({ visible, offset, inset }) {
-  const style = { top: RAIL_TOP + offset * (ROW_HEIGHT + ROW_GAP) }
+function MoveBar({ visible, offset }) {
+  // Position relative to the list that owns the marker: the first row's centre
+  // is half a row below the list's top edge. A rail-wide offset here would land
+  // the marker several rows below the active item.
+  const style = { top: offset * (ROW_HEIGHT + ROW_GAP) + ROW_HEIGHT / 2 }
   if (!visible) {
     return (
       <li aria-hidden="true" data-nav-indicator="hidden" className="nav-indicator" style={{ ...style, opacity: 0 }} />
     )
   }
-  return <li aria-hidden="true" data-nav-indicator="visible" className="nav-indicator" style={{ ...style, inset }} />
+  return <li aria-hidden="true" data-nav-indicator="visible" className="nav-indicator" style={style} />
 }
 
 /**
@@ -183,7 +183,6 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
                 <MoveBar
                   visible={activeGroupId === section.id}
                   offset={section.items.findIndex((item) => item.id === currentView)}
-                  inset={12}
                 />
                 {renderItems(section.items)}
               </ul>
@@ -220,7 +219,7 @@ export default function Sidebar({ activeView, onNavigate, collapsed = false }) {
                 )}
               </summary>
               <ul className="relative mt-1 space-y-0.5">
-                <MoveBar visible={activeOtherIndex >= 0} offset={activeOtherIndex} inset={12} />
+                <MoveBar visible={activeOtherIndex >= 0} offset={activeOtherIndex} />
                 {renderItems(otherItems)}
               </ul>
             </details>
