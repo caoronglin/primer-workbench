@@ -1,0 +1,12 @@
+services:
+  primer3-workbench:
+    build: .
+    container_name: primer3-workbench
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - primer_data:/app/primer-data
+    restart: unless-stopped
+
+volumes:
+  primer_data:

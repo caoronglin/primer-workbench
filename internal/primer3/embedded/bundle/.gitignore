@@ -1,0 +1,4 @@
+# Keep directory tracked in git; OS-specific binaries staged during build are ignored.
+*
+!.gitkeep
+!.gitignore

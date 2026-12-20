@@ -1,0 +1,821 @@
+/**
+ * Primer3 Workbench — Bioinformatics workbench theme
+ * Scientific instrument aesthetic: muted slate/teal/amber palette.
+ * No AI-template purple/blue gradients. Precise 1px borders, subtle shadows.
+ *
+ * Light (default) + dark via `.dark` class on <html>.
+ * Tailwind v4 @theme inline maps CSS custom properties to Tailwind color tokens.
+ */
+
+@import "tailwindcss";
+
+/* HarmonyOS Sans SC downloaded from Huawei Developer: https://developer.huawei.com/images/download/general/HarmonyOS-Sans.zip */
+@font-face {
+  font-family: "HarmonyOS Sans";
+  src: url("../../assets/fonts/HarmonyOS-Sans-SC-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "HarmonyOS Sans";
+  src: url("../../assets/fonts/HarmonyOS-Sans-SC-Medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "HarmonyOS Sans";
+  src: url("../../assets/fonts/HarmonyOS-Sans-SC-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* ---------- Tailwind v4 theme token mapping ---------- */
+@theme inline {
+  --ant-motion-ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ant-motion-ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ant-motion-duration-mid: 200ms;
+  --ant-motion-duration-slow: 300ms;
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: var(--danger-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warn);
+  --color-warning-foreground: var(--warn-foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--ring);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--text);
+
+  --font-sans: "HarmonyOS Sans", "HarmonyOS Sans SC", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, "SFMono-Regular", monospace;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55rem;
+
+  --default-border-color: var(--color-border);
+  --default-ring-color: var(--color-ring);
+  --border-color: var(--color-border);
+  --ring-color: var(--color-ring);
+  --radius: 0.5rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+}
+
+/* ---------- Light theme (default) ---------- */
+:root {
+  /* Core workbench palette — slate/teal/amber, lab-instrument feel */
+  --bg: #f4f7f9;             /* cool, low-glare scientific canvas */
+  --surface: #ffffff;
+  --surface-2: #edf2f5;      /* subtle recessed neutral surface */
+  --border: #d8e0e8;         /* refined 1px instrument boundary */
+  --border-subtle: #e6ecf1;  /* inner divider line */
+  --text: #15202b;           /* high-contrast blue-slate ink */
+  --text-muted: #4b5c6e;     /* balanced secondary copy (WCAG AA+) */
+  --accent: #0f766e;         /* teal 700: white text passes */
+  --accent-soft: #e6f5f2;    /* reserved for non-text fills */
+  --accent-strong: #115e59;  /* text on light teal fills */
+  --primary-foreground: #ffffff;
+  --accent-foreground: #115e59;
+  --warn: #a16207;           /* amber 700 */
+  --warn-soft: #fff7e0;
+  --warn-foreground: #ffffff;
+  --danger: #b91c1c;         /* red 700 */
+  --danger-soft: #fef1f1;
+  --danger-foreground: #ffffff;
+  --success: #047857;        /* emerald 700 */
+  --success-soft: #e8f7f0;
+  --success-foreground: #ffffff;
+
+  --ring: rgba(15, 118, 110, 0.32);
+
+  /* Sidebar */
+  --sidebar-bg: var(--surface);
+  --sidebar-fg: var(--text);
+  --sidebar-active: var(--accent-soft);
+  --sidebar-active-fg: var(--accent-strong);
+  --sidebar-hover: var(--surface-2);
+  --sidebar-border: var(--border);
+  --sidebar-muted: #475569;
+  --overlay: rgb(15 23 42 / 0.52);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23475569'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+
+  /* Code / terminal blocks */
+  --code-bg: #0b1220;
+  --code-fg: #cbd5e1;
+
+  /* Shadows: very subtle — lab instrument, not glitzy */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+
+  --radius: 0.5rem;
+}
+
+/* ---------- Dark theme ---------- */
+.dark {
+  --bg: #0c1320;
+  --surface: #131d2e;
+  --surface-2: #1c283d;
+  --border: #2c3b52;
+  --border-subtle: #223047;
+  --text: #eef3f8;
+  --text-muted: #9fb0c6;
+  --accent: #39d6c0;         /* bright teal, paired with dark ink */
+  --accent-soft: #103f3b;
+  --accent-strong: #9af2e3;
+  --primary-foreground: #062b28;
+  --accent-foreground: #b5fbef;
+  --warn: #fbbf24;
+  --warn-soft: #44310b;
+  --warn-foreground: #241a00;
+  --danger: #ff9a95;
+  --danger-soft: #4b1c20;
+  --danger-foreground: #4a0c0a;
+  --success: #47d7a6;
+  --success-soft: #0d4432;
+  --success-foreground: #062b20;
+
+  --ring: rgba(57, 214, 192, 0.38);
+
+  --sidebar-bg: #0a101b;
+  --sidebar-fg: var(--text);
+  --sidebar-active: var(--accent-soft);
+  --sidebar-active-fg: var(--accent);
+  --sidebar-hover: #1a2538;
+  --sidebar-border: var(--border);
+  --sidebar-muted: #9fb0c6;
+  --overlay: rgb(2 6 23 / 0.68);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23b1c0d3'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+
+  --code-bg: #060b16;
+  --code-fg: #cbd5e1;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.40);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.50);
+}
+
+/* ---------- Reset + base typography ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.65;
+  letter-spacing: 0.005em;
+  font-variant-numeric: tabular-nums;
+}
+
+main {
+  scrollbar-gutter: stable;
+}
+
+/* 基础继承留在 base 层，让组件字号与主题前景色工具类正常生效。 */
+@layer base {
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+}
+
+code, pre, kbd, samp, .mono, .dna-sequence, textarea.mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "ss02", "cv11";
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+strong, label {
+  color: var(--text);
+}
+
+select option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.select-control {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  /* Form controls inherit font-size from their wrapper (the unlayered
+     `select { font-size: inherit }` outranks Tailwind's layered utilities), so
+     a dropdown inside a `text-[10px]` label used to shrink to 10px. Pinning the
+     size here keeps every dropdown identical whatever the wrapper. */
+  font-size: var(--text-sm) !important;
+  background-image: var(--select-chevron) !important;
+  background-position: right 0.7rem center !important;
+  background-repeat: no-repeat !important;
+  background-size: 1rem !important;
+}
+
+.select-control::-ms-expand {
+  display: none;
+}
+
+.searchable-select-popover {
+  max-height: min(17rem, calc(100vh - 2rem));
+  max-height: min(17rem, calc(100dvh - 2rem));
+}
+
+.searchable-select-options {
+  max-height: min(12.5rem, calc(100vh - 7rem));
+  max-height: min(12.5rem, calc(100dvh - 7rem));
+  scrollbar-gutter: stable;
+}
+
+.select-control:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 35%, var(--surface));
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.dark ::selection {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ---------- App shell / brand strip ---------- */
+/* Thin, precise accent bar — no loud gradients (lab instrument look) */
+.brand-strip {
+  height: 2px;
+  background: var(--accent);
+  position: relative;
+}
+.brand-strip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 96px;
+  background: linear-gradient(90deg, var(--warn) 0%, color-mix(in srgb, var(--warn) 45%, var(--accent)) 75%, transparent 100%);
+  opacity: 0.9;
+}
+
+/* One measure for the whole shell.
+ *
+ * Every workspace grew its own `max-w-*` and its own padding, so the left edge
+ * of the content moved by up to 200px when switching pages. The rail, the
+ * header bar and the page body now share one container width and one set of
+ * gutters; a page may still narrow *inside* it for reading, but it starts where
+ * the previous page started. */
+:root {
+  --shell-max-width: 1560px;
+  --shell-gutter: 1rem;
+  --shell-gutter-sm: 1.375rem;
+  --shell-gutter-lg: 1.75rem;
+}
+@media (min-width: 640px) {
+  :root { --shell-gutter: var(--shell-gutter-sm); }
+}
+@media (min-width: 1280px) {
+  :root { --shell-gutter: var(--shell-gutter-lg); }
+}
+
+.app-shell {
+  max-width: var(--shell-max-width);
+  margin: 0 auto;
+}
+
+/* Page body: same width, same gutters, same vertical rhythm. */
+.page-shell {
+  margin: 0 auto;
+  width: 100%;
+  max-width: var(--shell-max-width);
+  min-width: 0;
+  padding: var(--shell-gutter);
+  padding-bottom: 3rem;
+}
+.page-shell > * + * {
+  margin-top: 1rem;
+}
+
+/* Reading measure for documents (the guide). */
+.prose-measure {
+  max-width: 72ch;
+}
+
+/* Section heading rhythm: a heading owns the space above it, not the caller. */
+.section-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.section-heading > h2,
+.section-heading > h1 {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.section-heading > p {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+/* ---------- Buttons — micro-interaction: press scale ---------- */
+button,
+[role="button"] {
+  transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+
+/* ---------- Inputs — focus ring 2px accent/30 ---------- */
+input, select, textarea {
+  transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+/* ---------- Tables — zebra rows + hover ---------- */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.table-wrap th,
+.table-wrap td {
+  border-bottom: 1px solid var(--border-subtle, var(--border));
+  padding: 0.5625rem 0.875rem;
+  text-align: left;
+  vertical-align: middle;
+  /* Tabular figures: Tm 60.5 vs 61.25 and coordinates 823 vs 10412 must line up
+     on the digit, otherwise a column of numbers is unreadable at a glance. */
+  font-variant-numeric: tabular-nums;
+}
+.table-wrap thead th {
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.table-wrap tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+}
+.dark .table-wrap tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+.table-wrap tbody tr {
+  transition: background-color 100ms ease;
+}
+.table-wrap tbody tr:hover {
+  background: var(--accent-soft) !important;
+}
+.table-wrap tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ---------- Ant Design-inspired motion: fast, quiet, and interruptible ---------- */
+/*
+ * Page enter: a page swap is the largest thing that happens on this screen, so
+ * it is the one place a 300ms move is justified. It only animates in — an exit
+ * animation would hold the previous page on screen for no benefit — and the
+ * whole thing collapses to nothing under `prefers-reduced-motion`.
+ */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+[data-page-transition] {
+  animation: page-enter var(--ant-motion-duration-slow) var(--ant-motion-ease-out) both;
+}
+
+/* Reveal: staggered entrance for cards and list rows (see shared/motion). */
+@keyframes reveal-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+[data-reveal] {
+  animation: reveal-enter var(--ant-motion-duration-slow) var(--ant-motion-ease-out) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+/* ---------- Skeleton shells (React.lazy Suspense) ---------- */
+/* A loading state that has the shape of the page it replaces keeps the scroll
+ * position and the reading position steady; a centred spinner does not. */
+.shell-skeleton {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1280px) {
+  .shell-skeleton {
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    padding: 1.5rem;
+  }
+}
+.shell-skeleton__lines {
+  display: grid;
+  gap: 0.5rem;
+}
+
+@keyframes ui-motion-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ui-motion-enter {
+  animation: ui-motion-enter var(--ant-motion-duration-mid) var(--ant-motion-ease-out) both;
+}
+
+/* Validation state changes should be visible but remain quiet and accessible. */
+.validation-badge {
+  transition: background-color var(--ant-motion-duration-mid) var(--ant-motion-ease-out),
+    border-color var(--ant-motion-duration-mid) var(--ant-motion-ease-out),
+    color var(--ant-motion-duration-mid) var(--ant-motion-ease-out);
+}
+.validation-badge[data-status="not_screened"] {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+/* ---------- Card / panel: precise 1px border, subtle shadow ---------- */
+.card, [data-card] {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---------- Progress bar — gradient fill + moving-stripe animation ---------- */
+.progress-track {
+  height: 6px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+  position: relative;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 75%, var(--success) 25%) 100%
+  );
+  background-size: 200% 100%;
+  transition: width 300ms ease;
+  position: relative;
+  overflow: hidden;
+}
+.progress-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.18) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.18) 50%,
+    rgba(255, 255, 255, 0.18) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 16px 16px;
+  animation: progress-stripes 1.2s linear infinite;
+}
+.dark .progress-fill::after {
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.10) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.10) 50%,
+    rgba(255, 255, 255, 0.10) 75%,
+    transparent 75%,
+    transparent
+  );
+}
+.progress-fill--indeterminate {
+  width: 35% !important;
+  animation: progress-indeterminate 1.6s ease-in-out infinite;
+}
+
+@keyframes progress-stripes {
+  from { background-position: 0 0; }
+  to   { background-position: 16px 0; }
+}
+@keyframes progress-indeterminate {
+  0%   { transform: translateX(-110%); }
+  100% { transform: translateX(380%); }
+}
+
+/* ---------- Skeleton pulse (loading) ---------- */
+.skeleton {
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  position: relative;
+  overflow: hidden;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--text-muted) 15%, transparent),
+    transparent
+  );
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+.dark .skeleton::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.05),
+    transparent
+  );
+}
+@keyframes skeleton-shimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* ---------- Dropzone (drag highlight) ---------- */
+/* Generic dropzone class + reinforcement for inline-toggled drag state */
+.dropzone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.dropzone:hover {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+  background: var(--surface-2);
+}
+.dropzone.is-dragging,
+.dropzone[aria-dropeffect][data-dragging="true"],
+*[data-dropzone-dragging="true"] {
+  border-color: var(--accent) !important;
+  background: var(--accent-soft) !important;
+}
+
+/* ---------- Tabs — underline style, no box shadows ---------- */
+/* Consumed via shared/components Tabs primitive — adds data-state attributes */
+[data-tabs-list] {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  padding: 0;
+  overflow-x: auto;
+}
+[data-tabs-trigger] {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  padding: 0 0.875rem;
+  margin-bottom: -1px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: 0;
+  box-shadow: none !important;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+[data-tabs-trigger]:hover {
+  color: var(--text);
+}
+[data-tabs-trigger][data-state="active"],
+[data-tabs-trigger][aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+/* ---------- Status / badge accents ---------- */
+.status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--text-muted);
+}
+.status-dot--ok    { background: var(--success); box-shadow: 0 0 0 3px var(--success-soft); }
+.status-dot--warn  { background: var(--warn);    box-shadow: 0 0 0 3px var(--warn-soft); }
+.status-dot--error { background: var(--danger);  box-shadow: 0 0 0 3px var(--danger-soft); }
+
+/* The mobile status rail stays one line and remains swipe-scrollable. */
+.status-chip-rail {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.status-chip-rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Sidebar navigation ---------- */
+/*
+ * The accent marker is a separate element that slides between rows instead of
+ * a border on whichever row happens to be active. One moving object is easier
+ * to follow than two that fade, and it costs a single transform transition.
+ */
+.nav-indicator {
+  position: absolute;
+  left: 3px;
+  width: 3px;
+  height: 20px;
+  margin-top: -10px;
+  top: calc(50% - 10px);
+  border-radius: 999px;
+  background: var(--accent);
+  pointer-events: none;
+  transition:
+    top var(--ant-motion-duration-slow) var(--ant-motion-ease-in-out),
+    opacity var(--ant-motion-duration-mid) var(--ant-motion-ease-out);
+}
+.nav-indicator[data-nav-indicator="hidden"] {
+  visibility: hidden;
+}
+
+.nav-item {
+  /* h-9 rows: the marker's vertical rhythm is derived from this height. */
+  height: 2.25rem;
+}
+.nav-item[data-nav-active="true"] {
+  color: var(--sidebar-active-fg);
+}
+
+/* ---------- Sidebar polish ---------- */
+aside[data-sidebar] {
+  background: var(--sidebar-bg);
+  color: var(--sidebar-fg);
+  border-right: 1px solid var(--sidebar-border);
+}
+
+/* ---------- Code / DNA blocks ---------- */
+.output-dark {
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  color: var(--code-fg);
+  border: 1px solid var(--border);
+}
+.dna-sequence {
+  word-break: break-all;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Sidebar card (legacy class) ---------- */
+.sidebar-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.chart-bar {
+  min-width: 7px;
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
+}
+
+/* ---------- Scrollbars — thin, precise ---------- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+/* ---------- Focus visible: default crisp ring for elements without their own style ---------- */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Inputs add a matching ring; this fallback keeps icon buttons and links visible. */
+
+/* ---------- Selection color for form controls ---------- */
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+/* ---------- Disabled state ---------- */
+:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* ---------- Typography & instrument depth polish ---------- */
+body {
+  font-weight: 400;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+main {
+  padding-bottom: 2.5rem;
+}
+
+.card, [data-card] {
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  box-shadow: var(--shadow-md);
+}
+
+/* Inherit the accent into summary/stat numbers for a calm scientific feel */
+.stat-value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}

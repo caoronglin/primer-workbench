@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/svg+xml" href="./brand-icon.svg" />
+  <title>Primer3 引物设计平台 · 使用说明</title>
+  <style>
+    :root { color-scheme: light dark; --bg:#f4f7f9; --surface:#ffffff; --text:#15202b; --muted:#4b5c6e; --line:#d8e0e8; --code-bg:#edf2f5; --accent:#0f766e; --accent-soft:#e6f5f2; --warn:#a16207; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#0c1320; --surface:#131d2e; --text:#eef3f8; --muted:#9fb0c6; --line:#2c3b52; --code-bg:#1c283d; --accent:#39d6c0; --accent-soft:#103f3b; --warn:#fbbf24; }
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:15px/1.75 system-ui,-apple-system,"Segoe UI","HarmonyOS Sans",sans-serif; }
+    .shell { max-width:980px; margin:0 auto; padding:32px 20px 56px; }
+    header { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin-bottom:28px; }
+    h1 { margin:0 0 6px; font-size:clamp(25px,4vw,36px); letter-spacing:-.03em; }
+    h2 { margin:28px 0 10px; font-size:20px; }
+    h3 { margin:0 0 4px; font-size:16px; color:var(--accent); }
+    p { margin:8px 0; color:var(--muted); }
+    .eyebrow { color:var(--accent); font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .intro,.card { border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:0 4px 16px rgba(15,23,42,0.06); }
+    .intro { padding:20px 22px; background:linear-gradient(135deg,var(--accent-soft),var(--surface) 60%); }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px; }
+    .card { padding:16px 18px; }
+    ol { margin:12px 0 0; padding-left:24px; }
+    li { margin:12px 0; padding-left:5px; }
+    code { border-radius:5px; background:var(--code-bg); padding:2px 5px; font-family:ui-monospace,SFMono-Regular,monospace; font-size:.9em; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:8px; }
+    a,button { color:var(--accent); }
+    a { text-decoration:none; font-weight:600; }
+    a:hover { text-decoration:underline; }
+    button { border:1px solid var(--line); border-radius:8px; background:var(--surface); padding:7px 10px; cursor:pointer; }
+    footer { display:flex; flex-wrap:wrap; gap:12px; margin-top:30px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }
+    [data-en] { display:none; }
+    body.en [data-zh] { display:none; } body.en [data-en] { display:block; }
+    @media (max-width:700px) { .grid { grid-template-columns:1fr; } header { flex-direction:column; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">Primer3 引物设计平台</div>
+        <h1 data-zh>使用说明与设计指南</h1><h1 data-en>Usage & design guide</h1>
+        <p data-zh>本页为构建时生成的静态说明页，不依赖 API 请求，适合离线查看。</p>
+        <p data-en>This build-time static guide works without API requests and is safe to read offline.</p>
+      </div>
+      <div class="toolbar"><button id="lang" type="button">English / 中文</button><a href="/">返回工作台</a></div>
+    </header>
+    <section class="intro">
+      <p data-zh>Primer3 引物设计平台是本机优先的引物设计工作台：序列上传、设计参数、质量复核、特异性检查和模板库都在同一工作区内完成。上传的活动序列会缓存到浏览器 IndexedDB，刷新页面后仍可继续使用。</p>
+      <p data-en>Primer3 Workbench is a local-first primer design workbench. Sequence upload, design parameters, quality review, specificity checks, and the template library share one workspace. The active sequence is cached in browser IndexedDB and survives refreshes.</p>
+    </section>
+    <h2 data-zh>推荐流程</h2><h2 data-en>Recommended workflow</h2>
+    <ol data-zh>
+      <li><strong>载入序列：</strong>使用页首“载入序列”按钮或引物设计页上传 FASTA/纯 DNA。上传内容会自动缓存，不依赖文件输入框继续存在。</li>
+      <li><strong>选择设计任务：</strong>在引物设计页选择 PCR、qPCR、克隆、测序等模式，并设置 target、included、excluded 区间。</li>
+      <li><strong>检查物理指标：</strong>结合引物长度、Tm、GC%、产物长度、发卡和二聚体结果筛选候选。</li>
+      <li><strong>检查特异性：</strong>选择已索引参考基因组后，设计完成会由后端自动提交本机 NCBI BLAST+ 全基因组验证；结果会异步显示每对引物的特异性和非特异性结合位点。</li>
+      <li><strong>管理模板：</strong>模板库用于上传 FASTA、附加 GFF/BED/FAI、建立索引并保存可复用参考。</li>
+      <li><strong>查看任务：</strong>任务历史已移到页脚入口，后台任务由 Host 继续执行并结算。</li>
+    </ol>
+    <ol data-en>
+      <li><strong>Load a sequence:</strong> Use the header “Load sequence” action or the primer design page. FASTA and plain DNA uploads are cached automatically.</li>
+      <li><strong>Choose a design task:</strong> Select PCR, qPCR, cloning, sequencing, or another mode and configure target, included, and excluded intervals.</li>
+      <li><strong>Review physical metrics:</strong> Compare length, Tm, GC%, product size, hairpin, dimer, and 3' stability results.</li>
+      <li><strong>Check specificity:</strong> After design, the backend automatically submits a local NCBI BLAST+ genome-wide verification when an indexed genome is selected; results asynchronously show specificity and non-specific binding sites for each pair.</li>
+      <li><strong>Manage templates:</strong> The Template Library stores FASTA references and optional GFF/BED/FAI files, indexes them, and keeps them reusable.</li>
+      <li><strong>Review jobs:</strong> Job History is now available from the footer while Host continues background execution.</li>
+    </ol>
+    <section class="card"><h3 data-zh>文件上传体验</h3><h3 data-en>Upload experience</h3><p data-zh>上传前会检查空文件和扩展名；上传卡片显示文件名、字节进度、百分比和当前阶段。大 FASTA 使用分块上传，不会在浏览器中一次性加载整个文件。可随时取消上传或正在进行的基因组索引。</p><p data-en>Files are checked for emptiness and supported extensions before upload. Upload cards show filename, byte progress, percentage, and the current phase. Large FASTA files use chunked transfer instead of loading the whole file into browser memory. Active transfers and genome indexing can be cancelled.</p></section>
+    <div class="grid">
+      <section class="card"><h3 data-zh>坐标语义</h3><h3 data-en>Coordinate semantics</h3><p data-zh>Primer3 设计区间使用 0-based 半开区间，例如 <code>100,50</code> 表示 [100,150)。GFF/CDS 查询使用 1-based 闭区间，页面会自动完成转换。</p><p data-en>Primer3 design intervals use 0-based half-open coordinates, for example <code>100,50</code> means [100,150). GFF/CDS queries use 1-based closed coordinates and are converted automatically.</p></section>
+      <section class="card"><h3 data-zh>结果解读</h3><h3 data-en>Reading results</h3><p data-zh>默认返回评分最高的 3 对候选。设计评分综合 Primer3 penalty 与模板错配率：Penalty 越低、错配率越低，评分越高；仍应检查 Tm、GC、3' 端夹持、发卡、同源/异源二聚体以及目标区域覆盖情况。</p><p data-en>By default, the top 3 candidates are returned. The design score combines Primer3 penalty and template mismatch rate: lower penalty and lower mismatch rate produce a higher score. Always review Tm, GC, 3' clamp, hairpins, homo/hetero-dimers, and target coverage together.</p></section>
+      <section class="card"><h3 data-zh>三个区域的含义</h3><h3 data-en>Three region types</h3><p data-zh><strong>Included</strong> 是允许放置引物的窗口；<strong>Target</strong> 是希望扩增或覆盖的序列，通常由引物夹在两侧；<strong>Excluded</strong> 是禁止放置引物的区段。三者都使用模板相对的 0-based 半开区间。</p><p data-en><strong>Included</strong> is where primers may be placed; <strong>Target</strong> is the sequence to amplify or cover, usually flanked by primers; <strong>Excluded</strong> is where primers must not be placed. All three use template-relative 0-based half-open intervals.</p></section>
+      <section class="card"><h3 data-zh>全基因组特异性</h3><h3 data-en>Genome-wide specificity</h3><p data-zh>选择已索引参考基因组后，设计完成会由后端自动提交本机 NCBI BLAST+ 全基因组扫描；结果包含每对引物的命中数、扩增子、非特异性结合位点和最终判定。未选择基因组时不能声称全基因组唯一。</p><p data-en>When an indexed reference genome is selected, the design API automatically queues a local NCBI BLAST+ genome-wide scan after design. Results include hit counts, amplicons, non-specific binding sites, and the final verdict for each pair. Without a selected genome, no genome-wide uniqueness claim is made.</p></section>
+      <section class="card"><h3 data-zh>FASTA 与导出</h3><h3 data-en>FASTA and exports</h3><p data-zh>上传 FASTA 时读取第一个记录，并保留 ID 与完整 header/name。导出表前四列保持 <code>pair_id</code>、<code>name</code>、<code>left_seq</code>、<code>right_seq</code>；随后包含左右基因组坐标、产物序列、模板序列、方向、Primer3 参数、热力学和质量指标。</p><p data-en>FASTA uploads use the first record and preserve both its ID and full header/name. The first four export columns remain <code>pair_id</code>, <code>name</code>, <code>left_seq</code>, and <code>right_seq</code>, followed by genomic coordinates, product/template sequences, orientation, Primer3, thermodynamic, and quality metrics.</p></section>
+      <section class="card"><h3 data-zh>性能提示</h3><h3 data-en>Performance notes</h3><p data-zh>大基因组首次使用会建立 FASTA 和注释索引；后续按染色体和坐标读取，不会重复加载完整注释文件。</p><p data-en>Large genomes are indexed once. Later annotation requests are scoped by chromosome and coordinate instead of loading complete annotation files.</p></section>
+      <section class="card"><h3 data-zh>版本</h3><h3 data-en>Version</h3><p>Primer3 引物设计平台 · primer3_core-2.6.1</p></section>
+    </div>
+    <footer><span data-zh>静态说明页 · 不读取动态 API</span><span data-en>Static guide · no dynamic API requests</span><a href="/">Primer3 引物设计平台</a></footer>
+  </main>
+  <script>document.getElementById('lang').addEventListener('click',()=>{document.body.classList.toggle('en');document.documentElement.lang=document.body.classList.contains('en')?'en':'zh-CN'});</script>
+</body>
+</html>

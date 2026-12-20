@@ -1,0 +1,279 @@
+{
+  "note": "Frontend asset budget baseline. Code is gzip(-9); font and other static sizes are raw bytes. Rebaseline intentionally with: node scripts/check-frontend-budget.mjs --update. 2026-10-20 rebaseline: the previous record (0d7c117, vite 5.4.21 / react 18.3.1) was exceeded by +30,346 B after the latest-stable dependency upgrade. Measured on the same sources, the upgrade itself adds +20,247 B (312,369 vs 292,122 with the old toolchain) and +10,099 B of the reported total was already product drift between 0d7c117 and dfad650. The upgrade delta is dominated by react-vendor (+21,026 B gzip): react 19.3.1 ships a react-dom-client runtime that is +21,338 B gzip larger than react 18.3.1's, measured on the same upstream file. No duplicate react-dom, no server code and no dev build reach the bundle, and zod@4.6.7 is tree-shaken away entirely. Full attribution: docs/optimization/evidence/2026-10-20-latest-dependencies/bundle-budget-attribution.md",
+  "baseline_commit": "dfad650b7f84efa1f1f0871ee5b6d75f566c9f22-dirty",
+  "code_gzip_total_bytes": 312369,
+  "code_gzip_by_type": {
+    "javascript": 292812,
+    "css": 13833,
+    "html": 5724
+  },
+  "font_transferred_bytes": 13024924,
+  "font_count": 3,
+  "largest_font_bytes": 4403664,
+  "other_static_asset_bytes": 2424,
+  "total_static_asset_bytes": 14077250,
+  "increment_limit_bytes": 15360,
+  "max_font_bytes": 14680064,
+  "max_single_font_bytes": 4718592,
+  "updated_at": "2026-10-20T07:29:20.995Z",
+  "tools": {
+    "node": "v26.10.0",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  },
+  "files": [
+    {
+      "path": "assets/AlertDialog-Bh30nCNe.js",
+      "category": "code",
+      "raw_bytes": 4511,
+      "gzip_bytes": 1736
+    },
+    {
+      "path": "assets/BatchPage-1ubRc_vk.js",
+      "category": "code",
+      "raw_bytes": 23868,
+      "gzip_bytes": 6639
+    },
+    {
+      "path": "assets/CloningCheckPage-BERqcYnF.js",
+      "category": "code",
+      "raw_bytes": 9967,
+      "gzip_bytes": 3108
+    },
+    {
+      "path": "assets/ConfirmDialog-CUbG9job.js",
+      "category": "code",
+      "raw_bytes": 1778,
+      "gzip_bytes": 875
+    },
+    {
+      "path": "assets/FormField-BgDnzpNh.js",
+      "category": "code",
+      "raw_bytes": 3487,
+      "gzip_bytes": 1526
+    },
+    {
+      "path": "assets/GenomeWorkspace-gm5454j5.js",
+      "category": "code",
+      "raw_bytes": 42035,
+      "gzip_bytes": 10933
+    },
+    {
+      "path": "assets/HarmonyOS-Sans-SC-Bold-D0oI-NeA.woff2",
+      "category": "font",
+      "raw_bytes": 4403664
+    },
+    {
+      "path": "assets/HarmonyOS-Sans-SC-Medium-BscsGDlv.woff2",
+      "category": "font",
+      "raw_bytes": 4341948
+    },
+    {
+      "path": "assets/HarmonyOS-Sans-SC-Regular-Br47h-_g.woff2",
+      "category": "font",
+      "raw_bytes": 4279312
+    },
+    {
+      "path": "assets/JobHistoryPage-Aa7jQHxJ.js",
+      "category": "code",
+      "raw_bytes": 13956,
+      "gzip_bytes": 4350
+    },
+    {
+      "path": "assets/MethylationDesignPage-NMrgTKJU.js",
+      "category": "code",
+      "raw_bytes": 20503,
+      "gzip_bytes": 5095
+    },
+    {
+      "path": "assets/OutwardDesignPage-BlcEKTuc.js",
+      "category": "code",
+      "raw_bytes": 10694,
+      "gzip_bytes": 3650
+    },
+    {
+      "path": "assets/PresetsPage-BaPpQcyY.js",
+      "category": "code",
+      "raw_bytes": 7157,
+      "gzip_bytes": 2459
+    },
+    {
+      "path": "assets/PrimerDesignPage-Dv-a1rqF.js",
+      "category": "code",
+      "raw_bytes": 181589,
+      "gzip_bytes": 49588
+    },
+    {
+      "path": "assets/ProgressBar-BKNaDqJ1.js",
+      "category": "code",
+      "raw_bytes": 994,
+      "gzip_bytes": 490
+    },
+    {
+      "path": "assets/QualityReviewPage-BQDWGOBT.js",
+      "category": "code",
+      "raw_bytes": 28444,
+      "gzip_bytes": 6553
+    },
+    {
+      "path": "assets/SpecificityPage-hdthGM-j.js",
+      "category": "code",
+      "raw_bytes": 35351,
+      "gzip_bytes": 8383
+    },
+    {
+      "path": "assets/StatusMessage-STyF0JZ6.js",
+      "category": "code",
+      "raw_bytes": 1127,
+      "gzip_bytes": 589
+    },
+    {
+      "path": "assets/SynthesisPage-CG4OluBT.js",
+      "category": "code",
+      "raw_bytes": 10060,
+      "gzip_bytes": 2906
+    },
+    {
+      "path": "assets/ThermoPage-BNA4o0MZ.js",
+      "category": "code",
+      "raw_bytes": 15143,
+      "gzip_bytes": 4734
+    },
+    {
+      "path": "assets/UsagePage-CFATx_oG.js",
+      "category": "code",
+      "raw_bytes": 30013,
+      "gzip_bytes": 11131
+    },
+    {
+      "path": "assets/badge-bIF1HJak.js",
+      "category": "code",
+      "raw_bytes": 1007,
+      "gzip_bytes": 464
+    },
+    {
+      "path": "assets/card-CtFy43Gs.js",
+      "category": "code",
+      "raw_bytes": 1231,
+      "gzip_bytes": 523
+    },
+    {
+      "path": "assets/client-nFuc33If.js",
+      "category": "code",
+      "raw_bytes": 3988,
+      "gzip_bytes": 1658
+    },
+    {
+      "path": "assets/forms-C9-ZouEJ.js",
+      "category": "code",
+      "raw_bytes": 44137,
+      "gzip_bytes": 15359
+    },
+    {
+      "path": "assets/hooks-SsAYKBmG.js",
+      "category": "code",
+      "raw_bytes": 14879,
+      "gzip_bytes": 5187
+    },
+    {
+      "path": "assets/index-BAKqNYjS.js",
+      "category": "code",
+      "raw_bytes": 139996,
+      "gzip_bytes": 46377
+    },
+    {
+      "path": "assets/index-DthCun-F.css",
+      "category": "code",
+      "raw_bytes": 79836,
+      "gzip_bytes": 13833
+    },
+    {
+      "path": "assets/label-CXLwD9Mt.js",
+      "category": "code",
+      "raw_bytes": 379,
+      "gzip_bytes": 281
+    },
+    {
+      "path": "assets/paging-focus-Bd3IVm6k.js",
+      "category": "code",
+      "raw_bytes": 828,
+      "gzip_bytes": 442
+    },
+    {
+      "path": "assets/react-vendor--CyIQ4Ou.js",
+      "category": "code",
+      "raw_bytes": 230678,
+      "gzip_bytes": 71617
+    },
+    {
+      "path": "assets/regions-BWpj9ei7.js",
+      "category": "code",
+      "raw_bytes": 857,
+      "gzip_bytes": 429
+    },
+    {
+      "path": "assets/rolldown-runtime-WkwZ5CU-.js",
+      "category": "code",
+      "raw_bytes": 599,
+      "gzip_bytes": 368
+    },
+    {
+      "path": "assets/select-BQtJVlJN.js",
+      "category": "code",
+      "raw_bytes": 7362,
+      "gzip_bytes": 2890
+    },
+    {
+      "path": "assets/sequence-utils-BNeZm6Pm.js",
+      "category": "code",
+      "raw_bytes": 1634,
+      "gzip_bytes": 711
+    },
+    {
+      "path": "assets/tanstack-BdMggNhI.js",
+      "category": "code",
+      "raw_bytes": 34935,
+      "gzip_bytes": 10172
+    },
+    {
+      "path": "assets/textarea-CJOxe_7X.js",
+      "category": "code",
+      "raw_bytes": 605,
+      "gzip_bytes": 389
+    },
+    {
+      "path": "assets/useJobHistory-CpCEt6NL.js",
+      "category": "code",
+      "raw_bytes": 1592,
+      "gzip_bytes": 740
+    },
+    {
+      "path": "assets/vendor-DBVuN4oP.js",
+      "category": "code",
+      "raw_bytes": 32042,
+      "gzip_bytes": 10460
+    },
+    {
+      "path": "index.html",
+      "category": "code",
+      "raw_bytes": 1907,
+      "gzip_bytes": 851
+    },
+    {
+      "path": "static/brand-icon.svg",
+      "category": "other_static",
+      "raw_bytes": 563
+    },
+    {
+      "path": "static/favicon.png",
+      "category": "other_static",
+      "raw_bytes": 1861
+    },
+    {
+      "path": "static/guide.html",
+      "category": "code",
+      "raw_bytes": 10733,
+      "gzip_bytes": 4873
+    }
+  ]
+}

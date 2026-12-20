@@ -1,0 +1,159 @@
+name: Release — Cross-Platform MYGO Desktop & Server Packages
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-frontend:
+    name: Build Scientific UI Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test:run
+      - run: pnpm build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+
+  package:
+    name: Package (${{ matrix.label }})
+    needs: [build-frontend]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: linux-amd64
+            os: ubuntu-latest
+            goos: linux
+            goarch: amd64
+            ext: ""
+            archive: tar.gz
+          - label: darwin-arm64
+            os: macos-14
+            goos: darwin
+            goarch: arm64
+            ext: ""
+            archive: tar.gz
+          - label: darwin-amd64
+            os: macos-15-intel
+            goos: darwin
+            goarch: amd64
+            ext: ""
+            archive: tar.gz
+          - label: windows-amd64
+            os: windows-latest
+            goos: windows
+            goarch: amd64
+            ext: ".exe"
+            archive: zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+
+      - name: Build & Stage Embedded Primer3 2.6.1 C (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          make -C third_party/primer3 clean all -j4
+          mkdir -p internal/primer3/embedded/bundle/primer3_config
+          cp third_party/primer3/primer3_core third_party/primer3/ntthal third_party/primer3/oligotm third_party/primer3/ntdpal third_party/primer3/amplicon3_core internal/primer3/embedded/bundle/
+          cp -r third_party/primer3/primer3_config/* internal/primer3/embedded/bundle/primer3_config/
+
+      - name: Build & Stage Embedded Primer3 2.6.1 C (Windows MinGW)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mingw32-make -C third_party/primer3 clean all -j4 || make -C third_party/primer3 clean all -j4
+          mkdir -p internal/primer3/embedded/bundle/primer3_config
+          for f in primer3_core ntthal oligotm ntdpal amplicon3_core; do
+            if [ -f "third_party/primer3/${f}.exe" ]; then cp "third_party/primer3/${f}.exe" internal/primer3/embedded/bundle/; else cp "third_party/primer3/${f}" "internal/primer3/embedded/bundle/${f}.exe"; fi
+          done
+          cp -r third_party/primer3/primer3_config/* internal/primer3/embedded/bundle/primer3_config/
+
+      - name: Build Self-Contained Go MYGO Desktop & Headless Server (CGO_ENABLED=0, -tags embed_primer3)
+        shell: bash
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          mkdir -p dist
+          go build -tags embed_primer3 -trimpath -ldflags="-s -w" \
+            -o "dist/primer-desktop${{ matrix.ext }}" ./cmd/primer-desktop
+          go build -tags embed_primer3 -trimpath -ldflags="-s -w" \
+            -o "dist/primer-server${{ matrix.ext }}" ./cmd/primer-server
+          cp README.md dist/
+
+      - name: Create Release Archive & SHA256
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME:-dev}"
+          PKG="primer3-workbench-${VERSION}-${{ matrix.label }}"
+          mv dist "${PKG}"
+          if [ "${{ matrix.archive }}" = "tar.gz" ]; then
+            tar -czf "${PKG}.tar.gz" "${PKG}"
+            sha256sum "${PKG}.tar.gz" > "${PKG}.sha256"
+          else
+            7z a -tzip "${PKG}.zip" "${PKG}"
+            sha256sum "${PKG}.zip" > "${PKG}.sha256"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.label }}
+          path: |
+            primer3-workbench-*.tar.gz
+            primer3-workbench-*.zip
+            primer3-workbench-*.sha256
+
+  publish:
+    name: Publish GitHub Release
+    needs: [package]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Combine SHA256SUMS
+        run: |
+          cat artifacts/*.sha256 > artifacts/SHA256SUMS.txt
+          rm -f artifacts/*.sha256
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/*

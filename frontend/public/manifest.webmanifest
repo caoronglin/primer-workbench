@@ -1,0 +1,17 @@
+{
+  "name": "Primer3 Workbench",
+  "short_name": "Primer3",
+  "description": "Authentic Primer3 2.6.1 (C) + Go + MYGO scientific workbench for PCR primer design, plasmid annotation, and genome context analysis.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "static/brand-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

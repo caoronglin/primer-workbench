@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Primer3 Workbench">
+  <style>
+    :root {
+      --bg-top: #f0fdfa;
+      --bg-bot: #e2e8f0;
+      --tile-stroke: #cbd5e1;
+      --strand-a: #0f766e;
+      --strand-b: #d97706;
+      --rung-a: #14b8a6;
+      --rung-b: #f59e0b;
+      --dash: #64748b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-top: #0f172a;
+        --bg-bot: #134e4a;
+        --tile-stroke: #1e293b;
+        --strand-a: #2dd4bf;
+        --strand-b: #fbbf24;
+        --rung-a: #14b8a6;
+        --rung-b: #f59e0b;
+        --dash: #94a3b8;
+      }
+    }
+  </style>
+  <defs>
+    <linearGradient id="primerTileBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="var(--bg-top)" />
+      <stop offset="100%" stop-color="var(--bg-bot)" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded app tile -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#primerTileBg)" stroke="var(--tile-stroke)" stroke-width="1.5" />
+
+  <!-- Base-pair rungs -->
+  <g stroke-width="2.2" stroke-linecap="round">
+    <line x1="21" y1="21" x2="31" y2="21" stroke="var(--rung-a)" />
+    <line x1="31" y1="21" x2="43" y2="21" stroke="var(--rung-b)" />
+    <line x1="25" y1="27" x2="32" y2="27" stroke="var(--rung-a)" />
+    <line x1="32" y1="27" x2="39" y2="27" stroke="var(--rung-b)" />
+    <line x1="25" y1="37" x2="32" y2="37" stroke="var(--rung-b)" />
+    <line x1="32" y1="37" x2="39" y2="37" stroke="var(--rung-a)" />
+    <line x1="21" y1="43" x2="31" y2="43" stroke="var(--rung-b)" />
+    <line x1="31" y1="43" x2="43" y2="43" stroke="var(--rung-a)" />
+  </g>
+
+  <!-- DNA double helix strands -->
+  <path d="M18 14 C18 26, 46 28, 46 40 C46 45, 43 49, 39 51" fill="none" stroke="var(--strand-a)" stroke-width="3.4" stroke-linecap="round" />
+  <path d="M46 14 C46 26, 18 28, 18 40 C18 45, 21 49, 25 51" fill="none" stroke="var(--strand-b)" stroke-width="3.4" stroke-linecap="round" />
+
+  <!-- Forward 5'->3' primer arrow (top-right, amber) -->
+  <path d="M35 12 L47 12" fill="none" stroke="var(--strand-b)" stroke-width="2.8" stroke-linecap="round" />
+  <polygon points="46,8.2 53,12 46,15.8" fill="var(--strand-b)" />
+
+  <!-- Reverse 5'->3' primer arrow (bottom-left, teal) -->
+  <path d="M29 52 L17 52" fill="none" stroke="var(--strand-a)" stroke-width="2.8" stroke-linecap="round" />
+  <polygon points="18,48.2 11,52 18,55.8" fill="var(--strand-a)" />
+
+  <!-- Subtle extension dashes -->
+  <line x1="24" y1="12" x2="31" y2="12" stroke="var(--dash)" stroke-width="1.6" stroke-dasharray="2.5 2.5" stroke-linecap="round" />
+  <line x1="33" y1="52" x2="40" y2="52" stroke="var(--dash)" stroke-width="1.6" stroke-dasharray="2.5 2.5" stroke-linecap="round" />
+</svg>

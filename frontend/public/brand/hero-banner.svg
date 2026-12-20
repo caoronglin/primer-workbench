@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Primer3 Workbench Banner">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --grid: #e2e8f0;
+      --border: #cbd5e1;
+      --ink: #0f172a;
+      --muted: #475569;
+      --pill-bg: #f0fdfa;
+      --pill-border: #99f6e4;
+      --pill-ink: #0f766e;
+      --teal: #0f766e;
+      --amber: #d97706;
+      --emerald: #15803d;
+      --slate: #334155;
+      --curve: #0f172a;
+      --dot-fill: #f8fafc;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1220;
+        --grid: #1e293b;
+        --border: #334155;
+        --ink: #f8fafc;
+        --muted: #94a3b8;
+        --pill-bg: #134e4a;
+        --pill-border: #0f766e;
+        --pill-ink: #5eead4;
+        --teal: #2dd4bf;
+        --amber: #fbbf24;
+        --emerald: #4ade80;
+        --slate: #94a3b8;
+        --curve: #e2e8f0;
+        --dot-fill: #0b1220;
+      }
+    }
+    .title { font-family: "HarmonyOS Sans SC", "Inter", system-ui, -apple-system, sans-serif; font-weight: 700; fill: var(--ink); }
+    .sub { font-family: "HarmonyOS Sans SC", "Inter", system-ui, -apple-system, sans-serif; font-weight: 400; fill: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; fill: var(--pill-ink); }
+  </style>
+
+  <!-- Canvas background -->
+  <rect x="0" y="0" width="1200" height="320" rx="16" fill="var(--bg)" />
+
+  <!-- Subtle Swiss laboratory grid -->
+  <g stroke="var(--grid)" stroke-width="1">
+    <line x1="0" y1="64" x2="1200" y2="64" />
+    <line x1="0" y1="128" x2="1200" y2="128" />
+    <line x1="0" y1="192" x2="1200" y2="192" />
+    <line x1="0" y1="256" x2="1200" y2="256" />
+    <line x1="160" y1="0" x2="160" y2="320" />
+    <line x1="320" y1="0" x2="320" y2="320" />
+    <line x1="480" y1="0" x2="480" y2="320" />
+    <line x1="640" y1="0" x2="640" y2="320" />
+    <line x1="800" y1="0" x2="800" y2="320" />
+    <line x1="960" y1="0" x2="960" y2="320" />
+    <line x1="1120" y1="0" x2="1120" y2="320" />
+  </g>
+  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="15.5" fill="none" stroke="var(--border)" stroke-width="1.5" />
+
+  <!-- Left brand typography -->
+  <g transform="translate(56, 62)">
+    <!-- Mini app emblem -->
+    <rect x="0" y="0" width="44" height="44" rx="10" fill="var(--pill-bg)" stroke="var(--pill-border)" stroke-width="1.5" />
+    <path d="M12 10 C12 20, 32 22, 32 32" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-linecap="round" />
+    <path d="M32 10 C32 20, 12 22, 12 32" fill="none" stroke="var(--amber)" stroke-width="2.6" stroke-linecap="round" />
+    <polygon points="30,8 37,11 30,14" fill="var(--amber)" />
+    <polygon points="14,30 7,33 14,36" fill="var(--teal)" />
+
+    <text x="60" y="21" font-size="13" class="mono">PRIMER3 WORKBENCH · v4.0</text>
+    <text x="60" y="42" font-size="12" class="sub">Authentic C Primer3 2.6.1 · Pure Go 1.27 (CGO=0) · MYGO</text>
+
+    <text x="0" y="106" font-size="38" class="title">Primer3 Workbench</text>
+    <text x="0" y="142" font-size="16" class="sub">高并发引物设计 · 314 质粒元件自动注释 · 多轨道基因视图 · 单文件零依赖</text>
+
+    <!-- Feature pills -->
+    <g transform="translate(0, 168)">
+      <rect x="0" y="0" width="136" height="28" rx="14" fill="var(--pill-bg)" stroke="var(--pill-border)" stroke-width="1" />
+      <text x="68" y="18.5" text-anchor="middle" font-size="11.5" class="mono">libprimer3 2.6.1</text>
+
+      <rect x="148" y="0" width="154" height="28" rx="14" fill="var(--pill-bg)" stroke="var(--pill-border)" stroke-width="1" />
+      <text x="225" y="18.5" text-anchor="middle" font-size="11.5" class="mono">GenePad 314 Features</text>
+
+      <rect x="314" y="0" width="156" height="28" rx="14" fill="var(--pill-bg)" stroke="var(--pill-border)" stroke-width="1" />
+      <text x="392" y="18.5" text-anchor="middle" font-size="11.5" class="mono">Single-Binary Embed</text>
+    </g>
+  </g>
+
+  <!-- Right geometric scientific illustration -->
+  <g transform="translate(760, 20)">
+    <!-- Circular plasmid map -->
+    <g transform="translate(230, 140)">
+      <circle cx="0" cy="0" r="108" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="4 4" />
+      <circle cx="0" cy="0" r="92" fill="none" stroke="var(--grid)" stroke-width="1.5" />
+
+      <!-- Plasmid feature arcs -->
+      <path d="M -18 -90 A 92 92 0 0 1 68 -62" fill="none" stroke="var(--teal)" stroke-width="10" />
+      <polygon points="64,-70 76,-58 60,-55" fill="var(--teal)" />
+
+      <path d="M 80 -44 A 92 92 0 0 1 88 28" fill="none" stroke="var(--amber)" stroke-width="10" />
+      <polygon points="81,25 86,39 95,28" fill="var(--amber)" />
+
+      <path d="M 74 55 A 92 92 0 0 1 -58 72" fill="none" stroke="var(--emerald)" stroke-width="10" />
+      <polygon points="-55,64 -69,69 -59,79" fill="var(--emerald)" />
+
+      <path d="M -78 48 A 92 92 0 0 1 -76 -52" fill="none" stroke="var(--slate)" stroke-width="8" />
+
+      <!-- Center thermodynamic melting curve -->
+      <line x1="-52" y1="0" x2="52" y2="0" stroke="var(--grid)" stroke-width="1.2" />
+      <line x1="0" y1="-48" x2="0" y2="48" stroke="var(--grid)" stroke-width="1.2" />
+      <path d="M -46 34 C -14 34, -8 -34, 46 -34" fill="none" stroke="var(--curve)" stroke-width="2.4" stroke-linecap="round" />
+      <circle cx="0" cy="0" r="4.5" fill="var(--dot-fill)" stroke="var(--teal)" stroke-width="2.4" />
+      <circle cx="-30" cy="31" r="3.5" fill="var(--dot-fill)" stroke="var(--amber)" stroke-width="2" />
+      <circle cx="30" cy="-31" r="3.5" fill="var(--dot-fill)" stroke="var(--teal)" stroke-width="2" />
+    </g>
+
+    <!-- Stylized DNA double helix overlapping left of plasmid -->
+    <g transform="translate(52, 16)">
+      <g stroke-width="2" stroke-linecap="round" opacity="0.85">
+        <line x1="20" y1="28" x2="62" y2="28" stroke="var(--teal)" />
+        <line x1="26" y1="48" x2="56" y2="48" stroke="var(--amber)" />
+        <line x1="26" y1="92" x2="56" y2="92" stroke="var(--teal)" />
+        <line x1="18" y1="112" x2="64" y2="112" stroke="var(--amber)" />
+        <line x1="26" y1="156" x2="56" y2="156" stroke="var(--teal)" />
+        <line x1="18" y1="176" x2="64" y2="176" stroke="var(--amber)" />
+        <line x1="26" y1="220" x2="56" y2="220" stroke="var(--teal)" />
+      </g>
+      <path d="M 16 12 C 16 62, 66 68, 66 112 C 66 156, 16 162, 16 206 C 16 232, 34 244, 52 252" fill="none" stroke="var(--teal)" stroke-width="3.6" stroke-linecap="round" />
+      <path d="M 66 12 C 66 62, 16 68, 16 112 C 16 156, 66 162, 66 206 C 66 232, 48 244, 30 252" fill="none" stroke="var(--amber)" stroke-width="3.6" stroke-linecap="round" />
+      <circle cx="66" cy="112" r="4" fill="var(--teal)" />
+      <circle cx="16" cy="112" r="4" fill="var(--amber)" />
+    </g>
+  </g>
+</svg>

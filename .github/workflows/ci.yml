@@ -1,0 +1,162 @@
+name: CI — Primer3 (C) + Go + MYGO + Scientific UI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-and-biology:
+    name: Primer3 C + Go Race, Biology & 5Mbp Specificity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Cache compiled Primer3 2.6.1 C binaries
+        id: cache-p3
+        uses: actions/cache@v4
+        with:
+          path: bin/primer3
+          key: primer3-c-${{ runner.os }}-${{ hashFiles('third_party/primer3/**') }}
+
+      - name: Build Primer3 2.6.1 C binaries
+        if: steps.cache-p3.outputs.cache-hit != 'true'
+        run: |
+          make -C third_party/primer3 clean all -j$(nproc)
+          mkdir -p bin/primer3/primer3_config
+          cp third_party/primer3/primer3_core third_party/primer3/ntthal third_party/primer3/oligotm third_party/primer3/ntdpal third_party/primer3/amplicon3_core bin/primer3/
+          cp -r third_party/primer3/primer3_config/* bin/primer3/primer3_config/
+
+      - name: Verify Primer3 C version
+        run: ./bin/primer3/primer3_core --about
+
+      - name: Stage embedded Primer3 bundle
+        run: |
+          mkdir -p internal/primer3/embedded/bundle/primer3_config
+          cp bin/primer3/primer3_core bin/primer3/ntthal bin/primer3/oligotm bin/primer3/ntdpal bin/primer3/amplicon3_core internal/primer3/embedded/bundle/
+          cp -r bin/primer3/primer3_config/* internal/primer3/embedded/bundle/primer3_config/
+
+      - name: Run Go vet, race tests & coverage (with embed_primer3)
+        run: |
+          go vet -tags embed_primer3 ./...
+          go test -v -race -tags embed_primer3 -count=1 -coverprofile=coverage.out ./...
+          go tool cover -func=coverage.out | tail -n 1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Run Primer3 Pool & 5 Mbp Specificity Benchmarks
+        run: |
+          echo "### Performance Benchmarks" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          go test -bench=BenchmarkPrimer3DesignPool -benchmem -benchtime=2s ./internal/primer3 | tee -a "$GITHUB_STEP_SUMMARY"
+          go test -bench=BenchmarkScreen5MbpGenome -benchmem -benchtime=2s ./internal/specificity | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  frontend-scientific-ui:
+    name: Scientific UI (Tailwind v4 + React 19) Lint, Vitest & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: ESLint & Accessibility Audit
+        run: pnpm lint
+
+      - name: Run Vitest unit & integration tests
+        run: pnpm test:run
+
+      - name: Build production SPA bundle into web/dist
+        run: pnpm build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+          retention-days: 1
+
+  e2e-security-and-mygo:
+    name: Live HTTP E2E Security Gate + Standalone Single-Binary Build (CGO=0)
+    needs: [backend-and-biology, frontend-scientific-ui]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/cache@v4
+        with:
+          path: bin/primer3
+          key: primer3-c-${{ runner.os }}-${{ hashFiles('third_party/primer3/**') }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+
+      - name: Build CGO_ENABLED=0 Standalone Server & MYGO Desktop (-tags embed_primer3)
+        run: |
+          if [ ! -f bin/primer3/primer3_core ]; then make primer3; fi
+          mkdir -p internal/primer3/embedded/bundle/primer3_config
+          cp bin/primer3/primer3_core bin/primer3/ntthal bin/primer3/oligotm bin/primer3/ntdpal bin/primer3/amplicon3_core internal/primer3/embedded/bundle/
+          cp -r bin/primer3/primer3_config/* internal/primer3/embedded/bundle/primer3_config/
+          CGO_ENABLED=0 go build -tags embed_primer3 -trimpath -ldflags="-s -w" -o bin/primer-server ./cmd/primer-server
+          CGO_ENABLED=0 go build -tags embed_primer3 -trimpath -ldflags="-s -w" -o bin/primer-desktop ./cmd/primer-desktop
+          ls -lh bin/primer-server bin/primer-desktop
+
+      - name: Live HTTP E2E & Standalone Self-Contained Execution Test
+        run: |
+          mkdir -p /tmp/ci-standalone
+          cp bin/primer-server /tmp/ci-standalone/primer-server
+          (cd /tmp/ci-standalone && ./primer-server --host 127.0.0.1 --port 18777 --data-dir /tmp/ci-e2e-data) &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:18777/api/v1/health && break; sleep 0.2; done
+          # CORS block must return 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: https://evil.example.com' http://127.0.0.1:18777/api/v1/health)" = "403"
+          # Boulder-IO injection must return 400
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:18777/api/v1/design -H 'Content-Type: application/json' -d '{"sequence_id":"bad\nPRIMER_TASK=generic","sequence":"ATGGGGAAGGTGAAGGTCGGAGTCAACGGATTTGGTCGTATTGGGCGCCTGGTCACCAGGGCTGCTTTTAACTCTGGTAAAGTGGATATTGTTGCCATCAATGACCCCTTCATTGACCTCAACTACATGGTTTACATGTTCCAATATGATTCCACCCATGGCAAATTCCATGGCACCGTCAAGGCTGAGAACGGGAAGCTTGTCATCAATGGAAATCCCATCACCATCTTCCAGGAGCG"}')" = "400"
+          # All-enzyme restriction scan must return 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:18777/api/v1/cloning/scan -H 'Content-Type: application/json' -d '{"sequence":"ATGCAAGAATTCTAGCGATGGATCCTAGGGTCTCTAGC","circular":false}')" = "200"
+
+  docker-verify:
+    name: Verify Multi-Stage Docker Build
+    needs: [backend-and-biology, frontend-scientific-ui]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

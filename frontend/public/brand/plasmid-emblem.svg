@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Plasmid &amp; Genome Emblem">
+  <style>
+    :root {
+      --ring-track: #cbd5e1;
+      --arc-promoter: #0f766e;
+      --arc-resist: #d97706;
+      --arc-ori: #15803d;
+      --arc-term: #334155;
+      --helix-a: #0f766e;
+      --helix-b: #d97706;
+      --rung: #64748b;
+      --tick: #94a3b8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ring-track: #334155;
+        --arc-promoter: #2dd4bf;
+        --arc-resist: #fbbf24;
+        --arc-ori: #4ade80;
+        --arc-term: #94a3b8;
+        --helix-a: #2dd4bf;
+        --helix-b: #fbbf24;
+        --rung: #64748b;
+        --tick: #475569;
+      }
+    }
+  </style>
+
+  <!-- Subtle circular plasmid backbone -->
+  <circle cx="64" cy="64" r="46" fill="none" stroke="var(--ring-track)" stroke-width="2" stroke-dasharray="3 3" />
+
+  <!-- Quadrant tick marks -->
+  <g stroke="var(--tick)" stroke-width="1.6" stroke-linecap="round">
+    <line x1="64" y1="10" x2="64" y2="15" />
+    <line x1="118" y1="64" x2="113" y2="64" />
+    <line x1="64" y1="118" x2="64" y2="113" />
+    <line x1="10" y1="64" x2="15" y2="64" />
+  </g>
+
+  <!-- Feature Arc 1: Promoter (Top-Left -> Top, clockwise, teal) -->
+  <path d="M 22 50 A 46 46 0 0 1 58 18" fill="none" stroke="var(--arc-promoter)" stroke-width="8" stroke-linecap="butt" />
+  <polygon points="56,11 68,18 56,25" fill="var(--arc-promoter)" />
+
+  <!-- Feature Arc 2: Resistance Gene (Top-Right -> Right, clockwise, amber) -->
+  <path d="M 76 20 A 46 46 0 0 1 108 58" fill="none" stroke="var(--arc-resist)" stroke-width="8" stroke-linecap="butt" />
+  <polygon points="101,56 108,68 115,56" fill="var(--arc-resist)" />
+
+  <!-- Feature Arc 3: Origin of Replication (Bottom-Right -> Bottom, clockwise, emerald) -->
+  <path d="M 106 76 A 46 46 0 0 1 70 110" fill="none" stroke="var(--arc-ori)" stroke-width="8" stroke-linecap="butt" />
+  <polygon points="72,103 60,110 72,117" fill="var(--arc-ori)" />
+
+  <!-- Feature Arc 4: Terminator / Tag (Bottom-Left -> Left, clockwise, slate) -->
+  <path d="M 52 108 A 46 46 0 0 1 20 70" fill="none" stroke="var(--arc-term)" stroke-width="8" stroke-linecap="butt" />
+  <polygon points="13,72 20,60 27,72" fill="var(--arc-term)" />
+
+  <!-- Centered vertical DNA helix -->
+  <g stroke-width="2" stroke-linecap="round">
+    <line x1="56" y1="44" x2="72" y2="44" stroke="var(--rung)" />
+    <line x1="59" y1="51" x2="69" y2="51" stroke="var(--rung)" />
+    <line x1="59" y1="64" x2="69" y2="64" stroke="var(--rung)" />
+    <line x1="59" y1="77" x2="69" y2="77" stroke="var(--rung)" />
+    <line x1="56" y1="84" x2="72" y2="84" stroke="var(--rung)" />
+  </g>
+  <path d="M54 38 C54 50, 74 52, 74 64 C74 76, 54 78, 54 90" fill="none" stroke="var(--helix-a)" stroke-width="3" stroke-linecap="round" />
+  <path d="M74 38 C74 50, 54 52, 54 64 C54 76, 74 78, 74 90" fill="none" stroke="var(--helix-b)" stroke-width="3" stroke-linecap="round" />
+</svg>
