@@ -7,14 +7,15 @@ RUN make -C third_party/primer3 clean all -j"$(nproc)"
 
 # Stage 2: Build Scientific UI Frontend
 FROM node:22-bookworm-slim AS frontend-builder
+RUN npm install -g pnpm@12.14.0
 WORKDIR /app/frontend
-COPY frontend/package*.json ./
-RUN npm ci
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 COPY frontend ./
-RUN npm run build
+RUN pnpm build
 
 # Stage 3: Build CGO_ENABLED=0 Standalone Go Server with embedded Primer3 C binaries
-FROM golang:1.24-bookworm AS go-builder
+FROM golang:1.27.4-bookworm AS go-builder
 ENV GOTOOLCHAIN=auto
 WORKDIR /app
 COPY go.mod go.sum ./
