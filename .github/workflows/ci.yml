@@ -50,6 +50,11 @@ jobs:
           cp bin/primer3/primer3_core bin/primer3/ntthal bin/primer3/oligotm bin/primer3/ntdpal bin/primer3/amplicon3_core internal/primer3/embedded/bundle/
           cp -r bin/primer3/primer3_config/* internal/primer3/embedded/bundle/primer3_config/
 
+      - name: Create web/dist placeholder for go:embed
+        run: |
+          mkdir -p web/dist
+          touch web/dist/index.html
+
       - name: Run Go vet, race tests & coverage (with embed_primer3)
         run: |
           go vet -tags embed_primer3 ./...
