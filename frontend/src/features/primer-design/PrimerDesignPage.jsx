@@ -2496,7 +2496,6 @@ export default function PrimerDesignPage({
                 <ContextHelp
                   helpId="genome-coordinates"
                   title={t("help.coordinates")}
-                  firstVisit={false}
                 >
                   {t("genome.coordinateHint")}
                 </ContextHelp>

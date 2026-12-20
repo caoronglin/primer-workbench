@@ -3,32 +3,18 @@ import { createPortal } from "react-dom"
 import { CircleHelp, X } from "lucide-react"
 import { useT } from "@/shared/lib/i18n"
 
-const dismissed = new Set()
-
-/** Local, dismissible guidance. Errors and scientific evidence stay inline. */
-export default function ContextHelp({ helpId, title, children, firstVisit = true }) {
+/** On-demand local guidance. Errors and scientific evidence stay inline; help never auto-opens. */
+export default function ContextHelp({ title, children }) {
   const t = useT()
   const id = useId()
   const anchor = useRef(null)
   const panel = useRef(null)
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState({ top: 12, left: 12 })
-  const key = `primer3-help-v1:${helpId}`
   function close(returnFocus = false) {
-    dismissed.add(key)
-    try { localStorage.setItem(key, "dismissed") } catch { /* Session memory remains available. */ }
     setOpen(false)
     if (returnFocus) anchor.current?.focus()
   }
-  useEffect(() => {
-    if (!firstVisit || !window.IntersectionObserver || dismissed.has(key)) return
-    try { if (localStorage.getItem(key) === "dismissed") return } catch { /* Use session memory. */ }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { setOpen(true); observer.disconnect() }
-    })
-    observer.observe(anchor.current)
-    return () => observer.disconnect()
-  }, [key, firstVisit])
   useEffect(() => {
     if (!open) return
     function place() {
@@ -56,9 +42,7 @@ export default function ContextHelp({ helpId, title, children, firstVisit = true
       document.removeEventListener("pointerdown", outside)
       document.removeEventListener("keydown", escape)
     }
-    // close uses the current storage key and stable refs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, key])
+  }, [open])
   return <>
     <button ref={anchor} type="button" aria-label={`${t("help.open")}: ${title}`} aria-expanded={open}
       aria-controls={open ? id : undefined} onClick={() => open ? close(true) : setOpen(true)}

@@ -36,7 +36,7 @@ export default function FormField({
         >
           {label}
         </Label>
-        {longHint && !error && <ContextHelp helpId={htmlFor || helpId} title={label} firstVisit={false}>{hint}</ContextHelp>}
+        {longHint && !error && <ContextHelp helpId={htmlFor || helpId} title={label}>{hint}</ContextHelp>}
         </div>
       )}
       {children}
