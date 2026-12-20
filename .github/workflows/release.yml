@@ -49,7 +49,7 @@ jobs:
             ext: ""
             archive: tar.gz
           - label: darwin-arm64
-            os: macos-14
+            os: macos-15
             goos: darwin
             goarch: arm64
             ext: ""
